@@ -1,0 +1,8 @@
+414a415,417
+>         if len(hits) == 1:
+>             self.resolve_sel_letter(hits[0], how)
+>             return hits[0]
+467c470
+<             elif cls_full and it.get('c') and it['c'] not in cls_full and l != '$':
+---
+>             elif cls_full and it.get('c') and it['c'] not in cls_full and l != '$' and not (verb == 'wield' and it['c'] == '('):

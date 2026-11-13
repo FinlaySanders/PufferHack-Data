@@ -1,0 +1,5361 @@
+[
+{
+"rx": "Status\\ of\\ .*?\\ \\(.*?.*?\\):\\ \\ Level\\ -?\\d+\\ \\ HP\\ -?\\d+\\(-?\\d+\\)\\ \\ AC\\ -?\\d+.*?\\.",
+"n": 4,
+"first": "Status\\ of\\ .*?\\ \\(.*?.*?\\):",
+"src": "src/pline.c:412",
+"versions": [
+"3.4.3",
+"3.6.0"
+],
+"lit_first": 11,
+"lit": 23
+},
+{
+"rx": "Status\\ of\\ .*?\\ \\(.*?\\):\\ \\ Level\\ -?\\d+\\ \\ HP\\ -?\\d+\\(-?\\d+\\)\\ \\ AC\\ -?\\d+.*?\\.",
+"n": 4,
+"first": "Status\\ of\\ .*?\\ \\(.*?\\):",
+"src": "src/pline.c:347",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 11,
+"lit": 23
+},
+{
+"rx": "\"1\\ Zorkmid\\.\\ \\ 857\\ GUE\\.\\ \\ In\\ Frobs\\ We\\ Trust\\.\"",
+"n": 3,
+"first": "\"1\\ Zorkmid\\.",
+"src": "src/read.c:291",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 10,
+"lit": 33
+},
+{
+"rx": "\"That\\ \\ looks\\ pretty\\.\\ \\ May\\ I\\ have\\ it\\?\"",
+"n": 3,
+"first": "\"That",
+"src": "src/mhitu.c:2188",
+"versions": [
+"3.4.3"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 29
+},
+{
+"rx": "\"That\\ \\ looks\\ pretty\\.\\ \\ Would\\ you\\ wear\\ it\\ for\\ me\\?\"",
+"n": 3,
+"first": "\"That",
+"src": "src/mhitu.c:2211",
+"versions": [
+"3.4.3"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 38
+},
+{
+"rx": "Hey!\\ \\ Nymphs!\\ \\ Steal\\ This\\ T\\-Shirt!",
+"n": 3,
+"first": "Hey!",
+"src": "src/read.c:106",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 4,
+"lit": 28
+},
+{
+"rx": "Kaboom!!!\\ \\ Boom!!\\ \\ Boom!!",
+"n": 3,
+"first": "Kaboom!!!",
+"src": "src/timeout.c:1220",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 9,
+"lit": 21
+},
+{
+"rx": "Oh,\\ bummer!\\ \\ Everything\\ is\\ dark!\\ \\ Help!",
+"n": 3,
+"first": "Oh,\\ bummer!",
+"src": "src/potion.c:209",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 10,
+"lit": 32
+},
+{
+"rx": "Window\\ type\\ .*?\\ not\\ recognized\\.\\ \\ Choices\\ are:\\ \\ .*?.*",
+"n": 3,
+"first": "Window\\ type\\ .*?\\ not\\ recognized\\.",
+"src": "src/windows.c:293",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 24,
+"lit": 35
+},
+{
+"rx": "\".*?!\\ \\ Don't\\ you\\ leave\\ without\\ paying!",
+"n": 2,
+"first": "\".*?!",
+"src": "src/shk.c:425",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 2,
+"lit": 29
+},
+{
+"rx": "\".*?!\\ \\ Please\\ pay\\ before\\ leaving\\.",
+"n": 2,
+"first": "\".*?!",
+"src": "src/shk.c:425",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 2,
+"lit": 25
+},
+{
+"rx": "\".*?,\\ .*?!\\ \\ .*?\\.",
+"n": 2,
+"first": "\".*?,\\ .*?!",
+"src": "src/mail.c:385",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 3,
+"lit": 4
+},
+{
+"rx": "\".*?,\\ .*?!\\ \\ Didn't\\ you\\ forget\\ to\\ pay\\?",
+"n": 2,
+"first": "\".*?,\\ .*?!",
+"src": "src/shk.c:3228",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 3,
+"lit": 24
+},
+{
+"rx": "\".*?,\\ .*?!\\ \\ I\\ was\\ looking\\ for\\ .*?\\.",
+"n": 2,
+"first": "\".*?,\\ .*?!",
+"src": "src/shk.c:3222",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 3,
+"lit": 18
+},
+{
+"rx": "\".*?,\\ .*?!\\ \\ Welcome.*?\\ to\\ .*?\\ .*?!",
+"n": 2,
+"first": "\".*?,\\ .*?!",
+"src": "src/shk.c:567",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 3,
+"lit": 13
+},
+{
+"rx": "\".*?\\ .*?!\\ \\ Didn't\\ you\\ forget\\ to\\ pay\\?",
+"n": 2,
+"first": "\".*?\\ .*?!",
+"src": "src/shk.c:3768",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 2,
+"lit": 23
+},
+{
+"rx": "\".*?\\ .*?!\\ \\ I\\ was\\ looking\\ for\\ .*?\\.",
+"n": 2,
+"first": "\".*?\\ .*?!",
+"src": "src/shk.c:3764",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 2,
+"lit": 17
+},
+{
+"rx": "\"Back\\ from\\ the\\ dead,\\ are\\ you\\?\\ \\ I'll\\ remedy\\ that!",
+"n": 2,
+"first": "\"Back\\ from\\ the\\ dead,\\ are\\ you\\?",
+"src": "src/vault.c:286",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 24,
+"lit": 39
+},
+{
+"rx": "\"Begone!\\ \\ Thou\\ desecratest\\ this\\ holy\\ place\\ with\\ thy\\ presence\\.",
+"n": 2,
+"first": "\"Begone!",
+"src": "src/priest.c:443",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 8,
+"lit": 52
+},
+{
+"rx": "\"Halt!\\ \\ You're\\ under\\ arrest!",
+"n": 2,
+"first": "\"Halt!",
+"src": "src/mon.c:2726",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 24
+},
+{
+"rx": "\"Halt,\\ thief!\\ \\ You're\\ under\\ arrest!",
+"n": 2,
+"first": "\"Halt,\\ thief!",
+"src": "src/dokick.c:1083",
+"versions": [
+"3.4.3"
+],
+"lit_first": 12,
+"lit": 30
+},
+{
+"rx": "\"Halt,\\ vandal!\\ \\ You're\\ under\\ arrest!",
+"n": 2,
+"first": "\"Halt,\\ vandal!",
+"src": "src/dig.c:1040",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 13,
+"lit": 31
+},
+{
+"rx": "\"Hey!\\ \\ Who\\ left\\ that\\ .*?\\ in\\ here\\?",
+"n": 2,
+"first": "\"Hey!",
+"src": "src/vault.c:419",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 23
+},
+{
+"rx": "\"I\\ am\\ in\\ your\\ debt\\.\\ \\ I\\ will\\ grant\\ one\\ wish!",
+"n": 2,
+"first": "\"I\\ am\\ in\\ your\\ debt\\.",
+"src": "src/potion.c:1955",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 15,
+"lit": 33
+},
+{
+"rx": "\"I\\ crown\\ thee\\.\\.\\.\\ \\ The\\ Hand\\ of\\ Elbereth!",
+"n": 2,
+"first": "\"I\\ crown\\ thee\\.\\.\\.",
+"src": "src/pray.c:659",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 14,
+"lit": 32
+},
+{
+"rx": "\"I\\ won't\\ stock\\ that\\.\\ \\ Take\\ it\\ out\\ of\\ here!",
+"n": 2,
+"first": "\"I\\ won't\\ stock\\ that\\.",
+"src": "src/shk.c:2127",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 17,
+"lit": 33
+},
+{
+"rx": "\"Magic\\ Marker\\(TM\\)\\ Red\\ Ink\\ Marker\\ Pen\\.\\ \\ Water\\ Soluble\\.\"",
+"n": 2,
+"first": "\"Magic\\ Marker\\(TM\\)\\ Red\\ Ink\\ Marker\\ Pen\\.",
+"src": "src/read.c:283",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 32,
+"lit": 46
+},
+{
+"rx": "\"No,\\ mortal!\\ \\ That\\ will\\ not\\ be\\ done\\.",
+"n": 2,
+"first": "\"No,\\ mortal!",
+"src": "src/read.c:1644",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 11,
+"lit": 29
+},
+{
+"rx": "\"Oh,\\ yes!\\ \\ You'll\\ pay!",
+"n": 2,
+"first": "\"Oh,\\ yes!",
+"src": "src/shk.c:3595",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 8,
+"lit": 18
+},
+{
+"rx": "\"Oh,\\ yes,\\ of\\ course\\.\\ \\ Sorry\\ to\\ have\\ disturbed\\ you\\.",
+"n": 2,
+"first": "\"Oh,\\ yes,\\ of\\ course\\.",
+"src": "src/vault.c:282",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 17,
+"lit": 41
+},
+{
+"rx": "\"That\\ .*?\\ looks\\ pretty\\.\\ \\ May\\ I\\ have\\ it\\?\"",
+"n": 2,
+"first": "\"That\\ .*?\\ looks\\ pretty\\.",
+"src": "src/mhitu.c:2187",
+"versions": [
+"3.4.3"
+],
+"literal": true,
+"lit_first": 17,
+"lit": 29
+},
+{
+"rx": "\"That\\ .*?\\ looks\\ pretty\\.\\ \\ Would\\ you\\ wear\\ it\\ for\\ me\\?\"",
+"n": 2,
+"first": "\"That\\ .*?\\ looks\\ pretty\\.",
+"src": "src/mhitu.c:2209",
+"versions": [
+"3.4.3"
+],
+"literal": true,
+"lit_first": 17,
+"lit": 38
+},
+{
+"rx": "\"That\\ should\\ do\\.\\ \\ Now\\ beat\\ it!",
+"n": 2,
+"first": "\"That\\ should\\ do\\.",
+"src": "src/dokick.c:323",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 14,
+"lit": 24
+},
+{
+"rx": "\"This\\ place's\\ too\\ crowded\\.\\ \\ I'm\\ outta\\ here\\.",
+"n": 2,
+"first": "\"This\\ place's\\ too\\ crowded\\.",
+"src": "src/mail.c:347",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 23,
+"lit": 36
+},
+{
+"rx": "\"Yes\\.\\.\\.\\ \\ But\\ War\\ does\\ not\\ preserve\\ its\\ enemies\\.\\.\\.",
+"n": 2,
+"first": "\"Yes\\.\\.\\.",
+"src": "src/apply.c:1412",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 7,
+"lit": 41
+},
+{
+"rx": "\"You\\ sneaky\\ .*?!\\ \\ Get\\ out\\ of\\ here\\ with\\ that\\ pick!",
+"n": 2,
+"first": "\"You\\ sneaky\\ .*?!",
+"src": "src/shk.c:649",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 11,
+"lit": 36
+},
+{
+"rx": "\"You\\ still\\ have\\ hidden\\ gold\\.\\ \\ Drop\\ it\\ now\\.",
+"n": 2,
+"first": "\"You\\ still\\ have\\ hidden\\ gold\\.",
+"src": "src/dokick.c:353",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 24,
+"lit": 34
+},
+{
+"rx": ".*?!\\ \\ Don't\\ you\\ leave\\ without\\ paying!",
+"n": 2,
+"first": ".*?!",
+"src": "src/shk.c:427",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 1,
+"lit": 28
+},
+{
+"rx": ".*?!\\ \\ Please\\ pay\\ before\\ leaving\\.",
+"n": 2,
+"first": ".*?!",
+"src": "src/shk.c:426",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 1,
+"lit": 24
+},
+{
+"rx": ".*?!\\ \\ Your\\ silver\\ sheen\\ does\\ not\\ frighten\\ me!",
+"n": 2,
+"first": ".*?!",
+"src": "src/sounds.c:604",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 1,
+"lit": 34
+},
+{
+"rx": ".*?,\\ .*?!\\ \\ .*?\\.",
+"n": 2,
+"first": ".*?,\\ .*?!",
+"src": "src/mail.c:385",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 2,
+"lit": 3
+},
+{
+"rx": ".*?,\\ .*?!\\ \\ Didn't\\ you\\ forget\\ to\\ pay\\?",
+"n": 2,
+"first": ".*?,\\ .*?!",
+"src": "src/shk.c:3228",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 2,
+"lit": 23
+},
+{
+"rx": ".*?,\\ .*?!\\ \\ I\\ was\\ looking\\ for\\ .*?\\.",
+"n": 2,
+"first": ".*?,\\ .*?!",
+"src": "src/shk.c:3222",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 2,
+"lit": 17
+},
+{
+"rx": ".*?,\\ .*?!\\ \\ Welcome.*?\\ to\\ .*?\\ .*?!",
+"n": 2,
+"first": ".*?,\\ .*?!",
+"src": "src/shk.c:567",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 2,
+"lit": 12
+},
+{
+"rx": ".*?\\ -?\\d+\\ .*?\\.\\ \\ Ready\\ -?\\d+\\ of\\ them\\?",
+"n": 2,
+"first": ".*?\\ -?\\d+\\ .*?\\.",
+"src": "src/wield.c:449",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 1,
+"lit": 13
+},
+{
+"rx": ".*?\\ .*?!\\ \\ Didn't\\ you\\ forget\\ to\\ pay\\?",
+"n": 2,
+"first": ".*?\\ .*?!",
+"src": "src/shk.c:3768",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 1,
+"lit": 22
+},
+{
+"rx": ".*?\\ .*?!\\ \\ I\\ was\\ looking\\ for\\ .*?\\.",
+"n": 2,
+"first": ".*?\\ .*?!",
+"src": "src/shk.c:3764",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 1,
+"lit": 16
+},
+{
+"rx": ".*?\\ .*?,\\ welcome\\ to\\ NetHack!\\ \\ You\\ are\\ a.*?\\ .*?\\ .*?\\.",
+"n": 2,
+"first": ".*?\\ .*?,\\ welcome\\ to\\ NetHack!",
+"src": "src/allmain.c:569",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 18,
+"lit": 26
+},
+{
+"rx": ".*?\\ away!\\ \\ .*?\\ away!",
+"n": 2,
+"first": ".*?\\ away!",
+"src": "src/hack.c:1761",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 10
+},
+{
+"rx": ".*?\\ charms\\ you\\.\\ \\ You\\ gladly\\ .*?\\ your\\ .*?\\.",
+"n": 2,
+"first": ".*?\\ charms\\ you\\.",
+"src": "src/steal.c:372",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 10,
+"lit": 24
+},
+{
+"rx": ".*?\\ disgusting\\ to\\ you\\ right\\ now\\.\\ \\ .*?.*",
+"n": 2,
+"first": ".*?\\ disgusting\\ to\\ you\\ right\\ now\\.",
+"src": "src/eat.c:2395",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 24,
+"lit": 24
+},
+{
+"rx": ".*?\\ for\\ -?\\d+\\ .*?\\.\\ \\ Pay\\?",
+"n": 2,
+"first": ".*?\\ for\\ -?\\d+\\ .*?\\.",
+"src": "src/shk.c:1536",
+"versions": [
+"3.4.3"
+],
+"literal": true,
+"lit_first": 4,
+"lit": 8
+},
+{
+"rx": ".*?\\ foul\\ and\\ unfamiliar\\ to\\ you\\.\\ \\ .*?.*",
+"n": 2,
+"first": ".*?\\ foul\\ and\\ unfamiliar\\ to\\ you\\.",
+"src": "src/eat.c:2410",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 23,
+"lit": 23
+},
+{
+"rx": ".*?\\ hits!\\ \\ \\(I\\ hope\\ you\\ don't\\ mind\\.\\)",
+"n": 2,
+"first": ".*?\\ hits!",
+"src": "src/mhitu.c:1386",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 25
+},
+{
+"rx": ".*?\\ like\\ .*?\\ could\\ be\\ something\\ very\\ dangerous!\\ \\ .*?.*",
+"n": 2,
+"first": ".*?\\ like\\ .*?\\ could\\ be\\ something\\ very\\ dangerous!",
+"src": "src/eat.c:2347",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 34,
+"lit": 34
+},
+{
+"rx": ".*?\\ like\\ .*?\\ could\\ be\\ tainted!\\ \\ .*?.*",
+"n": 2,
+"first": ".*?\\ like\\ .*?\\ could\\ be\\ tainted!",
+"src": "src/eat.c:2339",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 19,
+"lit": 19
+},
+{
+"rx": ".*?\\ like\\ .*?\\ might\\ be\\ poisonous!\\ \\ .*?.*",
+"n": 2,
+"first": ".*?\\ like\\ .*?\\ might\\ be\\ poisonous!",
+"src": "src/eat.c:2365",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 21,
+"lit": 21
+},
+{
+"rx": ".*?\\ like\\ .*?\\ might\\ have\\ been\\ poisoned\\.\\ \\ .*?.*",
+"n": 2,
+"first": ".*?\\ like\\ .*?\\ might\\ have\\ been\\ poisoned\\.",
+"src": "src/eat.c:2374",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 26,
+"lit": 26
+},
+{
+"rx": ".*?\\ lit\\.\\ \\ .*?\\ dimly\\.",
+"n": 2,
+"first": ".*?\\ lit\\.",
+"src": "src/apply.c:890",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 4,
+"lit": 10
+},
+{
+"rx": ".*?\\ offers.*?\\ -?\\d+\\ gold\\ piece.*?\\ for.*?\\ .*?\\ .*?\\.\\ \\ Sell\\ .*?\\?",
+"n": 2,
+"first": ".*?\\ offers.*?\\ -?\\d+\\ gold\\ piece.*?\\ for.*?\\ .*?\\ .*?\\.",
+"src": "src/shk.c:2722",
+"versions": [
+"3.4.3"
+],
+"literal": true,
+"lit_first": 19,
+"lit": 24
+},
+{
+"rx": ".*?\\ rather\\ acidic\\.\\ \\ .*?.*",
+"n": 2,
+"first": ".*?\\ rather\\ acidic\\.",
+"src": "src/eat.c:2387",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 13,
+"lit": 13
+},
+{
+"rx": ".*?\\ roars:\\ \\ \"Thou\\ dost\\ profane\\ my\\ shrine!\"",
+"n": 2,
+"first": ".*?\\ roars:",
+"src": "src/priest.c:655",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 32
+},
+{
+"rx": ".*?\\ roars\\ in\\ anger:\\ \\ \"Thou\\ shalt\\ suffer!\"",
+"n": 2,
+"first": ".*?\\ roars\\ in\\ anger:",
+"src": "src/priest.c:647",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 13,
+"lit": 31
+},
+{
+"rx": ".*?\\ says:\\ 'Slow\\ down\\.\\ \\ Think\\ clearly\\.'",
+"n": 2,
+"first": ".*?\\ says:\\ 'Slow\\ down\\.",
+"src": "src/shk.c:3726",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 15,
+"lit": 29
+},
+{
+"rx": ".*?\\ under\\ your\\ heavy\\ load\\.\\ \\ Movement\\ is\\ very\\ hard\\.",
+"n": 2,
+"first": ".*?\\ under\\ your\\ heavy\\ load\\.",
+"src": "src/pickup.c:1416",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 19,
+"lit": 38
+},
+{
+"rx": ".*?\\ under\\ your\\ load\\.\\ \\ Movement\\ is\\ still\\ very\\ hard\\.",
+"n": 2,
+"first": ".*?\\ under\\ your\\ load\\.",
+"src": "src/pickup.c:1432",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 14,
+"lit": 38
+},
+{
+"rx": ".*?\\ unfamiliar\\ to\\ you\\.\\ \\ .*?.*",
+"n": 2,
+"first": ".*?\\ unfamiliar\\ to\\ you\\.",
+"src": "src/eat.c:2421",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 16,
+"lit": 16
+},
+{
+"rx": ".*?\\ unhealthy\\.\\ \\ .*?.*",
+"n": 2,
+"first": ".*?\\ unhealthy\\.",
+"src": "src/eat.c:2380",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 10,
+"lit": 10
+},
+{
+"rx": ".*?\\ voice\\ booms:\\ \\ \"How\\ darest\\ thou\\ harm\\ my\\ servant!\"",
+"n": 2,
+"first": ".*?\\ voice\\ booms:",
+"src": "src/priest.c:651",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 11,
+"lit": 40
+},
+{
+"rx": ".*?\\ your\\ .*?\\ weapon\\.\\ \\ Ready\\ .*?\\ instead\\?",
+"n": 2,
+"first": ".*?\\ your\\ .*?\\ weapon\\.",
+"src": "src/wield.c:469",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 11,
+"lit": 24
+},
+{
+"rx": ".*?\\.\\ \\ Sell\\ .*?\\?",
+"n": 2,
+"first": ".*?\\.",
+"src": "src/shk.c:2983",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 1,
+"lit": 6
+},
+{
+"rx": "BOOM!\\ \\ They\\ explode!",
+"n": 2,
+"first": "BOOM!",
+"src": "src/potion.c:1670",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2"
+],
+"lit_first": 5,
+"lit": 17
+},
+{
+"rx": "Back\\ from\\ the\\ dead,\\ are\\ you\\?\\ \\ I'll\\ remedy\\ that!",
+"n": 2,
+"first": "Back\\ from\\ the\\ dead,\\ are\\ you\\?",
+"src": "src/vault.c:286",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 23,
+"lit": 38
+},
+{
+"rx": "Bad\\ syntax:\\ .*?\\.\\ \\ Enter\\ \"\\?g\"\\ for\\ help\\.",
+"n": 2,
+"first": "Bad\\ syntax:\\ .*?\\.",
+"src": "src/options.c:707",
+"versions": [
+"3.4.3",
+"3.6.0"
+],
+"lit_first": 11,
+"lit": 28
+},
+{
+"rx": "Bang!\\ \\ You\\ hit\\ with\\ the\\ broad\\ side\\ of\\ .*?!",
+"n": 2,
+"first": "Bang!",
+"src": "src/dig.c:263",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 30
+},
+{
+"rx": "Be\\ careful!\\ \\ New\\ moon\\ tonight\\.",
+"n": 2,
+"first": "Be\\ careful!",
+"src": "src/allmain.c:34",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 10,
+"lit": 25
+},
+{
+"rx": "Begone!\\ \\ Thou\\ desecratest\\ this\\ holy\\ place\\ with\\ thy\\ presence\\.",
+"n": 2,
+"first": "Begone!",
+"src": "src/priest.c:443",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 7,
+"lit": 51
+},
+{
+"rx": "Beware!\\ \\ From\\ explore\\ mode\\ there\\ will\\ be\\ no\\ return\\ to\\ normal\\ game\\.",
+"n": 2,
+"first": "Beware!",
+"src": "src/cmd.c:482",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 7,
+"lit": 54
+},
+{
+"rx": "Beware,\\ there\\ will\\ be\\ no\\ return!\\ \\ Still\\ climb\\?",
+"n": 2,
+"first": "Beware,\\ there\\ will\\ be\\ no\\ return!",
+"src": "src/do.c:1108",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 27,
+"lit": 38
+},
+{
+"rx": "Blecch!\\ \\ Rotten\\ .*?!",
+"n": 2,
+"first": "Blecch!",
+"src": "src/eat.c:1203",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 7,
+"lit": 14
+},
+{
+"rx": "Bones\\ file\\ already\\ exists\\.\\ \\ Replace\\ it\\?",
+"n": 2,
+"first": "Bones\\ file\\ already\\ exists\\.",
+"src": "src/bones.c:213",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 23,
+"lit": 33
+},
+{
+"rx": "Brrooaa\\.\\.\\.\\ \\ You\\ land\\ hard\\ at\\ some\\ distance\\.",
+"n": 2,
+"first": "Brrooaa\\.\\.\\.",
+"src": "src/mhitu.c:263",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 10,
+"lit": 36
+},
+{
+"rx": "Bummer!\\ \\ You've\\ .*?\\.",
+"n": 2,
+"first": "Bummer!",
+"src": "src/trap.c:2375",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 7,
+"lit": 14
+},
+{
+"rx": "Bummer!\\ \\ You've\\ crashed\\.",
+"n": 2,
+"first": "Bummer!",
+"src": "src/trap.c:2881",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 7,
+"lit": 21
+},
+{
+"rx": "Buy\\ a\\ potion\\ of\\ gain\\ level\\ for\\ only\\ \\$19\\.99!\\ \\ Guaranteed\\ to\\ be\\ blessed!",
+"n": 2,
+"first": "Buy\\ a\\ potion\\ of\\ gain\\ level\\ for\\ only\\ \\$19\\.99!",
+"src": "src/mail.c:473",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 35,
+"lit": 57
+},
+{
+"rx": "CRASH!\\ \\ You\\ destroy\\ it\\.",
+"n": 2,
+"first": "CRASH!",
+"src": "src/dokick.c:836",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 19
+},
+{
+"rx": "CRASH!\\ \\ You\\ destroy\\ the\\ throne\\.",
+"n": 2,
+"first": "CRASH!",
+"src": "src/dokick.c:838",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 26
+},
+{
+"rx": "Cannot\\ open\\ file\\ .*?\\.\\ \\ Is\\ NetHack\\ installed\\ correctly\\?",
+"n": 2,
+"first": "Cannot\\ open\\ file\\ .*?\\.",
+"src": "src/files.c:1695",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 15,
+"lit": 43
+},
+{
+"rx": "Click!\\ \\ .*?\\ triggers\\ .*?\\.",
+"n": 2,
+"first": "Click!",
+"src": "src/trap.c:2678",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 15
+},
+{
+"rx": "Click!\\ \\ You\\ trigger\\ a\\ rolling\\ boulder\\ trap!",
+"n": 2,
+"first": "Click!",
+"src": "src/trap.c:1528",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 36
+},
+{
+"rx": "Crack!\\ \\ .*?\\ broke!",
+"n": 2,
+"first": "Crack!",
+"src": "src/dokick.c:1078",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 12
+},
+{
+"rx": "Crash!\\ \\ .*?\\ a\\ secret\\ door!",
+"n": 2,
+"first": "Crash!",
+"src": "src/dokick.c:793",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 18
+},
+{
+"rx": "Crash!\\ \\ The\\ ceiling\\ collapses\\ around\\ you!",
+"n": 2,
+"first": "Crash!",
+"src": "src/dig.c:96",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 35
+},
+{
+"rx": "Crash!\\ \\ You\\ kick\\ open\\ a\\ secret\\ passage!",
+"n": 2,
+"first": "Crash!",
+"src": "src/dokick.c:817",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 32
+},
+{
+"rx": "Delicious!\\ \\ Must\\ be\\ a\\ Macintosh!",
+"n": 2,
+"first": "Delicious!",
+"src": "src/eat.c:1439",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 10,
+"lit": 27
+},
+{
+"rx": "Do\\ not\\ pass\\ Go\\.\\ \\ Do\\ not\\ collect\\ 200\\ .*?\\.",
+"n": 2,
+"first": "Do\\ not\\ pass\\ Go\\.",
+"src": "src/end.c:1192",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 12,
+"lit": 28
+},
+{
+"rx": "Do\\ not\\ pass\\ go\\.\\ \\ Do\\ not\\ collect\\ 200\\ .*?\\.",
+"n": 2,
+"first": "Do\\ not\\ pass\\ go\\.",
+"src": "src/end.c:628",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1"
+],
+"lit_first": 12,
+"lit": 28
+},
+{
+"rx": "Dude!\\ \\ The\\ living\\ dead!",
+"n": 2,
+"first": "Dude!",
+"src": "src/dig.c:790",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 19
+},
+{
+"rx": "Dumb\\ move!\\ \\ You\\ strain\\ a\\ muscle\\.",
+"n": 2,
+"first": "Dumb\\ move!",
+"src": "src/dokick.c:1030",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 9,
+"lit": 26
+},
+{
+"rx": "Eek!\\ \\ There's\\ .*?\\ in\\ the\\ sink!",
+"n": 2,
+"first": "Eek!",
+"src": "src/fountain.c:534",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 4,
+"lit": 21
+},
+{
+"rx": "Egads!\\ \\ .*?\\ bite.*?\\ your\\ .*?!",
+"n": 2,
+"first": "Egads!",
+"src": "src/timeout.c:645",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 15
+},
+{
+"rx": "Far\\ out!\\ \\ Everything\\ is\\ all\\ cosmic\\ again!",
+"n": 2,
+"first": "Far\\ out!",
+"src": "src/potion.c:185",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 7,
+"lit": 34
+},
+{
+"rx": "Far\\ out,\\ man!\\ \\ You.*",
+"n": 2,
+"first": "Far\\ out,\\ man!",
+"src": "src/pline.c:434",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 11,
+"lit": 14
+},
+{
+"rx": "Flupp!\\ \\ .*?\\.",
+"n": 2,
+"first": "Flupp!",
+"src": "src/dokick.c:979",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2"
+],
+"lit_first": 6,
+"lit": 7
+},
+{
+"rx": "Gaggg\\.\\.\\.\\ this\\ tastes\\ like\\ sewage!\\ \\ You\\ vomit\\.",
+"n": 2,
+"first": "Gaggg\\.\\.\\.\\ this\\ tastes\\ like\\ sewage!",
+"src": "src/fountain.c:577",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 29,
+"lit": 38
+},
+{
+"rx": "Gee!\\ \\ All\\ of\\ a\\ sudden,\\ you.*",
+"n": 2,
+"first": "Gee!",
+"src": "src/pline.c:434",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 4,
+"lit": 20
+},
+{
+"rx": "Go\\ to\\ Nowhere\\.\\ \\ Are\\ you\\ sure\\?",
+"n": 2,
+"first": "Go\\ to\\ Nowhere\\.",
+"src": "src/teleport.c:646",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 12,
+"lit": 23
+},
+{
+"rx": "Halt!\\ \\ You're\\ under\\ arrest!",
+"n": 2,
+"first": "Halt!",
+"src": "src/mon.c:2726",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 23
+},
+{
+"rx": "Halt,\\ thief!\\ \\ You're\\ under\\ arrest!",
+"n": 2,
+"first": "Halt,\\ thief!",
+"src": "src/dokick.c:1083",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 11,
+"lit": 29
+},
+{
+"rx": "Halt,\\ vandal!\\ \\ You're\\ under\\ arrest!",
+"n": 2,
+"first": "Halt,\\ vandal!",
+"src": "src/dig.c:1040",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 12,
+"lit": 30
+},
+{
+"rx": "Hark!\\ \\ \".*?\\.\"",
+"n": 2,
+"first": "Hark!",
+"src": "src/mail.c:414",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 8
+},
+{
+"rx": "Here\\ lies\\ Ezekiel,\\ age\\ 102\\.\\ \\ The\\ good\\ die\\ young\\.",
+"n": 2,
+"first": "Here\\ lies\\ Ezekiel,\\ age\\ 102\\.",
+"src": "src/engrave.c:1225",
+"versions": [
+"3.4.3"
+],
+"literal": true,
+"lit_first": 23,
+"lit": 39
+},
+{
+"rx": "Hey!\\ \\ Who\\ left\\ that\\ .*?\\ in\\ here\\?",
+"n": 2,
+"first": "Hey!",
+"src": "src/vault.c:419",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 4,
+"lit": 22
+},
+{
+"rx": "Hey,\\ black\\ dragon!\\ \\ Disintegrate\\ THIS!",
+"n": 2,
+"first": "Hey,\\ black\\ dragon!",
+"src": "src/read.c:70",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 16,
+"lit": 33
+},
+{
+"rx": "How\\ pitiful\\.\\ \\ Isn't\\ that\\ the\\ pits\\?",
+"n": 2,
+"first": "How\\ pitiful\\.",
+"src": "src/trap.c:904",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 11,
+"lit": 28
+},
+{
+"rx": "Huh,\\ What\\?\\ \\ Where\\ am\\ I\\?",
+"n": 2,
+"first": "Huh,\\ What\\?",
+"src": "src/potion.c:702",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 9,
+"lit": 18
+},
+{
+"rx": "Huh\\?\\ \\ That\\ doesn't\\ look\\ like\\ you!",
+"n": 2,
+"first": "Huh\\?",
+"src": "src/apply.c:632",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 4,
+"lit": 27
+},
+{
+"rx": "I\\ am\\ a\\ Valkyrie\\.\\ \\ If\\ you\\ see\\ me\\ running,\\ try\\ to\\ keep\\ up\\.",
+"n": 2,
+"first": "I\\ am\\ a\\ Valkyrie\\.",
+"src": "src/read.c:109",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 13,
+"lit": 43
+},
+{
+"rx": "I\\ am\\ in\\ your\\ debt\\.\\ \\ I\\ will\\ grant\\ one\\ wish!",
+"n": 2,
+"first": "I\\ am\\ in\\ your\\ debt\\.",
+"src": "src/potion.c:1955",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 14,
+"lit": 32
+},
+{
+"rx": "I\\ crown\\ thee\\.\\.\\.\\ \\ The\\ Hand\\ of\\ Elbereth!",
+"n": 2,
+"first": "I\\ crown\\ thee\\.\\.\\.",
+"src": "src/pray.c:659",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 13,
+"lit": 31
+},
+{
+"rx": "I\\ give\\ up\\.\\ \\ Sorry\\.",
+"n": 2,
+"first": "I\\ give\\ up\\.",
+"src": "src/files.c:1331",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 8,
+"lit": 14
+},
+{
+"rx": "I\\ won't\\ stock\\ that\\.\\ \\ Take\\ it\\ out\\ of\\ here!",
+"n": 2,
+"first": "I\\ won't\\ stock\\ that\\.",
+"src": "src/shk.c:2127",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 16,
+"lit": 32
+},
+{
+"rx": "Idiot!\\ \\ You've\\ shot\\ yourself!",
+"n": 2,
+"first": "Idiot!",
+"src": "src/zap.c:1964",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 25
+},
+{
+"rx": "It\\ is\\ hot\\ here\\.\\ \\ You\\ smell\\ smoke\\.\\.\\.",
+"n": 2,
+"first": "It\\ is\\ hot\\ here\\.",
+"src": "src/do.c:1285",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 12,
+"lit": 28
+},
+{
+"rx": "It\\ reads:\\ \\ \".*?\"",
+"n": 2,
+"first": "It\\ reads:",
+"src": "src/mail.c:456",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 8,
+"lit": 10
+},
+{
+"rx": "It\\ sounds\\ like:\\ \\ \".*?\"\\.",
+"n": 2,
+"first": "It\\ sounds\\ like:",
+"src": "src/pray.c:909",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 13,
+"lit": 16
+},
+{
+"rx": "KAABLAMM!!!\\ \\ .*?\\ .*?.*?\\ off!",
+"n": 2,
+"first": "KAABLAMM!!!",
+"src": "src/trap.c:1124",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 11,
+"lit": 15
+},
+{
+"rx": "KAABLAMM!!!\\ \\ .*?\\ .*?\\ land\\ mine\\.",
+"n": 2,
+"first": "KAABLAMM!!!",
+"src": "src/hack.c:141",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 11,
+"lit": 20
+},
+{
+"rx": "KAABLAMM!!!\\ \\ .*?\\ triggers\\ .*?\\ land\\ mine!",
+"n": 2,
+"first": "KAABLAMM!!!",
+"src": "src/trap.c:2100",
+"versions": [
+"3.4.3",
+"3.6.0"
+],
+"lit_first": 11,
+"lit": 28
+},
+{
+"rx": "KAABLAMM!!!\\ \\ You\\ triggered\\ .*?\\ land\\ mine!",
+"n": 2,
+"first": "KAABLAMM!!!",
+"src": "src/trap.c:1140",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 11,
+"lit": 32
+},
+{
+"rx": "KABOOM!!\\ \\ .*?\\ was\\ booby\\-trapped!",
+"n": 2,
+"first": "KABOOM!!",
+"src": "src/trap.c:3852",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 8,
+"lit": 25
+},
+{
+"rx": "KABOOM!!\\ \\ You\\ see\\ a\\ door\\ explode\\.",
+"n": 2,
+"first": "KABOOM!!",
+"src": "src/lock.c:838",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 8,
+"lit": 27
+},
+{
+"rx": "KADOOM!\\ \\ The\\ boulder\\ falls\\ in!",
+"n": 2,
+"first": "KADOOM!",
+"src": "src/dig.c:827",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 7,
+"lit": 25
+},
+{
+"rx": "KADOOM!\\ \\ The\\ boulder\\ falls\\ into\\ a\\ chasm.*?!",
+"n": 2,
+"first": "KADOOM!",
+"src": "src/music.c:331",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 7,
+"lit": 33
+},
+{
+"rx": "Kaablamm!\\ \\ .*?\\ an\\ explosion\\ in\\ the\\ distance!",
+"n": 2,
+"first": "Kaablamm!",
+"src": "src/trap.c:2640",
+"versions": [
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 9,
+"lit": 34
+},
+{
+"rx": "Kaablamm!\\ \\ You\\ hear\\ an\\ explosion\\ in\\ the\\ distance!",
+"n": 2,
+"first": "Kaablamm!",
+"src": "src/trap.c:2104",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2"
+],
+"lit_first": 9,
+"lit": 41
+},
+{
+"rx": "Kerplunk!\\ \\ You\\ no\\ longer\\ feel\\ .*?\\.",
+"n": 2,
+"first": "Kerplunk!",
+"src": "src/hack.c:166",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 9,
+"lit": 25
+},
+{
+"rx": "Klunk!\\ \\ The\\ pipes\\ vibrate\\ noisily\\.",
+"n": 2,
+"first": "Klunk!",
+"src": "src/dokick.c:951",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 29
+},
+{
+"rx": "Leash\\ yourself\\?\\ \\ Very\\ funny\\.\\.\\.",
+"n": 2,
+"first": "Leash\\ yourself\\?",
+"src": "src/apply.c:438",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 14,
+"lit": 26
+},
+{
+"rx": "No,\\ mortal!\\ \\ That\\ will\\ not\\ be\\ done\\.",
+"n": 2,
+"first": "No,\\ mortal!",
+"src": "src/read.c:1644",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 10,
+"lit": 28
+},
+{
+"rx": "Oh,\\ yes!\\ \\ You'll\\ pay!",
+"n": 2,
+"first": "Oh,\\ yes!",
+"src": "src/shk.c:3595",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 7,
+"lit": 17
+},
+{
+"rx": "Oh,\\ yes,\\ of\\ course\\.\\ \\ Sorry\\ to\\ have\\ disturbed\\ you\\.",
+"n": 2,
+"first": "Oh,\\ yes,\\ of\\ course\\.",
+"src": "src/vault.c:282",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 16,
+"lit": 40
+},
+{
+"rx": "Oh\\ my!\\ \\ Your\\ name\\ appears\\ in\\ the\\ book!",
+"n": 2,
+"first": "Oh\\ my!",
+"src": "src/spell.c:309",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 30
+},
+{
+"rx": "Oh\\ wow!\\ \\ Everything\\ .*?\\ so\\ cosmic!",
+"n": 2,
+"first": "Oh\\ wow!",
+"src": "src/potion.c:252",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 6,
+"lit": 25
+},
+{
+"rx": "Oh\\ wow!\\ \\ Great\\ stuff!",
+"n": 2,
+"first": "Oh\\ wow!",
+"src": "src/eat.c:923",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 17
+},
+{
+"rx": "Ooph!\\ \\ This\\ tastes\\ like\\ .*?.*?!",
+"n": 2,
+"first": "Ooph!",
+"src": "src/potion.c:499",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 20
+},
+{
+"rx": "Oops!\\ \\ .*?\\ away\\ from\\ you!",
+"n": 2,
+"first": "Oops!",
+"src": "src/apply.c:2986",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 17
+},
+{
+"rx": "Oops!\\ \\ .*?\\ out\\ of\\ your\\ grasp!",
+"n": 2,
+"first": "Oops!",
+"src": "src/write.c:235",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 20
+},
+{
+"rx": "Oops!\\ \\ .*?\\ out\\ of\\ your\\ reach!",
+"n": 2,
+"first": "Oops!",
+"src": "src/apply.c:2981",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 20
+},
+{
+"rx": "Oops!\\ \\ .*?\\ to\\ the\\ floor!",
+"n": 2,
+"first": "Oops!",
+"src": "src/apply.c:2987",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 16
+},
+{
+"rx": "Ouch!\\ \\ .*?\\ and\\ .*?\\ you!",
+"n": 2,
+"first": "Ouch!",
+"src": "src/dig.c:281",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 12
+},
+{
+"rx": "Ouch!\\ \\ That\\ hurts!",
+"n": 2,
+"first": "Ouch!",
+"src": "src/dokick.c:1001",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 15
+},
+{
+"rx": "Ouch!\\ \\ You've\\ been\\ slimed!",
+"n": 2,
+"first": "Ouch!",
+"src": "src/mhitu.c:1735",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 22
+},
+{
+"rx": "Ouch!\\ \\ You\\ bump\\ into\\ a\\ door\\.",
+"n": 2,
+"first": "Ouch!",
+"src": "src/hack.c:607",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 22
+},
+{
+"rx": "Ouch!\\ \\ Your\\ .*?\\ .*?\\ and\\ .*?\\ you!",
+"n": 2,
+"first": "Ouch!",
+"src": "src/dig.c:256",
+"versions": [
+"3.4.3"
+],
+"lit_first": 5,
+"lit": 16
+},
+{
+"rx": "Pheew!\\ \\ That\\ was\\ close\\.",
+"n": 2,
+"first": "Pheew!",
+"src": "src/trap.c:2937",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 19
+},
+{
+"rx": "Program\\ in\\ disorder!\\ \\ \\(Saving\\ and\\ reloading\\ may\\ fix\\ this\\ problem\\.\\)",
+"n": 2,
+"first": "Program\\ in\\ disorder!",
+"src": "src/pline.c:457",
+"versions": [
+"3.6.1"
+],
+"lit_first": 18,
+"lit": 56
+},
+{
+"rx": "Reading\\ mail\\ will\\ violate\\ \"illiterate\"\\ conduct\\.\\ \\ Read\\ anyway\\?",
+"n": 2,
+"first": "Reading\\ mail\\ will\\ violate\\ \"illiterate\"\\ conduct\\.",
+"src": "src/read.c:320",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 42,
+"lit": 53
+},
+{
+"rx": "Saddle\\ yourself\\?\\ \\ Very\\ funny\\.\\.\\.",
+"n": 2,
+"first": "Saddle\\ yourself\\?",
+"src": "src/steed.c:65",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 15,
+"lit": 27
+},
+{
+"rx": "So,\\ mortal!\\ \\ You\\ dare\\ desecrate\\ my\\ High\\ Temple!",
+"n": 2,
+"first": "So,\\ mortal!",
+"src": "src/pray.c:1332",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 10,
+"lit": 39
+},
+{
+"rx": "Splat!\\ \\ .*?\\ is\\ hit\\ with\\ .*?\\ egg!",
+"n": 2,
+"first": "Splat!",
+"src": "src/mthrowu.c:359",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 19
+},
+{
+"rx": "Splat!\\ \\ You\\ hit\\ .*?\\ with\\ .*?\\ .*?\\ egg.*?!",
+"n": 2,
+"first": "Splat!",
+"src": "src/uhitm.c:952",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 20
+},
+{
+"rx": "Talk\\?\\ \\ Here\\ is\\ what\\ I\\ have\\ to\\ say!",
+"n": 2,
+"first": "Talk\\?",
+"src": "src/priest.c:425",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 26
+},
+{
+"rx": "Tastes\\ great!\\ \\ Less\\ filling!",
+"n": 2,
+"first": "Tastes\\ great!",
+"src": "src/eat.c:1805",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 12,
+"lit": 24
+},
+{
+"rx": "That\\ should\\ do\\.\\ \\ Now\\ beat\\ it!",
+"n": 2,
+"first": "That\\ should\\ do\\.",
+"src": "src/dokick.c:323",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 13,
+"lit": 23
+},
+{
+"rx": "The\\ grave\\ seems\\ unused\\.\\ \\ Strange\\.\\.\\.\\.",
+"n": 2,
+"first": "The\\ grave\\ seems\\ unused\\.",
+"src": "src/dig.c:801",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 20,
+"lit": 31
+},
+{
+"rx": "The\\ pipes\\ break!\\ \\ Water\\ spurts\\ out!",
+"n": 2,
+"first": "The\\ pipes\\ break!",
+"src": "src/fountain.c:501",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 14,
+"lit": 29
+},
+{
+"rx": "The\\ runes\\ appear\\ scrambled\\.\\ \\ You\\ can't\\ read\\ them!",
+"n": 2,
+"first": "The\\ runes\\ appear\\ scrambled\\.",
+"src": "src/spell.c:220",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 24,
+"lit": 41
+},
+{
+"rx": "The\\ water\\ is\\ foul!\\ \\ You\\ gag\\ and\\ vomit\\.",
+"n": 2,
+"first": "The\\ water\\ is\\ foul!",
+"src": "src/fountain.c:249",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 15,
+"lit": 30
+},
+{
+"rx": "The\\ webbing\\ sticks\\ to\\ you\\.\\ \\ You're\\ caught\\ too!",
+"n": 2,
+"first": "The\\ webbing\\ sticks\\ to\\ you\\.",
+"src": "src/trap.c:4087",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 22,
+"lit": 38
+},
+{
+"rx": "There\\ .*?\\ and\\ .*?\\ here\\.\\ \\ .*?\\ .*?\\?",
+"n": 2,
+"first": "There\\ .*?\\ and\\ .*?\\ here\\.",
+"src": "src/trap.c:4426",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 13,
+"lit": 14
+},
+{
+"rx": "This\\ place's\\ too\\ crowded\\.\\ \\ I'm\\ outta\\ here\\.",
+"n": 2,
+"first": "This\\ place's\\ too\\ crowded\\.",
+"src": "src/mail.c:347",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 22,
+"lit": 35
+},
+{
+"rx": "This\\ spellbook\\ is\\ .*?difficult\\ to\\ comprehend\\.\\ \\ Continue\\?",
+"n": 2,
+"first": "This\\ spellbook\\ is\\ .*?difficult\\ to\\ comprehend\\.",
+"src": "src/spell.c:541",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 37,
+"lit": 46
+},
+{
+"rx": "Thou\\ wouldst\\ have\\ words,\\ eh\\?\\ \\ I'll\\ give\\ thee\\ a\\ word\\ or\\ two!",
+"n": 2,
+"first": "Thou\\ wouldst\\ have\\ words,\\ eh\\?",
+"src": "src/priest.c:424",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 24,
+"lit": 47
+},
+{
+"rx": "Thump!\\ \\ Your\\ blow\\ bounces\\ harmlessly\\ off\\ the\\ statue\\.",
+"n": 2,
+"first": "Thump!",
+"src": "src/apply.c:2867",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 44
+},
+{
+"rx": "Ugh\\.\\ \\ Rotten\\ egg\\.",
+"n": 2,
+"first": "Ugh\\.",
+"src": "src/eat.c:1443",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 4,
+"lit": 14
+},
+{
+"rx": "Ulch!\\ \\ That\\ potion\\ smells\\ terrible!",
+"n": 2,
+"first": "Ulch!",
+"src": "src/potion.c:1192",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 30
+},
+{
+"rx": "Ulch!\\ \\ That\\ potion\\ tasted\\ foul!",
+"n": 2,
+"first": "Ulch!",
+"src": "src/potion.c:710",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 26
+},
+{
+"rx": "Ulch!\\ \\ This\\ makes\\ you\\ feel\\ mediocre!",
+"n": 2,
+"first": "Ulch!",
+"src": "src/potion.c:422",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 30
+},
+{
+"rx": "Up,\\ up,\\ and\\ awaaaay!\\ \\ You're\\ walking\\ on\\ air!",
+"n": 2,
+"first": "Up,\\ up,\\ and\\ awaaaay!",
+"src": "src/trap.c:2270",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 17,
+"lit": 36
+},
+{
+"rx": "Wait!\\ \\ That's\\ .*?!",
+"n": 2,
+"first": "Wait!",
+"src": "src/uhitm.c:2404",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 12
+},
+{
+"rx": "Wait!\\ \\ There's\\ .*?\\ hiding\\ under\\ .*?!",
+"n": 2,
+"first": "Wait!",
+"src": "src/uhitm.c:179",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 24
+},
+{
+"rx": "Wait!\\ \\ There's\\ .*?\\ there\\ you\\ can't\\ see!",
+"n": 2,
+"first": "Wait!",
+"src": "src/uhitm.c:135",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 29
+},
+{
+"rx": "Wait!\\ \\ There's\\ a\\ hidden\\ monster\\ there!",
+"n": 2,
+"first": "Wait!",
+"src": "src/uhitm.c:177",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 32
+},
+{
+"rx": "Wait,\\ .*?!\\ \\ That's\\ a\\ .*?\\ named\\ .*?!",
+"n": 2,
+"first": "Wait,\\ .*?!",
+"src": "src/mhitu.c:432",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 19
+},
+{
+"rx": "Wait,\\ .*?!\\ \\ That\\ .*?\\ is\\ really\\ .*?\\ named\\ .*?!",
+"n": 2,
+"first": "Wait,\\ .*?!",
+"src": "src/mhitu.c:447",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 24
+},
+{
+"rx": "Wait,\\ .*?!\\ \\ There's\\ a\\ .*?\\ named\\ .*?\\ hiding\\ under\\ .*?!",
+"n": 2,
+"first": "Wait,\\ .*?!",
+"src": "src/mhitu.c:418",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 31
+},
+{
+"rx": "Wait,\\ .*?!\\ \\ There's\\ a\\ hidden\\ .*?\\ named\\ .*?\\ there!",
+"n": 2,
+"first": "Wait,\\ .*?!",
+"src": "src/mhitu.c:415",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 31
+},
+{
+"rx": "Waiting\\ for\\ access\\ to\\ .*?\\.\\ \\ \\(-?\\d+\\ retries\\ left\\)\\.",
+"n": 2,
+"first": "Waiting\\ for\\ access\\ to\\ .*?\\.",
+"src": "src/files.c:1324",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 19,
+"lit": 33
+},
+{
+"rx": "Waiting\\ for\\ release\\ of\\ fcntl\\ lock\\ on\\ .*?\\.\\ \\ \\(-?\\d+\\ retries\\ left\\.\\)",
+"n": 2,
+"first": "Waiting\\ for\\ release\\ of\\ fcntl\\ lock\\ on\\ .*?\\.",
+"src": "src/files.c:1720",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 31,
+"lit": 45
+},
+{
+"rx": "Watch\\ out!\\ \\ Bad\\ things\\ can\\ happen\\ on\\ Friday\\ the\\ 13th\\.",
+"n": 2,
+"first": "Watch\\ out!",
+"src": "src/allmain.c:38",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 9,
+"lit": 43
+},
+{
+"rx": "What\\ are\\ you\\ looking\\ for\\?\\ \\ The\\ exit\\?",
+"n": 2,
+"first": "What\\ are\\ you\\ looking\\ for\\?",
+"src": "src/detect.c:1177",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 21,
+"lit": 29
+},
+{
+"rx": "What\\ would\\ you\\ write\\?\\ \\ \"Jonah\\ was\\ here\"\\?",
+"n": 2,
+"first": "What\\ would\\ you\\ write\\?",
+"src": "src/engrave.c:476",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 18,
+"lit": 33
+},
+{
+"rx": "Whee!\\ \\ .*?\\ .*?\\ across\\ the\\ .*?\\.",
+"n": 2,
+"first": "Whee!",
+"src": "src/dokick.c:547",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 15
+},
+{
+"rx": "Whoa!\\ \\ Everything\\ .*?\\ different\\.",
+"n": 2,
+"first": "Whoa!",
+"src": "src/do.c:1296",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 25
+},
+{
+"rx": "Whoa!\\ \\ Psychedelic\\ colors,\\ .*?!",
+"n": 2,
+"first": "Whoa!",
+"src": "src/detect.c:837",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 5,
+"lit": 24
+},
+{
+"rx": "Window\\ processor\\ .*?\\ not\\ recognized\\.\\ \\ Choices\\ are:.*",
+"n": 2,
+"first": "Window\\ processor\\ .*?\\ not\\ recognized\\.",
+"src": "src/windows.c:268",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 29,
+"lit": 40
+},
+{
+"rx": "Window\\ type\\ .*?\\ not\\ recognized\\.\\ \\ Choices\\ are:.*",
+"n": 2,
+"first": "Window\\ type\\ .*?\\ not\\ recognized\\.",
+"src": "src/windows.c:111",
+"versions": [
+"3.4.3",
+"3.6.0"
+],
+"literal": true,
+"lit_first": 24,
+"lit": 35
+},
+{
+"rx": "Window\\ type\\ .*?\\ not\\ recognized\\.\\ \\ Choices\\ are:\\ .*?.*",
+"n": 2,
+"first": "Window\\ type\\ .*?\\ not\\ recognized\\.",
+"src": "src/windows.c:255",
+"versions": [
+"3.6.1"
+],
+"literal": true,
+"lit_first": 24,
+"lit": 35
+},
+{
+"rx": "Window\\ type\\ .*?\\ not\\ recognized\\.\\ \\ The\\ only\\ choice\\ is:\\ .*?.*",
+"n": 2,
+"first": "Window\\ type\\ .*?\\ not\\ recognized\\.",
+"src": "src/windows.c:241",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 24,
+"lit": 40
+},
+{
+"rx": "Window\\ type\\ .*?\\ not\\ recognized\\.\\ \\ The\\ only\\ choice\\ is:\\ .*?\\.",
+"n": 2,
+"first": "Window\\ type\\ .*?\\ not\\ recognized\\.",
+"src": "src/windows.c:229",
+"versions": [
+"3.6.0"
+],
+"literal": true,
+"lit_first": 24,
+"lit": 41
+},
+{
+"rx": "Wow!\\ \\ Modern\\ art\\.",
+"n": 2,
+"first": "Wow!",
+"src": "src/read.c:1076",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 4,
+"lit": 14
+},
+{
+"rx": "Wow!\\ \\ This\\ makes\\ you\\ feel\\ .*?!",
+"n": 2,
+"first": "Wow!",
+"src": "src/potion.c:425",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 4,
+"lit": 21
+},
+{
+"rx": "Wow!\\ \\ This\\ makes\\ you\\ feel\\ great!",
+"n": 2,
+"first": "Wow!",
+"src": "src/fountain.c:209",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 4,
+"lit": 26
+},
+{
+"rx": "Yecch!\\ \\ This\\ stuff\\ tastes\\ like\\ poison\\.",
+"n": 2,
+"first": "Yecch!",
+"src": "src/potion.c:656",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 32
+},
+{
+"rx": "Yecch!\\ \\ This\\ tastes\\ .*?\\.",
+"n": 2,
+"first": "Yecch!",
+"src": "src/potion.c:561",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 17
+},
+{
+"rx": "Yecch!\\ \\ You've\\ been\\ creamed\\.",
+"n": 2,
+"first": "Yecch!",
+"src": "src/mthrowu.c:397",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 24
+},
+{
+"rx": "Yecch!\\ \\ Your\\ .*?\\ .*?\\ gunk\\ on\\ it!",
+"n": 2,
+"first": "Yecch!",
+"src": "src/apply.c:119",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 19
+},
+{
+"rx": "Yes,\\ you\\ do\\.\\ \\ .*?",
+"n": 2,
+"first": "Yes,\\ you\\ do\\.",
+"src": "src/timeout.c:425",
+"versions": [
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 10,
+"lit": 10
+},
+{
+"rx": "Yes,\\ you\\ do\\.\\ \\ .*?.*",
+"n": 2,
+"first": "Yes,\\ you\\ do\\.",
+"src": "src/timeout.c:425",
+"versions": [
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 10,
+"lit": 10
+},
+{
+"rx": "Yes,\\ you\\ do\\.\\ \\ Green\\ slime\\ has\\ been\\ genocided\\.\\.\\.",
+"n": 2,
+"first": "Yes,\\ you\\ do\\.",
+"src": "src/timeout.c:416",
+"versions": [
+"3.6.2"
+],
+"lit_first": 10,
+"lit": 39
+},
+{
+"rx": "Yes\\.\\.\\.\\ \\ But\\ War\\ does\\ not\\ preserve\\ its\\ enemies\\.\\.\\.",
+"n": 2,
+"first": "Yes\\.\\.\\.",
+"src": "src/apply.c:1412",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 6,
+"lit": 40
+},
+{
+"rx": "Yikes!\\ \\ You've\\ frozen\\ yourself!",
+"n": 2,
+"first": "Yikes!",
+"src": "src/apply.c:624",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 6,
+"lit": 27
+},
+{
+"rx": "You're\\ covered\\ in\\ .*?!\\ \\ It\\ burns!",
+"n": 2,
+"first": "You're\\ covered\\ in\\ .*?!",
+"src": "src/mhitu.c:1511",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 16,
+"lit": 24
+},
+{
+"rx": "You're\\ covered\\ in\\ acid!\\ \\ It\\ burns!",
+"n": 2,
+"first": "You're\\ covered\\ in\\ acid!",
+"src": "src/mhitu.c:1440",
+"versions": [
+"3.6.0"
+],
+"lit_first": 20,
+"lit": 28
+},
+{
+"rx": "You're\\ joking!\\ \\ In\\ this\\ weather\\?",
+"n": 2,
+"first": "You're\\ joking!",
+"src": "src/spell.c:1237",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 13,
+"lit": 27
+},
+{
+"rx": "You\\ .*?\\ under\\ your\\ heavy\\ load\\.\\ \\ Movement\\ is\\ very\\ hard\\.",
+"n": 2,
+"first": "You\\ .*?\\ under\\ your\\ heavy\\ load\\.",
+"src": "src/pickup.c:1416",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 22,
+"lit": 41
+},
+{
+"rx": "You\\ .*?\\ under\\ your\\ load\\.\\ \\ Movement\\ is\\ still\\ very\\ hard\\.",
+"n": 2,
+"first": "You\\ .*?\\ under\\ your\\ load\\.",
+"src": "src/pickup.c:1432",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 17,
+"lit": 41
+},
+{
+"rx": "You\\ are\\ covered\\ in\\ slime!\\ \\ It\\ burns!",
+"n": 2,
+"first": "You\\ are\\ covered\\ in\\ slime!",
+"src": "src/mhitu.c:1736",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 21,
+"lit": 29
+},
+{
+"rx": "You\\ are\\ lucky!\\ \\ Full\\ moon\\ tonight\\.",
+"n": 2,
+"first": "You\\ are\\ lucky!",
+"src": "src/allmain.c:31",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 12,
+"lit": 28
+},
+{
+"rx": "You\\ are\\ wielding\\ -?\\d+\\ .*?\\.\\ \\ Ready\\ -?\\d+\\ of\\ them\\?",
+"n": 2,
+"first": "You\\ are\\ wielding\\ -?\\d+\\ .*?\\.",
+"src": "src/wield.c:414",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 15,
+"lit": 27
+},
+{
+"rx": "You\\ are\\ wielding\\ .*?\\.\\ \\ Ready\\ .*?\\ instead\\?",
+"n": 2,
+"first": "You\\ are\\ wielding\\ .*?\\.",
+"src": "src/wield.c:431",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 15,
+"lit": 28
+},
+{
+"rx": "You\\ break\\ .*?\\ mirror\\.\\ \\ That's\\ bad\\ luck!",
+"n": 2,
+"first": "You\\ break\\ .*?\\ mirror\\.",
+"src": "src/uhitm.c:702",
+"versions": [
+"3.4.3"
+],
+"lit_first": 15,
+"lit": 29
+},
+{
+"rx": "You\\ break\\ .*?\\.\\ \\ That's\\ bad\\ luck!",
+"n": 2,
+"first": "You\\ break\\ .*?\\.",
+"src": "src/uhitm.c:748",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 9,
+"lit": 23
+},
+{
+"rx": "You\\ bump\\ into\\ .*?\\.\\ \\ Ouch!",
+"n": 2,
+"first": "You\\ bump\\ into\\ .*?\\.",
+"src": "src/region.c:860",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 12,
+"lit": 17
+},
+{
+"rx": "You\\ bump\\ into\\ a\\ .*?\\.\\ \\ Ouch!",
+"n": 2,
+"first": "You\\ bump\\ into\\ a\\ .*?\\.",
+"src": "src/dothrow.c:486",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 13,
+"lit": 18
+},
+{
+"rx": "You\\ can't\\ breathe\\.\\ \\ Sorry\\.",
+"n": 2,
+"first": "You\\ can't\\ breathe\\.",
+"src": "src/polyself.c:745",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 16,
+"lit": 22
+},
+{
+"rx": "You\\ can't\\ speak\\.\\ \\ You're\\ choking!",
+"n": 2,
+"first": "You\\ can't\\ speak\\.",
+"src": "src/sounds.c:847",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 14,
+"lit": 28
+},
+{
+"rx": "You\\ can't\\.\\ \\ .*?\\ cursed\\.",
+"n": 2,
+"first": "You\\ can't\\.",
+"src": "src/do_wear.c:1170",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 9,
+"lit": 16
+},
+{
+"rx": "You\\ can't\\.\\ \\ The\\ saddle\\ .*?\\ cursed\\.",
+"n": 2,
+"first": "You\\ can't\\.",
+"src": "src/steed.c:506",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 9,
+"lit": 25
+},
+{
+"rx": "You\\ can't\\.\\ \\ The\\ saddle\\ seems\\ to\\ be\\ stuck\\ to\\ .*?\\.",
+"n": 2,
+"first": "You\\ can't\\.",
+"src": "src/pickup.c:1866",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 9,
+"lit": 35
+},
+{
+"rx": "You\\ can't\\.\\ \\ There\\ isn't\\ anywhere\\ for\\ you\\ to\\ stand\\.",
+"n": 2,
+"first": "You\\ can't\\.",
+"src": "src/steed.c:532",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 9,
+"lit": 41
+},
+{
+"rx": "You\\ cannibal!\\ \\ You\\ will\\ regret\\ this!",
+"n": 2,
+"first": "You\\ cannibal!",
+"src": "src/eat.c:450",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 12,
+"lit": 30
+},
+{
+"rx": "You\\ charm\\ .*?\\.\\ \\ She\\ gladly\\ hands\\ over\\ .*?her\\ possessions\\.",
+"n": 2,
+"first": "You\\ charm\\ .*?\\.",
+"src": "src/uhitm.c:1557",
+"versions": [
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 9,
+"lit": 42
+},
+{
+"rx": "You\\ charm\\ .*?\\.\\ \\ She\\ gladly\\ hands\\ over\\ her\\ possessions\\.",
+"n": 2,
+"first": "You\\ charm\\ .*?\\.",
+"src": "src/uhitm.c:1225",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2"
+],
+"lit_first": 9,
+"lit": 42
+},
+{
+"rx": "You\\ crash\\ into\\ some\\ iron\\ bars\\.\\ \\ Ouch!",
+"n": 2,
+"first": "You\\ crash\\ into\\ some\\ iron\\ bars\\.",
+"src": "src/dothrow.c:481",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 25,
+"lit": 30
+},
+{
+"rx": "You\\ don't\\ have\\ that\\ many!\\ \\ You\\ have\\ only\\ -?\\d+\\.",
+"n": 2,
+"first": "You\\ don't\\ have\\ that\\ many!",
+"src": "src/invent.c:1063",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 21,
+"lit": 33
+},
+{
+"rx": "You\\ don't\\ need\\ a\\ gravestone\\.\\ \\ Yet\\.",
+"n": 2,
+"first": "You\\ don't\\ need\\ a\\ gravestone\\.",
+"src": "src/hack.c:2350",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 24,
+"lit": 28
+},
+{
+"rx": "You\\ feel\\ cured\\.\\ \\ What\\ a\\ relief!",
+"n": 2,
+"first": "You\\ feel\\ cured\\.",
+"src": "src/potion.c:144",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 13,
+"lit": 25
+},
+{
+"rx": "You\\ find\\ a\\ trap!\\ \\ Do\\ you\\ want\\ to\\ try\\ to\\ disarm\\ it\\?",
+"n": 2,
+"first": "You\\ find\\ a\\ trap!",
+"src": "src/lock.c:121",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 13,
+"lit": 38
+},
+{
+"rx": "You\\ rebalance\\ your\\ load\\.\\ \\ Movement\\ is\\ difficult\\.",
+"n": 2,
+"first": "You\\ rebalance\\ your\\ load\\.",
+"src": "src/pickup.c:1414",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 21,
+"lit": 41
+},
+{
+"rx": "You\\ rebalance\\ your\\ load\\.\\ \\ Movement\\ is\\ still\\ difficult\\.",
+"n": 2,
+"first": "You\\ rebalance\\ your\\ load\\.",
+"src": "src/pickup.c:1430",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 21,
+"lit": 46
+},
+{
+"rx": "You\\ rip\\ yourself\\ free\\ of\\ the\\ bear\\ trap!\\ \\ Ouch!",
+"n": 2,
+"first": "You\\ rip\\ yourself\\ free\\ of\\ the\\ bear\\ trap!",
+"src": "src/apply.c:1316",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 32,
+"lit": 37
+},
+{
+"rx": "You\\ see\\ crabgrass\\ at\\ your\\ .*?\\.\\ \\ A\\ funny\\ thing\\ in\\ a\\ dungeon\\.",
+"n": 2,
+"first": "You\\ see\\ crabgrass\\ at\\ your\\ .*?\\.",
+"src": "src/pray.c:1493",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 22,
+"lit": 44
+},
+{
+"rx": "You\\ sit\\ down\\ on\\ a\\ spike\\.\\ \\ Ouch!",
+"n": 2,
+"first": "You\\ sit\\ down\\ on\\ a\\ spike\\.",
+"src": "src/sit.c:81",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 19,
+"lit": 24
+},
+{
+"rx": "You\\ sneaky\\ .*?!\\ \\ Get\\ out\\ of\\ here\\ with\\ that\\ pick!",
+"n": 2,
+"first": "You\\ sneaky\\ .*?!",
+"src": "src/shk.c:649",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 10,
+"lit": 35
+},
+{
+"rx": "You\\ still\\ have\\ hidden\\ gold\\.\\ \\ Drop\\ it\\ now\\.",
+"n": 2,
+"first": "You\\ still\\ have\\ hidden\\ gold\\.",
+"src": "src/dokick.c:357",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 23,
+"lit": 33
+},
+{
+"rx": "You\\ stop\\.\\ \\ .*?\\ can't\\ move\\ diagonally\\.",
+"n": 2,
+"first": "You\\ stop\\.",
+"src": "src/hack.c:1585",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 8,
+"lit": 28
+},
+{
+"rx": "You\\ stop\\.\\ \\ .*?\\ is\\ in\\ the\\ way!",
+"n": 2,
+"first": "You\\ stop\\.",
+"src": "src/uhitm.c:336",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 8,
+"lit": 19
+},
+{
+"rx": "You\\ stop\\.\\ \\ .*?\\ won't\\ fit\\ into\\ the\\ same\\ spot\\ that\\ you're\\ at\\.",
+"n": 2,
+"first": "You\\ stop\\.",
+"src": "src/hack.c:1826",
+"versions": [
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 8,
+"lit": 44
+},
+{
+"rx": "You\\ stop\\.\\ \\ .*?\\ won't\\ fit\\ through\\.",
+"n": 2,
+"first": "You\\ stop\\.",
+"src": "src/hack.c:1324",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 8,
+"lit": 24
+},
+{
+"rx": "You\\ succeed\\ in\\ destroying\\ .*?\\ camera\\.\\ \\ Congratulations!",
+"n": 2,
+"first": "You\\ succeed\\ in\\ destroying\\ .*?\\ camera\\.",
+"src": "src/uhitm.c:715",
+"versions": [
+"3.4.3"
+],
+"lit_first": 29,
+"lit": 45
+},
+{
+"rx": "You\\ succeed\\ in\\ destroying\\ .*?\\.\\ \\ Congratulations!",
+"n": 2,
+"first": "You\\ succeed\\ in\\ destroying\\ .*?\\.",
+"src": "src/uhitm.c:759",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 23,
+"lit": 39
+},
+{
+"rx": "You\\ succeed\\ in\\ disarming\\ the\\ trap\\.\\ \\ The\\ .*?\\ is\\ still\\ .*?locked\\.",
+"n": 2,
+"first": "You\\ succeed\\ in\\ disarming\\ the\\ trap\\.",
+"src": "src/lock.c:135",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 29,
+"lit": 46
+},
+{
+"rx": "You\\ write\\ in\\ your\\ best\\ handwriting:\\ \\ \"My\\ Diary\",\\ but\\ it\\ quickly\\ fades\\.",
+"n": 2,
+"first": "You\\ write\\ in\\ your\\ best\\ handwriting:",
+"src": "src/write.c:205",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 30,
+"lit": 58
+},
+{
+"rx": "Yow!\\ \\ The\\ .*?\\ stares\\ back!",
+"n": 2,
+"first": "Yow!",
+"src": "src/apply.c:803",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 4,
+"lit": 18
+},
+{
+"rx": "Yow!\\ \\ The\\ mirror\\ stares\\ back!",
+"n": 2,
+"first": "Yow!",
+"src": "src/apply.c:624",
+"versions": [
+"3.4.3"
+],
+"lit_first": 4,
+"lit": 24
+},
+{
+"rx": "Yum!\\ \\ That\\ was\\ real\\ brain\\ food!",
+"n": 2,
+"first": "Yum!",
+"src": "src/eat.c:1088",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"lit_first": 4,
+"lit": 25
+},
+{
+"rx": "a\\ hollow\\ sound\\.\\ \\ This\\ must\\ be\\ a\\ secret\\ .*?!",
+"n": 2,
+"first": "a\\ hollow\\ sound\\.",
+"src": "src/apply.c:197",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 13,
+"lit": 31
+},
+{
+"rx": "are\\ covered\\ in\\ slime!\\ \\ It\\ burns!",
+"n": 2,
+"first": "are\\ covered\\ in\\ slime!",
+"src": "src/mhitu.c:1736",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 18,
+"lit": 26
+},
+{
+"rx": "are\\ lucky!\\ \\ Full\\ moon\\ tonight\\.",
+"n": 2,
+"first": "are\\ lucky!",
+"src": "src/allmain.c:31",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 9,
+"lit": 25
+},
+{
+"rx": "break\\ .*?\\ mirror\\.\\ \\ That's\\ bad\\ luck!",
+"n": 2,
+"first": "break\\ .*?\\ mirror\\.",
+"src": "src/uhitm.c:702",
+"versions": [
+"3.4.3"
+],
+"literal": true,
+"lit_first": 12,
+"lit": 26
+},
+{
+"rx": "break\\ .*?\\.\\ \\ That's\\ bad\\ luck!",
+"n": 2,
+"first": "break\\ .*?\\.",
+"src": "src/uhitm.c:748",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 6,
+"lit": 20
+},
+{
+"rx": "breathe\\.\\ \\ Sorry\\.",
+"n": 2,
+"first": "breathe\\.",
+"src": "src/polyself.c:745",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 8,
+"lit": 14
+},
+{
+"rx": "bump\\ into\\ .*?\\.\\ \\ Ouch!",
+"n": 2,
+"first": "bump\\ into\\ .*?\\.",
+"src": "src/region.c:860",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 9,
+"lit": 14
+},
+{
+"rx": "bump\\ into\\ a\\ .*?\\.\\ \\ Ouch!",
+"n": 2,
+"first": "bump\\ into\\ a\\ .*?\\.",
+"src": "src/dothrow.c:486",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 10,
+"lit": 15
+},
+{
+"rx": "can't\\.\\ \\ .*?\\ cursed\\.",
+"n": 2,
+"first": "can't\\.",
+"src": "src/do_wear.c:1170",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 6,
+"lit": 13
+},
+{
+"rx": "can't\\.\\ \\ The\\ saddle\\ .*?\\ cursed\\.",
+"n": 2,
+"first": "can't\\.",
+"src": "src/steed.c:506",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 6,
+"lit": 22
+},
+{
+"rx": "can't\\.\\ \\ The\\ saddle\\ seems\\ to\\ be\\ stuck\\ to\\ .*?\\.",
+"n": 2,
+"first": "can't\\.",
+"src": "src/pickup.c:1866",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 6,
+"lit": 32
+},
+{
+"rx": "can't\\.\\ \\ There\\ isn't\\ anywhere\\ for\\ you\\ to\\ stand\\.",
+"n": 2,
+"first": "can't\\.",
+"src": "src/steed.c:532",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 6,
+"lit": 38
+},
+{
+"rx": "cannibal!\\ \\ You\\ will\\ regret\\ this!",
+"n": 2,
+"first": "cannibal!",
+"src": "src/eat.c:450",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 9,
+"lit": 27
+},
+{
+"rx": "charm\\ .*?\\.\\ \\ She\\ gladly\\ hands\\ over\\ .*?her\\ possessions\\.",
+"n": 2,
+"first": "charm\\ .*?\\.",
+"src": "src/uhitm.c:1557",
+"versions": [
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 6,
+"lit": 39
+},
+{
+"rx": "charm\\ .*?\\.\\ \\ She\\ gladly\\ hands\\ over\\ her\\ possessions\\.",
+"n": 2,
+"first": "charm\\ .*?\\.",
+"src": "src/uhitm.c:1225",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2"
+],
+"literal": true,
+"lit_first": 6,
+"lit": 39
+},
+{
+"rx": "crash\\ into\\ some\\ iron\\ bars\\.\\ \\ Ouch!",
+"n": 2,
+"first": "crash\\ into\\ some\\ iron\\ bars\\.",
+"src": "src/dothrow.c:481",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 22,
+"lit": 27
+},
+{
+"rx": "cured\\.\\ \\ What\\ a\\ relief!",
+"n": 2,
+"first": "cured\\.",
+"src": "src/potion.c:144",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 6,
+"lit": 18
+},
+{
+"rx": "don't\\ have\\ that\\ many!\\ \\ You\\ have\\ only\\ -?\\d+\\.",
+"n": 2,
+"first": "don't\\ have\\ that\\ many!",
+"src": "src/invent.c:1063",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 18,
+"lit": 30
+},
+{
+"rx": "don't\\ need\\ a\\ gravestone\\.\\ \\ Yet\\.",
+"n": 2,
+"first": "don't\\ need\\ a\\ gravestone\\.",
+"src": "src/hack.c:2350",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 21,
+"lit": 25
+},
+{
+"rx": "grave\\ seems\\ unused\\.\\ \\ Strange\\.\\.\\.\\.",
+"n": 2,
+"first": "grave\\ seems\\ unused\\.",
+"src": "src/dig.c:801",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 17,
+"lit": 28
+},
+{
+"rx": "pipes\\ break!\\ \\ Water\\ spurts\\ out!",
+"n": 2,
+"first": "pipes\\ break!",
+"src": "src/fountain.c:501",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 11,
+"lit": 26
+},
+{
+"rx": "rebalance\\ your\\ load\\.\\ \\ Movement\\ is\\ difficult\\.",
+"n": 2,
+"first": "rebalance\\ your\\ load\\.",
+"src": "src/pickup.c:1414",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 18,
+"lit": 38
+},
+{
+"rx": "rebalance\\ your\\ load\\.\\ \\ Movement\\ is\\ still\\ difficult\\.",
+"n": 2,
+"first": "rebalance\\ your\\ load\\.",
+"src": "src/pickup.c:1430",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 18,
+"lit": 43
+},
+{
+"rx": "rip\\ yourself\\ free\\ of\\ the\\ bear\\ trap!\\ \\ Ouch!",
+"n": 2,
+"first": "rip\\ yourself\\ free\\ of\\ the\\ bear\\ trap!",
+"src": "src/apply.c:1316",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 29,
+"lit": 34
+},
+{
+"rx": "runes\\ appear\\ scrambled\\.\\ \\ You\\ can't\\ read\\ them!",
+"n": 2,
+"first": "runes\\ appear\\ scrambled\\.",
+"src": "src/spell.c:220",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 21,
+"lit": 38
+},
+{
+"rx": "see\\ crabgrass\\ at\\ your\\ .*?\\.\\ \\ A\\ funny\\ thing\\ in\\ a\\ dungeon\\.",
+"n": 2,
+"first": "see\\ crabgrass\\ at\\ your\\ .*?\\.",
+"src": "src/pray.c:1494",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 19,
+"lit": 41
+},
+{
+"rx": "sit\\ down\\ on\\ a\\ spike\\.\\ \\ Ouch!",
+"n": 2,
+"first": "sit\\ down\\ on\\ a\\ spike\\.",
+"src": "src/sit.c:81",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 16,
+"lit": 21
+},
+{
+"rx": "speak\\.\\ \\ You're\\ choking!",
+"n": 2,
+"first": "speak\\.",
+"src": "src/sounds.c:847",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 6,
+"lit": 20
+},
+{
+"rx": "stop\\.\\ \\ .*?\\ can't\\ move\\ diagonally\\.",
+"n": 2,
+"first": "stop\\.",
+"src": "src/hack.c:1585",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 25
+},
+{
+"rx": "stop\\.\\ \\ .*?\\ is\\ in\\ the\\ way!",
+"n": 2,
+"first": "stop\\.",
+"src": "src/uhitm.c:336",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 16
+},
+{
+"rx": "stop\\.\\ \\ .*?\\ won't\\ fit\\ into\\ the\\ same\\ spot\\ that\\ you're\\ at\\.",
+"n": 2,
+"first": "stop\\.",
+"src": "src/hack.c:1826",
+"versions": [
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 41
+},
+{
+"rx": "stop\\.\\ \\ .*?\\ won't\\ fit\\ through\\.",
+"n": 2,
+"first": "stop\\.",
+"src": "src/hack.c:1324",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 5,
+"lit": 21
+},
+{
+"rx": "succeed\\ in\\ destroying\\ .*?\\ camera\\.\\ \\ Congratulations!",
+"n": 2,
+"first": "succeed\\ in\\ destroying\\ .*?\\ camera\\.",
+"src": "src/uhitm.c:715",
+"versions": [
+"3.4.3"
+],
+"literal": true,
+"lit_first": 26,
+"lit": 42
+},
+{
+"rx": "succeed\\ in\\ destroying\\ .*?\\.\\ \\ Congratulations!",
+"n": 2,
+"first": "succeed\\ in\\ destroying\\ .*?\\.",
+"src": "src/uhitm.c:759",
+"versions": [
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 20,
+"lit": 36
+},
+{
+"rx": "succeed\\ in\\ disarming\\ the\\ trap\\.\\ \\ The\\ .*?\\ is\\ still\\ .*?locked\\.",
+"n": 2,
+"first": "succeed\\ in\\ disarming\\ the\\ trap\\.",
+"src": "src/lock.c:135",
+"versions": [
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 26,
+"lit": 43
+},
+{
+"rx": "water\\ is\\ foul!\\ \\ You\\ gag\\ and\\ vomit\\.",
+"n": 2,
+"first": "water\\ is\\ foul!",
+"src": "src/fountain.c:249",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 12,
+"lit": 27
+},
+{
+"rx": "webbing\\ sticks\\ to\\ you\\.\\ \\ You're\\ caught\\ too!",
+"n": 2,
+"first": "webbing\\ sticks\\ to\\ you\\.",
+"src": "src/trap.c:4088",
+"versions": [
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 19,
+"lit": 35
+},
+{
+"rx": "whispers\\ inaudibly\\.\\ \\ All\\ you\\ can\\ make\\ out\\ is\\ \"moon\"\\.",
+"n": 2,
+"first": "whispers\\ inaudibly\\.",
+"src": "src/sounds.c:544",
+"versions": [
+"3.4.3",
+"3.6.0",
+"3.6.1",
+"3.6.2",
+"3.6.3",
+"3.6.4",
+"3.6.5",
+"3.6.6",
+"nle"
+],
+"literal": true,
+"lit_first": 18,
+"lit": 43
+},
+{
+"cont": "A hail of magic missiles strikes",
+"punct": "!",
+"src": "src/artifact.c:1004"
+},
+{
+"cont": "Lightning strikes",
+"punct": "!",
+"src": "src/artifact.c:994"
+},
+{
+"cont": "Continue?",
+"punct": ".",
+"src": "src/pickup.c:1330"
+},
+{
+"cont": "Why do we not rest?",
+"punct": ".",
+"src": "src/sounds.c:481"
+}
+]

@@ -1,0 +1,13 @@
+data/
+scratch/
+snapshots/
+src_versions/
+wt/
+pydeps/
+eval/results*/
+validation/results/
+__pycache__/
+*.so
+*.o
+*.jsonl.gz
+*.ttyrec*

@@ -1,0 +1,704 @@
+{
+"Digger": [
+[
+"Archeologist",
+1
+]
+],
+"Field Worker": [
+[
+"Archeologist",
+3
+]
+],
+"Investigator": [
+[
+"Archeologist",
+6
+]
+],
+"Exhumer": [
+[
+"Archeologist",
+10
+]
+],
+"Excavator": [
+[
+"Archeologist",
+14
+]
+],
+"Spelunker": [
+[
+"Archeologist",
+18
+]
+],
+"Speleologist": [
+[
+"Archeologist",
+22
+]
+],
+"Collector": [
+[
+"Archeologist",
+26
+]
+],
+"Curator": [
+[
+"Archeologist",
+30
+]
+],
+"Plunderer": [
+[
+"Barbarian",
+1
+]
+],
+"Plunderess": [
+[
+"Barbarian",
+1
+]
+],
+"Pillager": [
+[
+"Barbarian",
+3
+]
+],
+"Bandit": [
+[
+"Barbarian",
+6
+]
+],
+"Brigand": [
+[
+"Barbarian",
+10
+]
+],
+"Raider": [
+[
+"Barbarian",
+14
+]
+],
+"Reaver": [
+[
+"Barbarian",
+18
+]
+],
+"Slayer": [
+[
+"Barbarian",
+22
+]
+],
+"Chieftain": [
+[
+"Barbarian",
+26
+]
+],
+"Chieftainess": [
+[
+"Barbarian",
+26
+]
+],
+"Conqueror": [
+[
+"Barbarian",
+30
+]
+],
+"Conqueress": [
+[
+"Barbarian",
+30
+]
+],
+"Troglodyte": [
+[
+"Caveman",
+1
+]
+],
+"Aborigine": [
+[
+"Caveman",
+3
+]
+],
+"Wanderer": [
+[
+"Caveman",
+6
+]
+],
+"Vagrant": [
+[
+"Caveman",
+10
+]
+],
+"Wayfarer": [
+[
+"Caveman",
+14
+]
+],
+"Roamer": [
+[
+"Caveman",
+18
+]
+],
+"Nomad": [
+[
+"Caveman",
+22
+]
+],
+"Rover": [
+[
+"Caveman",
+26
+]
+],
+"Pioneer": [
+[
+"Caveman",
+30
+]
+],
+"Rhizotomist": [
+[
+"Healer",
+1
+]
+],
+"Empiric": [
+[
+"Healer",
+3
+]
+],
+"Embalmer": [
+[
+"Healer",
+6
+]
+],
+"Dresser": [
+[
+"Healer",
+10
+]
+],
+"Medicus ossium": [
+[
+"Healer",
+14
+]
+],
+"Medica ossium": [
+[
+"Healer",
+14
+]
+],
+"Herbalist": [
+[
+"Healer",
+18
+]
+],
+"Magister": [
+[
+"Healer",
+22
+]
+],
+"Magistra": [
+[
+"Healer",
+22
+]
+],
+"Physician": [
+[
+"Healer",
+26
+]
+],
+"Chirurgeon": [
+[
+"Healer",
+30
+]
+],
+"Gallant": [
+[
+"Knight",
+1
+]
+],
+"Esquire": [
+[
+"Knight",
+3
+]
+],
+"Bachelor": [
+[
+"Knight",
+6
+]
+],
+"Sergeant": [
+[
+"Knight",
+10
+]
+],
+"Knight": [
+[
+"Knight",
+14
+]
+],
+"Banneret": [
+[
+"Knight",
+18
+]
+],
+"Chevalier": [
+[
+"Knight",
+22
+]
+],
+"Chevaliere": [
+[
+"Knight",
+22
+]
+],
+"Seignieur": [
+[
+"Knight",
+26
+]
+],
+"Dame": [
+[
+"Knight",
+26
+]
+],
+"Paladin": [
+[
+"Knight",
+30
+]
+],
+"Candidate": [
+[
+"Monk",
+1
+]
+],
+"Novice": [
+[
+"Monk",
+3
+]
+],
+"Initiate": [
+[
+"Monk",
+6
+]
+],
+"Student of Stones": [
+[
+"Monk",
+10
+]
+],
+"Student of Waters": [
+[
+"Monk",
+14
+]
+],
+"Student of Metals": [
+[
+"Monk",
+18
+]
+],
+"Student of Winds": [
+[
+"Monk",
+22
+]
+],
+"Student of Fire": [
+[
+"Monk",
+26
+]
+],
+"Master": [
+[
+"Monk",
+30
+]
+],
+"Aspirant": [
+[
+"Priest",
+1
+]
+],
+"Acolyte": [
+[
+"Priest",
+3
+]
+],
+"Adept": [
+[
+"Priest",
+6
+]
+],
+"Priest": [
+[
+"Priest",
+10
+]
+],
+"Priestess": [
+[
+"Priest",
+10
+]
+],
+"Curate": [
+[
+"Priest",
+14
+]
+],
+"Canon": [
+[
+"Priest",
+18
+]
+],
+"Canoness": [
+[
+"Priest",
+18
+]
+],
+"Lama": [
+[
+"Priest",
+22
+]
+],
+"Patriarch": [
+[
+"Priest",
+26
+]
+],
+"Matriarch": [
+[
+"Priest",
+26
+]
+],
+"High Priest": [
+[
+"Priest",
+30
+]
+],
+"High Priestess": [
+[
+"Priest",
+30
+]
+],
+"Footpad": [
+[
+"Rogue",
+1
+]
+],
+"Cutpurse": [
+[
+"Rogue",
+3
+]
+],
+"Rogue": [
+[
+"Rogue",
+6
+]
+],
+"Pilferer": [
+[
+"Rogue",
+10
+]
+],
+"Robber": [
+[
+"Rogue",
+14
+]
+],
+"Burglar": [
+[
+"Rogue",
+18
+]
+],
+"Filcher": [
+[
+"Rogue",
+22
+]
+],
+"Magsman": [
+[
+"Rogue",
+26
+]
+],
+"Magswoman": [
+[
+"Rogue",
+26
+]
+],
+"Thief": [
+[
+"Rogue",
+30
+]
+],
+"Rambler": [
+[
+"Tourist",
+1
+]
+],
+"Sightseer": [
+[
+"Tourist",
+3
+]
+],
+"Excursionist": [
+[
+"Tourist",
+6
+]
+],
+"Peregrinator": [
+[
+"Tourist",
+10
+]
+],
+"Peregrinatrix": [
+[
+"Tourist",
+10
+]
+],
+"Traveler": [
+[
+"Tourist",
+14
+]
+],
+"Journeyer": [
+[
+"Tourist",
+18
+]
+],
+"Voyager": [
+[
+"Tourist",
+22
+]
+],
+"Explorer": [
+[
+"Tourist",
+26
+]
+],
+"Adventurer": [
+[
+"Tourist",
+30
+]
+],
+"Stripling": [
+[
+"Valkyrie",
+1
+]
+],
+"Skirmisher": [
+[
+"Valkyrie",
+3
+]
+],
+"Fighter": [
+[
+"Valkyrie",
+6
+]
+],
+"Man-at-arms": [
+[
+"Valkyrie",
+10
+]
+],
+"Woman-at-arms": [
+[
+"Valkyrie",
+10
+]
+],
+"Warrior": [
+[
+"Valkyrie",
+14
+]
+],
+"Swashbuckler": [
+[
+"Valkyrie",
+18
+]
+],
+"Hero": [
+[
+"Valkyrie",
+22
+]
+],
+"Heroine": [
+[
+"Valkyrie",
+22
+]
+],
+"Champion": [
+[
+"Valkyrie",
+26
+]
+],
+"Lord": [
+[
+"Valkyrie",
+30
+]
+],
+"Lady": [
+[
+"Valkyrie",
+30
+]
+],
+"Evoker": [
+[
+"Wizard",
+1
+]
+],
+"Conjurer": [
+[
+"Wizard",
+3
+]
+],
+"Thaumaturge": [
+[
+"Wizard",
+6
+]
+],
+"Magician": [
+[
+"Wizard",
+10
+]
+],
+"Enchanter": [
+[
+"Wizard",
+14
+]
+],
+"Enchantress": [
+[
+"Wizard",
+14
+]
+],
+"Sorcerer": [
+[
+"Wizard",
+18
+]
+],
+"Sorceress": [
+[
+"Wizard",
+18
+]
+],
+"Necromancer": [
+[
+"Wizard",
+22
+]
+],
+"Wizard": [
+[
+"Wizard",
+26
+]
+],
+"Mage": [
+[
+"Wizard",
+30
+]
+]
+}

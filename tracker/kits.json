@@ -1,0 +1,1682 @@
+{
+ "Archeologist": {
+  "dwarf": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 38,
+    "base": "bullwhip",
+    "text": "+2 bullwhip (weapon in hand)",
+    "text_share": 0.868
+   },
+   {
+    "l": "b",
+    "c": "[",
+    "n": 38,
+    "base": "leather jacket",
+    "text": "uncursed +0 leather jacket (being worn)",
+    "text_share": 0.921
+   },
+   {
+    "l": "c",
+    "c": "[",
+    "n": 38,
+    "base": "fedora",
+    "text": "uncursed +0 fedora (being worn)",
+    "text_share": 0.895
+   },
+   {
+    "l": "d",
+    "c": "%",
+    "n": 38,
+    "base": "food ration",
+    "text": "3 uncursed food rations",
+    "text_share": 0.526,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "(",
+    "n": 38,
+    "base": "pick-axe",
+    "text": "+0 pick-axe (alternate weapon; not wielded)",
+    "text_share": 1.0
+   },
+   {
+    "l": "f",
+    "c": "(",
+    "n": 38,
+    "base": "tinning kit",
+    "text": "tinning kit (0:35)",
+    "text_share": 0.053
+   },
+   {
+    "l": "g",
+    "c": "*",
+    "n": 38,
+    "base": "touchstone",
+    "text": "uncursed touchstone",
+    "text_share": 1.0
+   },
+   {
+    "l": "h",
+    "c": "(",
+    "n": 38,
+    "base": "sack",
+    "text": "empty uncursed sack",
+    "text_share": 1.0
+   }
+  ],
+  "gnome": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 13,
+    "base": "bullwhip",
+    "text": "+2 bullwhip (weapon in hand)",
+    "text_share": 1.0
+   },
+   {
+    "l": "b",
+    "c": "[",
+    "n": 13,
+    "base": "leather jacket",
+    "text": "uncursed +0 leather jacket (being worn)",
+    "text_share": 0.846
+   },
+   {
+    "l": "c",
+    "c": "[",
+    "n": 13,
+    "base": "fedora",
+    "text": "uncursed +0 fedora (being worn)",
+    "text_share": 0.923
+   },
+   {
+    "l": "d",
+    "c": "%",
+    "n": 13,
+    "base": "food ration",
+    "text": "3 uncursed food rations",
+    "text_share": 0.538,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "(",
+    "n": 13,
+    "base": "pick-axe",
+    "text": "+0 pick-axe (alternate weapon; not wielded)",
+    "text_share": 1.0
+   },
+   {
+    "l": "f",
+    "c": "(",
+    "n": 13,
+    "base": "tinning kit",
+    "text": "tinning kit (0:47)",
+    "text_share": 0.154
+   },
+   {
+    "l": "g",
+    "c": "*",
+    "n": 13,
+    "base": "touchstone",
+    "text": "uncursed touchstone",
+    "text_share": 1.0
+   },
+   {
+    "l": "h",
+    "c": "(",
+    "n": 13,
+    "base": "sack",
+    "text": "empty uncursed sack",
+    "text_share": 1.0
+   },
+   {
+    "l": "i",
+    "c": "(",
+    "n": 13,
+    "opt": 0.538
+   }
+  ],
+  "human": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 26,
+    "base": "bullwhip",
+    "text": "+2 bullwhip (weapon in hand)",
+    "text_share": 0.923
+   },
+   {
+    "l": "b",
+    "c": "[",
+    "n": 26,
+    "base": "leather jacket",
+    "text": "uncursed +0 leather jacket (being worn)",
+    "text_share": 0.962
+   },
+   {
+    "l": "c",
+    "c": "[",
+    "n": 26,
+    "base": "fedora",
+    "text": "uncursed +0 fedora (being worn)",
+    "text_share": 0.846
+   },
+   {
+    "l": "d",
+    "c": "%",
+    "n": 26,
+    "base": "food ration",
+    "text": "3 uncursed food rations",
+    "text_share": 0.692,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "(",
+    "n": 26,
+    "base": "pick-axe",
+    "text": "+0 pick-axe (alternate weapon; not wielded)",
+    "text_share": 1.0
+   },
+   {
+    "l": "f",
+    "c": "(",
+    "n": 26,
+    "base": "tinning kit",
+    "text": "tinning kit (0:91)",
+    "text_share": 0.077
+   },
+   {
+    "l": "g",
+    "c": "*",
+    "n": 26,
+    "base": "touchstone",
+    "text": "uncursed touchstone",
+    "text_share": 1.0
+   },
+   {
+    "l": "h",
+    "c": "(",
+    "n": 26,
+    "base": "sack",
+    "text": "empty uncursed sack",
+    "text_share": 1.0
+   }
+  ]
+ },
+ "Barbarian": {
+  "human": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 35
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 35
+   },
+   {
+    "l": "c",
+    "c": "[",
+    "n": 35,
+    "base": "ring mail",
+    "text": "uncursed +0 ring mail (being worn)",
+    "text_share": 0.914
+   },
+   {
+    "l": "d",
+    "c": "%",
+    "n": 35,
+    "base": "food ration",
+    "text": "uncursed food ration",
+    "text_share": 0.857,
+    "quan_var": true
+   }
+  ],
+  "orc": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 37
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 37
+   },
+   {
+    "l": "c",
+    "c": "[",
+    "n": 37,
+    "base": "orcish ring mail",
+    "text": "uncursed +0 orcish ring mail (being worn)",
+    "text_share": 0.919
+   },
+   {
+    "l": "d",
+    "c": "%",
+    "n": 37,
+    "base": "food ration",
+    "text": "2 uncursed food rations",
+    "text_share": 0.541,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "%",
+    "n": 37,
+    "opt": 0.865
+   }
+  ]
+ },
+ "Caveman": {
+  "dwarf": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 18,
+    "base": "club",
+    "text": "+1 club (weapon in hand)",
+    "text_share": 0.944
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 18,
+    "base": "sling",
+    "text": "+2 sling (alternate weapon; not wielded)",
+    "text_share": 0.833
+   },
+   {
+    "l": "c",
+    "c": "*",
+    "n": 18,
+    "base": "flint stone",
+    "text": "12 uncursed flint stones (in quiver pouch)",
+    "text_share": 0.167,
+    "quan_var": true
+   },
+   {
+    "l": "d",
+    "c": "*",
+    "n": 18,
+    "base": "rock",
+    "text": "25 uncursed rocks",
+    "text_share": 0.167,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "[",
+    "n": 18,
+    "base": "leather armor",
+    "text": "uncursed +0 leather armor (being worn)",
+    "text_share": 0.889
+   }
+  ],
+  "gnome": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 8,
+    "base": "club",
+    "text": "+1 club (weapon in hand)",
+    "text_share": 0.75
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 8,
+    "base": "sling",
+    "text": "+2 sling (alternate weapon; not wielded)",
+    "text_share": 0.75
+   },
+   {
+    "l": "c",
+    "c": "*",
+    "n": 8,
+    "base": "flint stone",
+    "text": "15 uncursed flint stones (in quiver pouch)",
+    "text_share": 0.25,
+    "quan_var": true
+   },
+   {
+    "l": "d",
+    "c": "*",
+    "n": 8,
+    "base": "rock",
+    "text": "22 uncursed rocks",
+    "text_share": 0.25,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "[",
+    "n": 8,
+    "base": "leather armor",
+    "text": "uncursed +0 leather armor (being worn)",
+    "text_share": 1.0
+   }
+  ],
+  "human": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 17,
+    "base": "club",
+    "text": "+1 club (weapon in hand)",
+    "text_share": 1.0
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 17,
+    "base": "sling",
+    "text": "+2 sling (alternate weapon; not wielded)",
+    "text_share": 0.941
+   },
+   {
+    "l": "c",
+    "c": "*",
+    "n": 17,
+    "base": "flint stone",
+    "text": "11 uncursed flint stones (in quiver pouch)",
+    "text_share": 0.118,
+    "quan_var": true
+   },
+   {
+    "l": "d",
+    "c": "*",
+    "n": 17,
+    "base": "rock",
+    "text": "27 uncursed rocks",
+    "text_share": 0.235,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "[",
+    "n": 17,
+    "base": "leather armor",
+    "text": "uncursed +0 leather armor (being worn)",
+    "text_share": 0.882
+   }
+  ]
+ },
+ "Healer": {
+  "gnome": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 36,
+    "base": "scalpel",
+    "text": "+0 scalpel (weapon in hand)",
+    "text_share": 0.917
+   },
+   {
+    "l": "b",
+    "c": "[",
+    "n": 36,
+    "base": "pair of leather gloves",
+    "text": "uncursed +1 pair of leather gloves (being worn)",
+    "text_share": 0.917
+   },
+   {
+    "l": "c",
+    "c": "(",
+    "n": 36,
+    "base": "stethoscope",
+    "text": "uncursed stethoscope",
+    "text_share": 1.0
+   },
+   {
+    "l": "d",
+    "c": "!",
+    "n": 36,
+    "base": "potion of healing",
+    "text": "4 uncursed potions of healing",
+    "text_share": 0.611,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "!",
+    "n": 36
+   },
+   {
+    "l": "f",
+    "c": null,
+    "n": 36,
+    "opt": 1.0
+   },
+   {
+    "l": "g",
+    "c": null,
+    "n": 36,
+    "opt": 1.0
+   },
+   {
+    "l": "h",
+    "c": null,
+    "n": 36,
+    "opt": 1.0
+   },
+   {
+    "l": "i",
+    "c": "+",
+    "n": 36
+   },
+   {
+    "l": "j",
+    "c": null,
+    "n": 36,
+    "opt": 1.0
+   },
+   {
+    "l": "k",
+    "c": null,
+    "n": 36,
+    "opt": 0.528
+   }
+  ],
+  "human": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 19,
+    "base": "scalpel",
+    "text": "+0 scalpel (weapon in hand)",
+    "text_share": 0.789
+   },
+   {
+    "l": "b",
+    "c": "[",
+    "n": 19,
+    "base": "pair of leather gloves",
+    "text": "uncursed +1 pair of leather gloves (being worn)",
+    "text_share": 0.895
+   },
+   {
+    "l": "c",
+    "c": "(",
+    "n": 19,
+    "base": "stethoscope",
+    "text": "uncursed stethoscope",
+    "text_share": 1.0
+   },
+   {
+    "l": "d",
+    "c": "!",
+    "n": 19,
+    "base": "potion of healing",
+    "text": "4 uncursed potions of healing",
+    "text_share": 0.579,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "!",
+    "n": 19
+   },
+   {
+    "l": "f",
+    "c": null,
+    "n": 19,
+    "opt": 1.0
+   },
+   {
+    "l": "g",
+    "c": null,
+    "n": 19,
+    "opt": 1.0
+   },
+   {
+    "l": "h",
+    "c": "+",
+    "n": 19,
+    "opt": 1.0
+   },
+   {
+    "l": "i",
+    "c": "+",
+    "n": 19
+   },
+   {
+    "l": "j",
+    "c": null,
+    "n": 19,
+    "opt": 1.0
+   },
+   {
+    "l": "k",
+    "c": null,
+    "n": 19,
+    "opt": 0.737
+   }
+  ]
+ },
+ "Knight": {
+  "human": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 62,
+    "base": "long sword",
+    "text": "+1 long sword (weapon in hand)",
+    "text_share": 0.887
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 62,
+    "base": "lance",
+    "text": "+1 lance (alternate weapon; not wielded)",
+    "text_share": 0.887
+   },
+   {
+    "l": "c",
+    "c": "[",
+    "n": 62,
+    "base": "ring mail",
+    "text": "uncursed +1 ring mail (being worn)",
+    "text_share": 0.887
+   },
+   {
+    "l": "d",
+    "c": "[",
+    "n": 62,
+    "base": "helmet",
+    "text": "uncursed +0 helmet (being worn)",
+    "text_share": 0.968
+   },
+   {
+    "l": "e",
+    "c": "[",
+    "n": 62,
+    "base": "small shield",
+    "text": "uncursed +0 small shield (being worn)",
+    "text_share": 0.919
+   },
+   {
+    "l": "f",
+    "c": "[",
+    "n": 62,
+    "base": "pair of leather gloves",
+    "text": "uncursed +0 pair of leather gloves (being worn)",
+    "text_share": 0.919
+   },
+   {
+    "l": "g",
+    "c": "%",
+    "n": 62,
+    "base": "apple",
+    "text": "12 uncursed apples",
+    "text_share": 0.339,
+    "quan_var": true
+   },
+   {
+    "l": "h",
+    "c": "%",
+    "n": 62,
+    "base": "carrot",
+    "text": "11 uncursed carrots",
+    "text_share": 0.339,
+    "quan_var": true
+   }
+  ]
+ },
+ "Monk": {
+  "human": [
+   {
+    "l": "a",
+    "c": "[",
+    "n": 44,
+    "base": "pair of leather gloves",
+    "text": "uncursed +2 pair of leather gloves (being worn)",
+    "text_share": 0.955
+   },
+   {
+    "l": "b",
+    "c": "[",
+    "n": 44,
+    "base": "robe",
+    "text": "uncursed +1 robe (being worn)",
+    "text_share": 0.909
+   },
+   {
+    "l": "c",
+    "c": "+",
+    "n": 44
+   },
+   {
+    "l": "d",
+    "c": "?",
+    "n": 44
+   },
+   {
+    "l": "e",
+    "c": "!",
+    "n": 44,
+    "base": "potion of healing",
+    "text": "3 uncursed potions of healing",
+    "text_share": 0.727,
+    "quan_var": true
+   },
+   {
+    "l": "f",
+    "c": null,
+    "n": 44,
+    "opt": 1.0
+   },
+   {
+    "l": "g",
+    "c": "%",
+    "n": 44
+   },
+   {
+    "l": "h",
+    "c": "%",
+    "n": 44
+   },
+   {
+    "l": "i",
+    "c": "%",
+    "n": 44
+   }
+  ]
+ },
+ "Priest": {
+  "elf": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 27,
+    "base": "mace",
+    "text": "blessed +1 mace (weapon in hand)",
+    "text_share": 1.0
+   },
+   {
+    "l": "b",
+    "c": "[",
+    "n": 27,
+    "base": "robe",
+    "text": "+0 robe (being worn)",
+    "text_share": 0.963
+   },
+   {
+    "l": "c",
+    "c": "[",
+    "n": 27,
+    "base": "small shield",
+    "text": "+0 small shield (being worn)",
+    "text_share": 0.963
+   },
+   {
+    "l": "d",
+    "c": "!",
+    "n": 27,
+    "base": "potion of holy water",
+    "text": "4 potions of holy water",
+    "text_share": 1.0
+   },
+   {
+    "l": "e",
+    "c": "%",
+    "n": 27,
+    "base": "clove of garlic",
+    "text": "clove of garlic",
+    "text_share": 0.741,
+    "quan_var": true
+   },
+   {
+    "l": "f",
+    "c": "%",
+    "n": 27,
+    "base": "sprig of wolfsbane",
+    "text": "sprig of wolfsbane",
+    "text_share": 0.852,
+    "quan_var": true
+   },
+   {
+    "l": "g",
+    "c": "+",
+    "n": 27
+   },
+   {
+    "l": "h",
+    "c": "+",
+    "n": 27
+   },
+   {
+    "l": "i",
+    "c": "(",
+    "n": 27
+   }
+  ],
+  "human": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 44,
+    "base": "mace",
+    "text": "blessed +1 mace (weapon in hand)",
+    "text_share": 1.0
+   },
+   {
+    "l": "b",
+    "c": "[",
+    "n": 44,
+    "base": "robe",
+    "text": "+0 robe (being worn)",
+    "text_share": 0.977
+   },
+   {
+    "l": "c",
+    "c": "[",
+    "n": 44,
+    "base": "small shield",
+    "text": "+0 small shield (being worn)",
+    "text_share": 1.0
+   },
+   {
+    "l": "d",
+    "c": "!",
+    "n": 44,
+    "base": "potion of holy water",
+    "text": "4 potions of holy water",
+    "text_share": 1.0
+   },
+   {
+    "l": "e",
+    "c": "%",
+    "n": 44,
+    "base": "clove of garlic",
+    "text": "clove of garlic",
+    "text_share": 0.818,
+    "quan_var": true
+   },
+   {
+    "l": "f",
+    "c": "%",
+    "n": 44,
+    "base": "sprig of wolfsbane",
+    "text": "sprig of wolfsbane",
+    "text_share": 0.955,
+    "quan_var": true
+   },
+   {
+    "l": "g",
+    "c": "+",
+    "n": 44
+   },
+   {
+    "l": "h",
+    "c": "+",
+    "n": 44
+   }
+  ]
+ },
+ "Ranger": {
+  "elf": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 21,
+    "base": "elven dagger",
+    "text": "+1 elven dagger (weapon in hand)",
+    "text_share": 0.952
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 21,
+    "base": "elven bow",
+    "text": "+1 elven bow (alternate weapon; not wielded)",
+    "text_share": 0.81
+   },
+   {
+    "l": "c",
+    "c": ")",
+    "n": 21,
+    "base": "elven arrow",
+    "text": "57 +2 elven arrows (in quiver)",
+    "text_share": 0.19,
+    "quan_var": true
+   },
+   {
+    "l": "d",
+    "c": ")",
+    "n": 21,
+    "base": "elven arrow",
+    "text": "39 +0 elven arrows",
+    "text_share": 0.238,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "[",
+    "n": 21,
+    "base": "elven cloak",
+    "text": "uncursed +2 elven cloak (being worn)",
+    "text_share": 1.0
+   },
+   {
+    "l": "f",
+    "c": "%",
+    "n": 21,
+    "base": "lembas wafer",
+    "text": "4 uncursed lembas wafers",
+    "text_share": 0.524,
+    "quan_var": true
+   }
+  ],
+  "gnome": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 18,
+    "base": "dagger",
+    "text": "+1 dagger (weapon in hand)",
+    "text_share": 1.0
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 18,
+    "base": "crossbow",
+    "text": "+1 crossbow (alternate weapon; not wielded)",
+    "text_share": 0.833
+   },
+   {
+    "l": "c",
+    "c": ")",
+    "n": 18,
+    "base": "crossbow bolt",
+    "text": "56 +2 crossbow bolts (in quiver pouch)",
+    "text_share": 0.222,
+    "quan_var": true
+   },
+   {
+    "l": "d",
+    "c": ")",
+    "n": 18,
+    "base": "crossbow bolt",
+    "text": "33 +0 crossbow bolts",
+    "text_share": 0.222,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "[",
+    "n": 18,
+    "base": "cloak of displacement",
+    "text": "uncursed +2 cloak of displacement (being worn)",
+    "text_share": 0.889
+   },
+   {
+    "l": "f",
+    "c": "%",
+    "n": 18,
+    "base": "cram ration",
+    "text": "4 uncursed cram rations",
+    "text_share": 0.5,
+    "quan_var": true
+   }
+  ],
+  "human": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 19,
+    "base": "dagger",
+    "text": "+1 dagger (weapon in hand)",
+    "text_share": 0.895
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 19,
+    "base": "bow",
+    "text": "+1 bow (alternate weapon; not wielded)",
+    "text_share": 1.0
+   },
+   {
+    "l": "c",
+    "c": ")",
+    "n": 19,
+    "base": "arrow",
+    "text": "50 +2 arrows (in quiver)",
+    "text_share": 0.158,
+    "quan_var": true
+   },
+   {
+    "l": "d",
+    "c": ")",
+    "n": 19,
+    "base": "arrow",
+    "text": "39 +0 arrows",
+    "text_share": 0.263,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "[",
+    "n": 19,
+    "base": "cloak of displacement",
+    "text": "uncursed +2 cloak of displacement (being worn)",
+    "text_share": 0.895
+   },
+   {
+    "l": "f",
+    "c": "%",
+    "n": 19,
+    "base": "cram ration",
+    "text": "5 uncursed cram rations",
+    "text_share": 0.421,
+    "quan_var": true
+   }
+  ],
+  "orc": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 15,
+    "base": "orcish dagger",
+    "text": "+1 orcish dagger (weapon in hand)",
+    "text_share": 0.933
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 15,
+    "base": "orcish bow",
+    "text": "+1 orcish bow (alternate weapon; not wielded)",
+    "text_share": 0.933
+   },
+   {
+    "l": "c",
+    "c": ")",
+    "n": 15,
+    "base": "orcish arrow",
+    "text": "54 +2 orcish arrows (in quiver)",
+    "text_share": 0.2,
+    "quan_var": true
+   },
+   {
+    "l": "d",
+    "c": ")",
+    "n": 15,
+    "base": "orcish arrow",
+    "text": "32 +0 orcish arrows",
+    "text_share": 0.133,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "[",
+    "n": 15,
+    "base": "cloak of displacement",
+    "text": "uncursed +2 cloak of displacement (being worn)",
+    "text_share": 0.933
+   },
+   {
+    "l": "f",
+    "c": "%",
+    "n": 15,
+    "base": "tripe ration",
+    "text": "4 uncursed tripe rations",
+    "text_share": 0.4,
+    "quan_var": true
+   },
+   {
+    "l": "g",
+    "c": "%",
+    "n": 15,
+    "opt": 0.933
+   },
+   {
+    "l": "h",
+    "c": "%",
+    "n": 15,
+    "opt": 0.667
+   }
+  ]
+ },
+ "Rogue": {
+  "human": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 26,
+    "base": "short sword",
+    "text": "+0 short sword (weapon in hand)",
+    "text_share": 0.923
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 26,
+    "base": "dagger",
+    "text": "13 +0 daggers (alternate weapon; not wielded)",
+    "text_share": 0.231,
+    "quan_var": true
+   },
+   {
+    "l": "c",
+    "c": "[",
+    "n": 26,
+    "base": "leather armor",
+    "text": "uncursed +1 leather armor (being worn)",
+    "text_share": 0.962
+   },
+   {
+    "l": "d",
+    "c": "!",
+    "n": 26,
+    "base": "potion of sickness",
+    "text": "uncursed potion of sickness",
+    "text_share": 1.0
+   },
+   {
+    "l": "e",
+    "c": "(",
+    "n": 26,
+    "base": "lock pick",
+    "text": "uncursed lock pick",
+    "text_share": 1.0
+   },
+   {
+    "l": "f",
+    "c": "(",
+    "n": 26,
+    "base": "sack",
+    "text": "empty uncursed sack",
+    "text_share": 1.0
+   }
+  ],
+  "orc": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 25,
+    "base": "orcish short sword",
+    "text": "+0 orcish short sword (weapon in hand)",
+    "text_share": 0.92
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 25,
+    "base": "orcish dagger",
+    "text": "12 +0 orcish daggers (alternate weapon; not wielded)",
+    "text_share": 0.2,
+    "quan_var": true
+   },
+   {
+    "l": "c",
+    "c": "[",
+    "n": 25,
+    "base": "leather armor",
+    "text": "uncursed +1 leather armor (being worn)",
+    "text_share": 0.88
+   },
+   {
+    "l": "d",
+    "c": "!",
+    "n": 25,
+    "base": "potion of sickness",
+    "text": "uncursed potion of sickness",
+    "text_share": 1.0
+   },
+   {
+    "l": "e",
+    "c": "(",
+    "n": 25,
+    "base": "lock pick",
+    "text": "uncursed lock pick",
+    "text_share": 1.0
+   },
+   {
+    "l": "f",
+    "c": "(",
+    "n": 25,
+    "base": "sack",
+    "text": "empty uncursed sack",
+    "text_share": 1.0
+   },
+   {
+    "l": "g",
+    "c": "%",
+    "n": 25,
+    "opt": 1.0
+   },
+   {
+    "l": "h",
+    "c": "%",
+    "n": 25,
+    "opt": 0.64
+   }
+  ]
+ },
+ "Samurai": {
+  "human": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 63,
+    "base": "katana",
+    "text": "+0 katana (weapon in hand)",
+    "text_share": 0.921
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 63,
+    "base": "wakizashi",
+    "text": "+0 wakizashi (alternate weapon; not wielded)",
+    "text_share": 0.905
+   },
+   {
+    "l": "c",
+    "c": ")",
+    "n": 63,
+    "base": "yumi",
+    "text": "+0 yumi",
+    "text_share": 0.937
+   },
+   {
+    "l": "d",
+    "c": ")",
+    "n": 63,
+    "base": "ya",
+    "text": "38 +0 ya (in quiver)",
+    "text_share": 0.127,
+    "quan_var": true
+   },
+   {
+    "l": "e",
+    "c": "[",
+    "n": 63,
+    "base": "splint mail",
+    "text": "uncursed rustproof +0 splint mail (being worn)",
+    "text_share": 0.857
+   }
+  ]
+ },
+ "Tourist": {
+  "human": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 65,
+    "base": "dart",
+    "text": "33 +2 darts (at the ready)",
+    "text_share": 0.123,
+    "quan_var": true
+   },
+   {
+    "l": "b",
+    "c": "%",
+    "n": 65
+   },
+   {
+    "l": "c",
+    "c": "%",
+    "n": 65
+   },
+   {
+    "l": "d",
+    "c": "%",
+    "n": 65
+   },
+   {
+    "l": "e",
+    "c": "%",
+    "n": 65,
+    "opt": 1.0
+   },
+   {
+    "l": "f",
+    "c": null,
+    "n": 65,
+    "opt": 1.0
+   },
+   {
+    "l": "g",
+    "c": null,
+    "n": 65,
+    "opt": 1.0
+   },
+   {
+    "l": "h",
+    "c": null,
+    "n": 65,
+    "opt": 1.0
+   },
+   {
+    "l": "i",
+    "c": null,
+    "n": 65,
+    "opt": 1.0
+   },
+   {
+    "l": "j",
+    "c": null,
+    "n": 65,
+    "opt": 0.954
+   },
+   {
+    "l": "k",
+    "c": null,
+    "n": 65,
+    "opt": 0.892
+   },
+   {
+    "l": "l",
+    "c": "(",
+    "n": 65,
+    "opt": 0.754
+   },
+   {
+    "l": "m",
+    "c": "(",
+    "n": 65,
+    "opt": 0.538
+   }
+  ]
+ },
+ "Valkyrie": {
+  "dwarf": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 51,
+    "base": "long sword",
+    "text": "+1 long sword (weapon in hand)",
+    "text_share": 0.941
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 51,
+    "base": "dagger",
+    "text": "+0 dagger (alternate weapon; not wielded)",
+    "text_share": 0.824
+   },
+   {
+    "l": "c",
+    "c": "[",
+    "n": 51,
+    "base": "small shield",
+    "text": "uncursed +3 small shield (being worn)",
+    "text_share": 0.902
+   },
+   {
+    "l": "d",
+    "c": "%",
+    "n": 51,
+    "base": "food ration",
+    "text": "uncursed food ration",
+    "text_share": 0.843,
+    "quan_var": true
+   }
+  ],
+  "human": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 54,
+    "base": "long sword",
+    "text": "+1 long sword (weapon in hand)",
+    "text_share": 0.889
+   },
+   {
+    "l": "b",
+    "c": ")",
+    "n": 54,
+    "base": "dagger",
+    "text": "+0 dagger (alternate weapon; not wielded)",
+    "text_share": 0.926
+   },
+   {
+    "l": "c",
+    "c": "[",
+    "n": 54,
+    "base": "small shield",
+    "text": "uncursed +3 small shield (being worn)",
+    "text_share": 0.963
+   },
+   {
+    "l": "d",
+    "c": "%",
+    "n": 54,
+    "base": "food ration",
+    "text": "uncursed food ration",
+    "text_share": 0.889,
+    "quan_var": true
+   }
+  ]
+ },
+ "Wizard": {
+  "elf": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 69,
+    "base": "quarterstaff",
+    "text": "blessed +1 quarterstaff (weapon in hands)",
+    "text_share": 1.0
+   },
+   {
+    "l": "b",
+    "c": "[",
+    "n": 69,
+    "base": "cloak of magic resistance",
+    "text": "uncursed +0 cloak of magic resistance (being worn)",
+    "text_share": 0.942
+   },
+   {
+    "l": "c",
+    "c": "/",
+    "n": 69
+   },
+   {
+    "l": "d",
+    "c": "=",
+    "n": 69
+   },
+   {
+    "l": "e",
+    "c": "=",
+    "n": 69
+   },
+   {
+    "l": "f",
+    "c": "!",
+    "n": 69
+   },
+   {
+    "l": "g",
+    "c": "!",
+    "n": 69
+   },
+   {
+    "l": "h",
+    "c": "!",
+    "n": 69,
+    "opt": 1.0
+   },
+   {
+    "l": "i",
+    "c": "?",
+    "n": 69
+   },
+   {
+    "l": "j",
+    "c": "?",
+    "n": 69,
+    "opt": 1.0
+   },
+   {
+    "l": "k",
+    "c": null,
+    "n": 69,
+    "opt": 1.0
+   },
+   {
+    "l": "l",
+    "c": "+",
+    "n": 69,
+    "opt": 1.0
+   },
+   {
+    "l": "m",
+    "c": null,
+    "n": 69,
+    "opt": 0.986
+   },
+   {
+    "l": "n",
+    "c": "(",
+    "n": 69,
+    "opt": 0.754
+   }
+  ],
+  "gnome": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 14,
+    "base": "quarterstaff",
+    "text": "blessed +1 quarterstaff (weapon in hands)",
+    "text_share": 1.0
+   },
+   {
+    "l": "b",
+    "c": "[",
+    "n": 14,
+    "base": "cloak of magic resistance",
+    "text": "uncursed +0 cloak of magic resistance (being worn)",
+    "text_share": 0.929
+   },
+   {
+    "l": "c",
+    "c": "/",
+    "n": 14
+   },
+   {
+    "l": "d",
+    "c": "=",
+    "n": 14
+   },
+   {
+    "l": "e",
+    "c": "=",
+    "n": 14
+   },
+   {
+    "l": "f",
+    "c": "!",
+    "n": 14
+   },
+   {
+    "l": "g",
+    "c": "!",
+    "n": 14
+   },
+   {
+    "l": "h",
+    "c": "!",
+    "n": 14
+   },
+   {
+    "l": "i",
+    "c": "?",
+    "n": 14
+   },
+   {
+    "l": "j",
+    "c": "?",
+    "n": 14
+   },
+   {
+    "l": "k",
+    "c": "?",
+    "n": 14,
+    "opt": 1.0
+   },
+   {
+    "l": "l",
+    "c": "+",
+    "n": 14
+   },
+   {
+    "l": "m",
+    "c": "+",
+    "n": 14,
+    "opt": 0.857
+   }
+  ],
+  "human": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 36,
+    "base": "quarterstaff",
+    "text": "blessed +1 quarterstaff (weapon in hands)",
+    "text_share": 1.0
+   },
+   {
+    "l": "b",
+    "c": "[",
+    "n": 36,
+    "base": "cloak of magic resistance",
+    "text": "uncursed +0 cloak of magic resistance (being worn)",
+    "text_share": 0.889
+   },
+   {
+    "l": "c",
+    "c": "/",
+    "n": 36
+   },
+   {
+    "l": "d",
+    "c": "=",
+    "n": 36
+   },
+   {
+    "l": "e",
+    "c": "=",
+    "n": 36
+   },
+   {
+    "l": "f",
+    "c": "!",
+    "n": 36
+   },
+   {
+    "l": "g",
+    "c": "!",
+    "n": 36
+   },
+   {
+    "l": "h",
+    "c": "!",
+    "n": 36,
+    "opt": 1.0
+   },
+   {
+    "l": "i",
+    "c": "?",
+    "n": 36
+   },
+   {
+    "l": "j",
+    "c": "?",
+    "n": 36,
+    "opt": 1.0
+   },
+   {
+    "l": "k",
+    "c": null,
+    "n": 36,
+    "opt": 1.0
+   },
+   {
+    "l": "l",
+    "c": "+",
+    "n": 36,
+    "opt": 0.972
+   },
+   {
+    "l": "m",
+    "c": "+",
+    "n": 36,
+    "opt": 0.861
+   }
+  ],
+  "orc": [
+   {
+    "l": "a",
+    "c": ")",
+    "n": 11,
+    "base": "quarterstaff",
+    "text": "blessed +1 quarterstaff (weapon in hands)",
+    "text_share": 1.0
+   },
+   {
+    "l": "b",
+    "c": "[",
+    "n": 11,
+    "base": "cloak of magic resistance",
+    "text": "uncursed +0 cloak of magic resistance (being worn)",
+    "text_share": 1.0
+   },
+   {
+    "l": "c",
+    "c": "/",
+    "n": 11
+   },
+   {
+    "l": "d",
+    "c": "=",
+    "n": 11
+   },
+   {
+    "l": "e",
+    "c": "=",
+    "n": 11
+   },
+   {
+    "l": "f",
+    "c": "!",
+    "n": 11
+   },
+   {
+    "l": "g",
+    "c": "!",
+    "n": 11
+   },
+   {
+    "l": "h",
+    "c": null,
+    "n": 11,
+    "opt": 1.0
+   },
+   {
+    "l": "i",
+    "c": "?",
+    "n": 11
+   },
+   {
+    "l": "j",
+    "c": "?",
+    "n": 11,
+    "opt": 1.0
+   },
+   {
+    "l": "k",
+    "c": null,
+    "n": 11,
+    "opt": 1.0
+   },
+   {
+    "l": "l",
+    "c": "+",
+    "n": 11,
+    "opt": 0.909
+   },
+   {
+    "l": "m",
+    "c": null,
+    "n": 11,
+    "opt": 0.818
+   }
+  ]
+ }
+}

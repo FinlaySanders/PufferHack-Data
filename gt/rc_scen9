@@ -1,0 +1,1 @@
+OPTIONS=name:Agent,role:random,race:random,gender:random,align:random,autopickup,pickup_types:$,color,disclose:-i -a -v -g -c -o,!tombstone,nobones,nolegacy,nosparkle,runmode:teleport,showexp,time,playmode:debug

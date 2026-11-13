@@ -36,6 +36,12 @@ INTR_SRC = {'exper', 'race', 'outside', 'proof', 'enlight'}
 GOLD_NLE = next((x.get('nle_otyp') for x in D.objdata()['objects'] if x['name'] == 'gold piece'), None)
 HAS_NLE_OTYP = 'nle_otyp' in D.objdata()['objects'][0]
 LAG_FIELDS = ('present', 'text', 'name', 'quan', 'buc', 'spe', 'worn')
+# SCORE_SNAP=1: score only the profile snapshot rows (nh-profiles tools/snap.points: first arrival at each depth, level and
+# branch, XL and turn checkpoints, end), families suffixed |pt or |end
+SNAP = os.environ.get('SCORE_SNAP') == '1'
+if SNAP:
+    sys.path.insert(0, '/puffertank/experiments/nh-profiles-20261113/tools')
+    from snap import points as snap_points  # noqa: E402
 
 
 def family(tier, name):
@@ -469,6 +475,12 @@ def run_one(args):
     o = {'showexp': 'showexp' in opts and '!showexp' not in opts,
          'showscore': 'showscore' in opts and '!showscore' not in opts}
     gains = gain_events(tru, g.messages)
+    keep = None
+    if SNAP:
+        assert all(r.get('type', 'turn') == 'turn' for r in tl.rows)
+        keep = {}
+        for kind, _, i in snap_points(tl.rows):
+            keep.setdefault(i, set()).add(kind)
     lf = [x[0] for x in LISTED]
     t3 = time.time()
     inv_k, props_k, cond_k, disco_k = [], {}, {}, {}
@@ -486,6 +498,8 @@ def run_one(args):
         if 'conduct' in r:
             cond_k = r['conduct']
             disco_k = r.get('disco', disco_k)
+        if keep is not None and ri not in keep:
+            continue
         si = tru.at_frame(r['f'])
         if si < 0:
             skipped['pregame'] += 1
@@ -500,7 +514,8 @@ def run_one(args):
         scored += 1
         turn = s['turn']
         mid = s['wait'] != 'cmd'
-        cell = cells[(fam + (':mid' if mid else ''), dbin(s['depth']), tbin(turn))]
+        fam2 = fam if keep is None else fam + ('|end' if 'end' in keep[ri] else '|pt')
+        cell = cells[(fam2 + (':mid' if mid else ''), dbin(s['depth']), tbin(turn))]
         cell['rows'] += 1
         cell['rows_wait:' + s['wait']] += 1
         # status as displayed

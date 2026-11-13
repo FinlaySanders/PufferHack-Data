@@ -113,6 +113,8 @@ class Tracker:
         self.cur_msg = None
         self.interface = interface
         self.inv = {}
+        self.last_full = None  # turn of the last complete inventory view (full listing, or a curses panel that is not cut)
+        self.emit_ll = False  # rows carry 'll' = last_full (track(..., ll=True))
         self.hero = {}
         self.stats = {}
         self.turn = -1
@@ -806,6 +808,7 @@ class Tracker:
             self.pending = []
             for it in self.inv.values():
                 it.pop('u', None)
+            self.last_full = self.turn
 
     def on_panel(self, p):
         """curses perm_invent: the whole inventory in display order, entries cut at the panel width; when full, items
@@ -827,6 +830,7 @@ class Tracker:
                 if l not in shown:
                     self.remove(l, 'panel-absent')
             self.pending = []
+            self.last_full = self.turn
         else:
             done = set(order[:-1])
             for l, it in list(self.inv.items()):
@@ -2185,7 +2189,7 @@ def seed_kit(tr):
         tr.ever.add(e['l'])
 
 
-def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_frame=None, frames_kw=None):
+def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_frame=None, frames_kw=None, ll=False):
     """Run the frame layer (unless given a frames.Game) and the state tracker. on_frame(f0, f1, tr): the tracker
     state is the state of every settled frame f0..f1 (called after the events of f0, before those of f1 + 1).
     path_or_game may be a list: the sessions of one game in order (path, decompressed bytes or frames.Game each). One
@@ -2201,6 +2205,7 @@ def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_
         t1 = time.time()
         if tr is None:
             tr = Tracker(version=version, interface=g.meta.get('interface'), wizard=wizard)
+            tr.emit_ll = ll
             if hero:
                 tr.hero.update({k: v for k, v in hero.items() if v})
         else:
@@ -2345,6 +2350,8 @@ def row(tr, f, turn, g):
     if tr.log:
         r['log'] = tr.log
         tr.log = []
+    if tr.emit_ll:
+        r['ll'] = tr.last_full
     return r
 
 

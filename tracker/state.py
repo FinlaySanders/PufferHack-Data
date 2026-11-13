@@ -164,7 +164,7 @@ class Tracker:
                 elif cls == '(':
                     w = 'blindfold'
                 else:
-                    cats = {x.get('armcat') for x in D.types_for(d['base'])}
+                    cats = {x.get('armcat') for x in D.types_for(d.get('base') or '')}
                     w = D.ARMCAT_SLOT.get(cats.pop(), 'armor') if len(cats) == 1 else 'armor'
             out.append(w)
         return out
@@ -1929,9 +1929,10 @@ def h_amnesia(tr, mm, m):
         d = it.get('d')
         if d is None:
             continue
-        x = D.obj_lookup(d['base'])
-        if d.get('called') or (it.get('c') in '!?/="+[(' and x is not None and x.get('desc') and
-                               len(D.types_for(D.singular(d['base']))) == 1):
+        x = D.obj_lookup(d.get('base') or '')
+        c = it.get('c')
+        if d.get('called') or (c and c in '!?/="+[(' and x is not None and x.get('desc') and
+                               len(D.types_for(D.singular(d.get('base') or ''))) == 1):
             it['u'] = 1
     tr.inv_changed = True
 

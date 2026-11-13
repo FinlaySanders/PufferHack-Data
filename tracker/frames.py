@@ -65,6 +65,20 @@ class Screen:
     def span(self, r, c0, c1=None):
         return self.row(r)[c0:c1]
 
+    def rows_with(self, needles):
+        """Rows whose text contains one of the ASCII needles, in order. Exact on the raw (DEC-folded) bytes: the high-byte
+        translation (_HI) never produces ASCII, so an ASCII needle in a row's text is the same needle in its bytes."""
+        if self._b is None:
+            self._b = np.where(self.at & ATTR_DEC, _DEC_LUT[self.ch], self.ch).tobytes()
+        b, c, out = self._b, self.cols, set()
+        for nd in needles:
+            p = b.find(nd)
+            while p != -1:
+                if p // c == (p + len(nd) - 1) // c:
+                    out.add(p // c)
+                p = b.find(nd, p + 1)
+        return sorted(out)
+
     def touched(self, r0, r1, c0=0, c1=None, msg=False):
         """Any cell of rows [r0, r1) x columns [c0, c1) written, erased or scrolled since the previous frame (msg: since
         the previous frame or eviction snapshot, for the message window)."""
@@ -206,7 +220,7 @@ def _items_from_lines(lines, curses, width=None):
 def tty_window(scr):
     """A tty menu/text window on screen: dict(top, col, bottom, term, page, npages, lines, width) or None.
     Message-line '--More--' (attached to text on rows 0-3) is not a window."""
-    for r in range(scr.rows):
+    for r in scr.rows_with((b'--More--', b'(end)', b' of ')):
         s = scr.row(r)
         if '--More--' not in s and '(end)' not in s and ' of ' not in s:
             continue

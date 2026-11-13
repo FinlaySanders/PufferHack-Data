@@ -2187,18 +2187,56 @@ def seed_kit(tr):
 
 def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_frame=None, frames_kw=None):
     """Run the frame layer (unless given a frames.Game) and the state tracker. on_frame(f0, f1, tr): the tracker
-    state is the state of every settled frame f0..f1 (called after the events of f0, before those of f1 + 1)."""
+    state is the state of every settled frame f0..f1 (called after the events of f0, before those of f1 + 1).
+    path_or_game may be a list: the sessions of one game in order (path, decompressed bytes or frames.Game each). One
+    Tracker runs through all of them; rows carry 's' (session index) and at each restored session every carried item is
+    marked u until a listing or panel shows it."""
     from . import frames as F
-    t0 = time.time()
-    g = path_or_game if not isinstance(path_or_game, (str, bytes)) else F.process(path_or_game, **(frames_kw or {}))
-    t1 = time.time()
-    tr = Tracker(version=version, interface=g.meta.get('interface'), wizard=wizard)
+    multi = isinstance(path_or_game, (list, tuple))
+    srcs = list(path_or_game) if multi else [path_or_game]
+    tr, tl, kit_seeded, sessions, sec = None, Timeline(), False, [], [0.0, 0.0]
+    for si, src in enumerate(srcs):
+        t0 = time.time()
+        g = src if not isinstance(src, (str, bytes)) else F.process(src, **(frames_kw or {}))
+        t1 = time.time()
+        if tr is None:
+            tr = Tracker(version=version, interface=g.meta.get('interface'), wizard=wizard)
+            if hero:
+                tr.hero.update({k: v for k, v in hero.items() if v})
+        else:
+            for it in tr.inv.values():
+                it['u'] = 1
+            tr.inv_changed = True
+        kit_seeded = _track_session(tr, tl, g, si if multi else None, kit_seeded, on_frame)
+        sec[0] += t1 - t0
+        sec[1] += time.time() - t1
+        sessions.append({'interface': g.meta.get('interface'), 'rows': g.meta.get('rows'), 'cols': g.meta.get('cols'),
+                         'frames': len(g.frames.get('turn')) if g.frames.get('turn') is not None else 0,
+                         'messages': len(g.messages), 'windows': len(g.windows), 'panels': len(g.panels)})
+    tl.header = {'schema': 1, 'source': path_or_game if isinstance(path_or_game, str) else None,
+                 'interface': sessions[0]['interface'], 'rows': sessions[0]['rows'], 'cols': sessions[0]['cols'],
+                 'version': tr.version, 'hero': dict(tr.hero), 'frames': sum(x['frames'] for x in sessions)}
+    if multi:
+        tl.header['sessions'] = sessions
+    tl.summary = summarize(tr, tl, g)
+    if multi:
+        for k in ('messages', 'windows', 'panels'):
+            tl.summary[k] = sum(x[k] for x in sessions)
+    tl.summary['sec'] = {'frames': round(sec[0], 3), 'state': round(sec[1], 3)}
+    if dumplog:
+        from . import reconcile
+        rec = reconcile.reconcile(tr, tl, dumplog)
+        tl.summary['reconcile'] = rec
+        tl.summary['annotated_items'] = reconcile.annotate(tl.rows, rec['identities'])
+    tl.tracker = tr
+    return tl
+
+
+def _track_session(tr, tl, g, si, kit_seeded, on_frame):
+    """One session (ttyrec) of a game through the tracker; returns whether the starting kit has been seeded."""
     tr.msgs = g.messages
     for i, m in enumerate(g.messages):
         m['_i'] = i
-    if hero:
-        tr.hero.update({k: v for k, v in hero.items() if v})
-    tl = Timeline()
     ev = events_of(g)
     turn_arr = g.frames.get('turn')
     nfr = len(turn_arr) if turn_arr is not None else 0
@@ -2206,7 +2244,6 @@ def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_
     cur_turn = None
     last_f = -1
     started = False
-    kit_seeded = False
     ei = 0
     # frames where the turn counter changes
     change = []
@@ -2220,6 +2257,8 @@ def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_
 
     def emit(f_last, turn):
         r = row(tr, f_last, turn, g)
+        if si is not None:
+            r['s'] = si
         rows.append(r)
 
     no_clock = not nfr or int(turn_arr.max()) < 0
@@ -2276,19 +2315,7 @@ def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_
         emit(nfr - 1, cur_turn)
     elif no_clock and last_f >= 0 and tr.stats:
         maybe_emit_untimed(last_f)
-    t2 = time.time()
-    tl.header = {'schema': 1, 'source': path_or_game if isinstance(path_or_game, str) else None,
-                 'interface': g.meta.get('interface'), 'rows': g.meta.get('rows'), 'cols': g.meta.get('cols'),
-                 'version': tr.version, 'hero': dict(tr.hero), 'frames': nfr}
-    tl.summary = summarize(tr, tl, g)
-    tl.summary['sec'] = {'frames': round(t1 - t0, 3), 'state': round(t2 - t1, 3)}
-    if dumplog:
-        from . import reconcile
-        rec = reconcile.reconcile(tr, tl, dumplog)
-        tl.summary['reconcile'] = rec
-        tl.summary['annotated_items'] = reconcile.annotate(tl.rows, rec['identities'])
-    tl.tracker = tr
-    return tl
+    return kit_seeded
 
 
 def row(tr, f, turn, g):

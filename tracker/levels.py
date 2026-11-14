@@ -130,9 +130,18 @@ def style(mp):
             'down': int((mp == ord('>')).sum())}
 
 
+def _common(a, n):
+    """two maps cut to their common top-left area (a game's sessions can differ in terminal layout)"""
+    if a.shape == n.shape:
+        return a, n
+    h, w = min(a.shape[0], n.shape[0]), min(a.shape[1], n.shape[1])
+    return a[:h, :w], n[:h, :w]
+
+
 def similarity(a, n):
     """the share of a level's remembered map (n) that the map drawn on arrival (a) redraws unchanged: a revisit redraws all
     of it (docrt); cells now under a monster or object are left out, new cells in view do not count"""
+    a, n = _common(a, n)
     sa, sn = _STRUCT[a], _STRUCT[n]
     denom = sn & (sa | (a == 32))
     agree = int((denom & (a == n)).sum())
@@ -143,6 +152,7 @@ def similarity(a, n):
 def consistent(a, n):
     """cells drawn on arrival that the level's remembered map also has: the share that agree (a forgotten map, amnesia,
     redraws little, but what it shows must not contradict)"""
+    a, n = _common(a, n)
     both = _STRUCT[a] & _STRUCT[n]
     k = int(both.sum())
     return (int((both & (a == n)).sum()) / k if k else 1.0), k
@@ -198,7 +208,7 @@ class LevelTracker:
         if self.cur is not None:
             nd = self.nodes[self.cur]
             # a frame can show the next level's map before the status line changes: keep the level's own map
-            if nd['map'] is None or mp is nd['map'] or int(np.count_nonzero(mp != nd['map'])) < 40 \
+            if nd['map'] is None or mp is nd['map'] or (mp.shape == nd['map'].shape and int(np.count_nonzero(mp != nd['map'])) < 40) \
                     or int(_STRUCT[nd['map']].sum()) < 8 or similarity(mp, nd['map'])[0] >= 0.5:
                 nd['map'] = mp
             nd['visits'][-1][2] = fi

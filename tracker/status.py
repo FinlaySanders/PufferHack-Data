@@ -104,9 +104,11 @@ def sidebar_lines(lines):
         l2 += f" AC:{f['ac']}"
     if xp:
         lv, ex = (xp.group(2), xp.group(1)) if patch else (xp.group(1), xp.group(2))
-        l2 += f' Xp:{lv}/{ex}'
-    elif f.get('xp'):
-        l2 += f" Xp:{f['xp']}"
+        if 1 <= int(lv) <= 30:
+            l2 += f' Xp:{lv}/{ex}'
+    elif f.get('xp') and not patch and re.fullmatch(r'\d+', f['xp']) and 1 <= int(f['xp']) <= 30:
+        l2 += f" Xp:{f['xp']}"  # the 3.6 sidebar shows the level first; a 3.4.3-patch value cut at the panel edge is the experience
+                                 # points alone ('Experience: 520023' for 520023/16), so no level is read from it
     if f.get('turn'):
         l2 += f" T:{f['turn']}"
     return [l1.strip(), (l2 + ' ' + ' '.join(words)).strip()]
@@ -175,7 +177,7 @@ def parse(lines, edge=None):
             out['exp'] = int(m.group(2))
     else:
         m = _LONG['xp'].search(full)
-        if m:
+        if m and 1 <= int(m.group(2)) <= 30:
             out['xl'], out['exp'] = int(m.group(2)), int(m.group(1))
     m = _RX['score'].search(full)
     if m:

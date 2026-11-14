@@ -2199,10 +2199,14 @@ def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_
     from . import frames as F
     multi = isinstance(path_or_game, (list, tuple))
     srcs = list(path_or_game) if multi else [path_or_game]
+    from .levels import LevelTracker
     tr, tl, kit_seeded, sessions, sec = None, Timeline(), False, [], [0.0, 0.0]
+    lt = LevelTracker()
     for si, src in enumerate(srcs):
         t0 = time.time()
-        g = src if not isinstance(src, (str, bytes)) else F.process(src, **(frames_kw or {}))
+        lt.new_session(si)
+        g = src if not isinstance(src, (str, bytes)) else F.process(src, levels=lt, **(frames_kw or {}))
+        lt.add_messages(si, g.messages)
         t1 = time.time()
         if tr is None:
             tr = Tracker(version=version, interface=g.meta.get('interface'), wizard=wizard)
@@ -2224,7 +2228,10 @@ def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_
                  'version': tr.version, 'hero': dict(tr.hero), 'frames': sum(x['frames'] for x in sessions)}
     if multi:
         tl.header['sessions'] = sessions
+    lt.classify()
+    _annotate_levels(tl.rows, lt)
     tl.summary = summarize(tr, tl, g)
+    tl.summary['levels'] = lt.summary()
     if multi:
         for k in ('messages', 'windows', 'panels'):
             tl.summary[k] = sum(x[k] for x in sessions)
@@ -2236,6 +2243,22 @@ def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_
         tl.summary['annotated_items'] = reconcile.annotate(tl.rows, rec['identities'])
     tl.tracker = tr
     return tl
+
+
+def _annotate_levels(rows, lt):
+    """each row's level: stats 'lv' (levels.LevelTracker node), 'branch', 'special'"""
+    import bisect
+    iv = lt.index()
+    keys = [(s, f0) for s, f0, _, _ in iv]
+    for r in rows:
+        st = r.get('stats')
+        if st is None:
+            continue
+        s, f = r.get('s') or 0, r.get('f')
+        i = bisect.bisect_right(keys, (s, f)) - 1
+        nd = lt.nodes[iv[i][3]] if i >= 0 and iv[i][0] == s and iv[i][1] <= f <= iv[i][2] else None
+        if nd is not None:
+            st['lv'], st['branch'], st['special'] = nd['id'], nd['branch'], nd['special']
 
 
 def _track_session(tr, tl, g, si, kit_seeded, on_frame):

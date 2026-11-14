@@ -31,7 +31,7 @@ import numpy as np
 
 from . import items as I
 from . import status as S
-from .ttyrec import ATTR_BOLD, ATTR_DEC, EV_ALT_OFF, _CP437, _DEC_LUT, iter_frames
+from .ttyrec import ATTR_BOLD, ATTR_DEC, EV_ALT_OFF, _CP437, _DEC_LUT, ascii_chars, iter_frames
 
 _HI = {i: _CP437[i - 128] for i in range(128, 256)}
 _UNTOUCHED = 0xffff
@@ -759,8 +759,9 @@ class Game:
 
 
 class FrameParser:
-    def __init__(self, rows, cols):
+    def __init__(self, rows, cols, levels=None):
         self.rows, self.cols = rows, cols
+        self.levels = levels
         self.g = Game()
         self.curses = None
         self.layout = None
@@ -956,6 +957,8 @@ class FrameParser:
             elif 'turn' in st and self.turn < 0:
                 self.turn = st['turn']
         turn = self.turn
+        if self.levels is not None and self.started and (self.levels.want_map() or (st is not None and not partial)):
+            self._level_frame(fi, scr, is_curses, win, None if partial else st)
         self.more_now = 0
         if self.started and not is_curses and not hide_msg:
             self.more_now = int('--More--' in scr.row(0) or '--More--' in scr.row(1)[:9])
@@ -990,6 +993,27 @@ class FrameParser:
             g.status.append((fi, st, partial))
             self.last_status = st
         self._append(fi, t, rec, st, partial, wid)
+
+    def _level_frame(self, fi, scr, is_curses, win, st):
+        """the map area (folded to ASCII) for levels.LevelTracker; None while a window or popup covers it"""
+        if is_curses:
+            lay = self.layout
+            if lay is None or lay.map is None or any(_overlap(p, lay.map) for p in self.popups):
+                self.levels.frame(fi, st, None, None)
+                return
+            t, l, bt, r = lay.map
+            r0, r1, c0, c1 = t + 1, bt, l + 1, r
+        else:
+            if win is not None or self.rows < 23:
+                self.levels.frame(fi, st, None, None)
+                return
+            r0, r1, c0, c1 = 1, 22, 0, min(80, self.cols)
+        if not self.levels.pending and not scr.touched(r0, r1, c0, c1) and self.levels.cur is not None:
+            self.levels.frame(fi, st, self.levels.nodes[self.levels.cur]['map'], None)
+            return
+        mp = ascii_chars(scr.ch[r0:r1, c0:c1], scr.at[r0:r1, c0:c1])
+        cy, cx = int(scr.cur[0]) - r0, int(scr.cur[1]) - c0
+        self.levels.frame(fi, st, mp, (cy, cx) if 0 <= cy < r1 - r0 and 0 <= cx < c1 - c0 else None)
 
     def _append(self, fi, t, rec, st, partial, wid):
         turn = self.turn
@@ -1116,7 +1140,7 @@ def _contains(a, b):
     return a[0] <= b[0] and a[1] <= b[1] and a[2] >= b[2] and a[3] >= b[3]
 
 
-def process(path_or_buf, gap_ms=5.0, rows=None, cols=None, max_frames=None, capture=True):
+def process(path_or_buf, gap_ms=5.0, rows=None, cols=None, max_frames=None, capture=True, levels=None):
     """Run the frame layer over one ttyrec. Returns a Game. capture: also read the emulator's eviction snapshots of
     the message window (text shown and replaced between two settled frames, e.g. type-ahead past --More--/>>)."""
     t0 = time.time()
@@ -1133,7 +1157,7 @@ def process(path_or_buf, gap_ms=5.0, rows=None, cols=None, max_frames=None, capt
         fp = holder.get('fp')
         if fp is None:
             meta = dict(fr.meta)
-            fp = holder['fp'] = FrameParser(meta['rows'], meta['cols'])
+            fp = holder['fp'] = FrameParser(meta['rows'], meta['cols'], levels)
         caps = fr.caps
         ci = 0
         ncap = len(caps['frame']) if caps is not None else 0

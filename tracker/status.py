@@ -54,6 +54,62 @@ _ENDGAME = re.compile(r'(?<![A-Za-z])(Astral Plane|End Game|(?:Plane of )?(?:Ear
 _LUDIOS = re.compile(r'(?<![A-Za-z])Fort Ludios')
 _BARE_SCORE = re.compile(r'(?:Lawful|Neutral|Chaotic|Unaligned)\s+(\d+)\s*\+?\s*$')
 _TITLE = re.compile(r'^\s*\[?(.*?)\]?\s*St:')
+# NAO's 3.4.3 curses patch: long labels (Str: Int: Wis: Dex: Con: Cha:), HP:15/15, Pw:3/3 and XP:<exp>/<level> (the level is
+# second: 0/1 at turn 1, then 20/2, 41/3). Fallbacks only: a field is read this way when its standard label is absent.
+_LONG = {'st': re.compile(r'(?<![A-Za-z])Str:\s*(\d+)(?:/(\d+|\*\*))?'), 'dx': re.compile(r'(?<![A-Za-z])Dex:\s*(\d+)'),
+         'co': re.compile(r'(?<![A-Za-z])Con:\s*(\d+)'), 'in': re.compile(r'(?<![A-Za-z])Int:\s*(\d+)'),
+         'wi': re.compile(r'(?<![A-Za-z])Wis:\s*(\d+)'), 'ch': re.compile(r'(?<![A-Za-z])Cha:\s*(\d+)'),
+         'hp': re.compile(r'(?<![A-Za-z])HP:\s*(-?\d+)/(-?\d+)'), 'pw': re.compile(r'(?<![A-Za-z])Pw:\s*(-?\d+)/(-?\d+)'),
+         'xp': re.compile(r'(?<![A-Za-z])XP:\s*(\d+)/(\d+)')}
+_TITLE_LONG = re.compile(r'^\s*\[?(.*?)\]?\s*Str:')
+# vertical status sidebars (curses), one field per line: NAO's 3.4.3 patch ('Hit Points:  12/12', 'Experience: <exp>/<level>')
+# and 3.6 curses ('Hitpoints    : 12 (12)', 'Location : Dlvl:1', 'Experience : <level>/<exp>'); hunger, encumbrance and
+# conditions as bare words. sidebar_lines() rewrites them as the two standard lines.
+_SIDE_HP = re.compile(r'^\s*(Hit Points|Hitpoints)\s*:', re.M)
+_SIDE_FIELD = re.compile(r'^\s*([A-Z][A-Za-z -]*?)\s*:\s*(.*?)\s*$')
+_SIDE_KEY = {'strength': 'st', 'dexterity': 'dx', 'constitution': 'co', 'intelligence': 'in', 'wisdom': 'wi', 'charisma': 'ch',
+             'alignment': 'align', 'dungeon level': 'dlvl', 'location': 'loc', 'gold': 'gold', 'hit points': 'hp',
+             'hitpoints': 'hp', 'magic power': 'pw', 'power': 'pw', 'armor class': 'ac', 'armor-class': 'ac', 'experience': 'xp',
+             'time': 'turn'}
+_PAIR = re.compile(r'(-?\d+)\s*(?:/|\()\s*(-?\d+)')
+
+
+def sidebar_lines(lines):
+    """the standard two status lines for a vertical sidebar, or None when the lines are not one"""
+    if not any(_SIDE_HP.search(x) for x in lines):
+        return None
+    patch = any(re.match(r'^\s*Hit Points\s*:', x) for x in lines)
+    f, words, title = {}, [], None
+    for x in lines:
+        m = _SIDE_FIELD.match(x)
+        if m and m.group(1).strip().lower() in _SIDE_KEY:
+            f[_SIDE_KEY[m.group(1).strip().lower()]] = m.group(2)
+        elif re.search(r'[A-Za-z]', x):
+            t = x.strip().strip('[]').strip()
+            if title is None and not f and ':' not in t:
+                title = t
+            elif f:
+                words += t.split()
+    if 'hp' not in f:
+        return None
+    l1 = f"{title or ''} St:{f.get('st', '')} Dx:{f.get('dx', '')} Co:{f.get('co', '')} In:{f.get('in', '')} Wi:{f.get('wi', '')} Ch:{f.get('ch', '')} {f.get('align', '')}"
+    loc = f.get('loc') or ('Dlvl:' + f['dlvl'] if f.get('dlvl') else '')
+    hp, pw, xp = _PAIR.search(f['hp']), _PAIR.search(f.get('pw', '')), _PAIR.search(f.get('xp', ''))
+    l2 = loc + (f" $:{f['gold']}" if f.get('gold') else '')
+    if hp:
+        l2 += f' HP:{hp.group(1)}({hp.group(2)})'
+    if pw:
+        l2 += f' Pw:{pw.group(1)}({pw.group(2)})'
+    if f.get('ac'):
+        l2 += f" AC:{f['ac']}"
+    if xp:
+        lv, ex = (xp.group(2), xp.group(1)) if patch else (xp.group(1), xp.group(2))
+        l2 += f' Xp:{lv}/{ex}'
+    elif f.get('xp'):
+        l2 += f" Xp:{f['xp']}"
+    if f.get('turn'):
+        l2 += f" T:{f['turn']}"
+    return [l1.strip(), (l2 + ' ' + ' '.join(words)).strip()]
 
 
 def parse(lines, edge=None):
@@ -66,6 +122,9 @@ def parse(lines, edge=None):
     out = {}
     if not lines:
         return out
+    side = sidebar_lines(lines) if len(lines) > 3 else None
+    if side is not None:
+        lines, edge = side, None
     if edge and any(edge):
         # a line that reaches the window edge may have been cut there (tty writes at most CO-1 columns,
         # wintty.c:2714; curses stops at the status window border): drop its last token when it can be partial.
@@ -93,20 +152,20 @@ def parse(lines, edge=None):
     l1 = lines[0]
     rest = ' '.join(lines[1:])
     full = l1 + ' ' + rest
-    m = _TITLE.search(l1)
+    m = _TITLE.search(l1) or _TITLE_LONG.search(l1)
     if m:
         out['title'] = m.group(1).strip().rstrip(']').strip()
     for k in ('dx', 'co', 'in', 'wi', 'ch', 'ac', 'hd', 'turn'):
-        m = _RX[k].search(full)
+        m = _RX[k].search(full) or (_LONG[k].search(full) if k in _LONG else None)
         if m:
             out[k] = int(m.group(1))
-    m = _RX['st'].search(full)
+    m = _RX['st'].search(full) or _LONG['st'].search(full)
     if m:
         base, ext = int(m.group(1)), m.group(2)
         out['st'] = m.group(0).split(':', 1)[1].strip()
         out['st_raw'] = (base if base <= 18 else base + 100) if ext is None else 18 + (100 if ext == '**' else int(ext))
     for k in ('hp', 'pw'):
-        m = _RX[k].search(full)
+        m = _RX[k].search(full) or _LONG[k].search(full)
         if m:
             out[k], out[k + 'max'] = int(m.group(1)), int(m.group(2))
     m = _RX['xp'].search(full)
@@ -114,6 +173,10 @@ def parse(lines, edge=None):
         out['xl'] = int(m.group(1))
         if m.group(2) is not None:
             out['exp'] = int(m.group(2))
+    else:
+        m = _LONG['xp'].search(full)
+        if m:
+            out['xl'], out['exp'] = int(m.group(2)), int(m.group(1))
     m = _RX['score'].search(full)
     if m:
         out['score'] = int(m.group(1))
@@ -121,7 +184,7 @@ def parse(lines, edge=None):
         m = _BARE_SCORE.search(l1)
         if m:
             out['score'] = int(m.group(1))
-    ta = _TITLE.search(l1)
+    ta = _TITLE.search(l1) or _TITLE_LONG.search(l1)
     m = _RX['align'].search(full, ta.end() if ta else 0)  # after the title: a player may be named 'Chaotic'
     if m:
         out['align'] = m.group(1)
@@ -151,7 +214,7 @@ def parse(lines, edge=None):
         tail = rest[m.end():]
     else:
         for k in ('xp', 'hd', 'ac'):
-            m = _RX[k].search(rest)
+            m = _RX[k].search(rest) or (_LONG['xp'].search(rest) if k == 'xp' else None)
             if m:
                 tail = rest[m.end():]
                 break

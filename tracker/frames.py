@@ -762,24 +762,13 @@ class FrameParser:
         self.ended = False
 
     # -- status
-    def _status_lines(self, scr):
-        """(rows, c0, c1) of the status lines, cached; None if absent."""
-        if self.status_rows is not None:
-            rr, c0, c1 = self.status_rows
-            if 'HP:' in ''.join(scr.span(r, c0, c1) for r in rr) or 'St:' in scr.span(rr[0], c0, c1):
-                return self.status_rows
-        if self.curses and self.layout is not None and self.layout.status is not None:
-            t, l, bt, r = self.layout.status
-            cand = (list(range(t + 1, bt)), l + 1, r)
-            if any('HP:' in scr.span(x, l + 1, r) for x in cand[0]):
-                self.status_rows = cand
-                return cand
-        found = None
+    def _status_scan(self, scr, hp_rx, above):
+        """bottom-up search for the HP line (hp_rx) with a label of above on one of the two lines over it"""
         for r in range(scr.rows - 1, 0, -1):
             s = scr.row(r)
             if 'HP:' not in s:
                 continue
-            m = re.search(r'HP:-?\d+\(', s)
+            m = re.search(hp_rx, s)
             if not m:
                 continue
             c0, c1 = 0, scr.cols
@@ -791,7 +780,7 @@ class FrameParser:
                 c1 = right[0] if right else scr.cols
             rr = [r]
             for up in (1, 2):
-                if r - up >= 0 and ('St:' in scr.span(r - up, c0, c1) or 'Dx:' in scr.span(r - up, c0, c1)):
+                if r - up >= 0 and (above[0] in scr.span(r - up, c0, c1) or above[1] in scr.span(r - up, c0, c1)):
                     rr = list(range(r - up, r + 1))
                     break
             if r + 1 < scr.rows and len(rr) == 2:
@@ -799,8 +788,49 @@ class FrameParser:
                 if 'T:' in nxt or re.search(r'Dl(vl)?:', nxt):
                     rr.append(r + 1)  # 3-line layout: Dlvl/T/conditions below HP (wintty.c:3709-3717)
             if len(rr) >= 2:
-                found = (rr, c0, c1)
-                break
+                return (rr, c0, c1)
+        return None
+
+    def _sidebar_scan(self, scr):
+        """a vertical status sidebar (curses): the rows of the box around a 'Hit Points:' / 'Hitpoints :' label and the
+        columns between its side bars (status.py sidebar_lines reads them)"""
+        for r in range(scr.rows):
+            s = scr.row(r)
+            m = re.search(r'(Hit Points|Hitpoints)\s*:', s)
+            if not m:
+                continue
+            bars = [i for i, ch in enumerate(s) if ch == '|' and scr.at[r, i] & ATTR_DEC]
+            left = [b for b in bars if b < m.start()]
+            right = [b for b in bars if b > m.start()]
+            c0 = left[-1] + 1 if left else 0
+            c1 = right[0] if right else scr.cols
+            side = lambda rr: c0 > 0 and scr.row(rr)[c0 - 1] == '|' and scr.at[rr, c0 - 1] & ATTR_DEC
+            top, bot = r, r
+            while top > 0 and side(top - 1):
+                top -= 1
+            while bot + 1 < scr.rows and side(bot + 1):
+                bot += 1
+            return (list(range(top, bot + 1)), c0, c1)
+        return None
+
+    def _status_lines(self, scr):
+        """(rows, c0, c1) of the status lines, cached; None if absent."""
+        if self.status_rows is not None:
+            rr, c0, c1 = self.status_rows
+            j = ''.join(scr.span(r, c0, c1) for r in rr)
+            if 'HP:' in j or 'St:' in scr.span(rr[0], c0, c1) or 'Str:' in scr.span(rr[0], c0, c1) or 'Hit Points' in j or 'Hitpoints' in j:
+                return self.status_rows
+        if self.curses and self.layout is not None and self.layout.status is not None:
+            t, l, bt, r = self.layout.status
+            cand = (list(range(t + 1, bt)), l + 1, r)
+            if any('HP:' in scr.span(x, l + 1, r) for x in cand[0]):
+                self.status_rows = cand
+                return cand
+        found = self._status_scan(scr, r'HP:-?\d+\(', ('St:', 'Dx:'))
+        if found is None:  # NAO's 3.4.3 curses patch: HP:15/15 under Str:/Dex: (status.py _LONG); only when the standard scan finds nothing
+            found = self._status_scan(scr, r'HP:-?\d+/-?\d+', ('Str:', 'Dex:'))
+        if found is None:  # vertical sidebars (status.py sidebar_lines), last
+            found = self._sidebar_scan(scr)
         self.status_rows = found
         return found
 

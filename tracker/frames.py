@@ -142,6 +142,9 @@ def box_ok(ch, at, b, corners=4):
     return ok >= corners
 
 
+_SIDEBAR_HP = re.compile(r'(Hit Points|Hitpoints)\s*:')
+
+
 class CursesLayout:
     """The permanent curses windows: msg, map, status, inv (boxes or None)."""
 
@@ -150,17 +153,25 @@ class CursesLayout:
         rest = []
         for b in boxes:
             t, l, bt, r = b
-            h, w = bt - t - 1, r - l - 1
-            if self.status is None and h <= 4 and any('HP:' in scr.span(rr, l + 1, r) for rr in range(t + 1, bt)):
-                self.status = b
-            elif self.map is None and h >= 21 and w >= 79:
-                self.map = b
+            if self.status is None and (bt - t - 1 <= 4 and any('HP:' in scr.span(rr, l + 1, r) for rr in range(t + 1, bt))
+                                        or any(_SIDEBAR_HP.search(scr.span(rr, l + 1, r)) for rr in range(t + 1, bt))):
+                self.status = b  # horizontal status lines, or a vertical sidebar (status.py sidebar_lines)
             else:
                 rest.append(b)
+        # the map window is capped at ROWNO x COLNO (curswins.c): a perm_invent panel on a big terminal can be larger;
+        # on a terminal under ~30 rows the map is shorter and the message window minimal
+        wide = [b for b in rest if b[3] - b[1] - 1 >= 79]
+        big = [b for b in wide if b[2] - b[0] - 1 >= 21]
+        if big:
+            self.map = min(big, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+        elif wide and max(b[2] - b[0] - 1 for b in wide) >= 10:
+            self.map = max(wide, key=lambda b: b[2] - b[0])
+        if self.map is not None:
+            rest.remove(self.map)
         m = self.map
         # windows above/below the map spanning its width: the message window (above by default, align_message), and,
         # when no box shows HP: (a redrawn status window can be empty for a frame), the status window below it
-        span = [b for b in rest if m is not None and b[3] - b[1] - 1 >= 40 and b[2] - b[0] - 1 <= 12
+        span = [b for b in rest if m is not None and b[3] - b[1] - 1 >= 40 and b[2] - b[0] - 1 >= 1
                 and b[1] <= m[1] + 1 and b[3] >= m[3] - 1 and (b[2] <= m[0] or b[0] >= m[2])]
         above = [b for b in span if b[2] <= m[0]]
         below = [b for b in span if b[0] >= m[2]]
@@ -169,6 +180,15 @@ class CursesLayout:
             if self.status is None:
                 st = [b for b in below if b != self.msg and b[2] - b[0] - 1 <= 4]
                 self.status = st[0] if st else None
+        if self.msg is None and m is not None:
+            # align_message left/right: a side window holding text that is not an inventory listing
+            for b in rest:
+                t, l, bt, r = b
+                if b != self.status and bt - t - 1 >= 8 and (l > m[3] or r < m[1]):
+                    lines = [scr.span(rr, l + 1, r).strip() for rr in range(t + 1, bt)]
+                    if any(lines) and not any(I.header_class(x) or I.curses_item(x) for x in lines if x):
+                        self.msg = b
+                        break
         for b in rest:
             t, l, bt, r = b
             if b in (self.msg, self.status):

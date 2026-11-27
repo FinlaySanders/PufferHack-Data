@@ -3,6 +3,7 @@
 Order (objnam.c doname_base 929-1270, add_erosion_words, 3.6.6): [count|a|an|the|some] [empty] [cursed|blessed|uncursed]
 [broken|locked|unlocked] [greased] [poisoned] [erosion] [rustproof|fireproof|corrodeproof|fixed] [+N|-N] [partly used]
 [partly eaten] xname [containing N items] [(suffix)...]. curses perm_invent rows have no article (cursinvt.c:114-119)."""
+import functools
 import json
 import os
 import re
@@ -255,6 +256,7 @@ def _lookup(w, to_plural):
     return None
 
 
+@functools.lru_cache(maxsize=None)
 def makeplural(s):
     if s.lower().startswith('pair of '):
         return s
@@ -289,6 +291,7 @@ def makeplural(s):
     return head + 's' + rest
 
 
+@functools.lru_cache(maxsize=None)
 def makesingular(s):
     head, rest = _split(s)
     r = _lookup(head, False)

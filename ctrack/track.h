@@ -72,11 +72,16 @@ typedef struct { TItem *slot[54]; uint8_t order[54]; int n; } Inv;  /* a dict by
 typedef struct { S k, name, called; } Disco;
 typedef struct { S k, v; } KV;
 
+typedef struct { S role, race, gender, align; } Hero;
+struct Props;
+
 typedef struct Tracker {
     Arena A, T;  /* T: scratch, emptied before each event */
     int64_t inv_ver, turn, f, last_full, lastinvnr;
     int inv_changed, v34, wizard, curses, emit_ll;
     S version;
+    Hero hero;
+    struct Props *props;
     Msg **msgs;
     int nmsgs;
     Inv inv;
@@ -184,6 +189,13 @@ enum { COND_HALLU = 9 };  /* index in the status conditions (frames.c) */
 enum { CD_WISHES, CD_PRAYERS, CD_ATE, CD_READ, CD_POLYSELF, CD_GENOCIDES, CD_ARTIFACT_WISHES, CD_ENGRAVED_ELBERETH };
 
 /* ---- props.c, luck.c */
+void props_new(Tracker *tr);
+void props_free(Tracker *tr);
+void props_seed(Tracker *tr);
+void props_level(Tracker *tr, int64_t xl, int force);
+void props_conditions(Tracker *tr);
+int props_rows(Tracker *tr, Buf *out);  /* the props of a row when they changed: 1 and the JSON */
+void props_spells_json(Tracker *tr, Buf *b);
 void props_enlightenment(Tracker *tr, Win *w);
 void props_spells_window(Tracker *tr, Win *w);
 void props_enhance_window(Tracker *tr, Win *w);

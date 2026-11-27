@@ -1,0 +1,587 @@
+/* Intrinsics and extrinsics (tracker/props.py): role and race level tables (attrib.c), gain, loss and proof messages
+ * (the catalogue), enlightenment windows, status-line conditions, and worn, wielded and carried items (objects.c
+ * oc_oprop, artilist.h); spells and skills. The evidence list of props.py is not kept: nothing reads it. */
+#include "track.h"
+
+typedef struct { const Rx *rx; const char *id; int op, prompt; const char *prop; int value; const char *status; const char *const *list; } PRule;
+typedef struct { const Rx *rx; struct { const char *p; int v; } e[3]; } PExtra;
+typedef struct { int v34; const char *who, *prop; int level; } PLevel;
+typedef struct { const Rx *rx; int phrase; const char *res; int g; } EnlPat;
+typedef struct { const char *name; const char *const *props; } PForm;
+#include "props_tab.h"
+
+#define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
+#define M(w) (1u << (w))
+static const uint32_t WORN_SLOTS = M(S_BODY) | M(S_SHIELD) | M(S_HELMET) | M(S_GLOVES) | M(S_BOOTS) | M(S_CLOAK) | M(S_SHIRT) | M(S_ARMOR) |
+                                   M(W_LEFT_RING) | M(W_RIGHT_RING) | M(S_AMULET);
+
+/* intrinsic sources, in sorted order */
+enum { SRC_ENLIGHT = 1, SRC_EXPER = 2, SRC_OUTSIDE = 4, SRC_PROOF = 8, SRC_RACE = 16 };
+static const char *const SRC_NAME[] = {"enlight", "exper", "outside", "proof", "race"};
+static const char *const SKILL_LEVELS[] = {"Restricted", "Unskilled", "Basic", "Skilled", "Expert", "Master", "Grand Master"};
+
+typedef struct { S p; uint8_t src; } Intr;
+typedef struct { S p; int msg; } Timed;  /* msg: from a message, else from the status line */
+typedef struct { S k, s; int64_t v; } KV2;
+typedef struct { S name, retention, school; int64_t t, wt, well, learned_f, level, fail, f; int has_ret; } Spell;
+typedef struct { S p, sig; } Proof;
+typedef struct { const char *p; char src[14][12]; int n; } Ext;
+
+struct Props {
+    VEC(Intr) intr;
+    VEC(Timed) timed;
+    VEC(KV2) status, skills, skill_adv;  /* status -> turn, skill -> level word, skill -> advances no menu has shown */
+    VEC(Spell) spells;
+    VEC(Proof) proof_worn;
+    S form;
+    int lycanthropy;
+    int64_t spells_doubt, skills_lost, xl, xl_max, ext_ver;
+    Ext ext[64];
+    int next;
+    Buf last, cur;
+    int has_last;
+};
+
+void props_new(Tracker *tr) {
+    struct Props *P = aalloc(&tr->A, sizeof *P);
+    memset(P, 0, sizeof *P);
+    P->spells_doubt = P->xl = P->xl_max = NONE;
+    P->ext_ver = -1;
+    tr->props = P;
+}
+
+void props_free(Tracker *tr) {
+    struct Props *P = tr->props;
+    free(P->intr.v); free(P->timed.v); free(P->status.v); free(P->skills.v); free(P->skill_adv.v); free(P->spells.v);
+    free(P->proof_worn.v); free(P->last.p); free(P->cur.p);
+}
+
+#define DEL(vec, i) do { memmove(&(vec).v[i], &(vec).v[(i) + 1], ((vec).n - (i) - 1) * sizeof *(vec).v); (vec).n--; } while (0)
+
+static int intr_at(struct Props *P, S p) {
+    for (int i = 0; i < P->intr.n; i++) if (seq(P->intr.v[i].p, p)) return i;
+    return -1;
+}
+static int timed_at(struct Props *P, S p) {
+    for (int i = 0; i < P->timed.n; i++) if (seq(P->timed.v[i].p, p)) return i;
+    return -1;
+}
+static int kv_at(void *vec, S k) {
+    VEC(KV2) *v = vec;
+    for (int i = 0; i < v->n; i++) if (seq(v->v[i].k, k)) return i;
+    return -1;
+}
+
+static void intr(Tracker *tr, S p, int src, int value) {
+    struct Props *P = tr->props;
+    int i = intr_at(P, p);
+    if (value) {
+        if (i < 0) PUSH(P->intr, ((Intr){sdup(&tr->A, p), src}));
+        else P->intr.v[i].src |= src;
+    } else if (i >= 0) {
+        P->intr.v[i].src &= src == SRC_OUTSIDE ? 0 : ~src;
+        if (!P->intr.v[i].src) DEL(P->intr, i);
+    }
+}
+
+/* ---------------------------------------------------------------- level tables and the status line */
+
+/* attrib.c adjabil: a level gain grants the abilities of the levels in (old, new], a loss takes away those in
+ * (new, old]; abilities removed since (attrcurse, stoning, quantum mechanic) are not given back otherwise */
+void props_level(Tracker *tr, int64_t xl, int force) {
+    struct Props *P = tr->props;
+    if (xl == NONE || (xl == P->xl && !force)) return;
+    int64_t old = force ? NONE : P->xl;
+    if (old != NONE && xl < old && (P->skills.n || P->skill_adv.n)) P->skills_lost += old - xl;
+    P->xl = xl;
+    if (P->xl_max == NONE || xl > P->xl_max) P->xl_max = xl;
+    int v34 = tr->version.p && startsc(tr->version, "3.4");
+    for (int pass = 0; pass < 2; pass++) {
+        S who = pass ? tr->hero.race : tr->hero.role;
+        int src = pass ? SRC_RACE : SRC_EXPER;
+        if (!who.p) continue;
+        for (int k = 0; k < LEN(PLEVELS); k++) {
+            const PLevel *e = &PLEVELS[k];
+            if (e->v34 != v34 || !seqc(who, e->who)) continue;
+            int gain = old == NONE ? e->level <= xl : old < e->level && e->level <= xl;
+            int lose = old == NONE ? e->level > xl : xl < e->level && e->level <= old;
+            int i = intr_at(P, sc(e->prop));
+            if (gain) {
+                if (i < 0) PUSH(P->intr, ((Intr){sc(e->prop), src}));
+                else P->intr.v[i].src |= src;
+            } else if (lose && i >= 0 && (P->intr.v[i].src & src)) {
+                P->intr.v[i].src &= ~src;
+                if (!P->intr.v[i].src) DEL(P->intr, i);
+            }
+        }
+    }
+}
+
+/* level-1 role and race intrinsics are silent (attrib.c adjabil); role intrinsics set in u_init.c outside the tables */
+void props_seed(Tracker *tr) {
+    struct Props *P = tr->props;
+    props_level(tr, P->xl != NONE && P->xl ? P->xl : 1, 1);
+    if ((HAS(&tr->stats, K_TURN) ? tr->stats.v[K_TURN] : 1) <= 1 && tr->hero.role.p)
+        for (int i = 0; i < LEN(PROLE_OUT); i++) if (seqc(tr->hero.role, PROLE_OUT[i][0])) intr(tr, sc(PROLE_OUT[i][1]), SRC_OUTSIDE, 1);
+}
+
+/* the polymorph form shown as the status title ('Vampire Lord', cut 'Master Mind Fla') -> monst.c name */
+static const PForm *form_of(S name) {
+    for (int i = 0; i < LEN(PFORMS); i++) if (seqc(name, PFORMS[i].name)) return &PFORMS[i];
+    return NULL;
+}
+static S form_name(Tracker *tr, S part) {
+    S t = strip(part);
+    uint8_t *p = aalloc(&tr->A, t.n + 1);
+    for (int i = 0; i < t.n; i++) p[i] = t.p[i] >= 'A' && t.p[i] <= 'Z' ? t.p[i] + 32 : t.p[i];
+    t = (S){p, t.n};
+    if (form_of(t)) return t;
+    const char *one = NULL;
+    int n = 0;
+    if (t.n >= 4) for (int i = 0; i < LEN(PFORMS); i++) if (starts(sc(PFORMS[i].name), t)) { n++; one = PFORMS[i].name; }
+    return n == 1 ? sc(one) : (S){0};
+}
+
+void props_conditions(Tracker *tr) {
+    struct Props *P = tr->props;
+    TStats *st = &tr->stats;
+    for (int i = P->timed.n - 1; i >= 0; i--) {
+        if (P->timed.v[i].msg) continue;
+        int k;
+        for (k = 0; k < st->nconds; k++) if (COND_PROP[st->conds[k]] && seqc(P->timed.v[i].p, COND_PROP[st->conds[k]])) break;
+        if (k == st->nconds) DEL(P->timed, i);
+    }
+    for (int k = 0; k < st->nconds; k++) {
+        const char *p = COND_PROP[st->conds[k]];
+        if (!p) continue;
+        int i = timed_at(P, sc(p));
+        /* a property a message timed and the status line now shows is the status line's */
+        if (i < 0) PUSH(P->timed, ((Timed){sc(p), 0}));
+        else if (P->timed.v[i].msg) P->timed.v[i].msg = 0;
+    }
+    S form = {0};
+    if (HAS(st, K_HD)) {
+        if (st->has_title && st->title.n) {
+            int i = sfind(st->title, sc(" the "), 0);
+            form = i < 0 ? st->title : sub(st->title, i + 5, st->title.n);
+        } else form = sc("polymorphed");
+        S f = form_name(tr, form);
+        form = f.p ? f : sdup(&tr->A, form);
+    }
+    P->form = form;
+}
+
+/* ---------------------------------------------------------------- equipment */
+
+static void ext_add(struct Props *P, const char *p, const char *kind, int l) {
+    int i;
+    for (i = 0; i < P->next; i++) if (!strcmp(P->ext[i].p, p)) break;
+    if (i == LEN(P->ext)) return;
+    if (i == P->next) { P->ext[i].p = p; P->ext[i].n = 0; P->next++; }
+    if (P->ext[i].n < LEN(P->ext[i].src)) snprintf(P->ext[i].src[P->ext[i].n++], sizeof P->ext[i].src[0], "%s:%c", kind, l);
+}
+
+/* props conferred by the inventory: worn armor and accessories by objects.c oc_oprop, artifacts when wielded or worn,
+ * or carried (artilist.h) */
+static void extrinsics(Tracker *tr) {
+    struct Props *P = tr->props;
+    if (P->ext_ver == tr->inv_ver) return;
+    P->ext_ver = tr->inv_ver;
+    P->next = 0;
+    EACH(tr, it) {
+        Name *d = it->d;
+        if (!d) continue;
+        int worn = 0, weapon = has_slot(it, W_WEAPON);
+        for (int i = 0; i < it->nw; i++) if (WORN_SLOTS & M(it->w[i])) worn = 1;
+        const Art *art = d->named.p && d->named.n ? dn_artifact(d->named) : NULL;
+        if (!art) art = dn_artifact(d->base);
+        if (art) {
+            for (int i = 0; art->carried[i]; i++) ext_add(P, art->carried[i], "artifact", it->l);
+            if (weapon || worn) for (int i = 0; art->wielded[i]; i++) ext_add(P, art->wielded[i], "artifact", it->l);
+        }
+        if (!worn) continue;
+        const Obj *x = dn_obj_lookup(&tr->T, d->base);
+        if (!x || !x->prop || !x->prop[0] || !x->name || !x->name[0]) continue;
+        S sb = dn_singular(&tr->T, d->base), nm = sc(x->name);
+        if (seqc(sb, x->full) || seq(sb, nm) || seq(sb, scat(&tr->T, sc("pair of "), nm)) || seq(sb, scat(&tr->T, sc("set of "), nm))) {
+            ext_add(P, x->prop, "item", it->l);
+            if (!strcmp(x->name, "alchemy smock")) ext_add(P, "acid_res", "item", it->l);
+        }
+    }
+}
+
+static int held(Tracker *tr, S p) {
+    struct Props *P = tr->props;
+    if (intr_at(P, p) >= 0 || timed_at(P, p) >= 0) return 1;
+    extrinsics(tr);
+    for (int i = 0; i < P->next; i++) if (seqc(p, P->ext[i].p)) return 1;
+    return 0;
+}
+
+static int unid_worn(Tracker *tr) {
+    EACH(tr, it) {
+        int worn = has_slot(it, W_WEAPON);
+        for (int i = 0; i < it->nw; i++) if (WORN_SLOTS & M(it->w[i])) worn = 1;
+        if (worn && (!it->d || !dn_obj_lookup(&tr->T, it->d->base))) return 1;
+    }
+    return 0;
+}
+
+/* what is worn or wielded: a proof (resisted ray, control prompt) holds only while this stays the same, since it may
+ * come from equipment whose identity is not known */
+static S worn_sig(Tracker *tr, Arena *a) {
+    uint8_t *p = aalloc(a, 54 * 10 + 1);
+    int n = 0;
+    for (int i = 0; i < 54; i++) {
+        TItem *it = tr->inv.slot[i];
+        if (!it || !it->nw) continue;
+        p[n++] = it->l; p[n++] = it->nw;
+        memcpy(p + n, it->w, it->nw); n += it->nw;
+    }
+    return (S){p, n};
+}
+
+static void proof(Tracker *tr, S p, int src) {
+    struct Props *P = tr->props;
+    intr(tr, p, src, 1);
+    if (!unid_worn(tr)) return;
+    /* an unidentified worn item may be the source: holds while the equipment stays the same */
+    S sig = worn_sig(tr, &tr->A);
+    int i;
+    for (i = 0; i < P->proof_worn.n; i++) if (seq(P->proof_worn.v[i].p, p)) break;
+    if (i < P->proof_worn.n) P->proof_worn.v[i].sig = sig;
+    else PUSH(P->proof_worn, ((Proof){sdup(&tr->A, p), sig}));
+}
+
+/* ---------------------------------------------------------------- messages */
+
+/* self_invis_message (potion.c:455): a wand of make invisible zapped at yourself (zap.c:2394) or a blessed potion
+ * (potion.c:744) give the intrinsic, anything else is timed */
+static int permanent_invis(Tracker *tr) {
+    Sel *s = tr->sel;
+    if (!s || s->n_after > 4) return 0;
+    if (seqc(s->verb, "zap")) return 1;
+    if (!seqc(s->verb, "drink")) return 0;
+    TItem *it = s->has_removed && s->removed ? s->removed : s->letter ? inv_get(tr, s->letter) : NULL;
+    return it && it->d && seqc(it->d->buc, "blessed");
+}
+
+static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
+    struct Props *P = tr->props;
+    S p = e->prop ? sc(e->prop) : (S){0};
+    switch (e->op) {
+    case PO_intrinsic: intr(tr, p, SRC_OUTSIDE, e->value); break;
+    case PO_intrinsic_map: {
+        const char *w = NULL;
+        for (int g = 1; g <= e->rx->ngroups; g++) {
+            S x = rx_group(text, c, g);
+            if (!x.p || !x.n) continue;
+            x = strip(x);
+            for (int k = 0; e->list[k]; k += 2) if (seqc(x, e->list[k])) w = e->list[k + 1];
+        }
+        if (!w) for (int k = 0; e->list[k]; k += 2) if (has(text, e->list[k])) w = e->list[k + 1];
+        if (w) intr(tr, sc(w), strncmp(e->id, "pray", 4) ? SRC_EXPER : SRC_OUTSIDE, e->value);
+        break;
+    }
+    case PO_intrinsics:
+        for (int k = 0; e->list[k]; k++) intr(tr, sc(e->list[k]), SRC_OUTSIDE, 1);
+        break;
+    case PO_has_property:
+        if (tr->wizard && e->prompt) return;
+        if (!held(tr, p)) proof(tr, p, SRC_PROOF);
+        break;
+    case PO_intrinsic_or_timed:
+        if (permanent_invis(tr)) { intr(tr, p, SRC_OUTSIDE, 1); break; }
+        /* fall through */
+    case PO_timed: {
+        int i = timed_at(P, p);
+        if (e->value) { if (i < 0) PUSH(P->timed, ((Timed){p, 1})); else P->timed.v[i].msg = 1; }
+        else if (i >= 0) DEL(P->timed, i);
+        break;
+    }
+    case PO_status: {
+        int i = kv_at(&P->status, sc(e->status));
+        if (e->value) { if (i < 0) PUSH(P->status, ((KV2){sc(e->status), {0}, tr->turn})); else P->status.v[i].v = tr->turn; }
+        else if (i >= 0) DEL(P->status, i);
+        break;
+    }
+    case PO_lycanthropy: P->lycanthropy = e->value; break;
+    }
+}
+
+/* the first rule the message matches; 1 when there is one */
+int props_message(Tracker *tr, S text, Msg *m) {
+    Cap c;
+    for (int i = 0; i < LEN(PEXTRA); i++)
+        if (rx_match(PEXTRA[i].rx, text, 0, &c)) {
+            for (int k = 0; k < 3 && PEXTRA[i].e[k].p; k++) intr(tr, sc(PEXTRA[i].e[k].p), SRC_OUTSIDE, PEXTRA[i].e[k].v);
+            return 1;
+        }
+    for (int i = 0; i < LEN(PRULES); i++)
+        if (rx_match(PRULES[i].rx, text, 0, &c)) { apply(tr, &PRULES[i], text, &c); return 1; }
+    return 0;
+}
+
+/* ---------------------------------------------------------------- windows */
+
+/* the property an enlightenment line states (cmd.c attributes_enlightenment); p == NULL: none */
+S props_enl_line(Tracker *tr, S ln) {
+    Cap c;
+    int a = startsc(ln, "You are ") ? 8 : startsc(ln, "You were ") ? 9 : 0;
+    if (a && endsc(ln, ".") && ln.n > a + 1) {
+        S ph = sub(ln, a, ln.n - 1);
+        for (int i = 0; i < LEN(STATUS_PHRASES); i++) if (seqc(ph, STATUS_PHRASES[i][0])) return sc(STATUS_PHRASES[i][1]);
+    }
+    for (int i = 0; i < LEN(ENL_PAT); i++) {
+        const EnlPat *e = &ENL_PAT[i];
+        if (!rx_match(e->rx, ln, 0, &c)) continue;
+        if (!e->phrase) return e->res ? sc(e->res) : (S){0};
+        S ph = rx_group(ln, &c, e->g);
+        for (int pass = 0; pass < 2; pass++) {
+            for (int k = 0; k < LEN(ENL_PHRASE); k++) if (seqc(ph, ENL_PHRASE[k][0])) return ENL_PHRASE[k][1] ? sc(ENL_PHRASE[k][1]) : (S){0};
+            if (startsc(ph, "very ")) ph = sub(ph, 5, ph.n);
+            else if (startsc(ph, "extremely ")) ph = sub(ph, 10, ph.n);
+            else break;
+        }
+        return (S){0};
+    }
+    return (S){0};
+}
+
+void props_enlightenment(Tracker *tr, Win *w) {
+    S found[128];
+    int n = 0;
+    for (int i = 0; i < w->nitems; i++) {
+        if (w->items[i].kind == 1) continue;
+        S ln = strip(w->items[i].text);
+        if (!startsc(ln, "You ") && !startsc(ln, "Your ")) continue;
+        S p = props_enl_line(tr, ln);
+        if (p.p && p.n && n < 128) found[n++] = p;
+    }
+    int unid = unid_worn(tr);
+    for (int i = 0; i < n; i++) {
+        int k;
+        for (k = 0; STATUS_PROPS[k]; k++) if (seqc(found[i], STATUS_PROPS[k])) break;
+        if (STATUS_PROPS[k] || held(tr, found[i])) continue;
+        if (unid) proof(tr, found[i], SRC_ENLIGHT);
+        else intr(tr, found[i], SRC_ENLIGHT, 1);
+    }
+}
+
+static Spell *spell(Tracker *tr, S name) {
+    struct Props *P = tr->props;
+    for (int i = 0; i < P->spells.n; i++) if (seq(P->spells.v[i].name, name)) return &P->spells.v[i];
+    Spell s = {.name = sdup(&tr->A, name), .t = NONE, .wt = NONE, .well = NONE, .learned_f = NONE, .level = NONE, .fail = NONE, .f = NONE};
+    PUSH(P->spells, s);
+    return &P->spells.v[P->spells.n - 1];
+}
+
+void props_spells_window(Tracker *tr, Win *w) {
+    struct Props *P = tr->props;
+    S shown[64];
+    int n = 0;
+    Cap c;
+    for (int i = 0; i < w->nitems; i++) {
+        S t = w->items[i].text;
+        if (w->items[i].kind != 0 || !t.p || !rx_match(&RX_props_SPELL_ROW, t, 0, &c)) continue;
+        S name = strip(rx_group(t, &c, 1)), ret = rx_group(t, &c, 5);
+        ret = ret.p ? strip(ret) : S0;
+        if (n < 64) shown[n++] = name;
+        Spell *s = spell(tr, name);
+        if (!s->has_ret || !seq(s->retention, ret) || s->wt == NONE) s->wt = tr->turn;
+        s->level = toint(rx_group(t, &c, 2)); s->school = sdup(&tr->A, rx_group(t, &c, 3)); s->fail = toint(rx_group(t, &c, 4));
+        s->retention = sdup(&tr->A, ret); s->has_ret = 1; s->f = tr->f;
+    }
+    if (n && (w->npages == NONE || !w->npages)) {
+        /* the whole list: a spell not in it is gone (3.4.3 losespells drops spells from the end of the list) */
+        for (int i = P->spells.n - 1; i >= 0; i--) {
+            int k;
+            for (k = 0; k < n; k++) if (seq(shown[k], P->spells.v[i].name)) break;
+            if (k == n) DEL(P->spells, i);
+        }
+        P->spells_doubt = NONE;
+    }
+}
+
+/* spell.c study_book: a new spell or a refreshed one is known for KEEN turns from now; 'quite well already' leaves
+ * the count alone (more than a tenth of KEEN left, 1000 turns in 3.4.3) */
+void props_spell_learned(Tracker *tr, S name, int study) {
+    Spell *s = spell(tr, name);
+    s->learned_f = tr->f;
+    *(study ? &s->t : &s->well) = tr->turn;
+}
+
+void props_spells_forgotten(Tracker *tr) {
+    if (tr->props->spells.n) tr->props->spells_doubt = tr->turn;
+}
+
+/* #enhance rows (weapon.c enhance_weapon_skill): every skill the role can train, with its level */
+void props_enhance_window(Tracker *tr, Win *w) {
+    struct Props *P = tr->props;
+    Cap c;
+    for (int i = 0; i < w->nitems; i++) {
+        S t = w->items[i].text;
+        if (w->items[i].kind == 1 || !t.p || !rx_match(&RX_props_SKILL_ROW, t, 0, &c)) continue;
+        S name = rx_group(t, &c, 1), lvl = rx_group(t, &c, 2);
+        int k = kv_at(&P->skills, name);
+        if (k < 0) PUSH(P->skills, ((KV2){sdup(&tr->A, name), sdup(&tr->A, lvl), 0}));
+        else if (!seq(P->skills.v[k].s, lvl)) P->skills.v[k].s = sdup(&tr->A, lvl);
+        if ((k = kv_at(&P->skill_adv, name)) >= 0) DEL(P->skill_adv, k);
+    }
+    P->skills_lost = 0;
+}
+
+void props_skill_advanced(Tracker *tr, S name) {
+    struct Props *P = tr->props;
+    int k = kv_at(&P->skills, name);
+    if (k >= 0)
+        for (int i = 0; i < LEN(SKILL_LEVELS) - 1; i++)
+            if (seqc(P->skills.v[k].s, SKILL_LEVELS[i])) { P->skills.v[k].s = sc(SKILL_LEVELS[i + 1]); return; }
+    if ((k = kv_at(&P->skill_adv, name)) >= 0) P->skill_adv.v[k].v++;
+    else PUSH(P->skill_adv, ((KV2){sdup(&tr->A, name), {0}, 1}));
+}
+
+/* ---------------------------------------------------------------- rows */
+
+static int scmp(S a, S b) {
+    int c = memcmp(a.p, b.p, a.n < b.n ? a.n : b.n);
+    return c ? c : (a.n > b.n) - (a.n < b.n);
+}
+/* indices of n keys in sorted order: the output is canonical, so two states are equal when their text is */
+static void order(const S *k, int n, int *ix) {
+    for (int i = 0; i < n; i++) {
+        int j = i;
+        for (; j > 0 && scmp(k[ix[j - 1]], k[i]) > 0; j--) ix[j] = ix[j - 1];
+        ix[j] = i;
+    }
+}
+
+typedef struct { S p; const char *v[24]; int n; } PRow;
+static PRow *prow(PRow *rows, int *n, S p) {
+    for (int i = 0; i < *n; i++) if (seq(rows[i].p, p)) return &rows[i];
+    if (*n == 160) return &rows[159];
+    rows[*n] = (PRow){p, {0}, 0};
+    return &rows[(*n)++];
+}
+static void prow_add(PRow *r, const char *v) { if (r->n < 24) r->v[r->n++] = v; }
+
+static void spell_json(Buf *b, const Spell *s, int full) {
+    const char *sep = "{";
+    #define F(k, v) do { if ((v) != NONE) { bs(b, sep); bs(b, "\"" k "\":"); bi(b, v); sep = ","; } } while (0)
+    if (full) F("learned_f", s->learned_f);
+    F("t", s->t);
+    if (s->has_ret) { bs(b, sep); bs(b, "\"retention\":"); bstr(b, s->retention); sep = ","; }
+    F("wt", s->wt);
+    F("well", s->well);
+    if (full) {
+        F("level", s->level); F("fail", s->fail); F("f", s->f);
+        if (s->school.p) { bs(b, sep); bs(b, "\"school\":"); bstr(b, s->school); sep = ","; }
+    }
+    #undef F
+    bs(b, *sep == '{' ? "{}" : "}");
+}
+
+/* every spell with everything known of it (the summary) */
+void props_spells_json(Tracker *tr, Buf *b) {
+    struct Props *P = tr->props;
+    bs(b, "{");
+    for (int i = 0; i < P->spells.n; i++) {
+        if (i) bs(b, ",");
+        bstr(b, P->spells.v[i].name); bs(b, ":"); spell_json(b, &P->spells.v[i], 1);
+    }
+    bs(b, "}");
+}
+
+static void kv_json(Tracker *tr, Buf *b, void *vec, int words) {
+    VEC(KV2) *v = vec;
+    S *k = aalloc(&tr->T, (v->n + 1) * sizeof *k);
+    int *ix = aalloc(&tr->T, (v->n + 1) * sizeof *ix);
+    for (int i = 0; i < v->n; i++) k[i] = v->v[i].k;
+    order(k, v->n, ix);
+    bs(b, "{");
+    for (int i = 0; i < v->n; i++) {
+        if (i) bs(b, ",");
+        bstr(b, k[ix[i]]); bs(b, ":");
+        if (words) bstr(b, v->v[ix[i]].s); else bi(b, v->v[ix[i]].v);
+    }
+    bs(b, "}");
+}
+
+/* the props part of a row as JSON, when it differs from the last one given; 0 when it does not */
+int props_rows(Tracker *tr, Buf *out) {
+    struct Props *P = tr->props;
+    if (P->proof_worn.n) {
+        S sig = worn_sig(tr, &tr->T);
+        for (int i = P->proof_worn.n - 1; i >= 0; i--) {
+            if (seq(P->proof_worn.v[i].sig, sig)) continue;
+            int k = intr_at(P, P->proof_worn.v[i].p);
+            if (k >= 0) {
+                P->intr.v[k].src &= ~(SRC_PROOF | SRC_ENLIGHT);
+                if (!P->intr.v[k].src) DEL(P->intr, k);
+            }
+            DEL(P->proof_worn, i);
+        }
+    }
+    PRow *rows = aalloc(&tr->T, 160 * sizeof *rows);
+    int n = 0;
+    for (int i = 0; i < P->intr.n; i++) {
+        if (!P->intr.v[i].src) continue;
+        PRow *r = prow(rows, &n, P->intr.v[i].p);
+        for (int k = 0; k < 5; k++) if (P->intr.v[i].src & (1 << k)) prow_add(r, SRC_NAME[k]);
+    }
+    for (int i = 0; i < P->timed.n; i++) prow_add(prow(rows, &n, P->timed.v[i].p), P->timed.v[i].msg ? "timed" : "status");
+    extrinsics(tr);
+    for (int i = 0; i < P->next; i++) {
+        PRow *r = prow(rows, &n, sc(P->ext[i].p));
+        for (int k = 0; k < P->ext[i].n; k++) prow_add(r, P->ext[i].src[k]);
+    }
+    const PForm *fm = P->form.p ? form_of(P->form) : NULL;
+    for (int i = 0; fm && fm->props && fm->props[i]; i++) {
+        PRow *r = prow(rows, &n, sc(fm->props[i]));
+        int k;
+        for (k = 0; k < r->n; k++) if (!strcmp(r->v[k], "form")) break;
+        if (k == r->n) prow_add(r, "form");
+    }
+    Buf *b = &P->cur;
+    b->n = 0;
+    S *keys = aalloc(&tr->T, (n + 1) * sizeof *keys);
+    int *ix = aalloc(&tr->T, (n + 1) * sizeof *ix);
+    for (int i = 0; i < n; i++) keys[i] = rows[i].p;
+    order(keys, n, ix);
+    bs(b, "{\"p\":{");
+    for (int i = 0; i < n; i++) {
+        PRow *r = &rows[ix[i]];
+        if (i) bs(b, ",");
+        bstr(b, r->p); bs(b, ":[");
+        for (int k = 0; k < r->n; k++) { if (k) bs(b, ","); bstr(b, sc(r->v[k])); }
+        bs(b, "]");
+    }
+    bs(b, "}");
+    if (P->status.n) { bs(b, ",\"status\":"); kv_json(tr, b, &P->status, 0); }
+    if (P->form.p && P->form.n) { bs(b, ",\"form\":"); bstr(b, P->form); }
+    if (P->lycanthropy) bs(b, ",\"lycanthropy\":true");
+    if (P->spells.n) {
+        for (int i = 0; i < P->spells.n; i++) keys[0] = S0;
+        S *sk = aalloc(&tr->T, P->spells.n * sizeof *sk);
+        int *si = aalloc(&tr->T, P->spells.n * sizeof *si);
+        for (int i = 0; i < P->spells.n; i++) sk[i] = P->spells.v[i].name;
+        order(sk, P->spells.n, si);
+        bs(b, ",\"spells\":{");
+        for (int i = 0; i < P->spells.n; i++) {
+            if (i) bs(b, ",");
+            bstr(b, sk[si[i]]); bs(b, ":"); spell_json(b, &P->spells.v[si[i]], 0);
+        }
+        bs(b, "}");
+    }
+    if (P->spells_doubt != NONE) { bs(b, ",\"spells_doubt\":"); bi(b, P->spells_doubt); }
+    if (P->skills.n) { bs(b, ",\"skills\":"); kv_json(tr, b, &P->skills, 1); }
+    if (P->skill_adv.n) { bs(b, ",\"skill_adv\":"); kv_json(tr, b, &P->skill_adv, 0); }
+    if (P->skills_lost) { bs(b, ",\"skills_lost\":"); bi(b, P->skills_lost); }
+    bs(b, "}");
+    if (P->has_last && P->last.n == b->n && !memcmp(P->last.p, b->p, b->n)) return 0;
+    P->last.n = 0;
+    bput(&P->last, b->p, b->n);
+    P->has_last = 1;
+    bput(out, b->p, b->n);
+    return 1;
+}

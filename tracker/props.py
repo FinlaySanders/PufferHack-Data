@@ -102,6 +102,10 @@ def enl_map():
     return _CACHE['enl']
 
 
+_SPELL_ROW = re.compile(r'^(.+?)\s{2,}(\d+)\s+(\w+)\s+(\d+)%\s*(\S.*)?$')
+_SKILL_ROW = re.compile(r'^\s*[*#]?\s*([a-z][a-z -]*?)\s+\[(Unskilled|Basic|Skilled|Expert|Master|Grand Master|Restricted)\]')
+
+
 class Props:
     def __init__(self, tr):
         self.tr = tr
@@ -327,7 +331,7 @@ class Props:
         shown = set()
         for x in w['items']:
             t = x.get('text') or ''
-            m = re.match(r'^(.+?)\s{2,}(\d+)\s+(\w+)\s+(\d+)%\s*(\S.*)?$', t)
+            m = _SPELL_ROW.match(t)
             if m:
                 name, ret = m.group(1).strip(), (m.group(5) or '').strip()
                 shown.add(name)
@@ -364,7 +368,7 @@ class Props:
         """#enhance rows (weapon.c enhance_weapon_skill): every skill the role can train, with its level"""
         for x in w['items']:
             t = x.get('text') or x.get('line') or ''
-            m = re.match(r'^\s*[*#]?\s*([a-z][a-z -]*?)\s+\[(Unskilled|Basic|Skilled|Expert|Master|Grand Master|Restricted)\]', t)
+            m = _SKILL_ROW.match(t)
             if m:
                 if self.skills.get(m.group(1)) != m.group(2):
                     self.skills[m.group(1)] = m.group(2)

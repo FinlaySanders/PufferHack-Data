@@ -52,8 +52,8 @@ static void op(Tracker *tr, const CRule *e, S t, Cap *c) {
     uint8_t hits[56], cands[56];
     int n, nc;
     for (int i = 0; i < CG_N; i++) {
-        g[i] = e->g[i] ? rx_group(t, c, e->g[i]) : S0;
-        if (!g[i].n) g[i] = S0;
+        g[i] = e->g[i] ? rx_group(t, c, e->g[i]) : (S){0};
+        if (!g[i].n) g[i] = (S){0};
     }
     if (e->op == OP_destroy_container_and_item) {
         /* bag of holding explosion (pickup.c:2231): the bag and everything in it are gone, and the item put in */
@@ -202,7 +202,7 @@ static void op(Tracker *tr, const CRule *e, S t, Cap *c) {
             int k = 0;
             for (int i = 0; i < d->nsfx; i++) if (!startsc(d->sfx[i], "unpaid") && !startsc(d->sfx[i], "contents")) d->sfx[k++] = d->sfx[i];
             d->nsfx = k;
-            d->price_kind = S0; d->price = NONE;
+            d->price_kind = (S){0}; d->price = NONE;
             retext(tr, it);
             changed(tr);
         }

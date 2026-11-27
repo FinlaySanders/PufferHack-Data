@@ -101,5 +101,6 @@ for k, l in sorted(o['by_desc'].items(), key=bk):
     pool += [idx[id(x)] for x in l]
 out.append('static const int16_t DESC_POOL[] = {%s};' % ','.join(map(str, pool)))
 out.append('static const DescIx BY_DESC[] = {%s};' % ','.join(rows))
+out.append('static const char *const ALL_NAMES[] = {%s};' % ','.join(cstr(n) for n in sorted(D._all_names(), key=lambda n: n.encode('latin-1'))))
 open(os.path.join(HERE, 'objects.inc'), 'w').write('\n'.join(out) + '\n')
 print(len(o['objects']), 'objects', len(o['by_name']), 'names', len(o['by_desc']), 'appearances', len(o['arti']), 'artifact names')

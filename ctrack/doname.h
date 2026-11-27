@@ -56,6 +56,7 @@ int dn_nle_otyp(Arena *a, S base);                             /* NONE without o
 int dn_is_desc(S s);                                           /* an unidentified xname of the object table */
 int dn_suffix_worn(S x, uint8_t *out);                         /* the worn slots one parenthesised suffix gives */
 Name *dn_copy(Arena *a, const Name *d);
+S dn_complete_cut(Arena *a, S text, const Name *old, int *sfx_ok);
 
 void dn_dump(Arena *a, S text, Buf *b);  /* everything above for one text, as JSON (tests/test_cdoname.py) */
 #endif

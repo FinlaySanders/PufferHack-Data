@@ -59,6 +59,7 @@ int armor_ac(Tracker *tr, TItem *it) {
 void set_sel(Tracker *tr, S verb, const uint8_t *cands, int n, int64_t f, int ans) {
     Sel *s = tr->sel = aalloc(&tr->A, sizeof *s);
     memset(s, 0, sizeof *s);
+    s->answered = -1;
     s->verb = sdup(&tr->A, verb); s->ncands = n; s->f = f; s->letter = ans; s->turn = tr->turn;
     if (n) memcpy(s->cands, cands, n);
     if (!ans && n == 1) { s->letter = cands[0]; s->how = sc("single"); }

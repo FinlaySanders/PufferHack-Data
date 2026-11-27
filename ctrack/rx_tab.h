@@ -9,6 +9,13 @@ enum { RX_state_GETOBJ__verb = 1, RX_state_GETOBJ__list = 2, RX_state_GETOBJ__an
 extern const Rx RX_state_PRINV;
 enum { RX_state_PRINV__prefix = 1, RX_state_PRINV__letter = 2, RX_state_PRINV__item = 3 };
 extern const Rx RX_state_COUNT;
+extern const Rx RX_state_DO_WHAT;
+extern const Rx RX_state_EMPTY_DO_WHAT;
+extern const Rx RX_state_CONTENTS_OF;
+extern const Rx RX_state_DISCO_LINE;
+extern const Rx RX_state_DIP_VERB;
+extern const Rx RX_state_FLOOR_OFFER;
+extern const Rx RX_state_SEL_COUNT;
 extern const Rx RX_state_END_Q;
 extern const Rx RX_state_END_MSG;
 extern const Rx RX_state_END_UNDO;

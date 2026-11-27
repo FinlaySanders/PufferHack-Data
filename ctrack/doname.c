@@ -578,3 +578,53 @@ char *dn_dump_lines(const uint8_t *buf, int64_t n, int64_t *len) {
     return b.p;
 }
 void dn_free(char *p) { free(p); }
+
+/* complete a row cut at the curses panel width (cursinvt.c:136): a partial '(suffix' and a partial object name are
+ * completed when exactly one candidate fits; *sfx_ok = the suffix is known */
+S dn_complete_cut(Arena *a, S text, const Name *old, int *sfx_ok) {
+    static const char *const SUFFIXES[] = {
+        "being worn", "being donned", "being doffed", "embedded in your skin", "on left hand", "on right hand", "weapon in hand",
+        "weapon in hands", "wielded", "alternate weapon; not wielded", "wielded in other hand", "in quiver", "in quiver pouch",
+        "at the ready", "lit", "chained to you", "tethered weapon in hand", "laid by you", "being worn; slippery"};
+    S t = rstrip(text), c[32];
+    int n = 0, open = -1;
+    *sfx_ok = 1;
+    for (int i = t.n - 1; i >= 1 && t.p[i] != ')'; i--)  /* ' \(([^()]*)$' */
+        if (t.p[i] == '(') { if (t.p[i - 1] == ' ') open = i; break; }
+    if (open > 0) {
+        S part = sub(t, open + 1, t.n);
+        for (int i = 0; i < LEN(SUFFIXES); i++) if (startsc(sc(SUFFIXES[i]), "") && starts(sc(SUFFIXES[i]), part)) c[n++] = sc(SUFFIXES[i]);
+        if (old)
+            for (int i = 0; i < old->nsfx; i++) if (starts(old->sfx[i], part)) { c[0] = old->sfx[i]; n = 1; break; }
+        t = sub(t, 0, open - 1);
+        int all;
+        all = n > 1; for (int i = 0; i < n; i++) all &= startsc(c[i], "being ");
+        if (all) { c[0] = sc("being worn"); n = 1; }
+        all = n > 0; for (int i = 0; i < n; i++) all &= startsc(c[i], "weapon in hand");
+        if (all) n = 1;
+        all = n > 0; for (int i = 0; i < n; i++) all &= startsc(c[i], "in quiver");
+        if (all) n = 1;
+        if (n == 1) t = scat3(a, scat(a, t, sc(" (")), c[0], sc(")"));
+        else *sfx_ok = 0;
+        return t;
+    }
+    *sfx_ok = 0;
+    S cut = cont_cut(t);
+    if (cut.n != t.n) return cut;
+    Name d;
+    dn_parse(a, t, &d);
+    if (d.called.n || d.named.n || d.nsfx) return t;
+    S b = d.base, sing = dn_singular(a, b), one = {0};
+    int lo = 0, hi = LEN(ALL_NAMES);
+    while (lo < hi) { int m = (lo + hi) / 2; if (cmpk(b, ALL_NAMES[m]) > 0) lo = m + 1; else hi = m; }
+    for (int i = lo; i < LEN(ALL_NAMES) && starts(sc(ALL_NAMES[i]), b); i++) {
+        if (seq(sc(ALL_NAMES[i]), b)) return t;
+        one = sc(ALL_NAMES[i]); n++;
+    }
+    lo = 0; hi = LEN(ALL_NAMES);
+    while (lo < hi) { int m = (lo + hi) / 2; if (cmpk(sing, ALL_NAMES[m]) > 0) lo = m + 1; else hi = m; }
+    if (lo < LEN(ALL_NAMES) && seq(sc(ALL_NAMES[lo]), sing)) return t;
+    if (n != 1) return t;
+    d.base = d.quan != 1 ? dn_plural(a, one) : one;
+    return dn_render(a, &d, 1);
+}

@@ -26,7 +26,7 @@ typedef struct TItem {
     Strs *in;  /* shared with the stash entry or the slot it came from; NULL: contents never seen */
 } TItem;
 
-typedef struct { Strs *in; int in_partial; int into; } StashEnt;  /* into: the letter it sits in, 0 none */
+typedef struct { Strs *in; uint8_t in_partial; int into; } StashEnt;  /* into: the letter it sits in, 0 none */
 typedef struct { BaseKey k; StashEnt *v; int n, cap; } Stash;
 
 /* a container named by the game: an inventory letter, or the stash key of one on the floor */
@@ -34,9 +34,9 @@ typedef struct { int kind; uint8_t l; BaseKey k; } CRef;  /* kind 0 none, 1 lett
 
 /* a getobj prompt whose answer the screen may not show */
 typedef struct Sel {
-    S verb, how;
-    uint8_t cands[56], letter;
-    int ncands, n_after, has_removed;
+    S verb, how, dip_text;
+    uint8_t cands[56], letter, dip_obj, wear_cands[56];
+    int ncands, n_after, has_removed, answered, stale, confirmed, has_dip, nwear;  /* answered: -1 not yet */
     int64_t f, turn, removed_n;
     TItem *removed;
 } Sel;
@@ -52,6 +52,21 @@ typedef struct {
 } TStats;
 
 typedef struct { int on, f_set; int64_t f, ac0; uint8_t cands[56]; int ncands, wear; } AcWatch;
+
+/* a container the game named, as the tracker holds it: the list is the item's or the kept one */
+typedef struct { Strs **in; uint8_t *partial; TItem *it; } Cont;
+
+typedef struct { int on, page, npages, sub; S title; const char *kind; int16_t start[256]; uint8_t start_has[256]; int64_t f; } WinCont;
+typedef struct { int on, has_open; CRef c; int64_t f, open; } CtxCont;
+typedef struct { int pg, cls; S text; } TakeRow;
+typedef struct { int on, typed, types; char set[24]; int64_t open; uint8_t page_has[256]; VEC(TakeRow) rows; } TakeView;  /* types 0 none, 1 all, 2 set */
+typedef struct { int on; int64_t f, n; uint8_t lets[56]; int nlets; S verb; } GetObj;
+typedef struct { int on; uint8_t pages[256], lets[256]; int npages; int64_t f_end; } Listing;
+typedef struct { int letter; S text; } FinalItem;
+typedef struct { S title; Strs in; } FinalCont;
+typedef struct { int on; int64_t f; S verb, what; Msg *m; } FloorOffer;
+typedef struct { int on; S verb; uint8_t lets[56]; int nlets; int64_t f; int answered; } WearLast;
+typedef struct { int on, letter, floor; int64_t f; uint8_t cands[56]; int ncands; } Tin;
 
 typedef struct { TItem *slot[54]; uint8_t order[54]; int n; } Inv;  /* a dict by letter that keeps insertion order */
 typedef struct { S k, name, called; } Disco;
@@ -77,6 +92,23 @@ typedef struct Tracker {
     AcWatch ac_watch;
     VEC(Disco) disco;
     VEC(KV) called;
+    Msg *cur_msg;
+    int64_t n_msgs, ended, end_f, type_inventory, ac_at_prompt;
+    int conduct[8];
+    WinCont win_cont;
+    CtxCont container;
+    TakeView take_view;
+    GetObj getobj;
+    Listing listing;
+    FloorOffer floor_offer;
+    WearLast wear_last;
+    Tin tin;
+    uint8_t drop_sel[56];
+    int ndrop_sel;  /* -1: none */
+    VEC(FinalItem) final_identified;
+    VEC(FinalCont) final_contents;
+    VEC(S) final_attributes;
+    int has_final_identified, has_final_contents, has_final_attributes;
     /* container_alts */
     uint8_t alts[54];
     int nalts;
@@ -115,6 +147,9 @@ void learn_rename(Tracker *tr, TItem *old, TItem *new);
 void rename_item(Tracker *tr, TItem *it, S base, S called);
 void learn_type(Tracker *tr, S appearance, S name, S why);
 void call_type(Tracker *tr, S appearance, S name);
+int cont(Tracker *tr, CRef c, Cont *o);
+int cref_eq(const CRef *a, const CRef *b);
+Strs *strs_new(Arena *a);
 int has_slot(const TItem *it, int w);
 void del_slot(TItem *it, int w);
 void add_slot(TItem *it, int w);
@@ -129,6 +164,26 @@ void use_selected(Tracker *tr, S why, int64_t n, const char *verb);
 void bracket_resync(Tracker *tr, S verb, const uint8_t *lets, int n);
 void check_ac(Tracker *tr);
 void log_ev(Tracker *tr, const char *ev, const char *key, S val);
+
+/* ---- windows.c: menus, listings, the curses panel, prompts */
+void on_window(Tracker *tr, Win *w);
+void on_panel(Tracker *tr, Panel *p);
+int prompt(Tracker *tr, Msg *m, S t);
+void floor_answer(Tracker *tr, S t);
+void after_answer(Tracker *tr, Msg *m);
+void tin_done(Tracker *tr, int eaten);
+int expand_letters(S s, uint8_t *out, int *hands);
+int in_use(Tracker *tr, S text);
+int text_cls(Tracker *tr, S text);
+
+enum { CD_WISHES, CD_PRAYERS, CD_ATE, CD_READ, CD_POLYSELF, CD_GENOCIDES, CD_ARTIFACT_WISHES, CD_ENGRAVED_ELBERETH };
+
+/* ---- props.c, luck.c */
+void props_enlightenment(Tracker *tr, Win *w);
+void props_spells_window(Tracker *tr, Win *w);
+void props_enhance_window(Tracker *tr, Win *w);
+S props_enl_line(Tracker *tr, S ln);  /* the property an enlightenment line states; p == NULL none */
+void lk_window(Tracker *tr, Win *w, int final);
 
 /* ---- rules.c */
 void wear(Tracker *tr, int l, int live);

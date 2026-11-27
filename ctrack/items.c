@@ -20,7 +20,7 @@ void strs_push(Arena *a, Strs *s, S x) {
     s->v[s->n++] = x;
 }
 void strs_del(Strs *s, int j) { memmove(s->v + j, s->v + j + 1, (s->n - j - 1) * sizeof(S)); s->n--; }
-static Strs *strs_new(Arena *a) { Strs *s = aalloc(a, sizeof *s); memset(s, 0, sizeof *s); return s; }
+Strs *strs_new(Arena *a) { Strs *s = aalloc(a, sizeof *s); memset(s, 0, sizeof *s); return s; }
 
 int has_slot(const TItem *it, int w) { for (int i = 0; i < it->nw; i++) if (it->w[i] == w) return 1; return 0; }
 void del_slot(TItem *it, int w) {
@@ -106,6 +106,14 @@ TItem *mk_item(Tracker *tr, int l, S text, int conf, int cls, int cut, int64_t q
     it->c = cls;
     slots(tr, it->d, cls, it->w, &it->nw);
     return it;
+}
+
+/* the stash key of a name outlives the event: its strings are copied */
+static BaseKey key_keep(Tracker *tr, BaseKey k) {
+    k.base = sdup(&tr->A, k.base);
+    if (k.called.p) k.called = sdup(&tr->A, k.called);
+    if (k.named.p) k.named = sdup(&tr->A, k.named);
+    return k;
 }
 
 static Stash *stash_of(Tracker *tr, const BaseKey *k, int make) {
@@ -317,48 +325,37 @@ CRef container_ref(Tracker *tr, S text, int empty) {
         if (!d.base.n) return (CRef){0};
         BaseKey k = dn_base_key(&tr->A, &d);
         Stash *s = stash_of(tr, &k, 0);
-        return s && s->n ? (CRef){2, 0, k} : (CRef){0};
+        return s && s->n ? (CRef){2, 0, key_keep(tr, k)} : (CRef){0};
     }
     int l = container_letter(tr, text, empty);
     return l ? (CRef){1, l} : (CRef){0};
 }
 
-/* the stash key of a name outlives the event: its strings are copied */
-static BaseKey key_keep(Tracker *tr, BaseKey k) {
-    k.base = sdup(&tr->A, k.base);
-    if (k.called.p) k.called = sdup(&tr->A, k.called);
-    if (k.named.p) k.named = sdup(&tr->A, k.named);
-    return k;
-}
-
 /* the contents list of a container reference: an inventory item's, or the kept one of the same-named set down last */
-static int cont(Tracker *tr, CRef c, Strs ***in, TItem **it, StashEnt **e) {
-    *it = NULL; *e = NULL;
+int cont(Tracker *tr, CRef c, Cont *o) {
     if (c.kind == 1) {
-        *it = inv_get(tr, c.l);
-        if (!*it) return 0;
-        *in = &(*it)->in;
+        TItem *it = inv_get(tr, c.l);
+        if (!it) return 0;
+        *o = (Cont){&it->in, &it->in_partial, it};
         return 1;
     }
     if (c.kind == 2) {
         Stash *s = stash_of(tr, &c.k, 0);
         if (!s || !s->n) return 0;
-        *e = &s->v[s->n - 1];
-        *in = &(*e)->in;
+        *o = (Cont){&s->v[s->n - 1].in, &s->v[s->n - 1].in_partial, NULL};
         return 1;
     }
     return 0;
 }
+int cref_eq(const CRef *a, const CRef *b) {
+    return a->kind == b->kind && (a->kind == 0 || (a->kind == 1 ? a->l == b->l : dn_base_key_eq(&a->k, &b->k)));
+}
 
 void contents_add(Tracker *tr, CRef c, S text) {
-    Strs **in;
-    TItem *it;
-    StashEnt *e;
-    if (!cont(tr, c, &in, &it, &e)) return;
-    if (!*in) {
-        *in = strs_new(&tr->A);
-        if (it) it->in_partial = 1; else e->in_partial = 1;
-    }
+    Cont o;
+    if (!cont(tr, c, &o)) return;
+    if (!*o.in) { *o.in = strs_new(&tr->A); *o.partial = 1; }
+    Strs **in = o.in;
     Strs *lst = *in;
     Name d, xd;
     dn_parse(&tr->T, text, &d);
@@ -379,10 +376,9 @@ void contents_add(Tracker *tr, CRef c, S text) {
 }
 
 int contents_remove(Tracker *tr, CRef c, const Name *d) {
-    Strs **in;
-    TItem *it;
-    StashEnt *e;
-    if (!cont(tr, c, &in, &it, &e) || !*in) return 0;
+    Cont o;
+    if (!cont(tr, c, &o) || !*o.in) return 0;
+    Strs **in = o.in;
     Strs *lst = *in;
     BaseKey kd = dn_base_key(&tr->T, d);
     for (int j = 0; j < lst->n; j++) {

@@ -46,6 +46,13 @@ _PRINV = re.compile(r"^(?:(?P<prefix>You have a little trouble lifting|You have 
                     r"Moving:|Splitting:|Merging:|Swapping:|Splitting and merging:|Collecting|Endgame prerequisite:|"
                     r"You catch:|You steal: ) )?(?P<letter>[a-zA-Z$#]) - (?P<item>.+)\.$")
 _COUNT = re.compile(r'^Count: (\d+)$')
+_DO_WHAT = re.compile(r'^Do what with (.+)\?$')
+_EMPTY_DO_WHAT = re.compile(r'^(.+?) is (?:now )?empty\.\s+Do what with it\?$')
+_CONTENTS_OF = re.compile(r'^Contents of (.+?):?$')
+_DISCO_LINE = re.compile(r'^\s*\*?\s*(.+?) \((.+)\)$')
+_DIP_VERB = re.compile(r'^dip (.+) into$')
+_FLOOR_OFFER = re.compile(r'^There (?:is|are) (.+) here; (eat|quaff|drink) (?:it|them|one)\?')
+_SEL_COUNT = re.compile(r'^(?:the |your )?\d+ ')
 _BARE = ('potion', 'scroll', 'wand', 'ring', 'spellbook', 'amulet', 'gem', 'stone')
 # end of game (end.c): the disclosure questions, and the death messages before them; life saving undoes a death
 _END_Q = re.compile(r'^Do you want (?:your possessions identified|to see what you had when you (?:died|quit)|'
@@ -517,7 +524,7 @@ class Tracker:
             return None
         if len(hits) > 1:
             its = [self.inv[h] for h in hits]
-            if re.match(r'^(?:the |your )?\d+ ', text.strip()):
+            if _SEL_COUNT.match(text.strip()):
                 eq = [it['l'] for it in its if it.get('q') == d['quan']]
                 if len(eq) == 1:
                     hits = eq
@@ -774,7 +781,7 @@ class Tracker:
             return
         if kind in ('container', 'menu') and title and title.endswith('?') and 'Do what with ' in title:
             # the what-to-do menu of a container (pickup.c use_container): 'your X' is carried, 'the X' is on the floor
-            mm = re.match(r'^Do what with (.+)\?$', title) or re.match(r'^(.+?) is (?:now )?empty\.\s+Do what with it\?$', title)
+            mm = _DO_WHAT.match(title) or _EMPTY_DO_WHAT.match(title)
             if mm:
                 c = self.container_ref(mm.group(1), floor=True, empty=not title.startswith('Do what with '))
                 cc = self.ctx.get('container')
@@ -801,7 +808,7 @@ class Tracker:
                 if kind == 'drop':
                     self.ctx['drop_sel'] = [x['letter'] for x in inv_items if x.get('sel')]
         elif kind == 'contents':
-            mm = re.match(r'^Contents of (.+?):?$', title)
+            mm = _CONTENTS_OF.match(title)
             c = self.container_letter(D.strip_article(mm.group(1))) if mm else None
             cc = self.ctx.get('container')
             if cc is not None and self.f - cc[1] < 10 and (c is None or isinstance(cc[0], tuple)):
@@ -1029,7 +1036,7 @@ class Tracker:
     def _discoveries(self, w):
         for x in w['items']:
             ln = x.get('line') or ''
-            m = re.match(r'^\s*\*?\s*(.+?) \((.+)\)$', ln)
+            m = _DISCO_LINE.match(ln)
             if m:
                 name, ap = m.group(1), m.group(2)
                 self.disco.setdefault(D.singular(ap), (name, None))
@@ -1115,7 +1122,7 @@ class Tracker:
             verb = g.group('verb')
             lets, hands = expand_letters(g.group('list'))
             self.ctx['getobj'] = {'f': self.f, 'lets': set(lets), 'verb': verb, 'n': self.n_msgs}
-            dip = re.match(r'^dip (.+) into$', verb)
+            dip = _DIP_VERB.match(verb)
             if dip:
                 # dodip (potion.c): the object dipped is named in the second prompt; the potion dipped into is the
                 # answer to it, never shown
@@ -1139,7 +1146,7 @@ class Tracker:
             return True
         if t.startswith('What type of object') or t.startswith('What kind of object'):
             self.ctx['type_inventory'] = self.f
-        mm = re.match(r'^There (?:is|are) (.+) here; (eat|quaff|drink) (?:it|them|one)\?', t)
+        mm = _FLOOR_OFFER.match(t)
         if mm:
             self.ctx['floor_offer'] = (self.f, mm.group(2), mm.group(1), self.cur_msg)
             return True

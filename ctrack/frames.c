@@ -76,8 +76,10 @@ static int startsc(S a, const char *c) { return starts(a, sc(c)); }
 static int ends(S a, S b) { return a.n >= b.n && !memcmp(a.p + a.n - b.n, b.p, b.n); }
 static int endsc(S a, const char *c) { return ends(a, sc(c)); }
 static int sfind(S s, S nd, int from) {
-    for (int i = from < 0 ? 0 : from; i + nd.n <= s.n; i++)
-        if (!memcmp(s.p + i, nd.p, nd.n)) return i;
+    int i = from < 0 ? 0 : from;
+    if (!nd.n) return i <= s.n ? i : -1;
+    for (; i + nd.n <= s.n; i++)
+        if (s.p[i] == nd.p[0] && !memcmp(s.p + i, nd.p, nd.n)) return i;
     return -1;
 }
 static int has(S s, const char *c) { return sfind(s, sc(c), 0) >= 0; }
@@ -172,15 +174,30 @@ typedef struct {
     int rows, cols;
     uint8_t *b;  /* folded text, filled on first use */
     int folded;
+    int16_t *rn; /* per row: length without trailing blanks */
+    int inc;     /* b and rn hold the frame before: only the rows touched since are folded */
 } Scr;
 
-static S row(Scr *s, int r) {
-    if (!s->folded) {
-        int n = s->rows * s->cols;
-        for (int i = 0; i < n; i++) s->b[i] = (s->at[i] & ATTR_DEC) ? DEC_LUT[s->ch[i]] : s->ch[i];
-        s->folded = 1;
+static void fold(Scr *s) {
+    int C = s->cols;
+    for (int r = 0; r < s->rows; r++) {
+        if (s->inc && !s->tmax[r] && !s->tscr[r]) continue;
+        const uint8_t *ch = s->ch + r * C, *at = s->at + r * C;
+        uint8_t *b = s->b + r * C;
+        for (int i = 0; i < C; i++) b[i] = (at[i] & ATTR_DEC) ? DEC_LUT[ch[i]] : ch[i];
+        int n = C;
+        while (n && IS_SPACE[b[n - 1]]) n--;
+        s->rn[r] = n;
     }
+    s->folded = 1;
+}
+static S row(Scr *s, int r) {
+    if (!s->folded) fold(s);
     return (S){s->b + r * s->cols, s->cols};
+}
+static S rrow(Scr *s, int r) {
+    if (!s->folded) fold(s);
+    return (S){s->b + r * s->cols, s->rn[r]};
 }
 static S span(Scr *s, int r, int c0, int c1) { return sub(row(s, r), c0, c1); }
 static int dec(Scr *s, int r, int c) { return s->at[r * s->cols + c] & ATTR_DEC; }
@@ -466,7 +483,7 @@ static Win *window_record(Arena *a, RawWin *w, int curses) {
 /* a tty menu or text window on screen (not the message line's --More--) */
 static int tty_window(Arena *a, Scr *s, RawWin *w) {
     for (int r = 0; r < s->rows; r++) {
-        S st = rstrip(row(s, r));
+        S st = rrow(s, r);
         int c = -1, page = NONE, npages = NONE;
         const char *term = NULL;
         if (endsc(st, "--More--")) { c = st.n - 8; term = "--More--"; }
@@ -485,7 +502,7 @@ static int tty_window(Arena *a, Scr *s, RawWin *w) {
         }
         if (c < 0) continue;
         if (c > 0 && st.p[c - 1] != ' ') continue;
-        if (c == 0 && r >= 1 && r <= 3 && rstrip(row(s, r - 1)).n >= s->cols - 9) continue;
+        if (c == 0 && r >= 1 && r <= 3 && rrow(s, r - 1).n >= s->cols - 9) continue;
         if (c > 0) {
             int blanks = 0;
             for (int rr = 0; rr < r; rr++) blanks += row(s, rr).p[c - 1] == ' ';
@@ -493,7 +510,7 @@ static int tty_window(Arena *a, Scr *s, RawWin *w) {
             if (blanks < (need > 1 ? need : 1)) continue;
         }
         w->lines = aalloc(a, (r + 1) * sizeof(S));
-        for (int rr = 0; rr < r; rr++) w->lines[rr] = rstrip(c > 0 ? sub(row(s, rr), c, s->cols) : row(s, rr));
+        for (int rr = 0; rr < r; rr++) w->lines[rr] = c > 0 ? rstrip(sub(row(s, rr), c, s->cols)) : rrow(s, rr);
         w->nlines = r; w->top = 0; w->col = c; w->bottom = r; w->right = NONE; w->term = term;
         w->page = page; w->npages = npages; w->width = s->cols - c - 1;
         return 1;
@@ -691,7 +708,7 @@ static void tty_update(TtyMsgs *m, int64_t fi, int64_t t, int64_t turn, Scr *s, 
     int rows[4], nr = 1, cols = s->cols;
     rows[0] = 0;
     for (int r = 1; r < 4 && r < s->rows; r++) {
-        S prev = rstrip(row(s, r - 1)), cur = row(s, r), cs = strip(cur);
+        S prev = rrow(s, r - 1), cur = row(s, r), cs = strip(cur);
         if (!cs.n || (cur.p[0] == ' ' && prev.n != cols - 1)) break;
         if (startsc(cs, "--More--")) { rows[nr++] = r; break; }
         S first = first_word(cs);
@@ -702,7 +719,7 @@ static void tty_update(TtyMsgs *m, int64_t fi, int64_t t, int64_t turn, Scr *s, 
     }
     S segs[4], all = S0;
     for (int k = 0; k < nr; k++) {
-        segs[k] = rstrip(row(s, rows[k]));
+        segs[k] = rrow(s, rows[k]);
         if (rows[k] > 0 && startsc(segs[k], "--More--")) segs[k] = sc("--More--");
         all = scat(m->T, all, segs[k]);
     }
@@ -951,6 +968,7 @@ static const char *enc_word(S w) { for (int i = 0; i < 15; i++) if (seqc(w, ENC_
 static int field(S s, int from, const char *l1, const char *l2, int neg, int *a, int *b) {
     for (int i = from; i < s.n; i++) {
         if (i && isal(s.p[i - 1])) continue;
+        if (s.p[i] != (uint8_t)l1[0] && (!l2 || s.p[i] != (uint8_t)l2[0])) continue;
         const char *l = at(s, i, l1) ? l1 : (l2 && at(s, i, l2)) ? l2 : NULL;
         if (!l) continue;
         int j = skipws(s, i + (int)strlen(l)), e = num(s, j, neg);
@@ -2176,7 +2194,9 @@ CtOut *ct_process(const uint8_t *buf, int64_t n, int64_t max_frames, int capture
     int R = rows, C = cols;
     v = vt_new(R, C, utf8);
     size_t cell = (size_t)R * C;
-    uint8_t *ch = malloc(CHUNK * cell), *at = malloc(CHUNK * cell), *tscr = malloc(CHUNK * R), *fold = malloc(cell + 1);
+    uint8_t *ch = malloc(CHUNK * cell), *at = malloc(CHUNK * cell), *tscr = malloc(CHUNK * R), *fb = malloc(cell + 1), *fb2 = malloc(cell + 1);
+    int16_t *rn = malloc(R * 2), *rn2 = malloc(R * 2);
+    int inc = 0;
     uint8_t *cch = NULL, *cat = NULL, *zscr = calloc(R, 1);
     uint16_t *tmin = malloc(CHUNK * R * 2), *tmax = malloc(CHUNK * R * 2), *smin = malloc(CHUNK * R * 2), *smax = malloc(CHUNK * R * 2);
     uint16_t *ctn = NULL, *ctx = NULL;
@@ -2220,13 +2240,14 @@ CtOut *ct_process(const uint8_t *buf, int64_t n, int64_t max_frames, int capture
         if (capture && nc >= CHUNK) { p->cap_overflow++; if (!p->meta_first) p->meta_first = 2; }
         for (int64_t i = 0; i < k; i++) {
             while (ci < nc && cfr[ci] <= fi) {
-                Scr s = {cch + ci * cell, cat + ci * cell, NULL, ctn + ci * R, ctx + ci * R, NULL, NULL, zscr, 0, R, C, fold, 0};
+                Scr s = {cch + ci * cell, cat + ci * cell, NULL, ctn + ci * R, ctx + ci * R, NULL, NULL, zscr, 0, R, C, fb2, 0, rn2, 0};
                 areset(&p->T);
                 fp_snapshot(p, fi, ts[i], &s);
                 ci++;
             }
             Scr s = {ch + i * cell, at + i * cell, cur + 3 * i, tmin + i * R, tmax + i * R, capture ? smin + i * R : NULL,
-                     capture ? smax + i * R : NULL, tscr + i * R, ev[i], R, C, fold, 0};
+                     capture ? smax + i * R : NULL, tscr + i * R, ev[i], R, C, fb, 0, rn, inc};
+            fold(&s); inc = 1;
             areset(&p->T);
             fp_frame(p, fi, ts[i], ri[i], &s);
             fi++;
@@ -2244,7 +2265,7 @@ CtOut *ct_process(const uint8_t *buf, int64_t n, int64_t max_frames, int capture
         free(p);
     }
     vt_free(v);
-    free(ch); free(at); free(tscr); free(fold); free(cch); free(cat); free(zscr); free(tmin); free(tmax); free(smin); free(smax);
+    free(ch); free(at); free(tscr); free(fb); free(fb2); free(rn); free(rn2); free(cch); free(cat); free(zscr); free(tmin); free(tmax); free(smin); free(smax);
     free(ctn); free(ctx);
     return o;
 }

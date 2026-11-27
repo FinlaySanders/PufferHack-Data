@@ -74,6 +74,7 @@ typedef struct { S k, v; } KV;
 
 typedef struct { S role, race, gender, align; } Hero;
 struct Props;
+struct Luck;
 
 typedef struct Tracker {
     Arena A, T;  /* T: scratch, emptied before each event */
@@ -82,6 +83,7 @@ typedef struct Tracker {
     S version;
     Hero hero;
     struct Props *props;
+    struct Luck *luck;
     Msg **msgs;
     int nmsgs;
     Inv inv;
@@ -200,6 +202,12 @@ void props_enlightenment(Tracker *tr, Win *w);
 void props_spells_window(Tracker *tr, Win *w);
 void props_enhance_window(Tracker *tr, Win *w);
 S props_enl_line(Tracker *tr, S ln);  /* the property an enlightenment line states; p == NULL none */
+void lk_new(Tracker *tr);
+void lk_free(Tracker *tr);
+void lk_session(Tracker *tr, int si);
+void lk_observe(Tracker *tr, S t);
+void pi_observe(Tracker *tr, S t);
+void lk_json(Tracker *tr, Buf *b);
 void lk_window(Tracker *tr, Win *w, int final);
 void lk_obs(Tracker *tr, const char *k);
 const char *cops_apply(Tracker *tr, S t);  /* a catalogue entry with an inventory effect: its id, or NULL */

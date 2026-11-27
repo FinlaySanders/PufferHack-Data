@@ -1,0 +1,235 @@
+/* Luck and alignment observations (tracker/luck.py, tracker/piety.py): what the messages and the attributes windows
+ * say that moves or shows Luck, the alignment record and the prayer timeout. The accounting stays in Python. */
+#include "track.h"
+
+typedef struct { const char *k; const Rx *rx; int outcome; const char *accept; } LKind;
+#include "luck_tab.h"
+
+#define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
+
+typedef struct {
+    int64_t s, f, turn;
+    const char *k, *how, *out[8];
+    S by, gem, what, al, *cands;
+    int has_what, has_cands, ncands, nout, sudden, prob;  /* ncands -1: null */
+    int enl, final, magic;
+    int64_t band, more, good_stays, bad_stays, pray, anger, crowned, page, npages;
+} LObs;
+
+struct Luck {
+    VEC(LObs) obs;
+    int64_t s, sac_f;
+    S sac;
+    int has_sac, offer, gem;  /* offer, gem: indices in obs, -1 none */
+};
+
+void lk_new(Tracker *tr) {
+    struct Luck *L = aalloc(&tr->A, sizeof *L);
+    memset(L, 0, sizeof *L);
+    L->offer = L->gem = -1;
+    tr->luck = L;
+}
+void lk_free(Tracker *tr) { free(tr->luck->obs.v); }
+void lk_session(Tracker *tr, int si) { tr->luck->s = si; }
+
+static int add(Tracker *tr, const char *k) {
+    struct Luck *L = tr->luck;
+    LObs o = {.s = L->s, .f = tr->f, .turn = tr->turn, .k = k, .ncands = -1};
+    PUSH(L->obs, o);
+    return L->obs.n - 1;
+}
+void lk_obs(Tracker *tr, const char *k) { add(tr, k); }
+
+static int verb_in(S v, const char *a, const char *b) { return seqc(v, a) || (b && seqc(v, b)); }
+
+/* what the object of the current selection reads as: its text, or the candidates' texts when the letter is unknown */
+static void sel_text(Tracker *tr, const char *va, const char *vb, LObs *o) {
+    Sel *s = tr->sel;
+    o->has_what = o->has_cands = 1;
+    o->what = (S){0}; o->ncands = -1;
+    if (!s || !verb_in(s->verb, va, vb) || s->stale) return;
+    if (s->has_removed && s->removed) { o->what = s->removed->t; return; }
+    TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
+    if (it) { o->what = it->t; return; }
+    o->cands = aalloc(&tr->A, (s->ncands + 1) * sizeof(S));
+    o->ncands = 0;
+    for (int i = 0; i < s->ncands; i++) if ((it = inv_get(tr, s->cands[i]))) o->cands[o->ncands++] = it->t;
+}
+
+/* the letter typed is not shown: one of the gems carried */
+static void gems(Tracker *tr, LObs *o) {
+    if (o->what.p) return;
+    int n = 0;
+    EACH(tr, it) n += it->c == '*';
+    if (!n) return;
+    o->cands = aalloc(&tr->A, n * sizeof(S));
+    o->ncands = 0;
+    EACH(tr, it) if (it->c == '*') o->cands[o->ncands++] = it->t;
+}
+
+static int word(S s, const char *w) {
+    S nd = sc(w);
+    for (int i = sfind(s, nd, 0); i >= 0; i = sfind(s, nd, i + 1))
+        if ((!i || !IS_WORD[s.p[i - 1]]) && (i + nd.n == s.n || !IS_WORD[s.p[i + nd.n]])) return 1;
+    return 0;
+}
+
+/* the corpse a sacrifice took: the one on the altar the hero said yes to, else the one chosen from the pack */
+static void offered(Tracker *tr, LObs *o) {
+    struct Luck *L = tr->luck;
+    Sel *s = tr->sel;
+    int sac = L->has_sac;
+    L->has_sac = 0;
+    if (sac && tr->f - L->sac_f <= 12 && !(s && seqc(s->verb, "sacrifice") && s->f > L->sac_f)) {
+        o->has_what = o->has_cands = 1;
+        o->what = L->sac; o->ncands = -1;
+        return;
+    }
+    sel_text(tr, "sacrifice", NULL, o);
+    int n = 0;
+    for (int i = 0; i < o->ncands; i++) {
+        S c = o->cands[i];
+        if (c.p && c.n && has(c, "corpse") && !word(c, "lizard") && !word(c, "lichen")) o->cands[n++] = c;
+    }
+    if (o->ncands > 0) o->ncands = n;
+}
+
+void lk_observe(Tracker *tr, S t) {
+    struct Luck *L = tr->luck;
+    Cap cs, cc, cn, c;
+    int sac = rx_match(&RX_luck_SAC, t, 0, &cs), catch = rx_search(&RX_luck_CATCH, t, 0, &cc), cons = rx_search(&RX_luck_CONSUMED, t, 0, &cn);
+    S rest = cons ? sub(t, cn.v[1], t.n) : t;
+    uint8_t ks[LEN(LUCK_P)];
+    int nk = 0, outcome = 0;
+    for (int i = 0; i < LEN(LUCK_P); i++) if (rx_search(LUCK_P[i].rx, rest, 0, &c)) { ks[nk++] = i; outcome |= LUCK_P[i].outcome; }
+    if (!sac && !catch && !cons && !nk) { L->offer = -1; return; }
+    if (sac) { L->sac = rx_group(t, &cs, 1); L->sac_f = tr->f; L->has_sac = 1; return; }
+    if (catch) {
+        S g1 = rx_group(t, &cc, 1), g2 = rx_group(t, &cc, 2);
+        Sel *s = tr->sel;
+        if (has(scat(&tr->T, g1.p ? g1 : S0, g2), "unicorn") ||
+            (s && verb_in(s->verb, "throw", "fire") && tr->f - s->f <= 12)) {
+            int k = add(tr, "gem");
+            LObs *o = &L->obs.v[k];
+            o->by = sdup(&tr->A, strip(scat3(&tr->T, g1.p ? g1 : S0, sc(" "), g2)));
+            o->gem = rx_group(t, &cc, 3);
+            sel_text(tr, "throw", "fire", o);
+            gems(tr, o);
+            L->gem = k;
+        }
+    }
+    if (cons) {
+        int k = add(tr, "sac");
+        offered(tr, &L->obs.v[k]);
+        L->offer = k;
+    } else if (L->offer >= 0 && !outcome) L->offer = -1;  /* the next message says what came of it, if anything did */
+    for (int i = 0; i < nk; i++) {
+        const LKind *e = &LUCK_P[ks[i]];
+        LObs *offer = L->offer >= 0 ? &L->obs.v[L->offer] : NULL, *gem = L->gem >= 0 ? &L->obs.v[L->gem] : NULL;
+        if (e->outcome && offer && offer->nout < 8) offer->out[offer->nout++] = e->k;
+        if (e->accept && gem && tr->f - gem->f <= 6 && !gem->how) { gem->how = e->accept; continue; }  /* said only to a hero who can see */
+        int k = add(tr, e->k);
+        LObs *o = &L->obs.v[k];
+        offer = L->offer >= 0 ? &L->obs.v[L->offer] : NULL;
+        if (e->accept) { sel_text(tr, "throw", "fire", o); gems(tr, o); }
+        else if (!strcmp(e->k, "clover")) {
+            if (offer) { o->has_what = o->has_cands = 1; o->what = offer->what; o->cands = offer->cands; o->ncands = offer->ncands; }
+            else offered(tr, o);
+        }
+    }
+}
+
+void pi_observe(Tracker *tr, S t) {
+    struct Luck *L = tr->luck;
+    Cap c;
+    for (int i = 0; i < LEN(PIETY_P); i++) {
+        if (!rx_search(PIETY_P[i].rx, t, 0, &c)) continue;
+        LObs *o = &L->obs.v[add(tr, PIETY_P[i].k)];
+        if (!strcmp(o->k, "new_dir") && has(t, "sudden")) o->sudden = 1;
+        else if (!strcmp(o->k, "bad_idea") && has(t, "probably")) o->prob = 1;  /* a guardian, or the leader once the quest is done */
+    }
+    for (int pos = 0; pos <= t.n && rx_search(&RX_piety_GENO, t, pos, &c); pos = c.v[1] > c.v[0] ? c.v[1] : c.v[1] + 1) {
+        LObs *o = &L->obs.v[add(tr, "geno")];
+        o->has_what = 1; o->what = rx_group(t, &c, 1);
+    }
+    if (rx_match(&RX_piety_GENO_CLASS, t, 0, &c)) add(tr, "geno_class");
+}
+
+/* the Luck, alignment, prayer, anger and crowning lines of an attributes window; only the magical kind (and the end of
+ * the game) lists Luck at all */
+void lk_window(Tracker *tr, Win *w, int final) {
+    LObs o = {.band = NONE, .more = NONE, .good_stays = NONE, .bad_stays = NONE, .pray = NONE, .anger = NONE, .crowned = NONE, .ncands = -1};
+    int any = 0, magic = final;
+    Cap c;
+    for (int i = 0; i < w->nitems; i++) {
+        if (w->items[i].kind == 1 || !w->items[i].text.p) continue;
+        S ln = strip(w->items[i].text), g;
+        if (rx_match(&RX_luck_ENL_0_1, ln, 0, &c)) {
+            g = rx_group(ln, &c, 1);
+            o.band = (c.v[4] >= 0 ? -1 : 1) * (!g.p ? 1 : seqc(g, "extremely ") ? 10 : 5); any = 1;
+        }
+        if (rx_match(&RX_luck_ENL_1_1, ln, 0, &c)) { o.more = seqc(rx_group(ln, &c, 1), "extra") ? 1 : -1; any = 1; }
+        if (rx_match(&RX_luck_ENL_2_1, ln, 0, &c)) { o.good_stays = 1; any = 1; }
+        if (rx_match(&RX_luck_ENL_3_1, ln, 0, &c)) { o.bad_stays = 1; any = 1; }
+        if (rx_match(&RX_piety_ENL_0_1, ln, 0, &c) || rx_match(&RX_piety_ENL_1_1, ln, 0, &c)) {
+            g = strip(rx_group(ln, &c, 1));
+            o.al = g.n ? sdup(&tr->A, g) : S0; any = 1;
+        }
+        if (rx_match(&RX_piety_ENL_2_1, ln, 0, &c)) { o.pray = c.v[2] < 0; any = 1; }
+        if (rx_match(&RX_piety_ENL_3_1, ln, 0, &c)) {
+            g = rx_group(ln, &c, 1);
+            o.anger = seqc(g, "extremely ") ? 3 : seqc(g, "very ") ? 2 : 1; any = 1;
+        }
+        if (rx_match(&RX_piety_ENL_4_1, ln, 0, &c)) { o.crowned = 1; any = 1; }
+        if (rx_match(&RX_luck_MAGIC, ln, 0, &c)) magic = 1;
+    }
+    if (!any && !magic) return;
+    struct Luck *L = tr->luck;
+    o.k = "enl"; o.enl = 1; o.s = L->s; o.f = tr->f; o.turn = tr->turn; o.final = !!final; o.magic = !!magic;
+    o.page = w->page; o.npages = w->npages;
+    PUSH(L->obs, o);
+}
+
+void lk_json(Tracker *tr, Buf *b) {
+    struct Luck *L = tr->luck;
+    bs(b, "[");
+    for (int i = 0; i < L->obs.n; i++) {
+        LObs *o = &L->obs.v[i];
+        if (i) bs(b, ",");
+        bs(b, "{\"s\":"); bi(b, o->s); bs(b, ",\"f\":"); bi(b, o->f); bs(b, ",\"turn\":"); bin(b, o->turn);
+        bs(b, ",\"k\":"); bstr(b, sc(o->k));
+        #define STR(key, v) do { bs(b, ",\"" key "\":"); if ((v).p) bstr(b, v); else bs(b, "null"); } while (0)
+        #define NUM(key, v) do { if ((v) != NONE) { bs(b, ",\"" key "\":"); bi(b, v); } } while (0)
+        if (o->by.p) STR("by", o->by);
+        if (o->gem.p) STR("gem", o->gem);
+        if (o->has_what) STR("what", o->what);
+        if (o->has_cands) {
+            bs(b, ",\"cands\":");
+            if (o->ncands < 0) bs(b, "null");
+            else {
+                bs(b, "[");
+                for (int k = 0; k < o->ncands; k++) { if (k) bs(b, ","); if (o->cands[k].p) bstr(b, o->cands[k]); else bs(b, "null"); }
+                bs(b, "]");
+            }
+        }
+        if (o->nout) {
+            bs(b, ",\"out\":[");
+            for (int k = 0; k < o->nout; k++) { if (k) bs(b, ","); bstr(b, sc(o->out[k])); }
+            bs(b, "]");
+        }
+        if (o->how) STR("how", sc(o->how));
+        if (o->sudden) bs(b, ",\"sudden\":1");
+        if (o->prob) bs(b, ",\"prob\":1");
+        if (o->enl) {
+            NUM("band", o->band); NUM("more", o->more); NUM("good_stays", o->good_stays); NUM("bad_stays", o->bad_stays);
+            if (o->al.p) STR("al", o->al);
+            NUM("pray", o->pray); NUM("anger", o->anger); NUM("crowned", o->crowned);
+            bs(b, ",\"final\":"); bi(b, o->final); bs(b, ",\"magic\":"); bi(b, o->magic);
+            bs(b, ",\"page\":"); bin(b, o->page); bs(b, ",\"npages\":"); bin(b, o->npages);
+        }
+        #undef STR
+        #undef NUM
+        bs(b, "}");
+    }
+    bs(b, "]");
+}

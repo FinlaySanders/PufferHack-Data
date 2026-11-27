@@ -15,7 +15,10 @@ import time
 from . import cops as C
 from . import doname as D
 from . import ident as I
+from . import luck as LK
+from . import piety as PI
 from . import props as P
+from .items import CLASS_HEADERS
 
 INVLETS = '$abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ#'
 LET52 = INVLETS[1:-1]
@@ -133,12 +136,15 @@ class Tracker:
         self.ctx = {}
         self.inv_changed = True
         self.final_identified = None
+        self.final_contents = None
         self.final_attributes = None
+        self.luck_obs, self.luck_ctx = [], {}
         self.end_f = None
         self.n_msgs = 0
         self.lastinvnr = -1
         self.ever = set()
         self.recent_removed = {}
+        self.stash = {}  # contents of containers that left the inventory, by doname.base_key: back on a pick-up
 
     # ------------------------------------------------------------ inventory primitives
     def _item(self, l, text, conf, cls=None, cut=False, quan=None):
@@ -188,11 +194,26 @@ class Tracker:
                         self._resfx(o)
         if old is not None and old.get('qu') and why == 'prinv' and it.get('k') == 'line+':
             it['qu'] = 1
-        if old is not None and old.get('in') is not None and it.get('d') and old.get('d') and \
-                D.base_key(old['d']) == D.base_key(it['d']):
-            it['in'] = old['in']
-            if old.get('in_partial'):
-                it['in_partial'] = 1
+        if it.get('d') and _is_container(it['d']['base']):
+            src = None
+            if old is not None and old.get('in') is not None and old.get('d') and _is_container(old['d']['base']):
+                src = old  # the same slot: a container named, called or identified keeps what is inside
+            n = 0 if it['d'].get('empty') else it['d'].get('contains')
+            if src is None and (old is None or old.get('in') is None):
+                src = self._unstash(D.base_key(it['d']), n)
+            if src is not None and it.get('in') is None:
+                it['in'] = src['in']
+                if src.get('in_partial') or (src is not old and n is not None and n != len(src['in'])):
+                    it['in_partial'] = 1  # also a container back in the pack whose shown count is not the kept list's
+            if n == 0 and it.get('f') == self.f and it.get('in'):
+                # a name read just now that says 'empty' (objnam.c doname: cknown and nothing inside)
+                it['in'] = []
+                it.pop('in_partial', None)
+            if n is not None:
+                # the count the game shows (objnam.c doname, 3.6) against the list held when it showed
+                it['in_seen'] = [n, len(it['in']) if it.get('in') is not None else None, self.turn]
+            elif old is not None and old.get('in_seen'):
+                it['in_seen'] = old['in_seen']
         self.inv[l] = it
         it['why'] = why
         self.inv_changed = True
@@ -231,6 +252,8 @@ class Tracker:
             del self.inv[l]
             snap['rwhy'] = why
             self.recent_removed[l] = snap
+            if it.get('in') is not None and it.get('d'):
+                self.stash.setdefault(D.base_key(it['d']), []).append({'in': it['in'], 'in_partial': it.get('in_partial'), 'into': None})
         self.inv_changed = True
         return snap
 
@@ -247,15 +270,26 @@ class Tracker:
         it['why'] = why
         self.inv_changed = True
 
-    def container_letter(self, text):
+    def container_letter(self, text, empty=None):
         """inventory letter of a container named in a message ('your bag', 'the bag of holding'); None for one on
-        the floor"""
+        the floor. empty: the prompt said it is empty (True) or offered to take things out (False)"""
         t = text.strip()
         mine = t.startswith(('your ', 'Your '))
         if t.startswith(('the ', 'your ', 'The ', 'Your ')):
             t = t.split(' ', 1)[1]
         hits, _ = self.find(t, xname=True)
         hits = [h for h in hits if self.inv[h].get('c') == '(']
+        self.ctx['container_alts'] = (list(hits), self.f) if len(hits) > 1 and mine else None
+        if len(hits) > 1 and mine:
+            # several carried containers share the name: one whose name says 'empty' has no take-out menu
+            def says_empty(h):
+                return bool(self.inv[h]['d'].get('empty')) and not self.inv[h].get('in')
+            if empty is False:
+                hits = [h for h in hits if not says_empty(h)] or hits
+            elif empty:
+                hits = [h for h in hits if says_empty(h)] or [h for h in hits if not self.inv[h].get('in')] or hits
+                return min(hits, key=lambda h: (len(self.inv[h].get('in') or []), self.inv[h]['d'].get('contains') or 0))
+            return max(hits, key=lambda h: (len(self.inv[h].get('in') or []), self.inv[h]['d'].get('contains') or 0))
         if len(hits) == 1 or (hits and mine):
             return hits[0]
         if mine:
@@ -264,8 +298,44 @@ class Tracker:
                 return cs[0]
         return None
 
+    def container_ref(self, text, floor=False, empty=None):
+        """container_letter, or the stash key of a container that was carried and now lies on the floor ('the X' in the
+        what-to-do menu: floor first)"""
+        t = text.strip()
+        mine = t.startswith(('your ', 'Your '))
+        if t.startswith(('the ', 'your ', 'The ', 'Your ')):
+            t = t.split(' ', 1)[1]
+        d = D.parse(t)
+        k = D.base_key(d) if d.get('base') else None
+        if not mine:
+            # yname (objnam.c): 'the X' is never a carried one; one that was carried before has a kept list
+            return k if self.stash.get(k) else None
+        return self.container_letter(text, empty)
+
+    def _cont(self, c):
+        if isinstance(c, tuple):
+            return (self.stash.get(c) or [None])[-1]  # of same-named ones, the one set down last
+        return self.inv.get(c)
+
+    def _unstash(self, k, n):
+        """the kept list of a container coming back into the pack; n = the item count its name shows, if any"""
+        es = self.stash.get(k)
+        if not es:
+            return None
+        if n is None:
+            e = es[-1]
+        elif n == 0:
+            e = next((x for x in reversed(es) if not x['in']), None)  # an empty one is not a full one emptied unseen
+        else:
+            e = min(reversed(es), key=lambda x: abs(len(x['in']) - n))
+        if e is not None:
+            es.remove(e)
+            if not es:
+                del self.stash[k]
+        return e
+
     def contents_add(self, c, text):
-        it = self.inv.get(c)
+        it = self._cont(c)
         if it is None:
             return
         lst = it.get('in')
@@ -285,7 +355,7 @@ class Tracker:
         self.inv_changed = True
 
     def contents_remove(self, c, d):
-        it = self.inv.get(c)
+        it = self._cont(c)
         if it is None or it.get('in') is None:
             return
         lst = it['in']
@@ -301,7 +371,7 @@ class Tracker:
                         xd['base'] = D.singular(xd['base'])
                     lst[j] = D.render(xd)
                 self.inv_changed = True
-                return
+                return True
 
     def predict_letter(self):
         """invent.c assigninvlet: the first free letter after lastinvnr, cyclic over a-zA-Z"""
@@ -666,15 +736,17 @@ class Tracker:
         cont = self.ctx.get('win_cont')
         pg, npg = w.get('page'), w.get('npages')
         sub = False
-        if cont is not None and pg and npg and pg == cont['page'] + 1 and npg == cont['npages'] and \
-                self.f - cont['f'] <= 3 and (not title or title == cont['title'] or kind in ('text', 'inventory', 'menu',
-                                                                                          'other')):
+        cont_pg = cont is not None and pg and npg and pg > 1 and pg in cont['start'] and npg == cont['npages'] and \
+            self.f - cont['f'] <= 3 and (not title or title == cont['title'] or kind in ('text', 'inventory', 'menu', 'other'))
+        if cont_pg:
             # a later page continues the previous one (tty prints the menu title on page 1 only, wintty.c
             # process_menu_window; on a curses text page the frame layer takes the first line for a title): it keeps
-            # that menu's kind, and rows before its first class header keep that page's class
+            # that menu's kind, and rows before its first class header keep that page's class. The same holds for a
+            # later page drawn again (a selection toggled on it) or gone back to
+            own = title
             kind, title, sub = cont['kind'], cont['title'], cont['sub']
-            cls = cont['cls']
-            fixed = []
+            cls = cont['start'][pg]
+            fixed = [{'line': own}] if kind == 'attributes' and own and own != title else []  # a line, not a title
             for x in w['items']:
                 if 'header' in x:
                     cls = x['cls']
@@ -692,11 +764,29 @@ class Tracker:
             for x in w['items']:
                 if x.get('cls'):
                     last = x['cls']
+            start = cont['start'] if cont_pg else {}
+            start[(pg or 1) + 1] = last or start.get(pg or 1)
             self.ctx['win_cont'] = {'page': pg or 1, 'npages': npg, 'title': title, 'kind': kind, 'sub': sub,
-                                    'cls': last, 'f': w.get('f_last', self.f)}
+                                    'start': start, 'f': w.get('f_last', self.f)}
         if self.ctx.get('ended') is not None:
             self._end_window(w, kind, items)
             return
+        if kind in ('container', 'menu') and title and title.endswith('?') and 'Do what with ' in title:
+            # the what-to-do menu of a container (pickup.c use_container): 'your X' is carried, 'the X' is on the floor
+            mm = re.match(r'^Do what with (.+)\?$', title) or re.match(r'^(.+?) is (?:now )?empty\.\s+Do what with it\?$', title)
+            if mm:
+                c = self.container_ref(mm.group(1), floor=True, empty=not title.startswith('Do what with '))
+                cc = self.ctx.get('container')
+                if cc is None or cc[0] != c or len(cc) < 3 or not 0 <= self.f - cc[1] <= 10:
+                    self.ctx['container'] = (c, self.f, self.f)
+                else:
+                    self.ctx['container'] = (c, self.f, cc[2])
+                if c is not None and ' is ' in title and self._cont(c).get('in') != []:
+                    self._cont(c)['in'] = []
+                    self._cont(c).pop('in_partial', None)
+                    self.inv_changed = True
+        if kind == 'take_out':
+            self._take_out(w, title, items)
         if kind in ('inventory', 'select', 'identify', 'drop', 'put_in', 'menu'):
             inv_items = [x for x in items if x.get('cls') and x['cls'] != '-' and x['letter'] != '-']
             if kind == 'inventory' and not title and inv_items and not sub:
@@ -713,23 +803,109 @@ class Tracker:
             mm = re.match(r'^Contents of (.+?):?$', title)
             c = self.container_letter(D.strip_article(mm.group(1))) if mm else None
             cc = self.ctx.get('container')
-            if c is None and cc is not None and self.f - cc[1] < 10:
+            if cc is not None and self.f - cc[1] < 10 and (c is None or isinstance(cc[0], tuple)):
                 c = cc[0]
-            if c is not None and c in self.inv:
+            if c is not None and self._cont(c) is not None:
+                it = self._cont(c)
                 lst = [D.strip_article((x.get('line') or x.get('text') or '').strip()) for x in w['items'][1:]
                        if (x.get('line') or x.get('text') or '').strip() and 'header' not in x]
                 if w.get('page') in (None, 1):
-                    self.inv[c]['in'] = lst
+                    it['in'] = lst
                 else:
-                    self.inv[c].setdefault('in', []).extend(lst)
-                self.inv[c].pop('in_partial', None)
+                    it.setdefault('in', []).extend(lst)
+                it.pop('in_partial', None)
                 self.inv_changed = True
         elif kind == 'attributes':
             self.props.enlightenment(w, self)
+            LK.window(self, w)
         elif kind == 'spells':
             self.props.spells_window(w)
+        elif kind == 'enhance':
+            self.props.enhance_window(w)
         elif kind == 'discoveries':
             self._discoveries(w)
+
+    def _take_out(self, w, title, items):
+        """the take-out menus of a carried container show what is inside (pickup.c menu_loot): the type menu names every
+        class inside; the item menu lists every item of the chosen types, or everything when no type menu came first
+        (query_category skips it for a single class). A bless/curse filter makes the list a subset."""
+        cc = self.ctx.get('container')
+        if cc is None or cc[0] is None or self._cont(cc[0]) is None or not 0 <= self.f - cc[1] <= 10:
+            return
+        c, opened = cc[0], cc[2] if len(cc) > 2 else cc[1]
+        v = self.ctx.get('take_view')
+        if v is None or v['open'] != opened:
+            v = self.ctx['take_view'] = {'open': opened, 'typed': False, 'types': None, 'pages': {}}
+        alts = self.ctx.get('container_alts')
+        if alts is not None and c in alts[0] and 0 <= self.f - alts[1] <= 10:
+            c = self._pick_container([h for h in alts[0] if h in self.inv], c, title, items, w, v)
+        self.ctx['container'] = (c, self.f, opened)  # the menu stays up while the player picks
+        it = self._cont(c)
+        if 'type of objects' in title:
+            names = [x.get('text') for x in items]
+            sel = [x.get('text') for x in items if x.get('sel')]
+            v['typed'], v['pages'] = True, {}
+            if not sel or any(t not in CLASS_HEADERS and t not in ('All types', 'Auto-select every item') for t in sel):
+                v['types'] = None
+            elif any(t not in CLASS_HEADERS for t in sel):
+                v['types'] = 'all'
+            else:
+                v['types'] = {CLASS_HEADERS[t] for t in sel}
+            inside = {CLASS_HEADERS[t] for t in names if t in CLASS_HEADERS}
+            if inside and not w.get('npages') and it.get('in'):
+                keep = [x for x in it['in'] if _text_cls(x) is None or _text_cls(x) in inside]
+                if len(keep) != len(it['in']):
+                    it['in'] = keep
+                    self.inv_changed = True
+            return
+        pg, npg = w.get('page') or 1, w.get('npages') or 1
+        v['pages'][pg] = [(x.get('cls'), D.strip_article((x.get('text') or '').strip())) for x in items
+                          if (x.get('text') or '').strip()]
+        listed = [e for k in sorted(v['pages']) for e in v['pages'][k]]
+        types = v['types'] if v['typed'] else 'all'
+        old = it.get('in')
+        if len(v['pages']) == npg and types is not None:
+            if types == 'all':
+                new = [t for _, t in listed]
+                it.pop('in_partial', None)
+            else:
+                new = [x for x in old or [] if _text_cls(x) not in types] + [t for cl, t in listed if cl in types]
+                if old is None:
+                    it['in_partial'] = 1
+        else:
+            have = {D.base_key(D.parse(x)) for x in old or []}
+            new = list(old or []) + [t for _, t in listed if D.base_key(D.parse(t)) not in have]
+            if old is None:
+                it['in_partial'] = 1
+        if new != old:
+            it['in'] = new
+            self.inv_changed = True
+
+    def _pick_container(self, cands, cur, title, items, w, v):
+        """of several carried containers a prompt could mean, the one a take-out menu fits best: first by the item count
+        in its name (the whole list has exactly that many, part of it at most), then by its kept list; a container
+        never seen inside sits halfway"""
+        types = 'type of objects' in title
+        if types:
+            inside = {CLASS_HEADERS[x.get('text')] for x in items if x.get('text') in CLASS_HEADERS}
+        else:
+            pages = {k: [t for _, t in e] for k, e in v['pages'].items()}
+            pages[w.get('page') or 1] = [D.strip_article(x['text'].strip()) for x in items if (x.get('text') or '').strip()]
+            keys = [D.base_key(D.parse(t)) for k in sorted(pages) for t in pages[k]]
+            whole = len(pages) == (w.get('npages') or 1) and (not v['typed'] or v['types'] == 'all')
+
+        def score(h):
+            it = self.inv[h]
+            n = 0 if it['d'].get('empty') else it['d'].get('contains')
+            inn = it.get('in')
+            if types:
+                b = {_text_cls(x) for x in inn or []} - {None}
+                return (n != 0, 0.5 if inn is None else len(inside & b) / max(len(inside | b), 1))
+            ok = n is None or (len(keys) == n if whole else len(keys) <= n)
+            have = {D.base_key(D.parse(x)) for x in inn or []}
+            return (ok, 0.5 if inn is None else sum(k in have for k in keys) / max(len(keys), 1))
+        best = max(cands, key=score, default=cur)
+        return best if cur not in cands or score(best) > score(cur) else cur
 
     def _candidate_list(self, items):
         """an untitled inventory window right after a getobj prompt whose letters it stays within is that prompt's '?'
@@ -742,7 +918,7 @@ class Tracker:
         ti = self.ctx.get('type_inventory')
         if ti is not None and self.f - ti <= 3:
             return True
-        if items and all(_in_use(x['text']) for x in items) and any(
+        if any(_in_use(x['text']) for x in items) and all(x.get('cut') or _in_use(x['text']) for x in items) and any(
                 l not in lets and not it['w'] for l, it in self.inv.items() if l != '$'):
             return True  # '[', '=', '"', '(' show only what is worn or in use (invent.c doprarm/doprring/doprtool)
         g = self.ctx.get('getobj')
@@ -751,12 +927,21 @@ class Tracker:
         return bool(lets) and lets <= g['lets'] | {'$'}
 
     def _end_window(self, w, kind, items):
-        """end-of-game disclosure (end.c disclose): the identified inventory and the final attributes are kept apart
-        in the summary; they never change the tracked state"""
+        """end-of-game disclosure (end.c disclose): the identified inventory, what each carried container holds and the
+        final attributes are kept apart in the summary; they never change the tracked state"""
         if kind == 'inventory':
             self.final_identified = (self.final_identified or []) + [{'letter': x['letter'], 'text': x['text']}
                                                                     for x in items if x.get('cls')]
+        elif kind == 'contents':
+            lst = [D.strip_article((x.get('line') or x.get('text') or '').strip()) for x in w['items'][1:]
+                   if (x.get('line') or x.get('text') or '').strip() and 'header' not in x]
+            fc = self.final_contents = self.final_contents or []
+            if w.get('page') in (None, 1) or not fc:
+                fc.append({'title': w.get('title') or '', 'in': lst})
+            else:
+                fc[-1]['in'].extend(lst)
         elif kind == 'attributes':
+            LK.window(self, w, final=True)
             enl, pats = P.enl_map()
             for x in w['items']:
                 ln = (x.get('line') or x.get('text') or '').strip()
@@ -879,6 +1064,8 @@ class Tracker:
                     self._after_answer(m)
             elif _NEW_COMMAND.match(t):
                 self.sel['stale'] = True  # another command began: no later message belongs to this selection
+        LK.observe(self, t)
+        PI.observe(self, t)
         if t == 'In what direction?' and (self.sel is None or self.sel['n_after'] > 1):
             q = [it['l'] for it in self.inv.values() if 'quiver' in it['w']]
             self.sel = {'verb': 'fire', 'cands': q, 'f': self.f, 'letter': q[0] if len(q) == 1 else None,
@@ -1033,6 +1220,23 @@ class Tracker:
                 n = (it.get('d') or {}).get('contains')
                 if it.get('in_partial') or (n is not None and n != len(it['in'])):
                     r['in_partial'] = 1
+            if it.get('in_seen'):
+                r['in_seen'] = list(it['in_seen'])
+            if it.get('in') and self.stash:
+                # a container put inside this one: its own contents, by position in 'in'
+                nest, used = {}, []
+                for j, x in enumerate(it['in']):
+                    xd = D.parse(x)
+                    k = D.base_key(xd) if xd.get('base') and _is_container(xd['base']) else None
+                    if not xd.get('contains'):
+                        continue  # its name in the list says empty, or nothing about what is inside
+                    es = [e for e in self.stash.get(k) or [] if e['in'] and e.get('into') == l and not any(e is u for u in used)]
+                    st = min(es, key=lambda e: abs(len(e['in']) - xd['contains']), default=None)
+                    if st is not None:
+                        used.append(st)
+                        nest[j] = list(st['in'])
+                if nest:
+                    r['nest'] = nest
             if it.get('cut'):
                 r['cut'] = 1
             out.append(r)
@@ -1125,7 +1329,8 @@ def h_prinv(tr, mm, m):
         return
     cc = tr.ctx.get('container')
     if cc is not None and cc[0] is not None and tr.f - cc[1] <= 6 and not prefix:
-        tr.contents_remove(cc[0], it['d'])
+        if tr.contents_remove(cc[0], it['d']):
+            tr.ctx['container'] = (cc[0], tr.f) + tuple(cc[2:])  # the next item taken out prints a few frames on
     identifying = tr.ctx.get('identify') is not None and tr.f - tr.ctx['identify'] <= 3
     by_prompt = s is not None and s['verb'] in DISPLAY_VERBS and s['n_after'] <= 2 and not s.get('displayed')
     display = prefix == 'You ready:' or by_prompt or identifying or _weapon_pair(tr, m, it)
@@ -1360,8 +1565,13 @@ def h_stolen(tr, mm, m):
 
 def h_put_in(tr, mm, m):
     text, cont = mm.group('item'), mm.group('cont')
-    c = tr.container_letter(cont)
-    if c is not None:
+    cc = tr.ctx.get('container')
+    if cc is not None and 0 <= tr.f - cc[1] <= 10:
+        c = cc[0]  # the container whose menu is open (one on the floor that was carried before has a kept list)
+        tr.ctx['container'] = (c, tr.f) + tuple(cc[2:])  # the next item put in prints a few frames on
+    else:
+        c = tr.container_letter(cont)
+    if c is not None and tr._cont(c) is not None:
         tr.contents_add(c, text)
     if re.match(r'^\d+ gold pieces?$', text):
         return
@@ -1372,19 +1582,28 @@ def h_put_in(tr, mm, m):
     if l is None:
         tr.log.append({'f': tr.f, 'turn': tr.turn, 'ev': 'remove_unmatched', 'text': text})
         return
-    tr.remove(l, 'put_in', d.get('quan', 1))
+    snap = tr.remove(l, 'put_in', d.get('quan', 1))
+    if snap is not None and snap.get('in') is not None and snap.get('d') and l not in tr.inv:
+        st = tr._cont(D.base_key(snap['d']))
+        if st is not None:
+            st['into'] = c  # a container put inside another: its list goes with it
 
 
 def h_container_ctx(tr, mm, m):
     """'Do what with your X?' (pickup.c use_container) / 'You open your X...': take-outs that follow come from X"""
-    c = tr.container_letter(mm.group(1))
+    c = tr.container_ref(mm.group(1))
     tr.ctx['container'] = (c, tr.f)
 
 
 def h_container_empty(tr, mm, m):
-    c = tr.container_letter(mm.group(1))
-    if c is not None:
-        tr.inv[c]['in'] = []
+    cc = tr.ctx.get('container')
+    # 'The bag is empty.' names the container just opened (pickup.c use_container), which may lie on the floor
+    t = mm.group(1).split(' ', 1)[-1]
+    if not _is_container(D.parse(t).get('base') or t):
+        return  # 'Your wallet is empty.'
+    c = cc[0] if cc is not None and 0 <= tr.f - cc[1] <= 3 else tr.container_ref(mm.group(1))
+    if c is not None and tr._cont(c) is not None:
+        tr._cont(c)['in'] = []
         tr.inv_changed = True
 
 
@@ -1398,6 +1617,17 @@ def h_book_gone(tr, mm, m):
 
 
 _CONTAINERS = ('bag', 'sack', 'box', 'chest', 'ice box', 'oilskin sack', 'bag of holding', 'bag of tricks')
+
+
+_text_cls_cache = {}
+
+
+def _text_cls(text):
+    c = _text_cls_cache.get(text)
+    if c is None:
+        d = D.parse(text)
+        c = _text_cls_cache[text] = (D.classify(d['base']) if d.get('base') else None) or ''
+    return c or None
 
 
 def _is_container(base):
@@ -1676,6 +1906,7 @@ def h_wish(tr, mm, m):
     prev = tr.msgs[i - 1]['text'] if tr.msgs is not None and i else ''
     if not prev.startswith('For what do you wish?') and prev != 'Nothing fitting that description exists in the game.':
         tr.conduct['wishes'] += 1
+        tr.luck_obs.append({'s': tr.luck_ctx.get('s', 0), 'f': tr.f, 'turn': tr.turn, 'k': 'wish'})
     tr.ctx['wish'] = tr.f
 
 
@@ -1924,6 +2155,8 @@ def h_amnesia(tr, mm, m):
     """forget_objects (read.c:765, mhitu.c:1176): an unknown share of identified types and called names is forgotten,
     so identified items may show their appearance again"""
     tr.ctx['amnesia'] = tr.f
+    if not mm.string.startswith('Your'):
+        tr.props.spells_forgotten()  # the scroll (read.c forget ALL_SPELLS unless blessed); a mind flayer leaves spells alone
     tr.disco_doubt.update(tr.disco)
     for it in tr.inv.values():
         d = it.get('d')
@@ -1955,7 +2188,7 @@ def h_poly(tr, mm, m):
 def h_spell_learn(tr, mm, m):
     """studying a book makes its type known (spell.c learn: makeknown(booktype)), whatever the outcome"""
     spell = mm.group(1)
-    tr.props.spell_learned(spell)
+    tr.props.spell_learned(spell, study='quite well already' not in mm.string)
     name = 'spellbook of ' + spell
     s = tr.sel
     if s is None or s['verb'] != 'read':
@@ -2015,6 +2248,7 @@ _reg(None, r'^(?P<mon>.+?) (?:quickly )?(?:stole|steals|snatches) (?P<item>.+?)[
 _reg('As', r'^As you (?:read the scroll, it disappears|(?:pronounce|cogitate) the formula on it, the scroll '
      r'disappears)\.$', h_read_disappears)
 _reg('You', r'^You (?:read the scroll|(?:pronounce|cogitate) the formula on the scroll)\.$', h_read_disappears)
+_reg('You', r'^You are now (?:most|more) skilled in (.+)\.$', lambda tr, mm, m: tr.props.skill_advanced(mm.group(1)))
 _reg('The', r'^The spellbook crumbles to dust!$', h_book_gone)
 _reg('You', r'^You accidentally tear the spellbook to pieces\.$', h_book_gone)
 _reg('You', r'^You finish eating (.+)\.$', h_finish_eating)
@@ -2190,19 +2424,58 @@ def seed_kit(tr):
         tr.ever.add(e['l'])
 
 
-def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_frame=None, frames_kw=None, ll=False):
+def session_chain(firsts, turns=None):
+    """The sessions of one game among a player's recordings of a period: the longest run whose first turns never go
+    back, ending as late as it can (a session of another game, recorded between two of this one, breaks the run).
+    firsts: the first turn each session shows, None where it shows none (kept). turns: the game's length, when known.
+    Returns the set of kept indices."""
+    idx = [i for i, t in enumerate(firsts) if t is not None and (turns is None or t <= turns)]
+    best, prev = {}, {}
+    for a, i in enumerate(idx):
+        best[i], prev[i] = 1, None
+        for j in idx[:a]:
+            if firsts[j] <= firsts[i] and best[j] + 1 >= best[i]:
+                best[i], prev[i] = best[j] + 1, j
+    keep = {i for i, t in enumerate(firsts) if t is None}
+    if idx:
+        top = max(best.values())
+        i = max(i for i in idx if best[i] == top)
+        while i is not None:
+            keep.add(i)
+            i = prev[i]
+    return keep
+
+
+def first_turn(src, frames=2000):
+    """the first turn a session's status line shows (a short pass over its first frames), or None"""
+    from . import frames as F
+    try:
+        t = F.process(src, max_frames=frames, capture=False).frames.get('turn')
+    except Exception:
+        return None
+    return next((int(x) for x in t if x > 0), None) if t is not None else None
+
+
+def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_frame=None, frames_kw=None, ll=False,
+          turns=None):
     """Run the frame layer (unless given a frames.Game) and the state tracker. on_frame(f0, f1, tr): the tracker
     state is the state of every settled frame f0..f1 (called after the events of f0, before those of f1 + 1).
     path_or_game may be a list: the sessions of one game in order (path, decompressed bytes or frames.Game each). One
     Tracker runs through all of them; rows carry 's' (session index) and at each restored session every carried item is
-    marked u until a listing or panel shows it."""
+    marked u until a listing or panel shows it. A session of another game (session_chain; turns: this game's length)
+    is left out: header sessions[i] = {'skipped': its first turn}."""
     from . import frames as F
     multi = isinstance(path_or_game, (list, tuple))
     srcs = list(path_or_game) if multi else [path_or_game]
     from .levels import LevelTracker
     tr, tl, kit_seeded, sessions, sec = None, Timeline(), False, [], [0.0, 0.0]
     lt = LevelTracker()
+    firsts = [first_turn(x) if isinstance(x, (str, bytes)) else None for x in srcs] if len(srcs) > 1 else [None]
+    keep = session_chain(firsts, turns)
     for si, src in enumerate(srcs):
+        if si not in keep:
+            sessions.append({'skipped': firsts[si]})
+            continue
         t0 = time.time()
         lt.new_session(si)
         g = src if not isinstance(src, (str, bytes)) else F.process(src, levels=lt, **(frames_kw or {}))
@@ -2223,9 +2496,10 @@ def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_
         sessions.append({'interface': g.meta.get('interface'), 'rows': g.meta.get('rows'), 'cols': g.meta.get('cols'),
                          'frames': len(g.frames.get('turn')) if g.frames.get('turn') is not None else 0,
                          'messages': len(g.messages), 'windows': len(g.windows), 'panels': len(g.panels)})
+    kept = [x for x in sessions if 'skipped' not in x]
     tl.header = {'schema': 1, 'source': path_or_game if isinstance(path_or_game, str) else None,
-                 'interface': sessions[0]['interface'], 'rows': sessions[0]['rows'], 'cols': sessions[0]['cols'],
-                 'version': tr.version, 'hero': dict(tr.hero), 'frames': sum(x['frames'] for x in sessions)}
+                 'interface': kept[0]['interface'], 'rows': kept[0]['rows'], 'cols': kept[0]['cols'],
+                 'version': tr.version, 'hero': dict(tr.hero), 'frames': sum(x['frames'] for x in kept)}
     if multi:
         tl.header['sessions'] = sessions
     lt.classify()
@@ -2234,7 +2508,7 @@ def track(path_or_game, dumplog=None, version=None, hero=None, wizard=False, on_
     tl.summary['levels'] = lt.summary()
     if multi:
         for k in ('messages', 'windows', 'panels'):
-            tl.summary[k] = sum(x[k] for x in sessions)
+            tl.summary[k] = sum(x[k] for x in kept)
     tl.summary['sec'] = {'frames': round(sec[0], 3), 'state': round(sec[1], 3)}
     if dumplog:
         from . import reconcile
@@ -2264,6 +2538,7 @@ def _annotate_levels(rows, lt):
 def _track_session(tr, tl, g, si, kit_seeded, on_frame):
     """One session (ttyrec) of a game through the tracker; returns whether the starting kit has been seeded."""
     tr.msgs = g.messages
+    tr.luck_ctx['s'] = si or 0
     for i, m in enumerate(g.messages):
         m['_i'] = i
     ev = events_of(g)
@@ -2389,7 +2664,8 @@ def summarize(tr, tl, g):
            'final_stats': tl.rows[-1]['stats'] if tl.rows else None, 'final_inv': last.get('inv'),
            'final_props': last.get('props'), 'conduct': dict(tr.conduct), 'disco': {k: v[0] for k, v in tr.disco.items()},
            'called': dict(tr.called), 'spells': tr.props.spells, 'final_identified': tr.final_identified,
-           'final_attributes': tr.final_attributes, 'end_f': tr.end_f, 'disco_doubt': sorted(tr.disco_doubt),
+           'final_contents': tr.final_contents,
+           'final_attributes': tr.final_attributes, 'luck_obs': tr.luck_obs, 'end_f': tr.end_f, 'disco_doubt': sorted(tr.disco_doubt),
            'messages': len(g.messages), 'windows': len(g.windows), 'panels': len(g.panels)}
     return out
 

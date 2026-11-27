@@ -96,7 +96,12 @@ class Props:
         self.status = {}    # strangled/sick/stoned/... from timed messages
         self.form = None
         self.lycanthropy = None
-        self.spells = {}
+        self.spells = {}    # name -> t: turn last studied, retention: the menu's band, wt: turn that band first showed
+        self.spells_doubt = None  # turn of an amnesia scroll (spell.c losespells) not yet followed by a spell menu
+        self.skills = {}    # #enhance name -> level word, from the menu rows plus the advances since
+        self.skill_adv = {} # advances of skills no menu row has shown (a missing session)
+        self.skills_lost = 0  # levels lost since the last #enhance menu (attrib.c adjabil lose_weapon_skill takes back an
+                              # advance without a message when no slot is free)
         self.xl = None
         self.xl_max = None
         self.changed = True
@@ -129,6 +134,9 @@ class Props:
         if xl == self.xl and not force:
             return
         old = None if force else self.xl
+        if old is not None and xl < old and (self.skills or self.skill_adv):
+            self.skills_lost += old - xl
+            self.changed = True
         self.xl = xl
         self.xl_max = max(self.xl_max or 0, xl)
         role_t, race_t = self._table()
@@ -305,16 +313,64 @@ class Props:
             self.evidence.append({'f': tr.f, 'turn': tr.turn, 'id': 'enlightenment', 'props': found})
 
     def spells_window(self, w):
+        shown = set()
         for x in w['items']:
             t = x.get('text') or ''
             m = re.match(r'^(.+?)\s{2,}(\d+)\s+(\w+)\s+(\d+)%\s*(\S.*)?$', t)
             if m:
-                self.spells[m.group(1).strip()] = {'level': int(m.group(2)), 'school': m.group(3),
-                                                   'fail': int(m.group(4)), 'retention': (m.group(5) or '').strip(),
-                                                   'f': self.tr.f}
+                name, ret = m.group(1).strip(), (m.group(5) or '').strip()
+                shown.add(name)
+                s = self.spells.setdefault(name, {})
+                if s.get('retention') != ret or 'wt' not in s:
+                    s['wt'] = self.tr.turn
+                    self.changed = True
+                s.update(level=int(m.group(2)), school=m.group(3), fail=int(m.group(4)), retention=ret, f=self.tr.f)
+        if shown and not w.get('npages'):
+            # the whole list: a spell not in it is gone (3.4.3 losespells drops spells from the end of the list)
+            for name in [n for n in self.spells if n not in shown]:
+                del self.spells[name]
+                self.changed = True
+            if self.spells_doubt is not None:
+                self.spells_doubt = None
+                self.changed = True
 
-    def spell_learned(self, name):
-        self.spells.setdefault(name, {})['learned_f'] = self.tr.f
+    def spell_learned(self, name, study=True):
+        """spell.c study_book: a new spell or a refreshed one is known for KEEN turns from now; 'quite well already'
+        leaves the count alone (more than a tenth of KEEN left, 1000 turns in 3.4.3)"""
+        s = self.spells.setdefault(name, {})
+        s['learned_f'] = self.tr.f
+        s['t' if study else 'well'] = self.tr.turn
+        self.changed = True
+
+    def spells_forgotten(self):
+        if self.spells:
+            self.spells_doubt = self.tr.turn
+            self.changed = True
+
+    SKILL_LEVELS = ('Restricted', 'Unskilled', 'Basic', 'Skilled', 'Expert', 'Master', 'Grand Master')
+
+    def enhance_window(self, w):
+        """#enhance rows (weapon.c enhance_weapon_skill): every skill the role can train, with its level"""
+        for x in w['items']:
+            t = x.get('text') or x.get('line') or ''
+            m = re.match(r'^\s*[*#]?\s*([a-z][a-z -]*?)\s+\[(Unskilled|Basic|Skilled|Expert|Master|Grand Master|Restricted)\]', t)
+            if m:
+                if self.skills.get(m.group(1)) != m.group(2):
+                    self.skills[m.group(1)] = m.group(2)
+                    self.changed = True
+                if self.skill_adv.pop(m.group(1), None):
+                    self.changed = True
+        if self.skills_lost:
+            self.skills_lost = 0
+            self.changed = True
+
+    def skill_advanced(self, name):
+        cur = self.skills.get(name)
+        if cur in self.SKILL_LEVELS[:-1]:
+            self.skills[name] = self.SKILL_LEVELS[self.SKILL_LEVELS.index(cur) + 1]
+        else:
+            self.skill_adv[name] = self.skill_adv.get(name, 0) + 1
+        self.changed = True
 
     # -- extrinsics from equipment
     def extrinsics(self):
@@ -357,6 +413,16 @@ class Props:
             out['form'] = self.form
         if self.lycanthropy:
             out['lycanthropy'] = True
+        if self.spells:
+            out['spells'] = {n: {k: v[k] for k in ('t', 'retention', 'wt', 'well') if k in v} for n, v in self.spells.items()}
+        if self.spells_doubt is not None:
+            out['spells_doubt'] = self.spells_doubt
+        if self.skills:
+            out['skills'] = dict(self.skills)
+        if self.skill_adv:
+            out['skill_adv'] = dict(self.skill_adv)
+        if self.skills_lost:
+            out['skills_lost'] = self.skills_lost
         if out == self.last_rows:
             return None
         self.last_rows = json.loads(json.dumps(out))

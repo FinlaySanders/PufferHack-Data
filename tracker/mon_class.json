@@ -1,0 +1,1518 @@
+{
+"Aleax": [
+"A",
+0
+],
+"Angel": [
+"A",
+0
+],
+"Arch Priest": [
+"@",
+0
+],
+"Archon": [
+"A",
+0
+],
+"Ashikaga Takauji": [
+"@",
+0
+],
+"Asmodeus": [
+"&",
+0
+],
+"Baalzebub": [
+"&",
+0
+],
+"Chromatic Dragon": [
+"D",
+0
+],
+"Croesus": [
+"@",
+0
+],
+"Cyclops": [
+"H",
+0
+],
+"Dark One": [
+"@",
+0
+],
+"Death": [
+"&",
+0
+],
+"Demogorgon": [
+"&",
+0
+],
+"Dispater": [
+"&",
+0
+],
+"Elvenking": [
+"@",
+1
+],
+"Famine": [
+"&",
+0
+],
+"Geryon": [
+"&",
+0
+],
+"Grand Master": [
+"@",
+0
+],
+"Green-elf": [
+"@",
+1
+],
+"Grey-elf": [
+"@",
+1
+],
+"Hippocrates": [
+"@",
+0
+],
+"Ixoth": [
+"D",
+0
+],
+"Juiblex": [
+"&",
+0
+],
+"Keystone Kop": [
+"K",
+1
+],
+"King Arthur": [
+"@",
+0
+],
+"Kop Kaptain": [
+"K",
+1
+],
+"Kop Lieutenant": [
+"K",
+1
+],
+"Kop Sergeant": [
+"K",
+1
+],
+"Lord Carnarvon": [
+"@",
+0
+],
+"Lord Sato": [
+"@",
+0
+],
+"Lord Surtur": [
+"H",
+0
+],
+"Master Assassin": [
+"@",
+0
+],
+"Master Kaen": [
+"@",
+0
+],
+"Master of Thieves": [
+"@",
+0
+],
+"Medusa": [
+"@",
+0
+],
+"Minion of Huhetotl": [
+"&",
+0
+],
+"Mordor orc": [
+"o",
+1
+],
+"Nalzok": [
+"&",
+0
+],
+"Nazgul": [
+"W",
+1
+],
+"Neferet the Green": [
+"@",
+0
+],
+"Norn": [
+"@",
+0
+],
+"Olog-hai": [
+"T",
+1
+],
+"Oracle": [
+"@",
+0
+],
+"Orcus": [
+"&",
+0
+],
+"Orion": [
+"@",
+0
+],
+"Pelias": [
+"@",
+0
+],
+"Pestilence": [
+"&",
+0
+],
+"Scorpius": [
+"s",
+0
+],
+"Shaman Karnov": [
+"@",
+0
+],
+"Thoth Amon": [
+"@",
+0
+],
+"Twoflower": [
+"@",
+0
+],
+"Uruk-hai": [
+"o",
+1
+],
+"Vlad the Impaler": [
+"V",
+0
+],
+"Wizard of Yendor": [
+"@",
+0
+],
+"Woodland-elf": [
+"@",
+1
+],
+"Yeenoghu": [
+"&",
+0
+],
+"abbot": [
+"@",
+0
+],
+"acid blob": [
+"b",
+1
+],
+"acolyte": [
+"@",
+0
+],
+"air elemental": [
+"E",
+0
+],
+"aligned priest": [
+"@",
+0
+],
+"ape": [
+"Y",
+1
+],
+"apprentice": [
+"@",
+0
+],
+"arch-lich": [
+"L",
+1
+],
+"archeologist": [
+"@",
+0
+],
+"attendant": [
+"@",
+0
+],
+"baby black dragon": [
+"D",
+1
+],
+"baby blue dragon": [
+"D",
+1
+],
+"baby crocodile": [
+":",
+1
+],
+"baby gray dragon": [
+"D",
+1
+],
+"baby green dragon": [
+"D",
+1
+],
+"baby long worm": [
+"w",
+1
+],
+"baby orange dragon": [
+"D",
+1
+],
+"baby purple worm": [
+"w",
+1
+],
+"baby red dragon": [
+"D",
+1
+],
+"baby silver dragon": [
+"D",
+1
+],
+"baby white dragon": [
+"D",
+1
+],
+"baby yellow dragon": [
+"D",
+1
+],
+"balrog": [
+"&",
+0
+],
+"baluchitherium": [
+"q",
+1
+],
+"barbarian": [
+"@",
+0
+],
+"barbed devil": [
+"&",
+0
+],
+"barrow wight": [
+"W",
+1
+],
+"bat": [
+"B",
+1
+],
+"black dragon": [
+"D",
+1
+],
+"black light": [
+"y",
+1
+],
+"black naga": [
+"N",
+1
+],
+"black naga hatchling": [
+"N",
+1
+],
+"black pudding": [
+"P",
+1
+],
+"black unicorn": [
+"u",
+1
+],
+"blue dragon": [
+"D",
+1
+],
+"blue jelly": [
+"j",
+1
+],
+"bone devil": [
+"&",
+0
+],
+"brown mold": [
+"F",
+1
+],
+"brown pudding": [
+"P",
+1
+],
+"bugbear": [
+"h",
+1
+],
+"captain": [
+"@",
+1
+],
+"carnivorous ape": [
+"Y",
+1
+],
+"cave spider": [
+"s",
+1
+],
+"caveman": [
+"@",
+0
+],
+"cavewoman": [
+"@",
+0
+],
+"centipede": [
+"s",
+1
+],
+"chameleon": [
+":",
+1
+],
+"chickatrice": [
+"c",
+1
+],
+"chieftain": [
+"@",
+0
+],
+"clay golem": [
+"'",
+0
+],
+"cobra": [
+"S",
+1
+],
+"cockatrice": [
+"c",
+1
+],
+"couatl": [
+"A",
+0
+],
+"coyote": [
+"d",
+1
+],
+"crocodile": [
+":",
+1
+],
+"demilich": [
+"L",
+1
+],
+"dingo": [
+"d",
+1
+],
+"disenchanter": [
+"R",
+1
+],
+"djinni": [
+"&",
+0
+],
+"dog": [
+"d",
+1
+],
+"doppelganger": [
+"@",
+1
+],
+"dust vortex": [
+"v",
+1
+],
+"dwarf": [
+"h",
+1
+],
+"dwarf king": [
+"h",
+1
+],
+"dwarf lord": [
+"h",
+1
+],
+"dwarf mummy": [
+"M",
+1
+],
+"dwarf zombie": [
+"Z",
+1
+],
+"earth elemental": [
+"E",
+0
+],
+"electric eel": [
+";",
+1
+],
+"elf": [
+"@",
+0
+],
+"elf mummy": [
+"M",
+1
+],
+"elf zombie": [
+"Z",
+1
+],
+"elf-lord": [
+"@",
+1
+],
+"energy vortex": [
+"v",
+1
+],
+"erinys": [
+"&",
+0
+],
+"ettin": [
+"H",
+1
+],
+"ettin mummy": [
+"M",
+1
+],
+"ettin zombie": [
+"Z",
+1
+],
+"fire ant": [
+"a",
+1
+],
+"fire elemental": [
+"E",
+0
+],
+"fire giant": [
+"H",
+1
+],
+"fire vortex": [
+"v",
+1
+],
+"flaming sphere": [
+"e",
+1
+],
+"flesh golem": [
+"'",
+0
+],
+"floating eye": [
+"e",
+1
+],
+"fog cloud": [
+"v",
+1
+],
+"forest centaur": [
+"C",
+1
+],
+"fox": [
+"d",
+1
+],
+"freezing sphere": [
+"e",
+1
+],
+"frost giant": [
+"H",
+1
+],
+"gargoyle": [
+"g",
+1
+],
+"garter snake": [
+"S",
+1
+],
+"gas spore": [
+"e",
+1
+],
+"gecko": [
+":",
+1
+],
+"gelatinous cube": [
+"b",
+1
+],
+"ghost": [
+" ",
+0
+],
+"ghoul": [
+"Z",
+1
+],
+"giant": [
+"H",
+1
+],
+"giant ant": [
+"a",
+1
+],
+"giant bat": [
+"B",
+1
+],
+"giant beetle": [
+"a",
+1
+],
+"giant eel": [
+";",
+1
+],
+"giant mimic": [
+"m",
+1
+],
+"giant mummy": [
+"M",
+1
+],
+"giant rat": [
+"r",
+1
+],
+"giant spider": [
+"s",
+1
+],
+"giant zombie": [
+"Z",
+1
+],
+"glass golem": [
+"'",
+0
+],
+"glass piercer": [
+"p",
+1
+],
+"gnome": [
+"G",
+1
+],
+"gnome king": [
+"G",
+1
+],
+"gnome lord": [
+"G",
+1
+],
+"gnome mummy": [
+"M",
+1
+],
+"gnome zombie": [
+"Z",
+1
+],
+"gnomish wizard": [
+"G",
+1
+],
+"goblin": [
+"o",
+1
+],
+"gold golem": [
+"'",
+0
+],
+"golden naga": [
+"N",
+1
+],
+"golden naga hatchling": [
+"N",
+1
+],
+"gray dragon": [
+"D",
+1
+],
+"gray ooze": [
+"P",
+1
+],
+"gray unicorn": [
+"u",
+1
+],
+"green dragon": [
+"D",
+1
+],
+"green mold": [
+"F",
+1
+],
+"green slime": [
+"P",
+1
+],
+"gremlin": [
+"g",
+1
+],
+"grid bug": [
+"x",
+1
+],
+"guard": [
+"@",
+0
+],
+"guardian naga": [
+"N",
+1
+],
+"guardian naga hatchling": [
+"N",
+1
+],
+"guide": [
+"@",
+0
+],
+"healer": [
+"@",
+0
+],
+"hell hound": [
+"d",
+1
+],
+"hell hound pup": [
+"d",
+1
+],
+"hezrou": [
+"&",
+0
+],
+"high priest": [
+"@",
+0
+],
+"hill giant": [
+"H",
+1
+],
+"hill orc": [
+"o",
+1
+],
+"hobbit": [
+"h",
+1
+],
+"hobgoblin": [
+"o",
+1
+],
+"homunculus": [
+"i",
+1
+],
+"horned devil": [
+"&",
+0
+],
+"horse": [
+"u",
+1
+],
+"housecat": [
+"f",
+1
+],
+"human": [
+"@",
+0
+],
+"human mummy": [
+"M",
+1
+],
+"human zombie": [
+"Z",
+1
+],
+"hunter": [
+"@",
+0
+],
+"ice devil": [
+"&",
+0
+],
+"ice troll": [
+"T",
+1
+],
+"ice vortex": [
+"v",
+1
+],
+"iguana": [
+":",
+1
+],
+"imp": [
+"i",
+1
+],
+"incubus": [
+"&",
+0
+],
+"iron golem": [
+"'",
+0
+],
+"iron piercer": [
+"p",
+1
+],
+"jabberwock": [
+"J",
+1
+],
+"jackal": [
+"d",
+1
+],
+"jaguar": [
+"f",
+1
+],
+"jellyfish": [
+";",
+1
+],
+"ki-rin": [
+"A",
+0
+],
+"killer bee": [
+"a",
+1
+],
+"kitten": [
+"f",
+1
+],
+"knight": [
+"@",
+0
+],
+"kobold": [
+"k",
+1
+],
+"kobold lord": [
+"k",
+1
+],
+"kobold mummy": [
+"M",
+1
+],
+"kobold shaman": [
+"k",
+1
+],
+"kobold zombie": [
+"Z",
+1
+],
+"kraken": [
+";",
+1
+],
+"large cat": [
+"f",
+1
+],
+"large dog": [
+"d",
+1
+],
+"large kobold": [
+"k",
+1
+],
+"large mimic": [
+"m",
+1
+],
+"leather golem": [
+"'",
+0
+],
+"lemure": [
+"i",
+1
+],
+"leocrotta": [
+"q",
+1
+],
+"leprechaun": [
+"l",
+1
+],
+"lich": [
+"L",
+1
+],
+"lichen": [
+"F",
+1
+],
+"lieutenant": [
+"@",
+1
+],
+"little dog": [
+"d",
+1
+],
+"lizard": [
+":",
+1
+],
+"long worm": [
+"w",
+1
+],
+"long worm tail": [
+"~",
+0
+],
+"lurker above": [
+"t",
+1
+],
+"lynx": [
+"f",
+1
+],
+"mail daemon": [
+"&",
+0
+],
+"manes": [
+"i",
+1
+],
+"marilith": [
+"&",
+0
+],
+"master lich": [
+"L",
+1
+],
+"master mind flayer": [
+"h",
+1
+],
+"mastodon": [
+"q",
+1
+],
+"mind flayer": [
+"h",
+1
+],
+"minotaur": [
+"H",
+1
+],
+"monk": [
+"@",
+0
+],
+"monkey": [
+"Y",
+1
+],
+"mountain centaur": [
+"C",
+1
+],
+"mountain nymph": [
+"n",
+1
+],
+"mumak": [
+"q",
+1
+],
+"nalfeshnee": [
+"&",
+0
+],
+"neanderthal": [
+"@",
+0
+],
+"newt": [
+":",
+1
+],
+"ninja": [
+"@",
+0
+],
+"nurse": [
+"@",
+1
+],
+"ochre jelly": [
+"j",
+1
+],
+"ogre": [
+"O",
+1
+],
+"ogre king": [
+"O",
+1
+],
+"ogre lord": [
+"O",
+1
+],
+"orange dragon": [
+"D",
+1
+],
+"orc": [
+"o",
+1
+],
+"orc mummy": [
+"M",
+1
+],
+"orc shaman": [
+"o",
+1
+],
+"orc zombie": [
+"Z",
+1
+],
+"orc-captain": [
+"o",
+1
+],
+"owlbear": [
+"Y",
+1
+],
+"page": [
+"@",
+0
+],
+"panther": [
+"f",
+1
+],
+"paper golem": [
+"'",
+0
+],
+"piranha": [
+";",
+1
+],
+"pit fiend": [
+"&",
+0
+],
+"pit viper": [
+"S",
+1
+],
+"plains centaur": [
+"C",
+1
+],
+"pony": [
+"u",
+1
+],
+"priest": [
+"@",
+0
+],
+"priestess": [
+"@",
+0
+],
+"prisoner": [
+"@",
+0
+],
+"purple worm": [
+"w",
+1
+],
+"pyrolisk": [
+"c",
+1
+],
+"python": [
+"S",
+1
+],
+"quantum mechanic": [
+"Q",
+1
+],
+"quasit": [
+"i",
+1
+],
+"queen bee": [
+"a",
+1
+],
+"quivering blob": [
+"b",
+1
+],
+"rabid rat": [
+"r",
+1
+],
+"ranger": [
+"@",
+0
+],
+"raven": [
+"B",
+1
+],
+"red dragon": [
+"D",
+1
+],
+"red mold": [
+"F",
+1
+],
+"red naga": [
+"N",
+1
+],
+"red naga hatchling": [
+"N",
+1
+],
+"rock mole": [
+"r",
+1
+],
+"rock piercer": [
+"p",
+1
+],
+"rock troll": [
+"T",
+1
+],
+"rogue": [
+"@",
+0
+],
+"rope golem": [
+"'",
+0
+],
+"roshi": [
+"@",
+0
+],
+"rothe": [
+"q",
+1
+],
+"rust monster": [
+"R",
+1
+],
+"salamander": [
+":",
+0
+],
+"samurai": [
+"@",
+0
+],
+"sandestin": [
+"&",
+0
+],
+"sasquatch": [
+"Y",
+1
+],
+"scorpion": [
+"s",
+1
+],
+"sergeant": [
+"@",
+1
+],
+"sewer rat": [
+"r",
+1
+],
+"shade": [
+" ",
+0
+],
+"shark": [
+";",
+1
+],
+"shocking sphere": [
+"e",
+1
+],
+"shopkeeper": [
+"@",
+0
+],
+"shrieker": [
+"F",
+1
+],
+"silver dragon": [
+"D",
+1
+],
+"skeleton": [
+"Z",
+0
+],
+"small mimic": [
+"m",
+1
+],
+"snake": [
+"S",
+1
+],
+"soldier": [
+"@",
+1
+],
+"soldier ant": [
+"a",
+1
+],
+"spotted jelly": [
+"j",
+1
+],
+"stalker": [
+"E",
+1
+],
+"steam vortex": [
+"v",
+1
+],
+"stone giant": [
+"H",
+1
+],
+"stone golem": [
+"'",
+0
+],
+"storm giant": [
+"H",
+1
+],
+"straw golem": [
+"'",
+0
+],
+"student": [
+"@",
+0
+],
+"succubus": [
+"&",
+0
+],
+"tengu": [
+"i",
+1
+],
+"thug": [
+"@",
+0
+],
+"tiger": [
+"f",
+1
+],
+"titan": [
+"H",
+0
+],
+"titanothere": [
+"q",
+1
+],
+"tourist": [
+"@",
+0
+],
+"trapper": [
+"t",
+1
+],
+"troll": [
+"T",
+1
+],
+"umber hulk": [
+"U",
+1
+],
+"valkyrie": [
+"@",
+0
+],
+"vampire": [
+"V",
+1
+],
+"vampire bat": [
+"B",
+1
+],
+"vampire lord": [
+"V",
+1
+],
+"violet fungus": [
+"F",
+1
+],
+"vrock": [
+"&",
+0
+],
+"warg": [
+"d",
+1
+],
+"warhorse": [
+"u",
+1
+],
+"warrior": [
+"@",
+0
+],
+"watch captain": [
+"@",
+1
+],
+"watchman": [
+"@",
+1
+],
+"water demon": [
+"&",
+0
+],
+"water elemental": [
+"E",
+0
+],
+"water moccasin": [
+"S",
+1
+],
+"water nymph": [
+"n",
+1
+],
+"water troll": [
+"T",
+1
+],
+"werejackal": [
+"@",
+0
+],
+"wererat": [
+"@",
+0
+],
+"werewolf": [
+"@",
+0
+],
+"white dragon": [
+"D",
+1
+],
+"white unicorn": [
+"u",
+1
+],
+"winged gargoyle": [
+"g",
+1
+],
+"winter wolf": [
+"d",
+1
+],
+"winter wolf cub": [
+"d",
+1
+],
+"wizard": [
+"@",
+0
+],
+"wolf": [
+"d",
+1
+],
+"wood golem": [
+"'",
+0
+],
+"wood nymph": [
+"n",
+1
+],
+"woodchuck": [
+"r",
+1
+],
+"wraith": [
+"W",
+1
+],
+"wumpus": [
+"q",
+1
+],
+"xan": [
+"x",
+1
+],
+"xorn": [
+"X",
+1
+],
+"yellow dragon": [
+"D",
+1
+],
+"yellow light": [
+"y",
+1
+],
+"yellow mold": [
+"F",
+1
+],
+"yeti": [
+"Y",
+1
+],
+"zruty": [
+"z",
+1
+]
+}

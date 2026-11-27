@@ -486,7 +486,8 @@ class TtyMessages:
                 rows.append(r)  # more() moved to a new row (topl.c:212-216); the rest of that row is map
                 break
             first = cs.split(' ')[0]
-            if len(prev) != cols - 1 and not _WORDY.search(first):
+            if len(prev) != cols - 1 and not _WORDY.search(first) and not (
+                    first.endswith(']') and prev.rfind('[') > prev.rfind(']')):  # the '?*]' of a choice list
                 break  # map symbols, not text
             # update_topl breaks at the last space before CO-1 (topl.c:283-296): the next word did not fit
             if len(prev) + 1 + len(first.replace('--More--', '')) >= cols - 1 or len(prev) == cols - 1:
@@ -1056,6 +1057,15 @@ class FrameParser:
             newb = [b for b in find_boxes(scr.ch, scr.at, touched_rows, known)
                     if b not in lay.boxes and b not in keep and _popup_like(scr, b)]
             keep = keep + newb
+            m = lay.map
+            if lay.inv is None and m is not None and any(b[2] - b[0] - 1 >= 8 and (b[1] > m[3] or b[3] < m[1]) for b in newb):
+                # perm_invent turned on beside a map already at its full width: no window moved, so nothing broke
+                nl = CursesLayout(scr, find_boxes(scr.ch, scr.at))
+                if nl.valid() and nl.msg is not None and nl.inv is not None:
+                    g.events.append({'f': len(self.cols_arrays['t']), 'event': 'layout', 'layout': [list(b) if b else None for b in nl.key()]})
+                    self.layout = lay = nl
+                    self.status_rows = None
+                    keep = [p for p in keep if p not in lay.boxes]
         # drop popups nested inside other popups' borders only if identical
         self.popups = sorted(set(keep))
         win = None

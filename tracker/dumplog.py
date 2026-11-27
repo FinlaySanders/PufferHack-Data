@@ -142,9 +142,16 @@ def parse(text):
         if m:
             items = []
             k += 1
-            while k < n and lines[k].startswith('  '):
-                items.append(lines[k].strip())
+            if k + 1 < n and not lines[k].strip() and lines[k + 1].strip() and not lines[k + 1].startswith(' '):
+                # 3.6.0/3.6.1: a blank line, then the items unindented, up to a blank line or the next section
                 k += 1
+                while k < n and lines[k].strip() and not re.match(r"Contents of .+:$|.+'s attributes:$", lines[k]):
+                    items.append(lines[k].strip())
+                    k += 1
+            else:
+                while k < n and lines[k].startswith('  '):
+                    items.append(lines[k].strip())
+                    k += 1
             d['containers'].setdefault(m.group(1), []).append(items)
             continue
         if s.rstrip(':') in _SECTION_KEYS and s.endswith(':'):

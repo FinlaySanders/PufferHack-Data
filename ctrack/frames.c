@@ -2152,10 +2152,20 @@ CtOut *ct_process(const uint8_t *buf, int64_t n, int64_t max_frames, int capture
     CtOut *o = calloc(1, sizeof(CtOut));
     int utf8 = detect_utf8(buf, n);
     int64_t off = 0, rec = 0, e[11];
-    VT *v = vt_new(120, 400, utf8);
-    vt_decode(v, buf, n, &off, &rec, 2, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
-    vt_extent(v, e);
-    vt_free(v);
+    static __thread uint64_t ekey;  /* the size pass of the buffer seen last (first_turn, then the full pass) */
+    static __thread int64_t ecache[11];
+    uint64_t h = 1469598103934665603ull ^ (uint64_t)n;
+    for (int64_t i = 0; i < n && i < 4096; i++) h = (h ^ buf[i]) * 1099511628211ull;
+    for (int64_t i = n > 4096 ? n - 4096 : 0; i < n; i++) h = (h ^ buf[i]) * 1099511628211ull;
+    VT *v;
+    if (h == ekey && n) memcpy(e, ecache, sizeof e);
+    else {
+        v = vt_new(120, 400, utf8);
+        vt_decode(v, buf, n, &off, &rec, 2, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+        vt_extent(v, e);
+        vt_free(v);
+        ekey = h; memcpy(ecache, e, sizeof e);
+    }
     int64_t wr = e[10] ? e[8] : -1, wc = e[10] ? e[9] : e[1], rows = 24, cols = 80;
     if (e[2] + 1 > rows) rows = e[2] + 1;
     if (e[4] + 1 > rows) rows = e[4] + 1;

@@ -53,5 +53,9 @@ const Art *dn_artifact(S name);
 const Obj *dn_by_name(S name);
 int dn_nle_otyp(Arena *a, S base);                             /* NONE without one */
 
+int dn_is_desc(S s);                                           /* an unidentified xname of the object table */
+int dn_suffix_worn(S x, uint8_t *out);                         /* the worn slots one parenthesised suffix gives */
+Name *dn_copy(Arena *a, const Name *d);
+
 void dn_dump(Arena *a, S text, Buf *b);  /* everything above for one text, as JSON (tests/test_cdoname.py) */
 #endif

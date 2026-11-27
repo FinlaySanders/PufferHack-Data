@@ -1,0 +1,533 @@
+/* Inventory primitives and type knowledge (tracker/state.py Tracker, up to call_type). */
+#include "track.h"
+
+const char *const SLOT_NAME[S_N] = {"weapon", "swapweapon", "quiver", "worn", "left_ring", "right_ring", "ball", "amulet",
+                                    "blindfold", "armor", "body", "cloak", "helmet", "gloves", "boots", "shield", "shirt"};
+const char *const CONF_NAME[K_N] = {"line", "line+", "seen", "seen-cut", "template", "placeholder", "renamed", "restored", "msg",
+                                    "inferred", "ac-inferred", "predicted", "status"};
+
+int let52(int c) { return c >= 'a' && c <= 'z' ? c - 'a' : c >= 'A' && c <= 'Z' ? c - 'A' + 26 : -1; }
+int letord(int c) { return c == '$' ? 0 : c == '#' ? 53 : let52(c) < 0 ? -1 : let52(c) + 1; }
+static int let_of52(int i) { return i < 26 ? 'a' + i : 'A' + i - 26; }
+
+void strs_push(Arena *a, Strs *s, S x) {
+    if (s->n == s->cap) {
+        int cap = s->cap ? s->cap * 2 : 8;
+        S *v = aalloc(a, cap * sizeof(S));
+        if (s->n) memcpy(v, s->v, s->n * sizeof(S));
+        s->v = v; s->cap = cap;
+    }
+    s->v[s->n++] = x;
+}
+void strs_del(Strs *s, int j) { memmove(s->v + j, s->v + j + 1, (s->n - j - 1) * sizeof(S)); s->n--; }
+static Strs *strs_new(Arena *a) { Strs *s = aalloc(a, sizeof *s); memset(s, 0, sizeof *s); return s; }
+
+int has_slot(const TItem *it, int w) { for (int i = 0; i < it->nw; i++) if (it->w[i] == w) return 1; return 0; }
+void del_slot(TItem *it, int w) {
+    int n = 0;
+    for (int i = 0; i < it->nw; i++) if (it->w[i] != w) it->w[n++] = it->w[i];
+    it->nw = n;
+}
+void add_slot(TItem *it, int w) { if (it->nw < 8) it->w[it->nw++] = w; }
+
+TItem *inv_get(Tracker *tr, int l) { int i = letord(l); return i < 0 ? NULL : tr->inv.slot[i]; }
+void inv_put(Tracker *tr, TItem *it) {
+    int i = letord(it->l);
+    if (!tr->inv.slot[i]) tr->inv.order[tr->inv.n++] = it->l;
+    tr->inv.slot[i] = it;
+}
+void inv_del(Tracker *tr, int l) {
+    Inv *v = &tr->inv;
+    int n = 0;
+    for (int i = 0; i < v->n; i++) if (v->order[i] != l) v->order[n++] = v->order[i];
+    v->n = n;
+    v->slot[letord(l)] = NULL;
+}
+
+static S plural(Arena *a, S base) { return dn_plural(a, base); }
+
+int is_container(Tracker *tr, S base) {
+    static const char *const ENDS[] = {"bag", "sack", "box", "chest"};
+    static const char *const ALL[] = {"ice box", "oilskin sack", "bag of holding", "bag of tricks"};
+    S b = dn_singular(&tr->T, base);
+    int r = 0;
+    for (int i = 0; i < 4 && !r; i++) {
+        S c = sc(ENDS[i]);
+        r = seq(b, c) || (ends(b, c) && b.n > c.n && b.p[b.n - c.n - 1] == ' ') || seqc(b, ALL[i]);
+    }
+    return r;
+}
+
+TItem *copy_item(Tracker *tr, const TItem *it) {
+    TItem *c = aalloc(&tr->A, sizeof *c);
+    *c = *it;
+    if (it->d) c->d = dn_copy(&tr->A, it->d);
+    return c;
+}
+
+void slots(Tracker *tr, const Name *d, int cls, uint8_t *out, uint8_t *n) {
+    *n = 0;
+    if (!d || !d->has_worn) return;
+    for (int i = 0; i < d->nworn && *n < 8; i++) {
+        int w = d->worn[i];
+        if (w == W_WORN) {
+            if (cls == '"') w = S_AMULET;
+            else if (cls == '(') w = S_BLINDFOLD;
+            else {
+                static const struct { const char *cat; int slot; } M[] = {
+                    {"suit", S_BODY}, {"shield", S_SHIELD}, {"helm", S_HELMET}, {"gloves", S_GLOVES}, {"boots", S_BOOTS},
+                    {"cloak", S_CLOAK}, {"shirt", S_SHIRT}};
+                const Obj *ts[64];
+                int k = dn_types_for(&tr->T, d->base.p ? d->base : S0, ts, 64), one = k > 0;
+                if (k > 64) k = 64;
+                for (int j = 1; j < k; j++)
+                    if (!ts[j]->armcat != !ts[0]->armcat || (ts[0]->armcat && strcmp(ts[j]->armcat, ts[0]->armcat))) one = 0;
+                w = S_ARMOR;
+                if (one && ts[0]->armcat)
+                    for (int j = 0; j < 7; j++) if (!strcmp(M[j].cat, ts[0]->armcat)) w = M[j].slot;
+            }
+        }
+        out[(*n)++] = w;
+    }
+}
+
+TItem *mk_item(Tracker *tr, int l, S text, int conf, int cls, int cut, int64_t quan) {
+    TItem *it = aalloc(&tr->A, sizeof *it);
+    memset(it, 0, sizeof *it);
+    it->l = l; it->k = conf; it->f = tr->f; it->q = quan; it->cut = cut;
+    if (text.p) {
+        it->d = aalloc(&tr->A, sizeof(Name));
+        dn_parse(&tr->A, text, it->d);
+        if (!cls) cls = dn_classify(&tr->T, it->d->base);
+        it->t = dn_render(&tr->A, it->d, 1);
+        it->q = it->d->quan;
+    }
+    if (!cls && l == '$') cls = '$';
+    it->c = cls;
+    slots(tr, it->d, cls, it->w, &it->nw);
+    return it;
+}
+
+static Stash *stash_of(Tracker *tr, const BaseKey *k, int make) {
+    for (int i = 0; i < tr->stash.n; i++) if (dn_base_key_eq(&tr->stash.v[i].k, k)) return &tr->stash.v[i];
+    if (!make) return NULL;
+    PUSH(tr->stash, ((Stash){*k, NULL, 0, 0}));
+    return &tr->stash.v[tr->stash.n - 1];
+}
+static void stash_push(Tracker *tr, Stash *s, StashEnt e) {
+    if (s->n == s->cap) {
+        int cap = s->cap ? s->cap * 2 : 4;
+        StashEnt *v = aalloc(&tr->A, cap * sizeof *v);
+        if (s->n) memcpy(v, s->v, s->n * sizeof *v);
+        s->v = v; s->cap = cap;
+    }
+    s->v[s->n++] = e;
+}
+static int strs_eq(const Strs *a, const Strs *b) {
+    if (a->n != b->n) return 0;
+    for (int i = 0; i < a->n; i++) if (!seq(a->v[i], b->v[i])) return 0;
+    return 1;
+}
+
+/* the kept list of a container coming back into the pack; n = the item count its name shows, NONE without one */
+static int unstash(Tracker *tr, const BaseKey *k, int64_t n, StashEnt *out) {
+    Stash *s = stash_of(tr, k, 0);
+    if (!s || !s->n) return 0;
+    int e = -1;
+    if (n == NONE) e = s->n - 1;
+    else if (n == 0) { for (int i = s->n - 1; i >= 0; i--) if (!s->v[i].in->n) { e = i; break; } }
+    else {
+        int64_t best = 0;
+        for (int i = s->n - 1; i >= 0; i--) {
+            int64_t dv = llabs((long long)(s->v[i].in->n - n));
+            if (e < 0 || dv < best) { e = i; best = dv; }
+        }
+    }
+    if (e < 0) return 0;
+    *out = s->v[e];
+    int j = 0;  /* list.remove: the first entry equal to it */
+    while (!(strs_eq(s->v[j].in, out->in) && s->v[j].in_partial == out->in_partial && s->v[j].into == out->into)) j++;
+    memmove(s->v + j, s->v + j + 1, (s->n - j - 1) * sizeof *s->v);
+    s->n--;
+    return 1;
+}
+
+void resfx(Tracker *tr, TItem *o) {
+    Name *d = o->d;
+    if (!d) return;
+    int n = 0;
+    for (int i = 0; i < d->nsfx; i++) {
+        uint8_t ws[8];
+        int k = dn_suffix_worn(d->sfx[i], ws), hit = 0;
+        for (int j = 0; j < k; j++) {
+            int w = ws[j] != W_WORN ? ws[j] : o->c == '"' ? S_AMULET : o->c == '(' ? S_BLINDFOLD : S_ARMOR;
+            hit |= has_slot(o, w);
+        }
+        if (k && !hit) continue;
+        d->sfx[n++] = d->sfx[i];
+    }
+    d->nsfx = n;
+    n = 0;
+    for (int i = 0; i < d->nworn; i++)
+        if (d->worn[i] == W_WORN || d->worn[i] == W_BALL || has_slot(o, d->worn[i])) d->worn[n++] = d->worn[i];
+    d->nworn = n; d->has_worn = 1;
+    o->t = dn_render(&tr->A, d, 1);
+}
+
+void set_item(Tracker *tr, TItem *it, S why) {
+    int l = it->l, kit = seqc(why, "kit") || seqc(why, "status");
+    TItem *old = inv_get(tr, l);
+    if (!old && let52(l) >= 0) {
+        if (!tr->ever[letord(l)] && !kit) tr->lastinvnr = let52(l);
+        tr->ever[letord(l)] = 1;
+    }
+    tr->recent_removed[letord(l)] = NULL;
+    if (old && old->d && it->d && !seq(old->d->base, it->d->base) && seqc(why, "prinv-identify")) learn_rename(tr, old, it);
+    for (int i = 0; i < it->nw; i++) {
+        int w = it->w[i];
+        if (!(w == W_WEAPON || w == W_SWAPWEAPON || w == W_QUIVER || w == W_LEFT_RING || w == W_RIGHT_RING || w == S_AMULET)) continue;
+        EACH(tr, o) if (o != it && has_slot(o, w) && o->l != l) { del_slot(o, w); resfx(tr, o); }
+    }
+    if (old && old->qu && seqc(why, "prinv") && it->k == K_LINEP) it->qu = 1;
+    if (it->d && is_container(tr, it->d->base)) {
+        Strs *src_in = NULL;
+        int src = 0, src_partial = 0, src_old = 0;
+        if (old && old->in && old->d && is_container(tr, old->d->base)) { src = src_old = 1; src_in = old->in; src_partial = old->in_partial; }
+        int64_t n = it->d->empty ? 0 : it->d->contains;
+        if (!src && (!old || !old->in)) {
+            BaseKey k = dn_base_key(&tr->T, it->d);
+            StashEnt e;
+            if (unstash(tr, &k, n, &e)) { src = 1; src_in = e.in; src_partial = e.in_partial; }
+        }
+        if (src && !it->in) {
+            it->in = src_in;
+            if (src_partial || (!src_old && n != NONE && n != src_in->n)) it->in_partial = 1;
+        }
+        if (n == 0 && it->f == tr->f && it->in && it->in->n) { it->in = strs_new(&tr->A); it->in_partial = 0; }
+        if (n != NONE) { it->has_seen = 1; it->in_seen[0] = n; it->in_seen[1] = it->in ? it->in->n : NONE; it->in_seen[2] = tr->turn; }
+        else if (old && old->has_seen) { it->has_seen = 1; memcpy(it->in_seen, old->in_seen, sizeof it->in_seen); }
+    }
+    inv_put(tr, it);
+    it->why = why;
+    changed(tr);
+}
+
+void set_quan(Tracker *tr, TItem *it, int64_t q) {
+    it->q = q;
+    Name *d = it->d;
+    if (d) {
+        if ((d->quan == 1) != (q == 1)) {
+            S sg = dn_singular(&tr->A, d->base);
+            d->base = q == 1 ? sg : plural(&tr->A, sg);
+        }
+        d->quan = q;
+        it->t = dn_render(&tr->A, d, 1);
+    }
+    changed(tr);
+}
+
+/* remove n (all if NONE) from slot l; returns a copy of the slot before the change */
+TItem *tr_remove(Tracker *tr, int l, S why, int64_t n) {
+    TItem *it = inv_get(tr, l);
+    if (!it) return NULL;
+    TItem *snap = copy_item(tr, it);
+    if (n != NONE && it->qu && it->q != NONE && it->q <= n) { set_quan(tr, it, 1); it->why = why; }
+    else if (n != NONE && it->q != NONE && it->q > n) { set_quan(tr, it, it->q - n); it->why = why; }
+    else {
+        inv_del(tr, l);
+        snap->rwhy = why;
+        tr->recent_removed[letord(l)] = snap;
+        if (it->in && it->d) {
+            BaseKey k = dn_base_key(&tr->A, it->d);
+            stash_push(tr, stash_of(tr, &k, 1), (StashEnt){it->in, it->in_partial, 0});
+        }
+    }
+    changed(tr);
+    return snap;
+}
+
+void restore(Tracker *tr, TItem *snap, int64_t n, S why) {
+    TItem *it = inv_get(tr, snap->l);
+    if (it && it->d && snap->d) {
+        Key a = dn_key(&tr->T, it->d), b = dn_key(&tr->T, snap->d);
+        if (dn_key_eq(&a, &b)) set_quan(tr, it, (it->q == NONE ? 0 : it->q) + n);
+    }
+    if (!it) {
+        it = copy_item(tr, snap);
+        set_quan(tr, it, snap->q == NONE || n < snap->q ? n : snap->q);
+        inv_put(tr, it);
+    }
+    it->why = why;
+    changed(tr);
+}
+
+static S drop_the(S t, int *mine) {
+    t = strip(t);
+    *mine = startsc(t, "your ") || startsc(t, "Your ");
+    if (*mine || startsc(t, "the ") || startsc(t, "The ")) t = sub(t, sfind(t, sc(" "), 0) + 1, t.n);
+    return t;
+}
+
+static int says_empty(TItem *it) { return it->d->empty && !(it->in && it->in->n); }
+static int64_t in_len(TItem *it) { return it->in ? it->in->n : 0; }
+static int64_t shown(TItem *it) { return it->d->contains == NONE ? 0 : it->d->contains; }
+
+int container_letter(Tracker *tr, S text, int empty) {
+    int mine, n = 0;
+    S t = drop_the(text, &mine);
+    uint8_t all[54], hits[54];
+    Name d;
+    int k = find(tr, t, NULL, 0, 1, 1, all, &d);
+    for (int i = 0; i < k; i++) if (inv_get(tr, all[i])->c == '(') hits[n++] = all[i];
+    tr->nalts = -1;
+    if (n > 1 && mine) {
+        memcpy(tr->alts, hits, n); tr->nalts = n; tr->alts_f = tr->f;
+        uint8_t h2[54];
+        int n2 = 0;
+        if (empty == 0) {
+            for (int i = 0; i < n; i++) if (!says_empty(inv_get(tr, hits[i]))) h2[n2++] = hits[i];
+        } else if (empty == 1) {
+            for (int i = 0; i < n; i++) if (says_empty(inv_get(tr, hits[i]))) h2[n2++] = hits[i];
+            if (!n2) for (int i = 0; i < n; i++) if (!in_len(inv_get(tr, hits[i]))) h2[n2++] = hits[i];
+        }
+        if (n2) { memcpy(hits, h2, n2); n = n2; }
+        int best = 0;
+        for (int i = 1; i < n; i++) {
+            TItem *a = inv_get(tr, hits[i]), *b = inv_get(tr, hits[best]);
+            int64_t c = in_len(a) != in_len(b) ? in_len(a) - in_len(b) : shown(a) - shown(b);
+            if (empty == 1 ? c < 0 : c > 0) best = i;
+        }
+        return hits[best];
+    }
+    if (n == 1 || (n && mine)) return hits[0];
+    if (mine) {
+        int c = 0, l = 0;
+        EACH(tr, it) if (it->d && is_container(tr, it->d->base)) { c++; l = it->l; }
+        if (c == 1) return l;
+    }
+    return 0;
+}
+
+CRef container_ref(Tracker *tr, S text, int empty) {
+    int mine;
+    S t = drop_the(text, &mine);
+    if (!mine) {
+        Name d;
+        dn_parse(&tr->A, t, &d);
+        if (!d.base.n) return (CRef){0};
+        BaseKey k = dn_base_key(&tr->A, &d);
+        Stash *s = stash_of(tr, &k, 0);
+        return s && s->n ? (CRef){2, 0, k} : (CRef){0};
+    }
+    int l = container_letter(tr, text, empty);
+    return l ? (CRef){1, l} : (CRef){0};
+}
+
+/* the stash key of a name outlives the event: its strings are copied */
+static BaseKey key_keep(Tracker *tr, BaseKey k) {
+    k.base = sdup(&tr->A, k.base);
+    if (k.called.p) k.called = sdup(&tr->A, k.called);
+    if (k.named.p) k.named = sdup(&tr->A, k.named);
+    return k;
+}
+
+/* the contents list of a container reference: an inventory item's, or the kept one of the same-named set down last */
+static int cont(Tracker *tr, CRef c, Strs ***in, TItem **it, StashEnt **e) {
+    *it = NULL; *e = NULL;
+    if (c.kind == 1) {
+        *it = inv_get(tr, c.l);
+        if (!*it) return 0;
+        *in = &(*it)->in;
+        return 1;
+    }
+    if (c.kind == 2) {
+        Stash *s = stash_of(tr, &c.k, 0);
+        if (!s || !s->n) return 0;
+        *e = &s->v[s->n - 1];
+        *in = &(*e)->in;
+        return 1;
+    }
+    return 0;
+}
+
+void contents_add(Tracker *tr, CRef c, S text) {
+    Strs **in;
+    TItem *it;
+    StashEnt *e;
+    if (!cont(tr, c, &in, &it, &e)) return;
+    if (!*in) {
+        *in = strs_new(&tr->A);
+        if (it) it->in_partial = 1; else e->in_partial = 1;
+    }
+    Strs *lst = *in;
+    Name d, xd;
+    dn_parse(&tr->T, text, &d);
+    Key kd = dn_key(&tr->T, &d);
+    int j;
+    for (j = 0; j < lst->n; j++) {
+        dn_parse(&tr->T, lst->v[j], &xd);
+        Key kx = dn_key(&tr->T, &xd);
+        if (dn_key_eq(&kx, &kd)) {
+            xd.quan += d.quan;
+            xd.base = dn_plural(&tr->T, dn_singular(&tr->T, xd.base));
+            lst->v[j] = dn_render(&tr->A, &xd, 1);
+            break;
+        }
+    }
+    if (j == lst->n) strs_push(&tr->A, lst, dn_render(&tr->A, &d, 1));
+    changed(tr);
+}
+
+int contents_remove(Tracker *tr, CRef c, const Name *d) {
+    Strs **in;
+    TItem *it;
+    StashEnt *e;
+    if (!cont(tr, c, &in, &it, &e) || !*in) return 0;
+    Strs *lst = *in;
+    BaseKey kd = dn_base_key(&tr->T, d);
+    for (int j = 0; j < lst->n; j++) {
+        Name xd;
+        dn_parse(&tr->T, lst->v[j], &xd);
+        BaseKey kx = dn_base_key(&tr->T, &xd);
+        if (!dn_base_key_eq(&kx, &kd)) continue;
+        int64_t q = xd.quan - d->quan;
+        if (q <= 0) strs_del(lst, j);
+        else {
+            xd.quan = q;
+            if (q == 1) xd.base = dn_singular(&tr->T, xd.base);
+            lst->v[j] = dn_render(&tr->A, &xd, 1);
+        }
+        changed(tr);
+        return 1;
+    }
+    return 0;
+}
+
+/* invent.c assigninvlet: the first free letter after lastinvnr, cyclic over a-zA-Z; 0 when none */
+int predict_letter(Tracker *tr) {
+    int64_t i = tr->lastinvnr;
+    for (int k = 0; k < 52; k++) {
+        i = ((i + 1) % 52 + 52) % 52;
+        if (!inv_get(tr, let_of52(i))) return let_of52(i);
+    }
+    return 0;
+}
+
+static S last_word(S s) { int i = rfindch(s, ' '); return sub(s, i + 1, s.n); }
+
+/* letters whose item matches a doname/xname text: exact knowledge first, then type identity (an xname text carries no
+ * BUC, enchantment or count, so only the type is compared). ncands <= 0: the whole inventory */
+int find(Tracker *tr, S text, const uint8_t *cands, int ncands, int loose, int xname, uint8_t *hits, Name *d) {
+    static const char *const BARE[] = {"potion", "scroll", "wand", "ring", "spellbook", "amulet", "gem", "stone"};
+    TItem *pool[56];
+    int np = 0, n = 0;
+    dn_parse(&tr->A, text, d);
+    if (ncands > 0) { for (int i = 0; i < ncands; i++) { TItem *it = inv_get(tr, cands[i]); if (it) pool[np++] = it; } }
+    else EACH(tr, it) pool[np++] = it;
+    if (!xname) {
+        Key k = dn_key(&tr->T, d);
+        for (int i = 0; i < np; i++)
+            if (pool[i]->d) { Key x = dn_key(&tr->T, pool[i]->d); if (dn_key_eq(&x, &k)) hits[n++] = pool[i]->l; }
+        if (n || !loose) return n;
+    }
+    BaseKey bk = dn_base_key(&tr->T, d);
+    for (int i = 0; i < np; i++)
+        if (pool[i]->d) { BaseKey x = dn_base_key(&tr->T, pool[i]->d); if (dn_base_key_eq(&x, &bk)) hits[n++] = pool[i]->l; }
+    if (n) return n;
+    S sb = dn_singular(&tr->T, d->base);
+    for (int pass = 0; pass < 2 && !n; pass++) {
+        if (pass) {
+            /* picked up blind: the item shows only its class word until sight returns (invent.c learn_unseen_invent) */
+            S w = last_word(sb);
+            int bare = 0;
+            for (int i = 0; i < 8; i++) bare |= seqc(w, BARE[i]);
+            if (!bare) break;
+            sb = w;
+        }
+        for (int i = 0; i < np; i++) if (pool[i]->d && seq(dn_singular(&tr->T, pool[i]->d->base), sb)) hits[n++] = pool[i]->l;
+    }
+    return n;
+}
+
+int pick(Tracker *tr, const uint8_t *hits, int n) {
+    if (!n) return 0;
+    if (tr->sel) {
+        int one = 0, k = 0;
+        for (int i = 0; i < n; i++) if (tr->sel->letter && hits[i] == tr->sel->letter) return hits[i];
+        for (int i = 0; i < n; i++) if (memchr(tr->sel->cands, hits[i], tr->sel->ncands)) { one = hits[i]; k++; }
+        if (k == 1) return one;
+    }
+    return hits[0];
+}
+
+void placeholder(Tracker *tr, int l, int cls, S why) {
+    set_item(tr, mk_item(tr, l, (S){0}, K_PLACEHOLDER, cls, 0, NONE), why);
+}
+
+/* ---------------------------------------------------------------- knowledge */
+
+static void disco_set(Tracker *tr, S k, S name, S called) {
+    for (int i = 0; i < tr->disco.n; i++)
+        if (seq(tr->disco.v[i].k, k)) { tr->disco.v[i].name = name; tr->disco.v[i].called = called; return; }
+    PUSH(tr->disco, ((Disco){k, name, called}));
+}
+
+static int pair_of(S s) { return startsc(s, "pair of ") || startsc(s, "set of "); }
+
+void rename_item(Tracker *tr, TItem *it, S base, S called) {
+    Name *d = it->d;
+    S old = dn_singular(&tr->A, d->base);
+    if (pair_of(old) && !pair_of(base)) base = scat3(&tr->A, sub(old, 0, sfind(old, sc(" of "), 0)), sc(" of "), base);
+    d->base = d->quan != 1 ? plural(&tr->A, base) : dn_singular(&tr->A, base);
+    if (called.n) d->called = called;
+    it->t = dn_render(&tr->A, d, 1);
+    it->k = K_RENAMED;
+    changed(tr);
+}
+
+/* an identification showed a new name at a letter (identify.c prinv): the old appearance is that type, when the type is
+ * one the appearance can be (letter reuse, polymorph and #adjust change the base too) */
+void learn_rename(Tracker *tr, TItem *old, TItem *new) {
+    S ob = dn_singular(&tr->A, old->d->base), nb = dn_singular(&tr->A, new->d->base);
+    if (old->c && new->c && old->c != new->c) return;
+    const Obj *x = dn_obj_lookup(&tr->T, nb), *ts[64];
+    int n = dn_types_for(&tr->T, ob, ts, 64), in = 0;
+    for (int i = 0; i < n && i < 64; i++) in |= ts[i] == x;
+    if (!dn_is_desc(ob) || !x || !in || n <= 1 || old->d->called.n) return;
+    disco_set(tr, ob, nb, new->d->called);
+    EACH(tr, it) {
+        if (it == old || !it->d) continue;
+        if (seq(dn_singular(&tr->T, it->d->base), ob) && !it->d->called.n) rename_item(tr, it, new->d->base, new->d->called);
+    }
+}
+
+/* the game identified an object type: every carried item with that appearance shows the name. Only a shuffled appearance
+ * that can be that type is learned (not a bare 'potion' seen blind, not a fixed appearance) */
+void learn_type(Tracker *tr, S appearance, S name, S why) {
+    S ap = dn_singular(&tr->A, appearance);
+    if (seq(ap, dn_singular(&tr->T, name))) return;
+    const Obj *x = dn_obj_lookup(&tr->T, name), *ts[64];
+    int n = dn_types_for(&tr->T, ap, ts, 64), in = 0;
+    for (int i = 0; i < n && i < 64; i++) in |= ts[i] == x;
+    if (n <= 1 || (x && !in)) return;
+    disco_set(tr, ap, name, (S){0});
+    EACH(tr, it)
+        if (it->d && seq(dn_singular(&tr->T, it->d->base), ap)) {
+            it->d->called = (S){0};
+            rename_item(tr, it, name, (S){0});
+            it->why = why;
+        }
+}
+
+void call_type(Tracker *tr, S appearance, S name) {
+    S ap = dn_singular(&tr->A, appearance);
+    int i;
+    for (i = 0; i < tr->called.n; i++) if (seq(tr->called.v[i].k, ap)) { tr->called.v[i].v = name; break; }
+    if (i == tr->called.n) PUSH(tr->called, ((KV){ap, name}));
+    EACH(tr, it)
+        if (it->d && seq(dn_singular(&tr->T, it->d->base), ap)) {
+            it->d->called = name;
+            it->t = dn_render(&tr->A, it->d, 1);
+            changed(tr);
+        }
+}

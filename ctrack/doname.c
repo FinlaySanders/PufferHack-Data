@@ -42,6 +42,7 @@ static const DescIx *find_desc(S s) {
     }
     return NULL;
 }
+int dn_is_desc(S s) { return find_desc(s) != NULL; }
 const Obj *dn_by_name(S name) { int i = find_name(BY_NAME, LEN(BY_NAME), name); return i < 0 ? NULL : &OBJ[i]; }
 const Art *dn_artifact(S name) { int i = find_name(ARTI, LEN(ARTI), name); return i < 0 ? NULL : &ART[i]; }
 
@@ -143,6 +144,27 @@ static void suffix(Name *d, S x) {
     else if (seqc(x, "no charge")) d->no_charge = 1;
     else d->other_sfx[d->nother++] = x;
     if (!d->nworn) d->has_worn = 0;
+}
+
+int dn_suffix_worn(S x, uint8_t *out) {
+    Name d = {0};
+    S other[1];
+    d.worn = out; d.other_sfx = other;
+    suffix(&d, x);
+    return d.nworn;
+}
+
+Name *dn_copy(Arena *a, const Name *d) {
+    Name *c = aalloc(a, sizeof *c);
+    *c = *d;
+    int n = d->nsfx > d->nother ? d->nsfx : d->nother;
+    if (d->nworn > n) n = d->nworn;
+    n += 4;
+    c->sfx = aalloc(a, n * sizeof(S)); c->other_sfx = aalloc(a, n * sizeof(S)); c->worn = aalloc(a, n);
+    if (d->nsfx) memcpy(c->sfx, d->sfx, d->nsfx * sizeof(S));
+    if (d->nother) memcpy(c->other_sfx, d->other_sfx, d->nother * sizeof(S));
+    if (d->nworn) memcpy(c->worn, d->worn, d->nworn);
+    return c;
 }
 
 /* ' \(([^()]*)\)$' : the start of the match, or -1 */

@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "base.h"
+#include "frames.h"
 #include "tables.inc"
 
 #define ATTR_BOLD 1
@@ -90,7 +91,6 @@ static int touched(Scr *s, int r0, int r1, int c0, int c1, int msg) {
     return 0;
 }
 
-typedef struct { int t, l, b, r; } Box;
 static const Box NOBOX = {-1, -1, -1, -1};
 static int isbox(Box b) { return b.t >= 0; }
 static int beq(Box a, Box b) { return a.t == b.t && a.l == b.l && a.b == b.b && a.r == b.r; }
@@ -174,14 +174,6 @@ static int welcome(S s) {
 
 /* ---------------------------------------------------------------- items and windows (items.py) */
 
-typedef struct { int kind; uint8_t letter; S text; int sel, cls, cut; } Item;  /* kind 0 item, 1 header, 2 line */
-typedef struct {
-    const char *kind, *term;
-    S title;
-    Item *items;
-    int nitems, page, npages, box[4];
-    int64_t f, f_last, t, turn;
-} Win;
 typedef struct { int top, col, bottom, right, page, npages, nlines, width; const char *term; S *lines; } RawWin;
 
 static const struct { const char *name; char cls; } HEADERS[] = {  /* longest first */
@@ -493,7 +485,6 @@ static void split_parts(Arena *a, S text, Strs *out) {
 
 /* ---------------------------------------------------------------- messages */
 
-typedef struct { int64_t f, t, turn; S text; int more, src, page, typed, dead; } Msg;  /* src 0 tty, 1 curses, 2 curses-dialog */
 typedef VEC(Msg) Msgs;
 typedef struct { S text; int64_t f, t, turn; } Part;
 typedef struct {
@@ -795,21 +786,10 @@ static void cur_update(CurMsgs *m, int64_t fi, int64_t t, int64_t turn, Scr *s, 
 
 /* ---------------------------------------------------------------- status lines (status.py) */
 
-enum { K_ST_RAW, K_DX, K_CO, K_IN, K_WI, K_CH, K_HP, K_HPMAX, K_PW, K_PWMAX, K_AC, K_XL, K_EXP, K_HD, K_GOLD, K_DEPTH,
-       K_SCORE, K_TURN, K_HOME, NK };
 #define NSK 17  /* the first NSK are the per-frame columns */
 
-typedef struct {
-    uint32_t has;
-    int64_t v[NK], score_edge;
-    S title, st, loc;
-    const char *align, *dungeon, *hunger, *enc;
-    int has_title, has_st, has_loc, has_score_edge, gold_sym, edge_cut, cond_more, truncated, tail[4], ntail, conds[13], nconds;
-} Status;
-#define SET(o, k, val) ((o)->has |= 1u << (k), (o)->v[k] = (val))
-#define HAS(o, k) (((o)->has >> (k)) & 1)
 
-static const char *const COND_NAMES[13] = {"Stone", "Slime", "Strngl", "FoodPois", "TermIll", "Blind", "Deaf", "Stun", "Conf",
+const char *const COND_NAMES[13] = {"Stone", "Slime", "Strngl", "FoodPois", "TermIll", "Blind", "Deaf", "Stun", "Conf",
                                            "Hallu", "Lev", "Fly", "Ride"};
 static const struct { const char *w; int c; } COND_W[] = {
     {"Stone", 0}, {"Ston", 0}, {"Sto", 0}, {"Slime", 1}, {"Slim", 1}, {"Slm", 1}, {"Strngl", 2}, {"Stngl", 2}, {"Str", 2},
@@ -1223,7 +1203,6 @@ static void status_json(Buf *b, const Status *o) {
 
 /* ---------------------------------------------------------------- curses layout */
 
-typedef struct { Box msg, map, status, inv; } Layout;
 static int lay_valid(Layout *l) { return isbox(l->map) && isbox(l->status); }
 static int lay_eq(Layout *a, Layout *b) { return beq(a->msg, b->msg) && beq(a->map, b->map) && beq(a->status, b->status) && beq(a->inv, b->inv); }
 static int lay_has(Layout *l, Box b) { return beq(l->msg, b) || beq(l->map, b) || beq(l->status, b) || beq(l->inv, b); }
@@ -1321,7 +1300,7 @@ typedef struct { int frm, has_pos, py, px, dir; } TKey;
 typedef struct { TKey k; int to, how, s; int64_t f0; } Trans;
 typedef struct { TKey k; int id; } TEnt;
 typedef struct { TKey k; S loc; Visit v; } Unres;
-typedef struct {
+struct Levels {
     Arena A;
     VEC(Node) nodes;
     VEC(Trans) trans;
@@ -1331,7 +1310,7 @@ typedef struct {
     S loc;
     int64_t depth;
     struct { S loc; const char *kind; int64_t depth, f0; TKey k; int tries, how; } p;  /* how 0 stairs, 1 other, 2 restore */
-} Levels;
+};
 
 static int tkeq(TKey a, TKey b) {
     return a.frm == b.frm && a.has_pos == b.has_pos && (!a.has_pos || (a.py == b.py && a.px == b.px)) && a.dir == b.dir;
@@ -1501,9 +1480,6 @@ int64_t vt_decode(VT *v, const uint8_t *buf, int64_t len, int64_t *off_io, int64
                   int64_t cap, uint8_t *ch, uint8_t *at, uint8_t *fg, uint8_t *bg, int64_t *ts, int32_t *cur, int64_t *recidx,
                   uint64_t *evs);
 
-typedef struct { int64_t f, turn; int type; Layout lay; } Event;  /* 0 end, 1 layout, 2 restore, 3 new_game */
-typedef struct { int64_t f, turn; Item *items; int n, full, width; } Panel;
-typedef struct { int64_t f; Status *st; int partial; } StEnt;
 enum { C_T, C_REC, C_TURN, C_TURN_SEEN, C_STATUS_OK, C_WIN, C_MORE, C_KIND, NCOL = 8 + NSK };
 
 typedef struct {
@@ -2001,6 +1977,43 @@ static void fp_json(FP *p, Buf *b, int utf8) {
     bs(b, "]}");
 }
 
+/* the same lists as fp_json, for the state tracker */
+static int pord_cmp(const void *x, const void *y) {
+    const Ord *a = x, *b = y;
+    return a->f != b->f ? (a->f < b->f ? -1 : 1) : a->i - b->i;
+}
+static void fp_game(FP *p, Game *g) {
+    tty_close(&p->tty);
+    memset(g, 0, sizeof *g);
+    g->rows = p->rows; g->cols = p->cols; g->curses = p->curses == 1;
+    g->nframes = p->col[0].n; g->t = p->col[C_T].v; g->turn = p->col[C_TURN].v;
+    Ord *o = malloc((p->msgs.n + p->events.n + 1) * 2 * sizeof(Ord));
+    int nm = 0;
+    for (int i = 0; i < p->msgs.n; i++) if (!p->msgs.v[i].dead) o[nm++] = (Ord){p->msgs.v[i].f, i};
+    qsort(o, nm, sizeof(Ord), pord_cmp);
+    g->msgs = malloc((nm + 1) * sizeof(Msg *));
+    for (int k = 0; k < nm; k++) {
+        Msg *m = g->msgs[k] = &p->msgs.v[o[k].i];
+        m->prompt = choices(m->text);
+    }
+    g->nmsgs = nm;
+    for (int k = 0; k < nm; k++) {
+        Msg *m = g->msgs[k];
+        int w = welcome(m->text);
+        if (w) PUSH(p->events, ((Event){m->f, m->turn, w == 2 ? 2 : 3, {NOBOX, NOBOX, NOBOX, NOBOX}}));
+    }
+    for (int i = 0; i < p->events.n; i++) o[i] = (Ord){p->events.v[i].f, i};
+    qsort(o, p->events.n, sizeof(Ord), pord_cmp);
+    g->events = malloc((p->events.n + 1) * sizeof(Event *));
+    for (int k = 0; k < p->events.n; k++) g->events[k] = &p->events.v[o[k].i];
+    g->nevents = p->events.n;
+    free(o);
+    g->wins = p->windows.v; g->nwins = p->windows.n;
+    g->panels = p->panels.v; g->npanels = p->panels.n;
+    g->status = p->status.v; g->nstatus = p->status.n;
+    g->A = p->A;
+}
+
 static void fp_free(FP *p) {
     for (int i = 0; i < NCOL; i++) free(p->col[i].v);
     free(p->popups.v); free(p->msgs.v); free(p->windows.v); free(p->panels.v); free(p->events.v); free(p->status.v);
@@ -2010,7 +2023,6 @@ static void fp_free(FP *p) {
 
 /* ---------------------------------------------------------------- driver (frames.py process, ttyrec.py iter_frames) */
 
-typedef struct { int64_t nframes; int64_t *cols; char *json; int64_t json_len; } CtOut;
 
 static int detect_utf8(const uint8_t *buf, int64_t n) {
     if (n > (8 << 20)) n = 8 << 20;
@@ -2029,7 +2041,7 @@ static int detect_utf8(const uint8_t *buf, int64_t n) {
 
 void ct_free(CtOut *o) { if (o) { free(o->cols); free(o->json); free(o); } }
 
-CtOut *ct_process(const uint8_t *buf, int64_t n, int64_t max_frames, int capture, Levels *lv) {
+static CtOut *process(const uint8_t *buf, int64_t n, int64_t max_frames, int capture, Levels *lv, GameFn fn, void *ud) {
     enum { CHUNK = 256 };
     luts();
     CtOut *o = calloc(1, sizeof(CtOut));
@@ -2119,7 +2131,15 @@ CtOut *ct_process(const uint8_t *buf, int64_t n, int64_t max_frames, int capture
             if (max_frames && fi >= max_frames) { stop = 1; break; }
         }
     }
-    if (p) {
+    if (p && fn) {
+        Game g;
+        fp_game(p, &g);
+        fn(ud, &g);
+        free(g.msgs); free(g.events);
+        p->A = g.A;
+        fp_free(p);
+        free(p);
+    } else if (p) {
         Buf b = {0};
         fp_json(p, &b, utf8);
         o->nframes = p->col[0].n;
@@ -2133,4 +2153,11 @@ CtOut *ct_process(const uint8_t *buf, int64_t n, int64_t max_frames, int capture
     free(ch); free(at); free(tscr); free(fb); free(fb2); free(rn); free(rn2); free(cch); free(cat); free(zscr); free(tmin); free(tmax); free(smin); free(smax);
     free(ctn); free(ctx);
     return o;
+}
+
+CtOut *ct_process(const uint8_t *buf, int64_t n, int64_t max_frames, int capture, Levels *lv) {
+    return process(buf, n, max_frames, capture, lv, NULL, NULL);
+}
+void ct_game(const uint8_t *buf, int64_t n, int64_t max_frames, Levels *lv, GameFn fn, void *ud) {
+    ct_free(process(buf, n, max_frames, 1, lv, fn, ud));
 }

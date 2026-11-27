@@ -190,11 +190,13 @@ void props_enhance_window(Tracker *tr, Win *w);
 S props_enl_line(Tracker *tr, S ln);  /* the property an enlightenment line states; p == NULL none */
 void lk_window(Tracker *tr, Win *w, int final);
 void lk_obs(Tracker *tr, const char *k);
-int cops_apply(Tracker *tr, S t);  /* a condition or property message: 1 when a rule took it */
+const char *cops_apply(Tracker *tr, S t);  /* a catalogue entry with an inventory effect: its id, or NULL */
+int armed(Tracker *tr, Sel *s, int n);
+const char *ident_check(Tracker *tr, S text);
 int props_message(Tracker *tr, S t, Msg *m);
 void props_spells_forgotten(Tracker *tr);
 void props_spell_learned(Tracker *tr, S spell, int study);
-void props_skill_advanced(Tracker *tr, S skill);  /* a luck observation of kind k at this frame */
+void props_skill_advanced(Tracker *tr, S skill);
 
 /* ---- rules.c */
 void wear(Tracker *tr, int l, int live);

@@ -1,0 +1,223 @@
+"""gen_rx.py: every compiled pattern of the tracker modules -> rx_tab.inc and rx_tab.h for rx.c.
+A pattern held in a module variable NAME of tracker/MOD.py becomes `RX_MOD_NAME`; inside a list, tuple or dict the
+position is appended (`RX_luck_RULES_3_0`). Named groups get `RX_MOD_NAME__group` constants."""
+import os
+import re
+import re._parser as sp
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from tracker import cops, ident, items, luck, piety, props, state  # noqa: E402
+from tracker.ttyrec import _CP437  # noqa: E402
+
+MODULES = (state, props, cops, luck, piety, ident, items)
+OPS = ('CHAR', 'STR', 'ANY', 'SET', 'SPLIT', 'JMP', 'SAVE', 'BOL', 'EOL', 'EOS', 'WORDB', 'NWORDB', 'LOOK', 'MATCH', 'FAIL')
+CHAR, STR, ANY, SET, SPLIT, JMP, SAVE, BOL, EOL, EOS, WORDB, NWORDB, LOOK, MATCH, FAIL = range(len(OPS))
+CH = [chr(b) if b < 128 else _CP437[b - 128] for b in range(256)]  # the character each screen byte is decoded to
+BYTE = {c: b for b, c in enumerate(CH)}
+AT = {'AT_BEGINNING': BOL, 'AT_BEGINNING_STRING': BOL, 'AT_END': EOL, 'AT_END_STRING': EOS, 'AT_BOUNDARY': WORDB,
+      'AT_NON_BOUNDARY': NWORDB}
+CATEGORY = {'CATEGORY_DIGIT': r'\d', 'CATEGORY_NOT_DIGIT': r'\D', 'CATEGORY_SPACE': r'\s', 'CATEGORY_NOT_SPACE': r'\S',
+            'CATEGORY_WORD': r'\w', 'CATEGORY_NOT_WORD': r'\W'}
+sets, pool = [], bytearray()
+
+
+def set_of(pred):
+    bits = bytes(sum(1 << k for k in range(8) if pred(CH[8 * i + k])) for i in range(32))
+    if bits not in sets:
+        sets.append(bits)
+    return sets.index(bits)
+
+
+def in_set(av):
+    neg, tests = False, []
+    for op, a in av:
+        op = str(op)
+        if op == 'NEGATE':
+            neg = True
+        elif op == 'LITERAL':
+            tests.append(lambda c, a=a: ord(c) == a)
+        elif op == 'RANGE':
+            tests.append(lambda c, a=a: a[0] <= ord(c) <= a[1])
+        else:
+            tests.append(lambda c, rx=re.compile(CATEGORY[str(a)]): bool(rx.match(c)))
+    return set_of(lambda c: any(t(c) for t in tests) != neg)
+
+
+def comp(seq, code):
+    seq, i = list(seq), 0
+    while i < len(seq):
+        op, av = seq[i]
+        op = str(op)
+        i += 1
+        if op == 'LITERAL':
+            run = [av]
+            while i < len(seq) and str(seq[i][0]) == 'LITERAL':
+                run.append(seq[i][1])
+                i += 1
+            run = [BYTE.get(chr(c)) for c in run]
+            if None in run:
+                code.append(FAIL)  # a character no screen byte gives
+            elif len(run) == 1:
+                code += [CHAR, run[0]]
+            else:
+                k = pool.find(bytes(run))
+                if k < 0:
+                    k = len(pool)
+                    pool.extend(run)
+                code += [STR, k, len(run)]
+        elif op == 'NOT_LITERAL':
+            code += [SET, set_of(lambda c: ord(c) != av)]
+        elif op == 'ANY':
+            code.append(ANY)
+        elif op == 'IN':
+            code += [SET, in_set(av)]
+        elif op == 'AT':
+            code.append(AT[str(av)])
+        elif op == 'SUBPATTERN':
+            group, add, drop, p = av
+            assert not add and not drop
+            if group is not None:
+                code += [SAVE, 2 * group]
+            comp(p, code)
+            if group is not None:
+                code += [SAVE, 2 * group + 1]
+        elif op == 'BRANCH':
+            jumps = []
+            for k, alt in enumerate(av[1]):
+                if k < len(av[1]) - 1:
+                    at = len(code)
+                    code += [SPLIT, at + 3, 0]
+                    comp(alt, code)
+                    code += [JMP, 0]
+                    jumps.append(len(code) - 1)
+                    code[at + 2] = len(code)
+                else:
+                    comp(alt, code)
+            for j in jumps:
+                code[j] = len(code)
+        elif op in ('MAX_REPEAT', 'MIN_REPEAT'):
+            lo, hi, body = av
+            first, second = (1, 2) if op == 'MAX_REPEAT' else (2, 1)  # which SPLIT arm enters the body
+            for _ in range(lo):
+                comp(body, code)
+            if hi == sp.MAXREPEAT:
+                assert body.getwidth()[0] > 0, 'unbounded repeat of something that can be empty'
+                at = len(code)
+                code += [SPLIT, 0, 0]
+                code[at + first] = len(code)
+                comp(body, code)
+                code += [JMP, at]
+                code[at + second] = len(code)
+            else:
+                splits = []
+                for _ in range(hi - lo):
+                    at = len(code)
+                    splits.append(at)
+                    code += [SPLIT, 0, 0]
+                    code[at + first] = len(code)
+                    comp(body, code)
+                for at in splits:
+                    code[at + second] = len(code)
+        elif op in ('ASSERT', 'ASSERT_NOT'):
+            assert av[0] == 1, 'lookbehind'
+            at = len(code)
+            code += [LOOK, int(op == 'ASSERT_NOT'), 0]
+            comp(av[1], code)
+            code.append(MATCH)
+            code[at + 2] = len(code)
+        else:
+            raise ValueError('pattern construct %s' % op)
+
+
+def first_set(seq):
+    """(the characters a match of seq can start with, whether seq can match nothing)"""
+    acc = set()
+    for op, av in seq:
+        op = str(op)
+        if op == 'LITERAL':
+            s, empty = {chr(av)}, False
+        elif op == 'NOT_LITERAL':
+            s, empty = {c for c in CH if ord(c) != av}, False
+        elif op == 'ANY':
+            s, empty = {c for c in CH if c != '\n'}, False
+        elif op == 'IN':
+            k = in_set(av)
+            s, empty = {CH[b] for b in range(256) if sets[k][b >> 3] >> (b & 7) & 1}, False
+        elif op == 'SUBPATTERN':
+            s, empty = first_set(av[3])
+        elif op == 'BRANCH':
+            parts = [first_set(x) for x in av[1]]
+            s, empty = set().union(*(x[0] for x in parts)), any(x[1] for x in parts)
+        elif op in ('MAX_REPEAT', 'MIN_REPEAT'):
+            s, empty = first_set(av[2])
+            empty = empty or av[0] == 0
+        else:
+            s, empty = set(), True
+        acc |= s
+        if not empty:
+            return acc, False
+    return acc, True
+
+
+def program(rx):
+    assert rx.flags == re.UNICODE, rx.flags
+    assert rx.groups < 16
+    code = [SAVE, 0]
+    tree = sp.parse(rx.pattern, rx.flags)
+    comp(tree, code)
+    code += [SAVE, 1, MATCH]
+    chars, empty = first_set(tree)
+    first = -2 if code[2] == BOL else -1 if empty else set_of(lambda c: c in chars)
+    return code, first
+
+
+def walk(name, v, out, seen):
+    if isinstance(v, re.Pattern):
+        if id(v) not in seen:
+            seen.add(id(v))
+            out.append((name, v))
+    elif isinstance(v, (list, tuple)):
+        for i, x in enumerate(v):
+            walk('%s_%d' % (name, i), x, out, seen)
+    elif isinstance(v, dict):
+        for i, x in enumerate(v.values()):
+            walk('%s_%d' % (name, i), x, out, seen)
+
+
+def patterns():
+    out, seen = [], set()
+    for m in MODULES:
+        mod = m.__name__.split('.')[-1]
+        for k, v in vars(m).items():
+            if not k.startswith('__') and not isinstance(v, type(re)):
+                walk('%s_%s' % (mod, k.lstrip('_')), v, out, seen)
+    return out
+
+
+def main():
+    pats = patterns()
+    progs, body, head = {}, [], []
+    for name, rx in pats:
+        if rx.pattern not in progs:
+            code, first = program(rx)
+            progs[rx.pattern] = (len(progs), first)
+            body.append('static const int32_t RXP_%d[] = {%s};' % (len(progs) - 1, ','.join(map(str, code))))
+    for name, rx in pats:
+        k, first = progs[rx.pattern]
+        body.append('const Rx RX_%s = {RXP_%d, %d, %d, "%s"};' % (name, k, rx.groups, first, name))
+        head.append('extern const Rx RX_%s;' % name)
+        if rx.groupindex:
+            head.append('enum { %s };' % ', '.join('RX_%s__%s = %d' % (name, g, i) for g, i in rx.groupindex.items()))
+    body.append('static const Rx *const RX_ALL[] = {%s};' % ', '.join('&RX_' + n for n, _ in pats))
+    top = ['static const uint8_t RX_SETS[][32] = {%s};' % ','.join('{%s}' % ','.join(map(str, s)) for s in sets),
+           'static const uint8_t RX_POOL[] = {%s};' % ','.join(map(str, pool))]
+    note = '/* generated by gen_rx.py */\n'
+    open(os.path.join(HERE, 'rx_tab.inc'), 'w').write(note + '\n'.join(top + body) + '\n')
+    open(os.path.join(HERE, 'rx_tab.h'), 'w').write(note + '\n'.join(head) + '\n')
+    print('%d patterns, %d programs, %d sets, %d pool bytes' % (len(pats), len(progs), len(sets), len(pool)))
+
+
+if __name__ == '__main__':
+    main()

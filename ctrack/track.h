@@ -36,8 +36,8 @@ typedef struct { int kind; uint8_t l; BaseKey k; } CRef;  /* kind 0 none, 1 lett
 typedef struct Sel {
     S verb, how, dip_text;
     uint8_t cands[56], letter, dip_obj, wear_cands[56];
-    int ncands, n_after, has_removed, answered, stale, confirmed, has_dip, nwear;  /* answered: -1 not yet */
-    int64_t f, turn, removed_n;
+    int ncands, n_after, has_removed, answered, stale, confirmed, has_dip, nwear, displayed, dip_used, has_mix;  /* answered: -1 not yet */
+    int64_t f, turn, removed_n, mix;
     TItem *removed;
 } Sel;
 typedef struct { Sel *sel; int64_t n, f; S why; } Pending;
@@ -54,7 +54,7 @@ typedef struct {
 typedef struct { int on, f_set; int64_t f, ac0; uint8_t cands[56]; int ncands, wear; } AcWatch;
 
 /* a container the game named, as the tracker holds it: the list is the item's or the kept one */
-typedef struct { Strs **in; uint8_t *partial; TItem *it; } Cont;
+typedef struct { Strs **in; uint8_t *partial; TItem *it; int *into; } Cont;
 
 typedef struct { int on, page, npages, sub; S title; const char *kind; int16_t start[256]; uint8_t start_has[256]; int64_t f; } WinCont;
 typedef struct { int on, has_open; CRef c; int64_t f, open; } CtxCont;
@@ -93,6 +93,9 @@ typedef struct Tracker {
     VEC(Disco) disco;
     VEC(KV) called;
     Msg *cur_msg;
+    int cur_i;  /* its index in msgs, -1 when it is not one of them */
+    int64_t identify, adjust_bumped, poly_f, poly_turn;  /* frames, NONE */
+    VEC(S) disco_doubt;
     int64_t n_msgs, ended, end_f, type_inventory, ac_at_prompt;
     int conduct[8];
     WinCont win_cont;
@@ -164,6 +167,7 @@ void use_selected(Tracker *tr, S why, int64_t n, const char *verb);
 void bracket_resync(Tracker *tr, S verb, const uint8_t *lets, int n);
 void check_ac(Tracker *tr);
 void log_ev(Tracker *tr, const char *ev, const char *key, S val);
+void apply_pending(Tracker *tr, Pending *p, int l);
 
 /* ---- windows.c: menus, listings, the curses panel, prompts */
 void on_window(Tracker *tr, Win *w);
@@ -176,6 +180,7 @@ int expand_letters(S s, uint8_t *out, int *hands);
 int in_use(Tracker *tr, S text);
 int text_cls(Tracker *tr, S text);
 
+enum { COND_HALLU = 9 };  /* index in the status conditions (frames.c) */
 enum { CD_WISHES, CD_PRAYERS, CD_ATE, CD_READ, CD_POLYSELF, CD_GENOCIDES, CD_ARTIFACT_WISHES, CD_ENGRAVED_ELBERETH };
 
 /* ---- props.c, luck.c */
@@ -184,9 +189,17 @@ void props_spells_window(Tracker *tr, Win *w);
 void props_enhance_window(Tracker *tr, Win *w);
 S props_enl_line(Tracker *tr, S ln);  /* the property an enlightenment line states; p == NULL none */
 void lk_window(Tracker *tr, Win *w, int final);
+void lk_obs(Tracker *tr, const char *k);
+int cops_apply(Tracker *tr, S t);  /* a condition or property message: 1 when a rule took it */
+int props_message(Tracker *tr, S t, Msg *m);
+void props_spells_forgotten(Tracker *tr);
+void props_spell_learned(Tracker *tr, S spell, int study);
+void props_skill_advanced(Tracker *tr, S skill);  /* a luck observation of kind k at this frame */
 
 /* ---- rules.c */
 void wear(Tracker *tr, int l, int live);
 void unwear(Tracker *tr, int l, int live);
+void set_wielded(Tracker *tr, int l, S buc);
+int rules_apply(Tracker *tr, S t, Msg *m);  /* 1 when a rule took the message */
 
 #endif

@@ -2227,6 +2227,37 @@ def h_genocide(tr, mm, m):
     tr.conduct['genocides'] += 1
 
 
+def h_skill_advanced(tr, mm, m):
+    tr.props.skill_advanced(mm.group(1))
+
+
+def h_rot_away(tr, mm, m):
+    h_gone_named(tr, mm.group(1), 'rot')
+
+
+def h_offer(tr, mm, m):
+    h_gone_named(tr, mm.group(1), 'offer')
+
+
+def h_resume(tr, mm, m):
+    tr.ctx['resume'] = tr.f
+
+
+def h_now_wield(tr, mm, m):
+    h_wield_named(tr, mm.group(1))
+
+
+def h_engrave_id(tr, mm, m):
+    tr.learn_type(mm.group(1), mm.group(2), 'engrave-id')
+
+
+h_learn_identify = h_learn_selected('scroll of identify')
+h_learn_charging = h_learn_selected('scroll of charging')
+h_learn_blank = h_learn_selected('scroll of blank paper')
+for _n in ('identify', 'charging', 'blank'):
+    globals()['h_learn_' + _n].__name__ = 'h_learn_' + _n
+
+
 HANDLERS = {}
 HANDLERS_ANY = []
 
@@ -2254,7 +2285,7 @@ _reg(None, r'^(?P<mon>.+?) (?:quickly )?(?:stole|steals|snatches) (?P<item>.+?)[
 _reg('As', r'^As you (?:read the scroll, it disappears|(?:pronounce|cogitate) the formula on it, the scroll '
      r'disappears)\.$', h_read_disappears)
 _reg('You', r'^You (?:read the scroll|(?:pronounce|cogitate) the formula on the scroll)\.$', h_read_disappears)
-_reg('You', r'^You are now (?:most|more) skilled in (.+)\.$', lambda tr, mm, m: tr.props.skill_advanced(mm.group(1)))
+_reg('You', r'^You are now (?:most|more) skilled in (.+)\.$', h_skill_advanced)
 _reg('The', r'^The spellbook crumbles to dust!$', h_book_gone)
 _reg('You', r'^You accidentally tear the spellbook to pieces\.$', h_book_gone)
 _reg('You', r'^You finish eating (.+)\.$', h_finish_eating)
@@ -2263,10 +2294,10 @@ _reg('You', r'^You can see again\.$', h_sight_back)
 _reg('The', r'^The world spins and .+\.$', h_rotten_dark)
 _reg('What', r'^What do you want to name (?:this|these|the) (.+?)\? ?(.*)$', h_name_one)
 _reg(None, r'^.+ grabs your backpack!$', h_shk_grab)
-_reg('Your', r'^Your (.+?) rots? away\.$', lambda tr, mm, m: h_gone_named(tr, mm.group(1), 'rot'))
-_reg('You', r'^You resume (?:the last bite of )?your meal\.$', lambda tr, mm, m: tr.ctx.__setitem__('resume', tr.f))
+_reg('Your', r'^Your (.+?) rots? away\.$', h_rot_away)
+_reg('You', r'^You resume (?:the last bite of )?your meal\.$', h_resume)
 _reg('This', r'^This (.+?) (?:is|tastes|smells|was) .+[.!]$', h_eat_name)
-_reg('You', r'^You now wield (.+?)(?: in your bare \w+)?\.$', lambda tr, mm, m: h_wield_named(tr, mm.group(1)))
+_reg('You', r'^You now wield (.+?)(?: in your bare \w+)?\.$', h_now_wield)
 _reg('You', r'^You are now wearing (.+)\.$', h_wear_now)
 _reg('You', r'^You finish your dressing maneuver\.$', h_dressing_done)
 _reg('You', r'^You were (?:wearing|wielding) (.+)\.$', h_were_wearing)
@@ -2313,17 +2344,17 @@ def _any_hit(t):
         if mm:
             return ((fn, mm),)
     return ()
-_reg('This', r'^This is an identify scroll\.$', h_learn_selected('scroll of identify'))
-_reg('You', r'^You identify this as an identify scroll\.$', h_learn_selected('scroll of identify'))
-_reg('This', r'^This is a charging scroll\.$', h_learn_selected('scroll of charging'))
-_reg('This', r'^This scroll seems to be blank\.$', h_learn_selected('scroll of blank paper'))
-_reg('This', r'^This (.+) is a (wand of (?:digging|fire|lightning))[.!]$', lambda tr, mm, m: tr.learn_type(mm.group(1), mm.group(2), 'engrave-id'))
+_reg('This', r'^This is an identify scroll\.$', h_learn_identify)
+_reg('You', r'^You identify this as an identify scroll\.$', h_learn_identify)
+_reg('This', r'^This is a charging scroll\.$', h_learn_charging)
+_reg('This', r'^This scroll seems to be blank\.$', h_learn_blank)
+_reg('This', r'^This (.+) is a (wand of (?:digging|fire|lightning))[.!]$', h_engrave_id)
 _reg('You', r'^You (?:add|learn) (?:the )?"(.+?)"(?: spell)?(?: to your repertoire)?\.$', h_spell_learn)
 _reg('Your', r'^Your knowledge of (?:the )?"(.+?)"(?: spell)? is (?:keener|restored)\.$', h_spell_learn)
 _reg('You', r'^You know (?:the )?"(.+?)"(?: spell)? quite well already\.$', h_spell_learn)
 _reg('You', r'^You (?:turn into|feel like a new) .+!$', h_poly)
 _reg('Wiped', r'^Wiped out (?:all|some) .+\.$', h_genocide)
-_reg('You', r'^You offer (?:the )?(.+?) to .+\.$', lambda tr, mm, m: h_gone_named(tr, mm.group(1), 'offer'))
+_reg('You', r'^You offer (?:the )?(.+?) to .+\.$', h_offer)
 
 
 # ---------------------------------------------------------------- driver

@@ -336,13 +336,13 @@ int cont(Tracker *tr, CRef c, Cont *o) {
     if (c.kind == 1) {
         TItem *it = inv_get(tr, c.l);
         if (!it) return 0;
-        *o = (Cont){&it->in, &it->in_partial, it};
+        *o = (Cont){&it->in, &it->in_partial, it, NULL};
         return 1;
     }
     if (c.kind == 2) {
         Stash *s = stash_of(tr, &c.k, 0);
         if (!s || !s->n) return 0;
-        *o = (Cont){&s->v[s->n - 1].in, &s->v[s->n - 1].in_partial, NULL};
+        *o = (Cont){&s->v[s->n - 1].in, &s->v[s->n - 1].in_partial, NULL, &s->v[s->n - 1].into};
         return 1;
     }
     return 0;

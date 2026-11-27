@@ -76,7 +76,7 @@ static int pending_has(Tracker *tr, Pending *p) {
     return 0;
 }
 
-static void apply_pending(Tracker *tr, Pending *p, int l) {
+void apply_pending(Tracker *tr, Pending *p, int l) {
     pending_del(tr, p);
     p->sel->removed = tr_remove(tr, l, p->why, p->n); p->sel->removed_n = p->n; p->sel->has_removed = 1;
     for (int i = 0; i < p->sel->ncands; i++) {

@@ -372,14 +372,18 @@ def health(rec):
             'bag_shown': shown, 'bag_mis': mis, 'flags': flags}
 
 
-def snapshots(tl, game, final=None):
-    """game: dict of per-game fields copied into every snapshot (gameid, version, role, ...); final: an identified
-    end-of-game inventory to use in place of the recording's own (identities)"""
+def states(tl, game, final=None, every=False):
+    """(marks, state) at each profile point of a timeline, or with every at each of its turn rows: marks is the row's
+    points [(kind, value)], state the hero there (stats, inventory with the types later learned, properties, conduct,
+    Luck, alignment record, prayer timeout, genocides, health). final: an identified end-of-game inventory to use in
+    place of the recording's own (identities)"""
     rows = [r for r in tl.rows if r.get('type', 'turn') == 'turn']
     by_row = {}
     for kind, val, i in points(rows):
         by_row.setdefault(i, []).append((kind, val))
-    out = []
+    marks = by_row
+    if every:
+        by_row = dict.fromkeys(range(len(rows)))
     inv, props, conduct = [], {}, {}
     sm = getattr(tl, 'summary', None) or {}
     if final is None:
@@ -390,7 +394,7 @@ def snapshots(tl, game, final=None):
     luck = lucks(rows, sm, game, by_row)
     pi = piety(rows, sm, game, by_row)
     from tracker import piety as PI
-    j = -1
+    j, res, resj = -1, None, None
     unrec, seen_s, seen_t = 0, None, 1  # game turns so far that no recording covers (before the first, between two)
     for i, r in enumerate(rows):
         if isinstance(r.get('turn'), int):
@@ -409,13 +413,22 @@ def snapshots(tl, game, final=None):
             base = {'turn': r.get('turn'), 's': r.get('s', 0), 'stats': {k: st[k] for k in STATS if st.get(k) is not None},
                     'luck': luck.get((r.get('s') or 0, r.get('turn'))), 'unrec': unrec,
                     'props': props, 'conduct': conduct, 'll': r.get('ll'),
-                    'inv': [_resolved(x, (obj[j] or {}).get(x.get('l')) if j >= 0 else None, keys, fruit) for x in inv]}
+                    'inv': res if resj == j else [_resolved(x, (obj[j] or {}).get(x.get('l')) if j >= 0 else None, keys, fruit)
+                                                  for x in inv]}
+            res, resj = base['inv'], j
             base.update(pi.get((base['s'], base['turn'])) or {})
             base['genocided'] = PI.genocided(sm.get('luck_obs') or (), upto=(base['s'], (base['turn'] or 0) + 1))
             base['health'] = health(base)
-            for kind, val in by_row[i]:
-                rec = dict(game)
-                rec.update({'pt': kind, 'pv': val})
-                rec.update(base)
-                out.append(rec)
+            yield marks.get(i, []), base
+
+
+def snapshots(tl, game, final=None):
+    """game: dict of per-game fields copied into every snapshot (gameid, version, role, ...); final as in states"""
+    out = []
+    for marks, base in states(tl, game, final):
+        for kind, val in marks:
+            rec = dict(game)
+            rec.update({'pt': kind, 'pv': val})
+            rec.update(base)
+            out.append(rec)
     return out

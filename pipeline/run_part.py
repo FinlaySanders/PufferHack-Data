@@ -5,7 +5,7 @@
 # NLD does. Sampling: every 3.6 game; 3.4.3 games whose gameid hash is below --frac343 (weight 1/frac on their records).
 import os, sys, json, gzip, time, zipfile, sqlite3, argparse, subprocess, traceback, multiprocessing as mp
 sys.path.insert(0, os.path.dirname(__file__))
-import assemble, snap
+import assemble, snap, trajectory
 import paths
 TRACKER = paths.TRACKER
 from tracker.state import track, hero_from_xlog
@@ -17,6 +17,9 @@ MAX_SEC = 1200        # per-game wall clock in a worker
 
 class GameTimeout(Exception):
     pass
+
+
+TRAJ = None  # a directory: work() also writes each game's trajectory there (trajectory.py), GAMEID.jsonl.gz
 
 
 def _alarm(signum, frame):
@@ -87,6 +90,9 @@ def work(args):
                   'listings': sum(1 for r in rows if r.get('ll') is not None and r['ll'] == r.get('turn')),
                   'with_ll': sum(1 for r in rows if r.get('ll') is not None)})
         snaps = snap.snapshots(tl, {k: game[k] for k in GCOLS + ('w',)})
+        if TRAJ:
+            trajectory.write(tl, {k: game[k] for k in GCOLS + ('w',)}, f"{TRAJ}/{game['gameid']}.jsonl.gz.t")
+            os.rename(f"{TRAJ}/{game['gameid']}.jsonl.gz.t", f"{TRAJ}/{game['gameid']}.jsonl.gz")
         q['snaps'] = len(snaps)
         q['flagged'] = sum(1 for x in snaps if x['health']['flags'])
         timeline = None

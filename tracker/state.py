@@ -50,7 +50,7 @@ _BARE = ('potion', 'scroll', 'wand', 'ring', 'spellbook', 'amulet', 'gem', 'ston
 _END_Q = re.compile(r'^Do you want (?:your possessions identified|to see what you had when you (?:died|quit)|'
                     r'to see your attributes|an account of creatures vanquished|to see your conduct|'
                     r'to see the dungeon overview)\?')
-_END_MSG = re.compile(r'^You (?:die|turn to stone)\.\.\.$|^You die(?: from .+)?\.$')
+_END_MSG = re.compile(r'^You (?:die|turn to stone)\.\.\.$|^You die(?: from .+)?\.$|^\"In return for thy service, I grant thee the gift of Immortality!\"$|^You ascend to the status of Demigod(?:dess)?\.\.\.$')
 _END_UNDO = re.compile(r'^(?:But wait\.\.\.|OK, so you don\'t die\.|You survived that attempt on your life\.)')
 # messages that only start a new command: a selection made before them is over
 _NEW_COMMAND = re.compile(r'^(?:# \S|You begin praying to |Are you sure you want to pray\?)')
@@ -999,8 +999,8 @@ class Tracker:
         """curses perm_invent: the whole inventory in display order, entries cut at the panel width; when full, items
         past the last row are missing (cursinvt.c:86-87)"""
         items = [x for x in p['items'] if 'letter' in x]
-        if self.ctx.get('ended') is not None:
-            return
+        if self.ctx.get('ended') is not None or not items:
+            return  # no entries: the end-of-game windows have replaced the panel (an empty pack reads 'Not carrying anything')
         shown = set()
         last_cls = None
         order = []

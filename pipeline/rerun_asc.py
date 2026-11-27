@@ -1,5 +1,6 @@
-# rerun_asc.py [TRACK_WORKERS] [FETCH_PARTS]: re-track every ascended game with the current tracker (levels.py: branch and
-# special-level labels, 'special' snapshot points) into a separate set: out/ascension/run/{snap/PART,quality/PART.jsonl.gz,done/PART}.
+# rerun_asc.py [TRACK_WORKERS] [FETCH_PARTS [RUN]]: re-track every ascended game with the current tracker (levels.py: branch and
+# special-level labels, 'special' snapshot points) into a separate set: out/ascension/RUN/{snap/PART,quality/PART.jsonl.gz,done/PART}
+# (RUN: run), and with a RUN given each game's trajectory too: out/ascension/RUN/traj/GAMEID.jsonl.gz (trajectory.py).
 # Reads only those games' ttyrecs from the remote NLD-NAO zips (rerun_norow.RangeFile), FETCH_PARTS parts at a time.
 import os, sys, json, gzip, glob, sqlite3, threading, multiprocessing as mp
 from concurrent.futures import ThreadPoolExecutor
@@ -72,6 +73,10 @@ def fix_part(part, ids, pool, tv, lock):
 if __name__ == '__main__':
     workers = int(sys.argv[1]) if len(sys.argv) > 1 else 24
     nparts = int(sys.argv[2]) if len(sys.argv) > 2 else 6
+    if len(sys.argv) > 3:
+        OUT = f'{P}/out/ascension/{sys.argv[3]}'
+        run_part.TRAJ = f'{OUT}/traj'
+        os.makedirs(run_part.TRAJ, exist_ok=True)
     tv = run_part.tracker_version()
     assert not tv.endswith('dirty'), tv
     con = sqlite3.connect(assemble.DB)

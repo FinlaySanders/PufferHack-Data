@@ -17,3 +17,4 @@ local.env
 library/build_ckpts
 library/build_dump
 *.pyc
+ctrack/libctrack.so

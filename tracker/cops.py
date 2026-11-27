@@ -2,6 +2,7 @@
 destroy_arm, polyself.c break_armor), item destruction (zap.c destroy_item), slot changes, enchantment changes,
 shop payment, dilution, BUC uncertainty. Each op acts on the tracked inventory; the rest of the message rules live in
 tracker/state.py."""
+import functools
 import json
 import os
 import re
@@ -57,18 +58,21 @@ def _by_name(tr, text, slots=None):
     return hits
 
 
+@functools.lru_cache(maxsize=1 << 16)
+def _hits(text):
+    return tuple((e, m) for rx, e in rules() for m in (rx.match(text),) if m)
+
+
 def apply(tr, text):
-    for rx, e in rules():
-        m = rx.match(text)
-        if m:
-            if e['id'].startswith('break_armor') or e['id'] == 'drop_weapon_poly':
-                pf = tr.ctx.get('poly_f')
-                # polyself.c break_armor / drop_weapon run right after the form changes (one --More-- per line);
-                # the texts are generic otherwise
-                if pf is None or tr.f - pf > 12 or tr.turn > tr.ctx.get('poly_turn', tr.turn) + 1:
-                    continue
-            _op(tr, e, m)
-            return e['id']
+    for e, m in _hits(text):
+        if e['id'].startswith('break_armor') or e['id'] == 'drop_weapon_poly':
+            pf = tr.ctx.get('poly_f')
+            # polyself.c break_armor / drop_weapon run right after the form changes (one --More-- per line);
+            # the texts are generic otherwise
+            if pf is None or tr.f - pf > 12 or tr.turn > tr.ctx.get('poly_turn', tr.turn) + 1:
+                continue
+        _op(tr, e, m)
+        return e['id']
     return None
 
 

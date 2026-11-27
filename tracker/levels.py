@@ -4,6 +4,7 @@ remembered map of the level arrived on, and that map either matches a level alre
 or starts a new level. At the end classify() labels every level with its branch and special level from, in order: the fixed
 special-level maps of dat/*.des (level_maps.json), landmark messages, the Oracle's fountains, the stairs graph and the map
 style (Mines caves have no long straight walls). notes/levels.md."""
+import functools
 import json
 import os
 import re
@@ -158,6 +159,11 @@ def consistent(a, n):
     return (int((both & (a == n)).sum()) / k if k else 1.0), k
 
 
+@functools.lru_cache(maxsize=1 << 16)
+def _msg_kinds(t):
+    return tuple(kind for kind, rx in _MSG if rx.search(t))
+
+
 class LevelTracker:
     """fed every settled frame by frames.FrameParser (frame()), across the sessions of one game (new_session())"""
 
@@ -254,9 +260,8 @@ class LevelTracker:
 
     def add_messages(self, s, messages):
         for m in messages:
-            for kind, rx in _MSG:
-                if rx.search(m['text']):
-                    self.msgs.append((s, m['f'], kind))
+            for kind in _msg_kinds(m['text']):
+                self.msgs.append((s, m['f'], kind))
 
     def node_at(self, s, f):
         for nd in self.nodes:

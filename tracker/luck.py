@@ -1,7 +1,7 @@
 """Luck (you.h: Luck = u.uluck + u.moreluck). observe() notes every message the game gives when u.uluck changes, with what
 sizes the change; account() does the arithmetic over a game: those events, the timeout (timeout.c nh_timeout) and the
 carried luck items (attrib.c stone_luck, set_moreluck)."""
-import json, os, re
+import functools, json, os, re
 from . import piety as PI
 
 LUCKMAX, LUCKADD = 10, 3
@@ -83,14 +83,28 @@ def _offered(tr, ctx):
     return what, cands and [c for c in cands if c and 'corpse' in c and not re.search(r'\b(?:lizard|lichen)\b', c)]
 
 
+@functools.lru_cache(maxsize=1 << 16)
+def _scan(t):
+    """(sacrifice offer, catch, consumed, the kinds said after it), or None when the message says nothing here"""
+    sac, catch, cons = _SAC.match(t), _CATCH.search(t), _CONSUMED.search(t)
+    rest = t[cons.end():] if cons else t
+    ks = tuple(k for k, rx in _P if rx.search(rest))
+    return (sac, catch, cons, ks) if sac or catch or cons or ks else None
+
+
 def observe(tr, t):
     ctx = tr.luck_ctx
-    mm = _SAC.match(t)
+    sc = _scan(t)
+    if sc is None:
+        if ctx.get('offer') is not None:
+            ctx['offer'] = None
+        return
+    mm, catch, cons, ks = sc
     if mm:
         ctx['sac'] = (mm.group(1), tr.f)
         return
     base = {'s': ctx.get('s', 0), 'f': tr.f, 'turn': tr.turn}
-    mm = _CATCH.search(t)
+    mm = catch
     if mm and ('unicorn' in (mm.group(1) or '') + mm.group(2) or (
             tr.sel is not None and tr.sel['verb'] in ('throw', 'fire') and tr.f - tr.sel['f'] <= 12)):
         o = dict(base, k='gem', by=((mm.group(1) or '') + ' ' + mm.group(2)).strip(), gem=mm.group(3))
@@ -99,18 +113,14 @@ def observe(tr, t):
             o['cands'] = [it.get('t') for it in tr.inv.values() if it.get('c') == '*'] or o['cands']
         tr.luck_obs.append(o)
         ctx['gem'] = o
-    mm = _CONSUMED.search(t)
-    if mm:
+    if cons:
         what, cands = _offered(tr, ctx)
         o = dict(base, k='sac', what=what, cands=cands)
         tr.luck_obs.append(o)
         ctx['offer'] = o
-        t = t[mm.end():]
-    elif ctx.get('offer') is not None and not any(rx.search(t) for k, rx in _P if k in _OUTCOME):
+    elif ctx.get('offer') is not None and not any(k in _OUTCOME for k in ks):
         ctx['offer'] = None   # the next message says what came of it, if anything did
-    for k, rx in _P:
-        if not rx.search(t):
-            continue
+    for k in ks:
         offer, gem = ctx.get('offer'), ctx.get('gem')
         if k in _OUTCOME and offer is not None:
             offer.setdefault('out', []).append(k)

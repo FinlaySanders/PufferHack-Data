@@ -6,6 +6,7 @@ extrinsics, conduct evidence). notes/state.md, tracker/FORMAT.md.
     tl.rows[-1]; tl.summary
     python -m tracker.state FILE [--dumplog D] [--out OUT.jsonl.gz]
 """
+import functools
 import json
 import os
 import re
@@ -1084,11 +1085,9 @@ class Tracker:
                 if mm:
                     fn(self, mm, m)
                     return getattr(fn, '__name__', 'handler')
-        for rx, fn in HANDLERS_ANY:
-            mm = rx.match(t)
-            if mm:
-                fn(self, mm, m)
-                return getattr(fn, '__name__', 'handler')
+        for fn, mm in _any_hit(t):
+            fn(self, mm, m)
+            return getattr(fn, '__name__', 'handler')
         cid = C.apply(self, t)
         if cid:
             return 'cat:' + cid
@@ -2298,6 +2297,15 @@ _reg('You', r'^You (?:engrave|burn|melt|scrawl|write) (?:in|into|on) the .+ with
 _reg('What', r'^What do you want to (?:write|engrave|burn|scrawl|melt) (?:in|into|on) .+ here\? (.*)$', h_engrave_text)
 _reg(None, r'^(?:This is an? (?:identify|charging) scroll|This scroll seems to be blank)\.$', None)
 HANDLERS_ANY = [(rx, fn) for rx, fn in HANDLERS_ANY if fn is not None]
+
+
+@functools.lru_cache(maxsize=1 << 16)
+def _any_hit(t):
+    for rx, fn in HANDLERS_ANY:
+        mm = rx.match(t)
+        if mm:
+            return ((fn, mm),)
+    return ()
 _reg('This', r'^This is an identify scroll\.$', h_learn_selected('scroll of identify'))
 _reg('You', r'^You identify this as an identify scroll\.$', h_learn_selected('scroll of identify'))
 _reg('This', r'^This is a charging scroll\.$', h_learn_selected('scroll of charging'))

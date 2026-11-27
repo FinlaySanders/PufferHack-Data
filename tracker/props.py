@@ -1,6 +1,7 @@
 """Intrinsics and extrinsics: role/race level tables (attrib.c via catalog_meta), gain/loss and proof messages
 (tracker/catalog.json, cat intrinsic), enlightenment windows, status-line conditions, and worn/wielded/carried items
 (objects.c oc_oprop, artilist.h via tracker/objdata.json)."""
+import functools
 import json
 import os
 import re
@@ -55,6 +56,19 @@ def meta():
     if 'meta' not in _CACHE:
         _CACHE['meta'] = json.load(open(os.path.join(_HERE, 'catalog_meta.json')))
     return _CACHE['meta']
+
+
+@functools.lru_cache(maxsize=1 << 16)
+def _hit(text):
+    """the first rule a message matches: (extra effect, None, None), (None, catalog entry, match) or (None, None, None)"""
+    for rx, eff in EXTRA_RULES:
+        if rx.match(text):
+            return eff, None, None
+    for rx, e in catalog_rules():
+        mm = rx.match(text)
+        if mm:
+            return None, e, mm
+    return None, None, None
 
 
 def _pname(p):
@@ -177,16 +191,13 @@ class Props:
 
     # -- messages
     def message(self, text, m):
-        for rx, eff in EXTRA_RULES:
-            if rx.match(text):
-                for p, v in eff:
-                    self._intr(p, 'outside', v, 'extra')
-                self.evidence.append({'f': self.tr.f, 'turn': self.tr.turn, 'id': 'extra:' + text[:40]})
-                return True
-        for rx, e in catalog_rules():
-            mm = rx.match(text)
-            if not mm:
-                continue
+        eff, e, mm = _hit(text)
+        if eff is not None:
+            for p, v in eff:
+                self._intr(p, 'outside', v, 'extra')
+            self.evidence.append({'f': self.tr.f, 'turn': self.tr.turn, 'id': 'extra:' + text[:40]})
+            return True
+        if e is not None:
             self._apply(e, mm, text)
             return True
         return False

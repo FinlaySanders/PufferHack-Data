@@ -1,5 +1,6 @@
 """Alignment record, prayer timeout and genocides: what the messages and the attributes windows tell (pray.c, attrib.c,
 mon.c, read.c of 3.6.6). The observations go on the tracker's luck_obs list; account() reads them back."""
+import functools
 import json
 import os
 import re
@@ -57,19 +58,30 @@ def cap(turn):
     return 10 + max(0, turn or 0) // 200
 
 
+@functools.lru_cache(maxsize=1 << 16)
+def _scan(t):
+    return (tuple(k for k, rx in _P if rx.search(t)), tuple(mm.group(1) for mm in _GENO.finditer(t)),
+            bool(_GENO_CLASS.match(t)))
+
+
+_NONE = ((), (), False)
+
+
 def observe(tr, t):
+    ks, geno, cls = sc = _scan(t)
+    if sc == _NONE:
+        return
     base = {'s': tr.luck_ctx.get('s', 0), 'f': tr.f, 'turn': tr.turn}
-    for k, rx in _P:
-        if rx.search(t):
-            o = dict(base, k=k)
-            if k == 'new_dir' and 'sudden' in t:
-                o['sudden'] = 1
-            elif k == 'bad_idea' and 'probably' in t:
-                o['prob'] = 1   # a guardian, or the leader once the quest is done
-            tr.luck_obs.append(o)
-    for mm in _GENO.finditer(t):
-        tr.luck_obs.append(dict(base, k='geno', what=mm.group(1)))
-    if _GENO_CLASS.match(t):
+    for k in ks:
+        o = dict(base, k=k)
+        if k == 'new_dir' and 'sudden' in t:
+            o['sudden'] = 1
+        elif k == 'bad_idea' and 'probably' in t:
+            o['prob'] = 1   # a guardian, or the leader once the quest is done
+        tr.luck_obs.append(o)
+    for what in geno:
+        tr.luck_obs.append(dict(base, k='geno', what=what))
+    if cls:
         tr.luck_obs.append(dict(base, k='geno_class'))
 
 

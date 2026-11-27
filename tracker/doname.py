@@ -32,6 +32,20 @@ ARMCAT_SLOT = {'suit': 'body', 'shield': 'shield', 'helm': 'helmet', 'gloves': '
 
 def parse(text):
     """doname text (with or without article) -> dict. Unknown leading words stay in 'base'."""
+    c, lists = _parse(text)
+    d = c.copy()
+    for k in lists:
+        d[k] = c[k].copy()
+    return d
+
+
+@functools.lru_cache(maxsize=1 << 17)
+def _parse(text):
+    d = _parse1(text)
+    return d, tuple(k for k, v in d.items() if type(v) is list)
+
+
+def _parse1(text):
     d = {'quan': 1}
     s = text.strip()
     m = _ART.match(s)

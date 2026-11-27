@@ -34,20 +34,24 @@ int expand_letters(S s, uint8_t *out, int *hands) {
     static const char INVLETS[] = "$abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ#";
     Arena t = {0};
     int n = 0;
+    uint8_t seen[54] = {0};
+    /* a letter once: a bracket read off an overdrawn screen can repeat them past what out holds */
+    #define ADD(k) do { if (!seen[k]) { seen[k] = 1; out[n++] = INVLETS[k]; } } while (0)
     s = strip(replace(&t, s, " or ?*", ""));
     *hands = 0;
     if (s.n && s.p[0] == '-') { *hands = 1; s = strip(sub(s, 1, s.n)); }
     if (!(seqc(s, "*") || !s.n))
-        for (int i = 0; i < s.n && n < 55;) {
-            int c = s.p[i];
-            if (i + 2 < s.n && s.p[i + 1] == '-' && letord(c) >= 0 && letord(s.p[i + 2]) >= 0) {
-                for (int k = letord(c); k <= letord(s.p[i + 2]) && n < 55; k++) out[n++] = INVLETS[k];
+        for (int i = 0; i < s.n;) {
+            int a = letord(s.p[i]), b = i + 2 < s.n && s.p[i + 1] == '-' ? letord(s.p[i + 2]) : -1;
+            if (a >= 0 && b >= 0) {
+                for (int k = a; k <= b; k++) ADD(k);
                 i += 3;
             } else {
-                if (letord(c) >= 0) out[n++] = c;
+                if (a >= 0) ADD(a);
                 i++;
             }
         }
+    #undef ADD
     afree(&t);
     return n;
 }
@@ -55,6 +59,7 @@ int expand_letters(S s, uint8_t *out, int *hands) {
 /* ---------------------------------------------------------------- listed items */
 
 static void upsert_listed(Tracker *tr, const Item *x, const char *why) {
+    if (letord(x->letter) < 0) return;  /* a menu choice ('* - (list everything)'), not an inventory letter */
     TItem *old = inv_get(tr, x->letter);
     if (!x->cut) { set_item(tr, mk_item(tr, x->letter, x->text, K_SEEN, x->cls, 0, NONE), sc(why)); return; }
     S raw = rstrip(x->text);

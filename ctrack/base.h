@@ -32,6 +32,12 @@ static void afree(Arena *a) {
     a->head = NULL;
 }
 
+static void areset(Arena *a) {
+    if (!a->head) return;
+    for (Blk *b = a->head->next, *n; b; b = n) { n = b->next; free(b); }
+    a->head->next = NULL; a->head->used = 0;
+}
+
 typedef struct { const uint8_t *p; int n; } S;
 static const S S0 = {(const uint8_t *)"", 0};
 

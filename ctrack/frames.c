@@ -1504,11 +1504,6 @@ typedef struct {
     Arena A, T;
 } FP;
 
-static void areset(Arena *a) {
-    if (!a->head) return;
-    for (Blk *b = a->head->next, *n; b; b = n) { n = b->next; free(b); }
-    a->head->next = NULL; a->head->used = 0;
-}
 
 static int hp_std(S s) {  /* HP:-?\d+\( */
     for (int i = sfind(s, sc("HP:"), 0); i >= 0; i = sfind(s, sc("HP:"), i + 1)) {

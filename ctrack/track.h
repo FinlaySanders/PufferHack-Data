@@ -103,7 +103,7 @@ typedef struct Tracker {
     int cur_i;  /* its index in msgs, -1 when it is not one of them */
     int64_t identify, adjust_bumped, poly_f, poly_turn;  /* frames, NONE */
     VEC(S) disco_doubt;
-    int64_t n_msgs, ended, end_f, type_inventory, ac_at_prompt;
+    int64_t n_msgs, ended, end_f, type_inventory, ac_at_prompt, score_ok, maxdepth;
     int conduct[8];
     WinCont win_cont;
     CtxCont container;
@@ -195,7 +195,7 @@ void props_new(Tracker *tr);
 void props_free(Tracker *tr);
 void props_seed(Tracker *tr);
 void props_level(Tracker *tr, int64_t xl, int force);
-void props_conditions(Tracker *tr);
+void props_conditions(Tracker *tr, const Status *st);
 int props_rows(Tracker *tr, Buf *out);  /* the props of a row when they changed: 1 and the JSON */
 void props_spells_json(Tracker *tr, Buf *b);
 void props_enlightenment(Tracker *tr, Win *w);
@@ -217,6 +217,12 @@ int props_message(Tracker *tr, S t, Msg *m);
 void props_spells_forgotten(Tracker *tr);
 void props_spell_learned(Tracker *tr, S spell, int study);
 void props_skill_advanced(Tracker *tr, S skill);
+
+/* ---- track.c */
+void *tk_new(const char *version, int wizard, int ll, const char *role, const char *race, const char *gender, const char *align);
+void tk_session(void *h, const uint8_t *buf, int64_t n, Levels *lv, int si, int multi);
+const char *tk_json(void *h, int64_t *len);
+void tk_free(void *h);
 
 /* ---- rules.c */
 void wear(Tracker *tr, int l, int live);

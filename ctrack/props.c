@@ -142,9 +142,8 @@ static S form_name(Tracker *tr, S part) {
     return n == 1 ? sc(one) : (S){0};
 }
 
-void props_conditions(Tracker *tr) {
+void props_conditions(Tracker *tr, const Status *st) {
     struct Props *P = tr->props;
-    TStats *st = &tr->stats;
     for (int i = P->timed.n - 1; i >= 0; i--) {
         if (P->timed.v[i].msg) continue;
         int k;

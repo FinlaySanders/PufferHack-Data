@@ -960,6 +960,8 @@ class Tracker:
                         fa.append(p)
 
     def _upsert_listed(self, x, why):
+        if x['letter'] not in LETORD:  # a menu choice ('* - (list everything)'), not an inventory letter
+            return
         old = self.inv.get(x['letter'])
         if not x.get('cut'):
             self.set_item(self._item(x['letter'], x['text'], 'seen', x.get('cls')), why)

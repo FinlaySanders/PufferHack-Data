@@ -144,12 +144,14 @@ void pi_observe(Tracker *tr, S t) {
     Cap c;
     for (int i = 0; i < LEN(PIETY_P); i++) {
         if (!rx_search(PIETY_P[i].rx, t, 0, &c)) continue;
-        LObs *o = &L->obs.v[add(tr, PIETY_P[i].k)];
+        int k_ = add(tr, PIETY_P[i].k);
+        LObs *o = &L->obs.v[k_];
         if (!strcmp(o->k, "new_dir") && has(t, "sudden")) o->sudden = 1;
         else if (!strcmp(o->k, "bad_idea") && has(t, "probably")) o->prob = 1;  /* a guardian, or the leader once the quest is done */
     }
     for (int pos = 0; pos <= t.n && rx_search(&RX_piety_GENO, t, pos, &c); pos = c.v[1] > c.v[0] ? c.v[1] : c.v[1] + 1) {
-        LObs *o = &L->obs.v[add(tr, "geno")];
+        int k_ = add(tr, "geno");
+        LObs *o = &L->obs.v[k_];
         o->has_what = 1; o->what = rx_group(t, &c, 1);
     }
     if (rx_match(&RX_piety_GENO_CLASS, t, 0, &c)) add(tr, "geno_class");

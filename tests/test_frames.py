@@ -11,7 +11,7 @@ sys.path.insert(0, ROOT)
 from tracker import status as S  # noqa: E402
 from tracker.frames import process, split_parts  # noqa: E402
 
-REC = '/puffertank/experiments/nld-nao-route-20261006/recordings/'
+REC = os.path.join(ROOT, 'data/human/recordings/')
 T0 = 1600000000
 
 

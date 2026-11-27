@@ -10,8 +10,8 @@ sys.path.insert(0, ROOT)
 from tracker import frames as F  # noqa: E402
 from tracker.state import track  # noqa: E402
 
-REC = '/puffertank/experiments/nld-nao-route-20261006/recordings/'
-DUMP = '/puffertank/experiments/nld-nao-route-20261006/dumplogs/'
+REC = os.path.join(ROOT, 'data/human/recordings/')
+DUMP = os.path.join(ROOT, 'data/human/dumplogs/')
 SAMPLES = os.path.join(ROOT, 'data/samples/')
 CORPUS = os.path.join(ROOT, 'data/corpus/')
 _GAMES = {}

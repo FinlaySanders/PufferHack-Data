@@ -40,7 +40,7 @@ LAG_FIELDS = ('present', 'text', 'name', 'quan', 'buc', 'spe', 'worn')
 # branch, XL and turn checkpoints, end), families suffixed |pt or |end
 SNAP = os.environ.get('SCORE_SNAP') == '1'
 if SNAP:
-    sys.path.insert(0, '/puffertank/experiments/nh-profiles-20261113/tools')
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pipeline'))
     from snap import points as snap_points  # noqa: E402
 
 

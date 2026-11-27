@@ -14,8 +14,8 @@ from tracker import doname as D  # noqa: E402
 from tracker import props as P  # noqa: E402
 from tracker.state import expand_letters, load, track  # noqa: E402
 
-REC = '/puffertank/experiments/nld-nao-route-20261006/recordings/'
-DUMP = '/puffertank/experiments/nld-nao-route-20261006/dumplogs/'
+REC = os.path.join(ROOT, 'data/human/recordings/')
+DUMP = os.path.join(ROOT, 'data/human/dumplogs/')
 T0 = 1600000000
 
 

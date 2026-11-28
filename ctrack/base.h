@@ -114,16 +114,21 @@ static void bs(Buf *b, const char *s) { bput(b, s, strlen(s)); }
 static void bi(Buf *b, int64_t v) { char t[32]; bput(b, t, snprintf(t, sizeof t, "%lld", (long long)v)); }
 static void bin(Buf *b, int64_t v) { if (v == NONE) bs(b, "null"); else bi(b, v); }
 static void bstr(Buf *b, S s) {
-    bs(b, "\"");
-    for (int i = 0; i < s.n; i++) {
-        uint8_t c = s.p[i];
-        char t[8];
-        if (c >= 128) bs(b, U8[c]);
-        else if (c == '"' || c == '\\') { t[0] = '\\'; t[1] = c; bput(b, t, 2); }
-        else if (c < 32 || c == 127) bput(b, t, snprintf(t, sizeof t, "\\u%04x", c));
-        else bput(b, (char *)&c, 1);
+    bput(b, "\"", 1);
+    for (int i = 0; i < s.n;) {
+        int j = i;
+        while (j < s.n && s.p[j] >= 32 && s.p[j] < 127 && s.p[j] != '"' && s.p[j] != '\\') j++;
+        if (j > i) bput(b, (const char *)s.p + i, j - i);
+        if (j < s.n) {
+            uint8_t c = s.p[j++];
+            char t[8];
+            if (c >= 128) bs(b, U8[c]);
+            else if (c == '"' || c == '\\') { t[0] = '\\'; t[1] = c; bput(b, t, 2); }
+            else bput(b, t, snprintf(t, sizeof t, "\\u%04x", c));
+        }
+        i = j;
     }
-    bs(b, "\"");
+    bput(b, "\"", 1);
 }
 static void braw(Buf *b, const uint8_t *p, int n) {  /* bytes as code points */
     bs(b, "\"");

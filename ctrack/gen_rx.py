@@ -161,6 +161,34 @@ def first_set(seq):
     return acc, True
 
 
+def needed(seq):
+    """the longest text every match of seq contains (plain characters that must follow one another), '' without one"""
+    runs, cur = [], []
+
+    def cut():
+        if cur:
+            runs.append(''.join(cur))
+            cur.clear()
+
+    def go(seq):
+        for op, av in seq:
+            op = str(op)
+            if op == 'LITERAL' and 32 <= av < 127:
+                cur.append(chr(av))
+            elif op == 'SUBPATTERN' and not av[1] and not av[2]:
+                go(av[3])
+            elif op in ('MAX_REPEAT', 'MIN_REPEAT') and av[0] >= 1:
+                cut()
+                go(av[2])
+                cut()
+            else:
+                cut()
+    go(seq)
+    cut()
+    best = max(runs, key=len, default='')
+    return best if len(best) >= 3 else ''
+
+
 def program(rx):
     assert rx.flags == re.UNICODE, rx.flags
     assert rx.groups < 16
@@ -170,7 +198,7 @@ def program(rx):
     code += [SAVE, 1, MATCH]
     chars, empty = first_set(tree)
     first = -2 if code[2] == BOL else -1 if empty else set_of(lambda c: c in chars)
-    return code, first
+    return code, (first, needed(tree))
 
 
 def walk(name, v, out, seen):
@@ -359,8 +387,8 @@ def main():
             progs[rx.pattern] = (len(progs), first)
             body.append('static const int32_t RXP_%d[] = {%s};' % (len(progs) - 1, ','.join(map(str, code))))
     for name, rx in pats:
-        k, first = progs[rx.pattern]
-        body.append('const Rx RX_%s = {RXP_%d, %d, %d, "%s"};' % (name, k, rx.groups, first, name))
+        k, (first, lit) = progs[rx.pattern]
+        body.append('const Rx RX_%s = {RXP_%d, %d, %d, "%s", %s, %d};' % (name, k, rx.groups, first, name, cstr(lit), len(lit)))
         head.append('extern const Rx RX_%s;' % name)
         if rx.groupindex:
             head.append('enum { %s };' % ', '.join('RX_%s__%s = %d' % (name, g, i) for g, i in rx.groupindex.items()))

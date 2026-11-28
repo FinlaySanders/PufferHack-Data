@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 /* The pattern matcher. Programs come from gen_rx.py (rx_tab.inc); tests/test_crx.py compares every pattern with
  * Python `re` on recorded texts. */
 #include "rx.h"
@@ -60,10 +61,19 @@ static int at_pos(const Rx *r, S s, int pos, int full, Cap *c) {
     Run q = {r->pg, s.p, s.n, full, c->v};
     return run(&q, 0, pos);
 }
-int rx_match(const Rx *r, S s, int pos, Cap *c) { unset(c); return at_pos(r, s, pos, 0, c); }
-int rx_full(const Rx *r, S s, Cap *c) { unset(c); return at_pos(r, s, 0, 1, c); }
+/* no match can lie in s[pos:]: the text every match contains is not there */
+static inline int lacks(const Rx *r, S s, int pos) {
+    return r->nlit && (pos > s.n - r->nlit || !memmem(s.p + pos, s.n - pos, r->lit, r->nlit));
+}
+static inline int starts_ok(const Rx *r, S s, int pos) {
+    if (r->first < 0) return 1;
+    return pos < s.n && (RX_SETS[r->first][s.p[pos] >> 3] >> (s.p[pos] & 7) & 1);
+}
+int rx_match(const Rx *r, S s, int pos, Cap *c) { unset(c); return starts_ok(r, s, pos) && !lacks(r, s, pos) && at_pos(r, s, pos, 0, c); }
+int rx_full(const Rx *r, S s, Cap *c) { unset(c); return starts_ok(r, s, 0) && !lacks(r, s, 0) && at_pos(r, s, 0, 1, c); }
 int rx_search(const Rx *r, S s, int pos, Cap *c) {
     unset(c);
+    if (lacks(r, s, pos)) return 0;
     if (r->first == -2) return !pos && at_pos(r, s, 0, 0, c);
     if (r->first < 0) {
         for (int i = pos; i <= s.n; i++) if (at_pos(r, s, i, 0, c)) return 1;

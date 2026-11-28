@@ -317,8 +317,10 @@ static const char *const ONE_OFF[][2] = {
     {"rtex", "rtices"}, {"serum", "sera"}, {"staff", "staves"}, {"tooth", "teeth"}};
 
 static int split_at(S s) {
-    for (int i = 0; i < s.n; i++)
+    for (int i = 0; i < s.n; i++) {
+        if (s.p[i] != ' ' && s.p[i] != '-') continue;  /* every compound starts with one of the two */
         for (int c = 0; c < LEN(COMPOUNDS); c++) if (at(s, i, COMPOUNDS[c])) return i;
+    }
     return s.n;
 }
 static int isin(int c, const char *set) { return c && strchr(set, c) != NULL; }
@@ -328,14 +330,21 @@ static int isin(int c, const char *set) { return c && strchr(set, c) != NULL; }
 
 /* the word itself when it has its own rule (p == NULL without one) */
 static S lookup(Arena *a, S w, S lw, int to_plural) {
-    for (int i = 0; i < LEN(AS_IS); i++) if (E(AS_IS[i])) return w;
+    static int8_t n_as[LEN(AS_IS)], n_one[LEN(ONE_OFF)][2];
+    if (!n_as[0]) {
+        for (int i = 0; i < LEN(AS_IS); i++) n_as[i] = strlen(AS_IS[i]);
+        for (int i = 0; i < LEN(ONE_OFF); i++) for (int k = 0; k < 2; k++) n_one[i][k] = strlen(ONE_OFF[i][k]);
+    }
+    #define EN(str, len_) (lw.n >= (len_) && lw.p[lw.n - 1] == (uint8_t)(str)[(len_) - 1] && !memcmp(lw.p + lw.n - (len_), str, len_))
+    for (int i = 0; i < LEN(AS_IS); i++) if (EN(AS_IS[i], n_as[i])) return w;
     if (seqc(lw, "slice") || seqc(lw, "mongoose")) return to_plural ? scat(a, w, sc("s")) : w;
     if (to_plural && E("ox") && !E("muskox")) return scat(a, w, sc("es"));
     for (int i = 0; i < LEN(ONE_OFF); i++) {
         const char *same = ONE_OFF[i][to_plural], *other = ONE_OFF[i][!to_plural];
-        if (E(same)) return w;
-        if (E(other)) return scat(a, sub(w, 0, w.n - (int)strlen(other)), sc(same));
+        if (EN(same, n_one[i][to_plural])) return w;
+        if (EN(other, n_one[i][!to_plural])) return scat(a, sub(w, 0, w.n - n_one[i][!to_plural]), sc(same));
     }
+    #undef EN
     return (S){NULL, 0};
 }
 

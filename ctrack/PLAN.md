@@ -8,15 +8,19 @@ pipeline once its test is exact. The goal is one whole pass over all games in mi
 |---|---|---|---|---|
 | `base.h` | - | arena, byte slices, JSON buffer, small pattern helpers | - | done |
 | `frames.c` | `ttyrec.py`, `frames.py`, level map of `levels.py` | bytes -> settled frames, messages, status, windows | `compare.py`, `e2e.py` | done, in use |
-| `doname.c` | `doname.py` | item text <-> parts, plural/singular, object table | `tests/test_cdoname.py` | done, not yet used |
-| `rx.c`, `gen_rx.py` | Python `re` | the message patterns, compiled from the Python source and run by a small matcher | `tests/test_crx.py` | done, not yet used |
-| `status.c` | `status.py` | status line fields | | next |
-| `items.c` | item half of `state.py` (`Tracker` up to `inv_rows`) | the item list: slots, containers, selections | | |
-| `rules.c` | message handlers of `state.py` (`h_*`, `_reg`) | what each message does to the item list | | |
-| `props.c`, `cops.c` | `props.py`, `cops.py` | intrinsics and skills; container operations | | |
-| `luck.c`, `piety.c` | `luck.py`, `piety.py` | luck and prayer bookkeeping | | |
-| `track.c` | rest of `state.py` (`track`, `_track_session`, `row`) | per-session loop, rows | | |
-| `out.c` | `trajectory.py` | trajectory writer (zstd) | | |
+| `doname.c` | `doname.py` | item text <-> parts, plural/singular, object table | `tests/test_cdoname.py` | done, in use |
+| `rx.c`, `gen_rx.py` | Python `re` | the message patterns, compiled from the Python source and run by a small matcher | `tests/test_crx.py` | done, in use |
+| `items.c`, `select.c`, `windows.c` | item half of `state.py` | the item list: slots, containers, selections, menus | `cmp_rules.py` | done, in use |
+| `rules.c`, `ident.c` | message handlers of `state.py` | what each message does to the item list | `cmp_rules.py` | done, in use |
+| `props.c`, `cops.c` | `props.py`, `cops.py` | intrinsics and skills; container operations | `cmp_rules.py` | done, in use |
+| `luck.c` | `luck.py`, `piety.py` | luck and prayer bookkeeping | `cmp_rules.py` | done, in use |
+| `track.c`, `ctk.py` | rest of `state.py` (`track`, `_track_session`, `row`) | per-session loop, rows; `ctk.track` replaces `state.track` | `e2e.py`, `e2e_work.py` | done, in use |
+
+Status (2026-11-28): the pipeline (`pipeline/run_part.py`) tracks with the C port; `PH_TRACKER=py` selects the Python
+reference. `e2e_work.py` runs both through `run_part.work` and compares snapshots, quality and timeline: 1,368 of 1,368
+local bundles the same, and 400 of 400 pilot games through `e2e.py`. One pass over the 1,368 bundles takes 132 s on 28
+processes (Python: 8,565 s summed, C: 2,295 s summed). Still in Python per game: the first-turn scan, level
+classification, reconcile and the writer.
 
 The tracker has about 190 compiled patterns and 65 registered message rules. They are not rewritten by hand:
 `gen_rx.py` reads each pattern from the Python module and emits it as a matcher program for `rx.c`, so a rule changed

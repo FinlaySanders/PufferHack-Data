@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-# objects.c (via tools/objdump/dump_objects), prop.h and artilist.h of 3.6.6 -> tracker/objdata.json
-# NLE is built without MAIL: run tools/build_nle_otyp.py afterwards to add nle_otyp (eval/FIXES.md item 6)
+# build_objdata.py NETHACK: objects.c (via tracker/tools/objdump/dump_objects), prop.h, artilist.h and monst.c of a built
+# NetHack 3.6.6 tree (include/onames.h and pm.h made) -> tracker/objdata.json, mon_class.json, mon_difficulty.json
+# NLE is built without MAIL: run tracker/tools/build_nle_otyp.py afterwards to add nle_otyp
 import json, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-NH = '/puffertank/nle-stock'
+NH = sys.argv[1]
 CLS = {1: ']', 2: ')', 3: '[', 4: '=', 5: '"', 6: '(', 7: '%', 8: '!', 9: '?', 10: '+', 11: '/', 12: '$', 13: '*',
        14: '`', 15: '0', 16: '_', 17: '.'}
 ARMCAT = {0: 'suit', 1: 'shield', 2: 'helm', 3: 'gloves', 4: 'boots', 5: 'cloak', 6: 'shirt'}
@@ -132,15 +133,34 @@ MR = [(0x01, 'fire_res'), (0x02, 'cold_res'), (0x04, 'sleep_res'), (0x08, 'disin
 S_EYE, S_LIGHT, S_BAT, S_DRAGON, S_FUNGUS = 5, 25, 28, 30, 32
 
 
-def form_props():
-    """polyself.c set_uasmon PROPSET list evaluated per monster form (mondata.h macros) -> {name: [props]}"""
+def monsters():
+    """mons[] of monst.c, one list of TSV fields per monster (tracker/tools/objdump/dump_monsters.c)"""
     exe = os.path.join(ROOT, 'tracker/tools/objdump/dump_monsters')
     if not os.path.exists(exe):
         subprocess.check_call(['gcc', '-O0', '-w', '-I' + NH + '/include', '-o', exe,
                                os.path.join(ROOT, 'tracker/tools/objdump/dump_monsters.c'), NH + '/src/monst.c'])
+    return [ln.split('\t') for ln in subprocess.check_output([exe], text=True).splitlines()]
+
+
+def monster_tables():
+    """tracker/mon_class.json (name -> [class symbol, genocidable]) and tracker/mon_difficulty.json (name ->
+    [difficulty, undead]); class symbols from monsym.h"""
+    txt = open(os.path.join(NH, 'include/monsym.h')).read()
+    num = {k: int(v) for k, v in re.findall(r'\bS_([A-Z_]+)\s*=\s*(\d+)', txt)}
+    sym = {num[k]: v[-1] for k, v in re.findall(r"#define DEF_([A-Z_]+)\s+'(\\?.)'", txt) if k in num}
+    cls, diff = {}, {}
+    for f in monsters():
+        name, mlet, f2, geno, d = f[1], int(f[2]), int(f[5]), int(f[8]), int(f[9])
+        cls[name] = [sym[mlet], int(bool(geno & 0x20))]
+        diff[name] = [d, int(bool(f2 & 0x2))]
+    json.dump(cls, open(os.path.join(ROOT, 'tracker/mon_class.json'), 'w'), indent=0, sort_keys=True)
+    json.dump(diff, open(os.path.join(ROOT, 'tracker/mon_difficulty.json'), 'w'), sort_keys=True)
+
+
+def form_props():
+    """polyself.c set_uasmon PROPSET list evaluated per monster form (mondata.h macros) -> {name: [props]}"""
     out = {}
-    for ln in subprocess.check_output([exe], text=True).splitlines():
-        f = ln.split('\t')
+    for f in monsters():
         name, mlet, mr, f1, f2, f3 = f[1], int(f[2]), int(f[3]), int(f[4]), int(f[5]), int(f[6])
         ad = [int(x) for x in f[7].split(',')]
         p = [n for b, n in MR if mr & b]
@@ -190,9 +210,10 @@ def main():
         for i in g:
             objs[i]['shuffle'] = gi
     arts = artifacts(objs)
-    json.dump({'source': NH + ' (3.6.6 objects.c, prop.h, artilist.h, monst.c)', 'props': [pn[k] for k in sorted(pn)],
+    json.dump({'source': 'NetHack 3.6.6 objects.c, prop.h, artilist.h, monst.c', 'props': [pn[k] for k in sorted(pn)],
                'objects': objs, 'artifacts': arts, 'forms': form_props()},
               open(os.path.join(ROOT, 'tracker/objdata.json'), 'w'), indent=0)
+    monster_tables()
     print(len(objs), 'objects', len(arts), 'artifacts')
 
 

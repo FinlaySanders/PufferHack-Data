@@ -1,11 +1,13 @@
 # NetHack 3.6 message catalogue for the frame-to-state tracker (2026-11-05)
 
+> Written during development (2026-11-05). The scripts and results it cites under `validation/`, `gt/`, `gtmsg/`, `eval/` and `data/` belonged to the tracker's first evaluation harness; they are no longer in the tree and are in the history at commit 16777d3. Line references `file.c:N` are to NetHack 3.6.6.
+
 This is the message part of the tracker groundwork. It lists the messages and screens that
 change or reveal three things: inventory, stats, and intrinsics/extrinsics. For each one it
 gives the source location, the text, a regex, and the state update. It also lists what the game
 never says, which messages need context, and which texts collide. Sibling notes in this
 directory cover the input formats and the new terminal decoder (`formats.md`) and the
-engine-side ground truth (`groundtruth.md`).
+engine-side ground truth (the ground-truth note, in the history at 16777d3).
 
 ## 0. Files
 
@@ -13,15 +15,15 @@ engine-side ground truth (`groundtruth.md`).
 |---|---|
 | `tracker/catalog.json` | the machine-readable catalogue: 568 entries plus the meta block (see §1) |
 | `tracker/catalog_meta.json` | schema, wrapper prefixes, item-name grammar, status tokens, getobj verbs, enlightenment phrase map and line patterns, role/race level-intrinsic tables (parsed from `attrib.c`, 3.6.6 and 3.4.3) |
-| `tracker/spec_{inventory,identify,stats,intrinsics,sync}.py` | the hand-written source of the catalogue. Edit these, then run `tools/make_meta.py` and `tools/build_catalog.py` |
+| `tracker/catalog/{inventory,identify,stats,intrinsics,sync}.py` | the hand-written source of the catalogue. Edit these, then run `tracker/tools/make_meta.py` and `tracker/tools/build_catalog.py` |
 | `tracker/raw/msgs_<ver>.json` | every pline-family call and every string literal, with file:line:function, for 3.4.3, 3.6.0-3.6.6 and the NLE tree (8.2K calls and 19.6K literals in 3.6.6) |
 | `src_versions/` | NetHack 3.4.3 (nethack.org tarball) and 3.6.0-3.6.6 (`src/` and `include/` from the NetHack git tags) |
-| `tools/` | `extract_msgs.py` (raw extraction), `build_catalog.py`, `make_meta.py`, `catalog_match.py` (matcher), `validate_corpus.py`, `msg_lines_vt.py`, `render_appendix.py`, `render_props.py` |
+| `tracker/tools/` | `extract_msgs.py` (raw extraction), `build_catalog.py`, `make_meta.py`, `catalog_match.py` (matcher), `validate_corpus.py`, `msg_lines_vt.py`, `render_appendix.py`, `render_props.py` |
 | `validation/coverage.json`, `validation/msgvt/*.json` | corpus check results, and the message, status and perm_invent lines of the 9 local ttyrecs |
-| `notes/appendix_catalogue.md` | Appendix A: every entry, with message, source, determinism and versions |
-| `notes/appendix_props.md` | Appendix B: an index by property of gain, loss and "proves held" messages |
+| `tracker/notes/appendix_catalogue.md` | Appendix A: every entry, with message, source, determinism and versions |
+| `tracker/notes/appendix_props.md` | Appendix B: an index by property of gain, loss and "proves held" messages |
 
-**Line references.** Unless a path says otherwise, `file.c:N` means `/puffertank/nle-stock/src`
+**Line references.** Unless a path says otherwise, `file.c:N` means NetHack 3.6.6 `src/`
 at 3.6.6. That tree is identical to the NetHack 3.6.6 release in every game file cited.
 `diff -rq` against the tag differs only in NLE plumbing: allmain, cmd, end, files, hacklib, mklev,
 mkmaze, mkroom, options, sp_lev, topten, windows, plus `nle.c`. The lean tree (fast-nle
@@ -29,7 +31,7 @@ mkmaze, mkroom, options, sp_lev, topten, windows, plus `nle.c`. The lean tree (f
 
 ## 1. How the catalogue was built and checked
 
-1. `tools/extract_msgs.py` walks every `src/*.c` with a small C tokenizer. It records the format
+1. `tracker/tools/extract_msgs.py` walks every `src/*.c` with a small C tokenizer. It records the format
    string of each call to pline, You, Your, You_feel, You_cant, You_hear, You_see, pline_The,
    There, Norep, verbalize, custompline, yn_function/ynq/getlin, Sprintf/Strcpy/Strcat, add_menu,
    putstr and enl_msg/you_are/you_have. For each it notes the wrapper prefix (pline.c:296-430),
@@ -412,7 +414,7 @@ From `versions`, `versions_regex` and `version_variants` in catalog.json:
   - 3.4.3, as normally built (no GOLDOBJ), has no gold object (`u.ugold`): gold pickup and drop texts differ, and there is no `$`
     inventory slot.
   - Prompt echo appears on screen only in 3.4.3 and 3.6.0 (§3).
-  - Curses only from 3.6.2 (doc/fixes36.2:532, see groundtruth.md).
+  - Curses only from 3.6.2 (doc/fixes36.2:532, see the ground-truth note in the history).
   - The status-line abbreviations exist only in 3.6.2+ tty (the `Fpois` table is absent from the
     3.6.1 wintty.c).
   - Wording changes:
@@ -432,7 +434,7 @@ From `versions`, `versions_regex` and `version_variants` in catalog.json:
 
 1. The selected-letter problem (§3) is the main design question for the tracker. It needs an
    inference layer (candidates + named follow-ups + inventory diffs) and should be measured on
-   engine ground truth (groundtruth.md path A).
+   engine ground truth (the ground-truth note, path A).
 2. The `effect` fields are update hints, not executable semantics yet. The next step is a
    state machine that consumes the catalog and is scored per key against the stock-diff
    STATE_OUT dumps.
@@ -447,5 +449,5 @@ From `versions`, `versions_regex` and `version_variants` in catalog.json:
    extraction in `tracker/raw/` already lists them with file:line.
 
 Appendix A (`appendix_catalogue.md`) and Appendix B (`appendix_props.md`) are generated from
-catalog.json. Regenerate them with `python3 tools/render_appendix.py > notes/appendix_catalogue.md`
-and `python3 tools/render_props.py > notes/appendix_props.md`.
+catalog.json. Regenerate them with `python3 tracker/tools/render_appendix.py > tracker/notes/appendix_catalogue.md`
+and `python3 tracker/tools/render_props.py > tracker/notes/appendix_props.md`.

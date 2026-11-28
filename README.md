@@ -20,11 +20,11 @@ python check.py                             # the accuracy table below, measured
 | `track.py` | bundles to trajectories and their index |
 | `library.py` | states at a profile point to PufferHack specs and checkpoints; one player in ten held out |
 | `check.py` | accuracy against the end-of-game dumps |
-| `tracker/` | the tracker in Python, the reference: `state.py` (`track()`), `snap.py` (profile points, item identities, health flags), `trajectory.py` (the stored form); `FORMAT.md`, `notes/`, and `tools/` (the scripts that made its tables) |
-| `ctrack/` | the same tracker in C, 4 to 7 times faster; what `track.py` runs. `sh ctrack/build.sh` |
+| `tracker/` | the tracker in Python, the reference; how it works, its data files and the generators that make them: `tracker/README.md` |
+| `ctrack/` | the same tracker in C, which `track.py` runs; `ctrack/README.md`. `sh ctrack/build.sh` |
 | `engine/` | `build_ckpts.c`, the one file that uses PufferHack's API. `sh engine/build.sh /path/to/PufferHack` |
 | `fixtures/` | ten whole NAO games (recordings and dumps) for `check.py` |
-| `tests/` | tracker tests |
+| `tests/` | the tracker's tests; `tests/data/` holds the recordings and ground-truth extracts they read |
 
 A trajectory is one gzipped JSON line per step holding what changed, after a first line with the game's fields, the
 player and the tracker's commit. `tracker.trajectory.at(file, kind, value)` gives the full state at a profile point.
@@ -41,6 +41,12 @@ Trajectories and the index are enough to make start states; the recordings are n
 | `PH_TOOLS` | where the built `build_ckpts` is | `engine/` |
 
 The tracker needs Python, numpy and gcc. A checkpoint is valid only in the PufferHack build that made it.
+
+## Checks
+
+CI (`.github/workflows/ci.yml`) runs on every push: it regenerates every generated file and fails on a difference,
+builds the C tracker, runs the tests, runs the C tracker under AddressSanitizer and UndefinedBehaviorSanitizer over
+the fixture games (`ctrack/asan.sh`), and measures the accuracy table below.
 
 ## Accuracy
 

@@ -214,16 +214,6 @@ def intrinsics(d):
     return out
 
 
-def characteristics(d):
-    """Final Characteristics -> {'strength': '18/10', ...} plus limits/peaks when shown."""
-    out = {}
-    for s in d.get('attributes', {}).get('Final Characteristics', []):
-        m = re.match(r'Your (\w+) was (\S+)(?: \((.*)\))?\.', s)
-        if m:
-            out[m.group(1)] = {'value': m.group(2), 'note': m.group(3)}
-    return out
-
-
 def load(path):
     with open(path, encoding='latin-1') as f:
         return parse(f.read())

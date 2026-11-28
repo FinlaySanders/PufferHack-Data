@@ -243,21 +243,3 @@ def parse(lines, edge=None):
                 out['truncated'] = True
     out['conds'] = conds
     return out
-
-
-def cond_mask(conds):
-    m = 0
-    for c in conds or ():
-        m |= COND_BIT.get(c, 0)
-    return m
-
-
-def str_display(raw):
-    """3..125 -> the status string (botl.c:22-38 get_strength_str: 19..117 = 18/01..18/99, 118 = 18/**)."""
-    if raw > 118:
-        return '%d' % (raw - 100)
-    if raw == 118:
-        return '18/**'
-    if raw > 18:
-        return '18/%02d' % (raw - 18)
-    return '%d' % raw

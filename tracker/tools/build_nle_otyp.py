@@ -55,7 +55,7 @@ def main():
            'num_objects': N.NUM_OBJECTS, 'by_name': names,
            'objects': [{'nle_otyp': x['nle_otyp'], 'name': D.full_name(x) if x['name'] else None, 'desc': x['desc'],
                         'cls': x['cls']} for x in o['objects'] if x['nle_otyp'] is not None]}
-    json.dump(out, open(os.path.join(ROOT, 'tracker/nle_objects.json'), 'w'), indent=0)
+    json.dump(out, open(os.path.join(ROOT, 'tracker/nle_objects.json'), 'w'), indent=0, sort_keys=True)
     print('objects', len(o['objects']), 'nle', len(nle), 'names', len(names))
 
 

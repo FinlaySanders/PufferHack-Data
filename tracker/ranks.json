@@ -503,6 +503,132 @@
 30
 ]
 ],
+"Tenderfoot": [
+[
+"Ranger",
+1
+]
+],
+"Lookout": [
+[
+"Ranger",
+3
+]
+],
+"Trailblazer": [
+[
+"Ranger",
+6
+]
+],
+"Reconnoiterer": [
+[
+"Ranger",
+10
+]
+],
+"Reconnoiteress": [
+[
+"Ranger",
+10
+]
+],
+"Scout": [
+[
+"Ranger",
+14
+]
+],
+"Arbalester": [
+[
+"Ranger",
+18
+]
+],
+"Archer": [
+[
+"Ranger",
+22
+]
+],
+"Sharpshooter": [
+[
+"Ranger",
+26
+]
+],
+"Marksman": [
+[
+"Ranger",
+30
+]
+],
+"Markswoman": [
+[
+"Ranger",
+30
+]
+],
+"Hatamoto": [
+[
+"Samurai",
+1
+]
+],
+"Ronin": [
+[
+"Samurai",
+3
+]
+],
+"Ninja": [
+[
+"Samurai",
+6
+]
+],
+"Kunoichi": [
+[
+"Samurai",
+6
+]
+],
+"Joshu": [
+[
+"Samurai",
+10
+]
+],
+"Ryoshu": [
+[
+"Samurai",
+14
+]
+],
+"Kokushu": [
+[
+"Samurai",
+18
+]
+],
+"Daimyo": [
+[
+"Samurai",
+22
+]
+],
+"Kuge": [
+[
+"Samurai",
+26
+]
+],
+"Shogun": [
+[
+"Samurai",
+30
+]
+],
 "Rambler": [
 [
 "Tourist",

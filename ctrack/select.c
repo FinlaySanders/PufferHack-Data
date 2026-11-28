@@ -92,7 +92,7 @@ void resolve_sel_letter(Tracker *tr, int l, S how) {
     if (seqc(s->verb, "throw")) { tr->last_throw = l; tr->last_throw_f = tr->f; }
     Pending *ps[64];
     int n = tr->pending.n < 64 ? tr->pending.n : 64;
-    memcpy(ps, tr->pending.v, n * sizeof *ps);
+    if (n) memcpy(ps, tr->pending.v, n * sizeof *ps);
     for (int i = 0; i < n; i++) if (ps[i]->sel == tr->sel) apply_pending(tr, ps[i], l);
 }
 
@@ -149,7 +149,7 @@ void use_selected(Tracker *tr, S why, int64_t n, const char *verb) {
 static void pending_from_brackets(Tracker *tr, S verb, const uint8_t *lets, int n, const char *cls_full) {
     Pending *ps[64];
     int np = tr->pending.n < 64 ? tr->pending.n : 64;
-    memcpy(ps, tr->pending.v, np * sizeof *ps);
+    if (np) memcpy(ps, tr->pending.v, np * sizeof *ps);
     for (int k = 0; k < np; k++) {
         Sel *s = ps[k]->sel;
         int gone = 0;

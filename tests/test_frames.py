@@ -11,7 +11,7 @@ sys.path.insert(0, ROOT)
 from tracker import status as S  # noqa: E402
 from tracker.frames import process, split_parts  # noqa: E402
 
-REC = os.path.join(ROOT, 'data/human/recordings/')
+REC = os.path.join(ROOT, 'tests/data/human/recordings/')
 T0 = 1600000000
 
 
@@ -133,13 +133,11 @@ def test_tty_menu_window_hides_message_line():
     assert msgs(g) == ['There are several objects here.']
 
 
-# ---------------------------------------------------------------- local NAO games
+# ---------------------------------------------------------------- NAO games (tests/data)
 
 def _game(name, cache={}):
     if name not in cache:
         p = REC + name + '.ttyrec.bz2'
-        if not os.path.exists(p):
-            pytest.skip('local NAO ttyrecs not present')
         cache[name] = process(p)
     return cache[name]
 

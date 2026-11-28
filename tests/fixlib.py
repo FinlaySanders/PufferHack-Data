@@ -10,10 +10,10 @@ sys.path.insert(0, ROOT)
 from tracker import frames as F  # noqa: E402
 from tracker.state import track  # noqa: E402
 
-REC = os.path.join(ROOT, 'data/human/recordings/')
-DUMP = os.path.join(ROOT, 'data/human/dumplogs/')
-SAMPLES = os.path.join(ROOT, 'data/samples/')
-CORPUS = os.path.join(ROOT, 'data/corpus/')
+REC = os.path.join(ROOT, 'tests/data/human/recordings/')
+DUMP = os.path.join(ROOT, 'tests/data/human/dumplogs/')
+SAMPLES = os.path.join(ROOT, 'tests/data/samples/')
+CORPUS = os.path.join(ROOT, 'tests/data/corpus/')
 _GAMES = {}
 
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-# Build tracker/catalog.json from tracker/spec_*.py: regexes, verified source
+# Build tracker/catalog.json from tracker/catalog/*.py: regexes, verified source
 # locations (3.6.6) and per-version presence (3.4.3, 3.6.0-3.6.6).
 import difflib, importlib, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(ROOT, 'tracker'))
+sys.path.insert(0, ROOT)
 VERS = ['3.4.3', '3.6.0', '3.6.1', '3.6.2', '3.6.3', '3.6.4', '3.6.5', '3.6.6']
-SPECS = ['spec_inventory', 'spec_identify', 'spec_stats', 'spec_intrinsics', 'spec_sync']
+SPECS = ['inventory', 'identify', 'stats', 'intrinsics', 'sync']
 SPEC = re.compile(r'%(?:%|[-+ #0]*\d*(?:\.\d+)?(?:l|ll|h)?[sdiucxf])')
 WRAP = ['You ', 'Your ', 'You feel ', "You can't ", 'The ', 'There ', 'You hear ', 'You see ']
 
@@ -99,10 +99,7 @@ def main():
     idx = {v: load(v) for v in VERS}
     entries = []
     for m in SPECS:
-        try:
-            mod = importlib.import_module(m)
-        except ModuleNotFoundError:
-            continue
+        mod = importlib.import_module(f'tracker.catalog.{m}')
         for e in mod.ENTRIES:
             e = dict(e)
             e['spec'] = m

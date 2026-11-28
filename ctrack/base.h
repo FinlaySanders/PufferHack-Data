@@ -41,11 +41,12 @@ static void areset(Arena *a) {
 typedef struct { const uint8_t *p; int n; } S;
 static const S S0 = {(const uint8_t *)"", 0};
 
-static S sdup(Arena *a, S s) { uint8_t *p = aalloc(a, s.n + 1); memcpy(p, s.p, s.n); return (S){p, s.n}; }
+static S sdup(Arena *a, S s) { uint8_t *p = aalloc(a, s.n + 1); if (s.n) memcpy(p, s.p, s.n); return (S){p, s.n}; }
 static S sc(const char *c) { return (S){(const uint8_t *)c, (int)strlen(c)}; }
 static S scat(Arena *a, S x, S y) {
     uint8_t *p = aalloc(a, x.n + y.n + 1);
-    memcpy(p, x.p, x.n); memcpy(p + x.n, y.p, y.n);
+    if (x.n) memcpy(p, x.p, x.n);
+    if (y.n) memcpy(p + x.n, y.p, y.n);
     return (S){p, x.n + y.n};
 }
 static S scat3(Arena *a, S x, S y, S z) { return scat(a, scat(a, x, y), z); }
@@ -58,11 +59,11 @@ static S sub(S s, int i, int j) {  /* s[i:j] */
 static S rstrip(S s) { while (s.n && IS_SPACE[s.p[s.n - 1]]) s.n--; return s; }
 static S lstrip(S s) { while (s.n && IS_SPACE[s.p[0]]) { s.p++; s.n--; } return s; }
 static S strip(S s) { return lstrip(rstrip(s)); }
-static int seq(S a, S b) { return a.n == b.n && !memcmp(a.p, b.p, a.n); }
+static int seq(S a, S b) { return a.n == b.n && (!a.n || !memcmp(a.p, b.p, a.n)); }
 static int seqc(S a, const char *c) { return seq(a, sc(c)); }
-static int starts(S a, S b) { return a.n >= b.n && !memcmp(a.p, b.p, b.n); }
+static int starts(S a, S b) { return a.n >= b.n && (!b.n || !memcmp(a.p, b.p, b.n)); }
 static int startsc(S a, const char *c) { return starts(a, sc(c)); }
-static int ends(S a, S b) { return a.n >= b.n && !memcmp(a.p + a.n - b.n, b.p, b.n); }
+static int ends(S a, S b) { return a.n >= b.n && (!b.n || !memcmp(a.p + a.n - b.n, b.p, b.n)); }
 static int endsc(S a, const char *c) { return ends(a, sc(c)); }
 static int at(S s, int i, const char *c) { int n = (int)strlen(c); return i >= 0 && i + n <= s.n && !memcmp(s.p + i, c, n); }
 static int sfind(S s, S nd, int from) {
@@ -89,7 +90,7 @@ static S replace(Arena *a, S s, const char *from, const char *to) {
     if (!k) return s;
     uint8_t *p = aalloc(a, s.n + k * (t.n > f.n ? t.n - f.n : 0) + 1), *q = p;
     for (int i = 0; i < s.n;) {
-        if (i + f.n <= s.n && !memcmp(s.p + i, f.p, f.n)) { memcpy(q, t.p, t.n); q += t.n; i += f.n; }
+        if (i + f.n <= s.n && !memcmp(s.p + i, f.p, f.n)) { if (t.n) memcpy(q, t.p, t.n); q += t.n; i += f.n; }
         else *q++ = s.p[i++];
     }
     return (S){p, (int)(q - p)};
@@ -108,7 +109,9 @@ static int three_letters(S s) {
 typedef struct { char *p; int64_t n, cap; } Buf;
 static void bput(Buf *b, const char *s, int64_t n) {
     if (b->n + n + 1 > b->cap) { b->cap = (b->cap + n) * 2 + 4096; b->p = realloc(b->p, b->cap); }
-    memcpy(b->p + b->n, s, n); b->n += n; b->p[b->n] = 0;
+    if (n) memcpy(b->p + b->n, s, n);
+    b->n += n;
+    b->p[b->n] = 0;
 }
 static void bs(Buf *b, const char *s) { bput(b, s, strlen(s)); }
 static void bi(Buf *b, int64_t v) { char t[32]; bput(b, t, snprintf(t, sizeof t, "%lld", (long long)v)); }

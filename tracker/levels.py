@@ -11,7 +11,6 @@ import re
 
 import numpy as np
 
-from .ttyrec import ascii_chars
 
 _STRUCT = np.zeros(256, bool)
 for _c in '-|#+.<>{}_\\':

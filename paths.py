@@ -2,7 +2,7 @@
 # lines, not in git), else its default:
 #   PHDATA      the data root, nothing under it is in git: data/games/ (ingest.py), tracked/ (track.py) (default: this checkout)
 #   PUFFERHACK  a built PufferHack checkout (build/dat), for library.py
-#   PH_TOOLS    where the built engine tools build_ckpts and build_dump are (default: engine/)
+#   PH_TOOLS    where the built engine tool build_ckpts is (default: engine/)
 import os
 REPO = os.path.dirname(os.path.abspath(__file__))
 _f = f'{REPO}/local.env'

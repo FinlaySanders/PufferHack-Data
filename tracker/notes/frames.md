@@ -1,14 +1,16 @@
 # Frame layer of the tracker (2026-11-05/06)
 
+> Written during development (2026-11-05/06). The scripts and results it cites under `validation/`, `gt/`, `gtmsg/`, `eval/` and `data/` belonged to the tracker's first evaluation harness; they are no longer in the tree and are in the history at commit 16777d3. Line references `file.c:N` are to NetHack 3.6.6.
+
 The frame layer turns a NAO/NLD-NAO ttyrec into per-frame status, an ordered message stream with frame, time
 and turn stamps, the menus and text windows that were shown (parsed into item lines), the curses side
 inventory panel, and the turn counter. It is the input to the state machine that will apply
-`tracker/catalog.json` (notes/messages.md). Code: `tracker/frames.py`, `tracker/status.py`,
-`tracker/items.py`, `tracker/joins.json` (built by `tools/build_joins.py`), plus two additions to the
+`tracker/catalog.json` (tracker/notes/messages.md). Code: `tracker/frames.py`, `tracker/status.py`,
+`tracker/items.py`, `tracker/joins.json` (built by `tracker/tools/build_joins.py`), plus two additions to the
 emulator (`tracker/vt.c`, `tracker/ttyrec.py`). Validation: `validation/frames/`, results in
 `validation/results/frames/`, unit tests `tests/test_frames.py`.
 
-Line references: `file.c:N` is `/puffertank/nle-stock` (NetHack 3.6.6); `frames.py:N` etc. are
+Line references: `file.c:N` is NetHack 3.6.6 (NetHack 3.6.6); `frames.py:N` etc. are
 `tracker/` in this work directory as of this note.
 
 ## 0. Summary
@@ -63,7 +65,7 @@ Data model (`frames.py:1-30`, module docstring):
   - `typed`: the text includes a getlin answer the player typed (`Call a scroll labeled FOO: ix`,
     `# offer`, wishes);
   - `prompt`: a question with a choice list. The answer key is not on screen in 3.6.1+
-    (notes/messages.md section 3).
+    (tracker/notes/messages.md section 3).
 - `windows`: one record per distinct window content, with `f`/`f_last` (first and last frame shown):
   - `kind`: inventory, pickup, here, contents, take_out, put_in, container, drop, identify, select,
     spells, discoveries, enhance, attributes, conduct, vanquished, genocided, overview, prevmsg,
@@ -196,7 +198,7 @@ Data model (`frames.py:1-30`, module docstring):
 - Both are off unless requested. `vt_decode` is unchanged, and the 13 emulator tests still pass.
   These are the only edits to files from the earlier formats step (`tracker/vt.c`, `tracker/ttyrec.py`;
   pre-edit copies in `scratch/fl/`). Everything else here is new: `tracker/frames.py`, `status.py`,
-  `items.py`, `joins.json`, `tools/build_joins.py`, `gtmsg/`, `validation/frames/`,
+  `items.py`, `joins.json`, `tracker/tools/build_joins.py`, `gtmsg/`, `validation/frames/`,
   `data/frames_gt/`, `tests/test_frames.py`. `gt/` (owned by the ground-truth step) was only read.
 
 ## 5. Validation
@@ -320,5 +322,5 @@ Unit tests (`tests/test_frames.py`, 17 tests; 30 with the emulator tests) cover:
   `turn` stays -1. The tracker would then need another clock, such as counting `T`-less turns from
   messages, which is not done.
 - **Tracker state-machine questions not settled here:**
-  - getobj answers are not on screen in 3.6.1+ (notes/messages.md section 3);
+  - getobj answers are not on screen in 3.6.1+ (tracker/notes/messages.md section 3);
   - item truncation in the panel (`cut`) needs completing from menus or messages.

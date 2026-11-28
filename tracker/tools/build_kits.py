@@ -12,7 +12,7 @@ SYM = {'weapon': ')', 'armor': '[', 'ring': '=', 'amulet': '"', 'tool': '(', 'fo
 
 def main():
     seen = collections.defaultdict(list)
-    for f in sorted(glob.glob(os.path.join(ROOT, 'data/corpus/*/*.state.jsonl.gz'))):
+    for f in sorted(glob.glob(os.path.join(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'data/corpus'), '*/*.state.jsonl.gz'))):
         with gzip.open(f, 'rt') as fh:
             fh.readline()
             s = json.loads(fh.readline())

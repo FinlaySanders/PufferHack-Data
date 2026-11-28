@@ -128,7 +128,7 @@ so they are lower bounds when messages were missed.
 - Rows: 1 per shown turn value (0.2-0.7 per game turn). Files: 18-330 KB gzipped for the 9 local NAO games
   (1-22K turns); inventory snapshots are written only when the inventory text changes.
 - Speed (one core): the state layer adds 8-44 us per settled frame to the frame layer's 24-95 us
-  (`validation/results/state/timing.json`).
+  (measured by the first evaluation harness, in the history at 16777d3).
 
 ## 5. Object numbers
 

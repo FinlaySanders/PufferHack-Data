@@ -1,164 +1,85 @@
-# The tracker: NetHack frames to player state
+# The tracker: NetHack recordings to player state
 
-Human NetHack datasets (NAO and NLD-NAO) hold ttyrecs, and sometimes dumplogs, but no inventories. This tracker reads a
-ttyrec the way the player saw it and writes the player state over time:
-- status-line stats;
-- the inventory letter by letter, with count, BUC, enchantment, charges, worn slot and how sure it is;
-- intrinsics and extrinsics with their source;
-- conduct counters and the identifications learned.
+A recording (ttyrec) holds what the player's terminal showed, nothing more. The tracker replays it screen by screen
+and keeps a running account of what the hero holds and is, the way a careful spectator would: status-line stats, the
+inventory letter by letter (count, BUC, enchantment, charges, worn slot, what is inside each bag, and how sure it is),
+intrinsics and extrinsics with their source, spells, skills, Luck, alignment, prayer timeout and conduct. With the
+game's end-of-game dump it also checks the final state and learns the true type of every appearance the game
+identified.
 
-With a dumplog, it also compares the end state with the dumplog and writes each appearance's true type back into the
-timeline.
+This is the reference implementation in Python. `ctrack/` is the same tracker in C, which `track.py` runs.
 
-The goal is profiles of what human players carry and are at a given depth or turn. Those profiles are for synthesizing
-later-game start states.
+## How it works
 
-The evaluation below is the tracker's first one (2026-11-09). Its harness and reports (`eval/`, `gt/`, `validation/`,
-`snapshots/`, `data/`) are not in the tree any more; they are in the history at commit 16777d3. Accuracy on human ascensions with the
-later work (bags, spells, skills, Luck, alignment, prayer) is in the README at the repository root.
-
-## Run it
-
-Python (the frame layer needs numpy and builds `tracker/_vt.so` from `vt.c` on first use):
-
-```
-import sys; sys.path.insert(0, '.')  # the repository root
-from tracker.state import track, load, hero_from_xlog
-tl = track('game.ttyrec.bz2',                       # NAO/NLD ttyrec, tty or curses, NetHack 3.4.3-3.6.6
-           dumplog='game.nh366.txt',                # optional: end-of-game comparison and true identities
-           hero=hero_from_xlog('Val,Dwa,Fem,Law'),  # xlog role,race,gender0,align0: needed for curses games
-           version='3.6.6')                         # xlog version: 3.4.x switches level tables and the gold rule
-tl.rows[-1]['stats'], tl.summary['final_inv'], tl.summary['reconcile']['inventory']
-tl.write('game.state.jsonl.gz')
-header, rows, summary = load('game.state.jsonl.gz', parse=True)   # every row with the full inventory and props
-```
-
-Command line:
-
-```
-python -m tracker.state game.ttyrec.bz2 [--dumplog D] [--hero Val,Dwa,Fem,Law] [--version 3.6.6] \
-    --out game.state.jsonl.gz [--print summary|final|rows]
-```
-
-A multi-session game is several ttyrecs. Each file is tracked on its own; carrying state across files is not done
-yet (Next steps).
-
-## Output (`tracker/FORMAT.md`)
-
-One JSON line per shown turn (`T:` change), between a `game` header and a `summary`. A real row (PR, NAO 3.6.6 tty;
-the inventory cut to 3 of its letters):
-
-```
-{"type":"turn","turn":2259,"f":3005,"t":1603512460701307,
- "stats":{"st":"10","st_raw":10,"dx":11,"co":14,"in":19,"wi":9,"ch":11,"align":"Chaotic","hp":19,"hpmax":42,"pw":5,
-          "pwmax":63,"ac":5,"xl":6,"loc":"Dlvl:5","depth":5,"dungeon":"main","gold":25,"conds":[],"title":"PR the Thaumaturge"},
- "inv":[{"l":"a","t":"cursed rustproof athame named Magicbane (weapon in hand)","c":")","q":1,"w":["weapon"],"k":"seen","id":"Magicbane"},
-        {"l":"k","t":"potion of holy water","c":"!","q":1,"w":[],"k":"seen","u":1},
-        {"l":"G","t":"4 potions of holy water","c":"!","q":4,"w":[],"k":"seen","u":1}],
- "props":{"p":{"infravision":["race"],"telepat":["outside"],"sleep_res":["exper","race"],"fast":["outside"],
-               "antimagic":["artifact:a","item:b"]}}}
-```
-
-- `inv` and `props` appear only when they change. `load()` carries them forward.
-- `k` is the item's provenance: `seen` (menu or panel), `line` (an `x - item.` line), `msg`, `template` (starting kit),
-  `placeholder` (letter known, item not)...
-- `u` = the item may have changed silently; `qu` = the count is a guess.
-- `id` is the true type from the dumplog.
-- `props` sources: `exper`/`race` (level tables), `outside` (gain message), `item:<l>`/`artifact:<l>` (equipment),
-  `timed`, `status`, `form`, `proof`/`enlight`.
-- The summary has the final state, `reconcile` (the dumplog comparison) and `final_identified` / `final_attributes`.
-  Those two are the end-of-game disclosure, kept apart and never applied to the state.
-- `end_f` is the frame where the state froze.
-- Object numbers: `tracker/objdata.json` `otyp` is the MAIL-on objects.c numbering. Use `nle_otyp` or
-  `tracker/nle_objects.json` (by name) for NLE objects (FORMAT.md section 5).
-
-## How it works (notes/frames.md, notes/state.md)
-
-- **Frame layer** (`tracker/frames.py`, `tracker/ttyrec.py`, `tracker/vt.c`):
-  - a C terminal emulator, settled frames (5 ms gap);
-  - the message stream with `--More--` pages;
-  - tty and curses windows with their pages, the curses perm_invent panel;
-  - status lines.
-- **State layer** (`tracker/state.py` with `props.py`, `ident.py`, `cops.py`, `doname.py`, `catalog.json`):
-  - the inventory comes, strongest first, from:
-    - full `i` listings and the curses panel;
-    - pick-up, drop and identify menus;
-    - `x - item.` lines;
-    - 568 catalogued messages (drops, theft, wear, erosion, BUC glows, destruction...);
-    - getobj prompts: their letter lists exist, and for class-complete verbs the class is exactly those letters;
-    - the role kit.
-  - The answer to a getobj prompt is never on screen. The used item is inferred from what follows: a message naming
-    it, an identifying effect, the AC change, the next prompt's list. Uses that stay ambiguous flag their candidates
-    `u`.
-  - Properties come from the attrib.c level tables, gain/loss/proof messages, enlightenment, worn identified items and
-    artifacts, status conditions and the polymorph form.
-- **Reconcile** (`tracker/reconcile.py`): the end state against the dumplog; appearance -> true type is written into
-  every row (`id`).
-
-## Accuracy
-
-Measured against exact engine ground truth (the lean engine replays agent and scenario key logs and dumps the true
-state at every key; `notes/groundtruth.md`), and against human dumplogs and full listings.
-Pre-fix numbers: `eval/REPORT.md`. Post-fix and the comparison: `eval/FIXES.md`.
-
-| | pre-fix | post-fix |
+| layer | files | what it does |
 |---|---|---|
-| **engine GT, tty, `i` never opened** (911 games, 572K command rows) | | |
-| letters recall / precision | 98.8 / 98.4 | 99.0 / 98.9 |
-| type known (placeholders count as misses) / text exact | 82.1 / 70.0 | 85.2 / 75.9 |
-| quantity / worn | 79.8 / 82.2 | 87.4 / 84.3 |
-| rows with the exact letter set / whole inventory exact | 46.9 / 2.5 | 56.3 / 3.2 |
-| property claims precision | 98.41 | 99.22 |
-| **held-out engine games, `i` never opened** (150) | | |
-| text / quantity / letter set exact | 67.4 / 74.7 / 46.1 | 75.8 / 84.9 / 55.6 |
-| **held-out engine games, `i` paged to the end** (150) | | |
-| text / quantity / letter set exact / whole inventory exact | 99.6 / 99.7 / 94.6 / 87.1 | 99.7 / 99.8 / 95.9 / 90.4 |
-| **held-out human tty games, at 859 full listings** (35 NAO mid-game deaths) | | |
-| letters recall / precision / text exact | 97.9 / 96.4 / 96.8 | 99.7 / 98.9 / 97.4 |
-| **held-out human tty games, end state vs dumplog** (21 complete) | | |
-| letters / quantity | 713 / 699 of 714 | 714 / 705 of 714 |
+| terminal | `ttyrec.py`, `vt.c` | reads the ttyrec records and replays them through a terminal emulator (`vt.c`, built on first use into `_vt.so`) |
+| frames | `frames.py`, `status.py`, `levels.py`, `items.py` | waits for each screen to settle, then reads the messages (with `--More--` chains), the status lines, menus and text windows, the curses side panel, and the level and branch (`levels.py` matches the map against the fixed special levels) |
+| state | `state.py` | a state machine over that stream: each message goes through the rules that change the item list; every full inventory listing resyncs it; the answer to a "what do you want to use?" prompt is not on screen, so the item used is inferred from what follows (a message naming it, its effect, the AC change, the next prompt's letters) |
+| item names | `doname.py` | NetHack's object-name grammar both ways: "a blessed +2 gray dragon scale mail (being worn)" to its parts and back |
+| properties | `props.py`, `ident.py`, `cops.py`, `luck.py`, `piety.py` | intrinsics from the level tables and gain/loss messages; identification; container operations; Luck, alignment and prayer bookkeeping |
+| end of game | `dumplog.py`, `reconcile.py` | parses the dump and compares it with the final state; each appearance's true type is written back into the timeline |
+| profile points | `snap.py` | the state at landmarks (first arrival at each special level and branch), item identities for unidentified stacks, and health flags (how long since the last full listing, unseen bags) |
+| storage | `trajectory.py` | one line per step holding only what changed (`FORMAT.md`) |
 
-- **Status line:** exact at command prompts except the score. The score is exact where shown; where line 1 is cut at
-  column 80 it is unknown (about half of the agent rows).
-- **Where it is weak:**
-  - tty players who never open `i` (and agents that ESC through `--More--`): items are per-letter mostly right, but a
-    whole state is rarely exact;
-  - identifications that print no message;
-  - silently gained intrinsics (41% recall) and extrinsics of unidentified gear (8%). The dumplog `id` restores
-    these when the item is held at the end.
+The messages the tracker understands are catalogued in `catalog.json`: 568 message formats, each with its regex, the
+NetHack source line that prints it and the versions that have it. Design notes are in `notes/`: `formats.md` (ttyrec,
+dumplog and xlogfile formats), `frames.md`, `state.md`, `messages.md` (with the catalogue as appendices) and
+`levels.md`.
 
-## Speed
+## Use
 
-- One core: 0.07 ms per game turn in tty and 0.19 ms in curses, frame layer included (about 60 + 18 us per settled
-  frame in tty, 97 + 45 in curses).
-- A 5K-frame game takes about 0.4 s in tty and 0.7 s in curses. All 4.43B turns in the NAO xlog would take about
-  90-250 core-hours, not counting download.
-- Timelines are 18-330 KB gzipped per game.
+```
+from tracker.state import track, hero_from_xlog
+tl = track(['s1.ttyrec.bz2', 's2.ttyrec.bz2'],      # the sessions of one game, in order
+           dumplog='dump.txt',                     # optional: end-of-game check and true identities
+           hero=hero_from_xlog('Val,Dwa,Fem,Law'),  # xlog role,race,gender0,align0
+           version='3.6.6')
+tl.rows[-1]['stats'], tl.summary['final_inv'], tl.summary['reconcile']
+```
+
+`ctrack.ctk.track` takes the same arguments and gives the same timeline. `python -m tracker.view FILE FRAME` prints
+the decoded screen at a frame.
+
+## Data files and how they are made
+
+| file | what | made by |
+|---|---|---|
+| `catalog.json`, `catalog_meta.json` | the message catalogue | `tools/build_catalog.py` from `catalog/*.py` and `raw/`; `tools/make_meta.py SRC366 SRC343` |
+| `raw/msgs_*.json` | every message format in each version's source | `tools/extract_msgs.py SRC OUT` |
+| `joins.json` | message formats with an internal two-space break | `tools/build_joins.py` |
+| `objdata.json`, `mon_class.json`, `mon_difficulty.json` | NetHack 3.6.6's objects, properties, artifacts and monsters | `tools/build_objdata.py NETHACK` (a built 3.6.6 tree) |
+| `nle_objects.json` | object name to NLE object number | `tools/build_nle_otyp.py` (needs the `nle` package) |
+| `level_maps.json` | the fixed maps of the special levels | `tools/gen_level_maps.py DAT_DIR` |
+| `kits.json` | starting inventories per role and race | `tools/build_kits.py CORPUS` (911 engine games' first turns, from the first harness) |
+| `ranks.json` | rank titles to role and experience level | `tools/build_ranks.py SRC` |
+
+`notes/appendix_catalogue.md` and `notes/appendix_props.md` are made by `tools/render_appendix.py` and
+`tools/render_props.py`. CI regenerates everything that needs no NetHack source and fails on any difference.
+
+## First evaluation (2026-11-09)
+
+Before the tracker handled bags, spells and skills, it was measured against exact engine ground truth: an engine
+replayed agent and scenario key logs and wrote the true state at every key. The harness is in the history at commit
+16777d3.
+
+| | result |
+|---|---|
+| engine games, tty, inventory never opened (911 games, 572K command rows): letters recall / precision | 99.0 / 98.9 |
+| the same: type known / text exact / quantity / worn | 85.2 / 75.9 / 87.4 / 84.3 |
+| held-out engine games with the inventory paged at every turn (150): text / quantity / letter set / whole inventory exact | 99.7 / 99.8 / 95.9 / 90.4 |
+| held-out human tty games at 859 full listings (35 NAO games): letters recall / precision / text exact | 99.7 / 98.9 / 97.4 |
+| property claims precision | 99.22 |
+
+The accuracy of the current tracker on human games, end state against the dump, is in the README at the repository
+root.
 
 ## Known limits
 
-- **curses without the inventory panel:** no kit is seeded, so the inventory stays empty until a listing (held out:
-  Itadez, Loggers).
-- **Games without `T:` on the status line** get few rows: the untimed mode writes a row only when the inventory or
-  stats change.
-- **Multi-session games:** each ttyrec is tracked alone. A tty restore starts with no inventory.
-- **Mid-burst frames:** heavy output stalls (`data/var_stream`) make rows land in the middle of the next command's
-  output. Row timing then degrades, and inventory does somewhat.
-- **End-of-game windows in tty** are often missed by the frame layer. This is harmless, but `final_identified` is then
-  empty.
-- **No ground truth** for curses, 3.4.3, containers being looked into, `#call` or shops. These rest on human games
-  and dumplogs only.
-- **Starting kits** (`tracker/kits.json`) come from the engine corpus. Random kit items are class-only placeholders.
-- **Messages the player never saw** (ESC at `--More--`, `msgtype=hide`) are lost. Their effects show up only at the
-  next listing or prompt.
-
-## Layout
-
-| path | what |
-|---|---|
-| `tracker/` | the tracker (`state.py` entry point), data files (`catalog.json`, `kits.json`, `objdata.json`, `nle_objects.json`), `FORMAT.md` |
-| `tracker/notes/` | design notes: frames, state, messages, formats, ground truth |
-| `tracker/tools/` | the builders of the catalogue, kits and object tables (not run since they moved here from `tools/`) |
-| `tests/` | frame layer, emulator, state rules, `test_fixes.py` (one or more per review fix) |
-
-Most tests read human recordings and engine games under `data/` (not in git) and skip without them.
+- A player who never opens the inventory gives few resyncs: items are mostly right letter by letter, but a whole
+  state is rarely exact. `snap.py` flags such states.
+- Identifications that print no message, and intrinsics gained silently, are missed until the dump.
+- A curses game played without the inventory panel starts with no kit, so the inventory is empty until a listing.
+- Messages the player never saw (ESC at `--More--`, `msgtype=hide`) are lost; their effects show only at the next
+  listing or prompt.
+- 3.4.3 and 3.6.0-3.6.5 are handled by the same rules but not validated.

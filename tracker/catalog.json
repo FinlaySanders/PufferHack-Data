@@ -1,7 +1,7 @@
 {
  "title": "NetHack 3.6.x message catalogue for frame-to-state tracking",
- "generated_by": "tools/build_catalog.py + tools/make_meta.py",
- "source_tree": "/puffertank/nle-stock/src (NetHack 3.6.6 game code, identical to the 3.6.6 release for every file cited) ; versions checked: 3.4.3, 3.6.0-3.6.6 (src_versions/)",
+ "generated_by": "tracker/tools/build_catalog.py + tracker/tools/make_meta.py",
+ "source_tree": "NetHack 3.6.6 game code; versions checked: 3.4.3, 3.6.0-3.6.6",
  "entry_schema": {
   "id": "unique key",
   "cat": "inventory|identify|shop|stat|attribute|intrinsic|sync",

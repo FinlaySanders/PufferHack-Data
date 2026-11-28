@@ -1,0 +1,549 @@
+Unix NetHack Version 3.6.6-0 post-release - last build Sun Mar 15 07:25:42 2020 (36ee1849b1932d72a2340233c57701b1274c90ee,branch:NetHack-3.6).
+
+Game began 2021-01-31 03:40:51, ended 2021-01-31 04:37:41.
+
+WizGDQ, chaotic male elven Wizard
+
+            -----
+     5       ...|
+     ---------%.--
+     |.......|.%.--
+     |..@....|%%54---...
+     |..@_..%$A%.[%-%....
+   5 |.......|4..%---.....
+    5|....A..|%.5--   ..!$.
+  |  ---------..--     --.-
+  |.............|       ...   ---
+  ---------------       ...  ....|
+                        .........--
+                        ..[......[--
+                         ...%.. %.)--
+                          .%..   %)..
+                                  ---
+WizGDQ the Magician       St:14 Dx:17 Co:15 In:20 Wi:11 Ch:13  Chaotic S:368625
+Astral Plane $:807 HP:65(83) Pw:74(129) AC:-1 Xp:11/18568 T:15117  Deaf
+
+Latest messages:
+ The Angel of Moloch swings her long sword at the giant beetle.
+ The Angel of Moloch hits the giant beetle.
+ The giant beetle is killed!
+ You hit the Angel!
+ The Angel of Moloch zaps you with a magic missile!
+ The magic missile misses Mike the Collector.
+ The magic missile hits you!
+ But it reflects from your armor!
+ You hit the Angel!
+ The Angel reads a scroll of teleportation!
+ A mysterious force prevents the Angel from teleporting!
+ The Angel of Thoth picks up a banded mail.
+ The Angel of Moloch zaps you with a magic missile!
+ The magic missile hits you!
+ But it reflects from your armor!
+ The magic missile misses the Angel of Moloch.
+ Unknown command 'M-h'.
+ You hit the Angel!
+ The renegade priest of Anhur picks up a club.
+ The Angel of Moloch swings her long sword at Mike the Collector.
+ The Angel of Moloch misses Mike the Collector.
+ The Angel of Moloch swings her long sword at Mike the Collector.
+ The Angel of Moloch misses Mike the Collector.
+ The Angel of Moloch misses Mike the Collector.
+ You see here a golden naga corpse.
+ The Angel zaps you with a magic missile!
+ The magic missile hits you!
+ But it reflects from your armor!
+ The magic missile hits the Angel.
+ The magic missile bounces!
+ The Angel of Thoth picks up a crested helmet.
+ The Angel of Thoth puts on a crested helmet.
+ The Angel of Moloch zaps you with a magic missile!
+ The magic missile whizzes by you!
+ The priestess of Anhur casts a spell!
+ The priestess of Anhur looks better.
+ The priestess of Anhur swings her mace at the high priestess of Anhur.
+ The priestess of Anhur hits the high priestess of Anhur.
+ The priestess of Anhur hits the high priestess of Anhur.
+ There is a high altar to Anhur (chaotic) here.
+ Unknown command '^M'.
+ Unknown command '^M'.
+ #
+ What do you want to sacrifice? [x or ?*]
+ You offer the Amulet of Yendor to Anhur...
+ An invisible choir sings, and you are bathed in radiance...
+ The voice of Anhur booms: "Mortal, thou hast done well!"
+ "In return for thy service, I grant thee the gift of Immortality!"
+ You ascend to the status of Demigod...
+ Do you want your possessions identified? [ynq] (y)
+
+Inventory:
+ Coins
+  $ - 807 gold pieces
+ Amulets
+  N - an uncursed amulet of life saving (being worn)
+  H - the blessed Eye of the Aethiopica
+ Weapons
+  a - a blessed +6 quarterstaff (weapon in hands)
+ Armor
+  q - a cursed +0 elven leather helm (being worn)
+  h - an uncursed thoroughly burnt +0 pair of leather gloves (being worn)
+  V - an uncursed burnt +0 pair of water walking boots (being worn)
+  b - an uncursed very burnt +0 cloak of magic resistance (being worn)
+  p - a blessed +1 silver dragon scale mail (being worn)
+ Comestibles
+  o - an uncursed lizard corpse named asdf
+ Scrolls
+  G - an uncursed scroll of amnesia
+  M - 4 uncursed scrolls of blank paper
+ Rings
+  e - a cursed ring of conflict (on left hand)
+  L - a blessed greased ring of polymorph
+  d - an uncursed ring of polymorph control (on right hand)
+ Wands
+  Q - a wand of cancellation (0:0)
+  D - a wand of death (1:0)
+  k - a wand of digging (0:7)
+  Z - a wand of digging (0:6)
+  P - a wand of digging (0:3)
+  E - a cursed wand of lightning (0:5)
+  c - a wand of polymorph (1:2)
+  l - a wand of wishing (1:0)
+ Tools
+  w - an uncursed bag of holding containing 36 items
+  f - a cursed leather drum
+  z - the uncursed Candelabrum of Invocation (7 candles attached)
+  J - a magic marker (1:39)
+  F - a magic marker (1:4)
+  m - a magic marker (1:2)
+  j - a cursed magic marker (1:5)
+  g - the blessed Master Key of Thievery
+  y - a +0 pick-axe (alternate weapon; not wielded)
+  C - an uncursed moist towel
+  s - a +0 unicorn horn
+ Gems/Stones
+  U - an uncursed amethyst stone
+  S - an uncursed emerald
+  I - 2 cursed rubies
+  K - 3 cursed worthless pieces of red glass
+  X - an uncursed worthless piece of white glass
+  Y - an uncursed luckstone
+
+Contents of the bag of holding:
+  620 gold pieces
+  the blessed rustproof +3 Magicbane
+  a cursed -1 helm of opposite alignment
+  2 uncursed chili dogs
+  an uncursed food ration
+  8 uncursed lumps of royal jelly
+  an uncursed tripe ration
+  a cursed scroll of food detection
+  a cursed scroll of amnesia
+  an uncursed scroll of blank paper
+  a cursed scroll of enchant weapon
+  4 uncursed scrolls of identify
+  an uncursed scroll of identify
+  a blessed scroll of light
+  an uncursed scroll of light
+  an uncursed potion of object detection
+  a cursed potion of extra healing
+  an uncursed potion of gain energy
+  an uncursed potion of gain energy
+  an uncursed potion of healing
+  a blessed potion of speed
+  5 potions of holy water
+  a blessed +1 ring of gain strength
+  an uncursed ring of poison resistance
+  a wand of digging (0:7)
+  a wand of digging (0:4)
+  a wand of digging (0:6)
+  a cursed wand of fire (0:8)
+  a wand of magic missile (0:5)
+  a wand of magic missile (0:4)
+  a wand of nothing (0:4)
+  a wand of sleep (0:7)
+  a wand of speed monster (0:7)
+  a wand of speed monster (0:4)
+  a wand of undead turning (0:4)
+  4 uncursed tallow candles
+
+WizGDQ the Wizard's attributes:
+
+Background:
+ You were a Magician, a level 11 male elven Wizard.
+ You were chaotic, on a mission for Anhur
+ who was opposed by Ptah (lawful) and Thoth (neutral).
+ You started out female.
+ You were in the endgame, on the Astral Plane.
+ You entered the dungeon 15117 turns ago.
+ It was nighttime.
+ You had 18568 experience points, 1432 more were needed to attain level 12.
+ Your score was 368625 before end-of-game adjustments.
+
+Basics:
+ You had 65 out of 83 hit points.
+ You had 74 out of 129 energy points (spell power).
+ Your armor class was -1.
+ Your wallet contained 807 zorkmids.
+ Autopickup was off.
+
+Final Characteristics:
+ Your strength was 14 (limit:18).
+ Your dexterity was 17 (limit:18).
+ Your constitution was 15 (limit:16).
+ Your intelligence was 20 (limit:20).
+ Your wisdom was 11 (limit:20).
+ Your charisma was 13 (limit:18).
+
+Final Status:
+ You were deaf.
+ You were unencumbered.
+ You were wielding a quarterstaff.
+ You had basic skill with quarterstaff and could have enhanced that.
+
+Final Attributes:
+ You were piously aligned.
+ You were magic-protected.
+ You were sleep resistant.
+ You were poison resistant.
+ You were warned.
+ You had infravision.
+ You were invisible.
+ You caused conflict.
+ You had teleport control.
+ You could walk on water.
+ You were warded.
+ You took half physical damage.
+ You took half spell damage.
+ You had polymorph control.
+ You were fast.
+ You had reflection.
+ Your life would have been saved.
+ You were extremely lucky.
+ You had extra luck.
+ Bad luck did not time out for you.
+ Good luck did not time out for you.
+ You survived.
+
+Vanquished creatures:
+    Baalzebub
+    Orcus
+    Yeenoghu
+    Juiblex
+the Wizard of Yendor (thrice)
+    Famine (thrice)
+    Vlad the Impaler
+  a high priest
+  3 mastodons
+    Medusa
+ an Archon
+  2 storm giants
+  3 glass golems
+  a purple worm
+  a gray dragon
+  5 silver dragons
+  a red dragon
+  a white dragon
+  3 orange dragons
+  a black dragon
+  a blue dragon
+  a green dragon
+  a yellow dragon
+  4 minotaurs
+the Dark One
+  4 baluchitheria
+ 13 Angels
+  a stone golem
+  a master mind flayer
+  4 pit fiends
+  a sandestin
+  3 hell hounds
+  5 titanotheres
+ 13 vampire lords
+ 16 aligned priests
+  2 captains
+  2 nurses
+  a nalfeshnee
+ an Aleax
+  a frost giant
+  4 ettins
+  5 golden nagas
+ 15 vampires
+  2 lieutenants
+  7 ghosts
+  a cavewoman
+  a queen bee
+  a long worm
+  3 zruties
+  6 fire giants
+  2 ogre kings
+  4 ice trolls
+ an umber hulk
+  2 flesh golems
+  2 Elvenkings
+  a hezrou
+  a bone devil
+  2 large mimics
+  2 fire vortices
+  a couatl
+  a stalker
+ an air elemental
+  2 fire elementals
+  3 earth elementals
+  a water elemental
+  4 hill giants
+  3 giant mummies
+  4 xorns
+  3 giant zombies
+  a sergeant
+  5 barbed devils
+  2 vrocks
+  7 salamanders
+  a hell hound pup
+  3 small mimics
+  4 warhorses
+  5 xans
+  2 ogre lords
+  a quantum mechanic
+  2 trolls
+  2 sasquatches
+  a wood golem
+ an erinys
+  3 mariliths
+  4 sharks
+  a flaming sphere
+  2 shocking spheres
+  a tiger
+  2 gargoyles
+  a dwarf king
+  8 tengu
+ an ochre jelly
+  a leocrotta
+ an energy vortex
+ an elf mummy
+  a python
+  5 pit vipers
+  a cobra
+ 21 wraiths
+  a carnivorous ape
+  3 ettin zombies
+ 11 soldiers
+  5 horned devils
+ an incubus
+  4 chameleons
+ 10 giant beetles
+  a quivering blob
+  4 cockatrices
+  a winter wolf cub
+  2 leprechauns
+  5 giant spiders
+  2 horses
+ an ice vortex
+  a black light
+ 17 vampire bats
+  a gnome king
+  a dwarf mummy
+  4 rust monsters
+  2 owlbears
+  2 gold golems
+  a werewolf
+  3 giant eels
+  4 lizards
+  2 jaguars
+  2 blue jellies
+  a white unicorn
+  2 dust vortices
+  8 ravens
+  a gnome mummy
+  a snake
+  4 apes
+  3 human zombies
+  a rope golem
+  5 soldier ants
+  3 quasits
+  a water nymph
+  2 mountain nymphs
+  2 orc shamans
+  3 rock piercers
+  3 rock moles
+  2 fog clouds
+  2 yellow lights
+  a shrieker
+ 11 gnome lords
+  5 gnomish wizards
+  3 kobold mummies
+  a gray ooze
+  6 elf zombies
+  2 ghouls
+  a paper golem
+  a jellyfish
+ 12 giant ants
+  3 little dogs
+  2 floating eyes
+  a kitten
+ 13 dwarves
+  8 homunculi
+  2 kobold lords
+  4 hill orcs
+  2 rothes
+  2 rabid rats
+  2 centipedes
+  5 giant bats
+  7 orc zombies
+  9 dwarf zombies
+  2 wererats
+  a werejackal
+  7 iguanas
+ 43 killer bees
+  5 acid blobs
+  6 hobbits
+  2 large kobolds
+  5 hobgoblins
+  a giant rat
+  2 cave spiders
+  a green mold
+ 34 gnomes
+  9 garter snakes
+  2 gnome zombies
+  2 geckos
+ 10 jackals
+  2 foxes
+  2 kobolds
+  4 goblins
+  7 sewer rats
+  6 grid bugs
+  2 bats
+  5 lichens
+  7 kobold zombies
+  7 newts
+699 creatures vanquished.
+
+Genocided species:
+ liches
+ demiliches
+ master liches
+ arch-liches
+4 species genocided.
+
+Voluntary challenges:
+ You genocided 4 types of monsters.
+ You never polymorphed an object.
+ You used 10 wishes (1 for an artifact).
+
+The Elemental Planes:
+   Astral Plane: <- You are here.
+      A temple to Anhur.
+   Plane of Water:
+   Plane of Fire:
+   Plane of Air:
+   Plane of Earth:
+The Dungeons of Doom: levels 1 to 27
+   Level 1:
+      One way stairs up to The Elemental Planes.
+   Level 2:
+   Level 3:
+      An altar to Anhur, a sink.
+      Stairs down to The Gnomish Mines.
+   Level 4:
+   Level 5:
+   Level 6:
+      An altar to Anhur.
+   Level 7:
+   Level 8:
+   Level 9:
+      Many fountains.
+   Level 10:
+      A fountain.
+   Level 11:
+      Some fountains.
+   Level 12:
+   Level 13:
+      A fountain.
+   Level 14:
+      A fountain.
+   Level 15:
+      Some fountains.
+   Level 16:
+      A primitive area.
+      Summoned by Neferet the Green.
+      Portal to The Quest.
+   Level 17:
+      A fountain, many graves.
+   Level 18:
+      A fountain.
+   Level 19:
+   Level 20:
+      An altar, a sink, a grave.
+   Level 21:
+      A fountain.
+   Level 22:
+   Level 23:
+   Level 24:
+      A throne, a fountain.
+   Level 25:
+      A throne.
+   Level 26:
+      A fountain, many trees.
+   Level 27:
+      A fountain.
+      The castle.
+      Connection to Gehennom.
+Gehennom: levels 28 to 48
+   Level 28:
+   Level 29:
+   Level 30:
+   Level 31:
+   Level 32:
+      A fountain.
+   Level 33:
+   Level 34:
+   Level 35:
+   Level 36:
+   Level 37:
+   Level 38:
+      Stairs up to Vlad's Tower, level 37.
+   Level 39:
+   Level 40:
+   Level 41:
+   Level 42:
+      An altar, a grave.
+   Level 43:
+   Level 44:
+   Level 45:
+   Level 46:
+   Level 47:
+   Level 48:
+      A temple, many graves.
+      Moloch's Sanctum.
+The Gnomish Mines: levels 4 to 11
+   Level 4:
+   Level 5:
+   Level 6:
+      Many shops, a temple, some fountains.
+   Level 7:
+   Level 8:
+   Level 9:
+   Level 11:
+The Quest: levels 1 to 6
+   Level 1:
+      A throne.
+      Given quest by Neferet the Green.
+   Level 2:
+   Level 3:
+   Level 4:
+   Level 6:
+      A temple to Anhur.
+Vlad's Tower: levels 37 up to 35
+   Level 35:
+      A throne.
+   Level 36:
+   Level 37:
+
+Goodbye WizGDQ the Demigod...
+
+You went to your reward with 787500 points,
+The Master Key of Thievery (worth 3500 zorkmids and 8750 points)
+Magicbane (worth 3500 zorkmids and 8750 points)
+The Candelabrum of Invocation (worth 5000 zorkmids and 12500 points)
+The Eye of the Aethiopica (worth 4000 zorkmids and 10000 points)
+and 1427 pieces of gold, after 15117 moves.
+You were level 11 with a maximum of 83 hit points when you ascended.
+

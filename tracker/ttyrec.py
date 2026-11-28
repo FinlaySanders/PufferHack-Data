@@ -16,7 +16,6 @@ import gzip
 import lzma
 import os
 import re
-import struct
 import subprocess
 import numpy as np
 
@@ -87,30 +86,6 @@ def read_bytes(path):
     if raw[:6] == b'\xfd7zXZ\x00':
         return lzma.decompress(raw)
     return raw
-
-
-def iter_records(buf):
-    """Yield (t_us, payload bytes) for each ttyrec v1 record."""
-    off, n = 0, len(buf)
-    mv = memoryview(buf)
-    while off + 12 <= n:
-        s, us, ln = struct.unpack_from('<iiI', buf, off)
-        off += 12
-        yield s * 1000000 + us, bytes(mv[off:off + ln])
-        off += ln
-
-
-def record_index(buf):
-    """(times_us int64[n], offsets int64[n], lengths int64[n]) of all records."""
-    ts, offs, lens = [], [], []
-    off, n = 0, len(buf)
-    while off + 12 <= n:
-        s, us, ln = struct.unpack_from('<iiI', buf, off)
-        ts.append(s * 1000000 + us)
-        offs.append(off + 12)
-        lens.append(min(ln, n - off - 12))
-        off += 12 + ln
-    return np.array(ts, np.int64), np.array(offs, np.int64), np.array(lens, np.int64)
 
 
 _U8 = re.compile(rb'[\xc2-\xf4][\x80-\xbf]+')

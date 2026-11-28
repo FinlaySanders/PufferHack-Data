@@ -11,7 +11,7 @@
 import os, sys, bz2, glob, json, time, signal, sqlite3, resource, subprocess, traceback, multiprocessing as mp
 from concurrent.futures import ThreadPoolExecutor
 import ingest, paths
-from tracker import snap, trajectory
+from tracker import trajectory
 from tracker.state import hero_from_xlog
 
 MAX_BYTES = 2 << 30  # decompressed bytes per game: bigger games are skipped

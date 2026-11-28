@@ -3,12 +3,24 @@ on: [push, pull_request]
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      PYTHONHASHSEED: '0'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install numpy pytest
+      - name: generated files are up to date
+        run: |
+          python ctrack/gen_tables.py
+          python ctrack/gen_rx.py
+          python tracker/tools/build_catalog.py
+          python tracker/tools/build_joins.py
+          python tracker/tools/render_appendix.py > tracker/notes/appendix_catalogue.md
+          python tracker/tools/render_props.py > tracker/notes/appendix_props.md
+          git diff --exit-code
       - run: sh ctrack/build.sh
       - run: python -m pytest -q tests
+      - run: sh ctrack/asan.sh
       - run: python check.py

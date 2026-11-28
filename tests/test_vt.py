@@ -2,7 +2,6 @@ import os
 import struct
 import sys
 
-import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tracker.ttyrec import (ATTR_BOLD, ATTR_DEC, ATTR_REV, COL_DEFAULT, Terminal, ascii_chars, decode,  # noqa: E402

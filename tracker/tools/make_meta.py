@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-# Write tracker/catalog_meta.json: schema, wrappers, item grammar, status tokens,
-# getobj verbs, enlightenment phrase map, role/race intrinsic tables (parsed from
-# 3.6.6 attrib.c and 3.4.3 attrib.c).
+# make_meta.py SRC366 SRC343: tracker/catalog_meta.json: schema, wrappers, item grammar, status tokens, getobj verbs,
+# enlightenment phrase map, role/race intrinsic tables (parsed from attrib.c in the src/ of NetHack 3.6.6 and 3.4.3).
 import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = '/puffertank/nle-stock/src'
-sys.path.insert(0, os.path.join(ROOT, 'tracker'))
-from spec_sync import GETOBJ_VERBS
+sys.path.insert(0, ROOT)
+from tracker.catalog.sync import GETOBJ_VERBS
 
 ROLE = {'arc': 'Archeologist', 'bar': 'Barbarian', 'cav': 'Caveman', 'hea': 'Healer', 'kni': 'Knight',
         'mon': 'Monk', 'pri': 'Priest', 'ran': 'Ranger', 'rog': 'Rogue', 'sam': 'Samurai',
@@ -171,10 +169,8 @@ TTY_NOTES = [
 def main():
     meta = {
         'title': 'NetHack 3.6.x message catalogue for frame-to-state tracking',
-        'generated_by': 'tools/build_catalog.py + tools/make_meta.py',
-        'source_tree': '/puffertank/nle-stock/src (NetHack 3.6.6 game code, identical to the 3.6.6 '
-                       'release for every file cited) ; versions checked: 3.4.3, 3.6.0-3.6.6 '
-                       '(src_versions/)',
+        'generated_by': 'tracker/tools/build_catalog.py + tracker/tools/make_meta.py',
+        'source_tree': 'NetHack 3.6.6 game code; versions checked: 3.4.3, 3.6.0-3.6.6',
         'entry_schema': {
             'id': 'unique key', 'cat': 'inventory|identify|shop|stat|attribute|intrinsic|sync',
             'event': 'event type (see notes/messages.md)', 'regex': 'Python re, anchored, named groups',
@@ -192,8 +188,8 @@ def main():
         'getobj_verbs': GETOBJ_VERBS,
         'enlightenment': ENL,
         'enlightenment_patterns': ENL_PATTERNS,
-        'level_intrinsics_3.6.6': abil_tables(os.path.join(SRC, 'attrib.c')),
-        'level_intrinsics_3.4.3': abil_tables(os.path.join(ROOT, 'src_versions/v343/nethack-3.4.3/src/attrib.c')),
+        'level_intrinsics_3.6.6': abil_tables(os.path.join(sys.argv[1], 'attrib.c')),
+        'level_intrinsics_3.4.3': abil_tables(os.path.join(sys.argv[2], 'attrib.c')),
         'tty_notes': TTY_NOTES,
     }
     json.dump(meta, open(os.path.join(ROOT, 'tracker', 'catalog_meta.json'), 'w'), indent=1)

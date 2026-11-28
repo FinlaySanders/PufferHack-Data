@@ -508,7 +508,7 @@ Columns: id, message format as printed (wrapper prefix included), 3.6.6 source, 
 | rehumanize_old_form | `Your old form was not healthy enough to survive.` | polyself.c:1089 | det | not 3.4.3 | polymorph:   |
 | eat_poison_unaffected | `You seem unaffected by the poison.` | eat.c:1657, eat.c:2585 | det | all | proves: op=has_property prop=POISON_RES  |
 | level_teleport_control_prompt | `To what level do you want to teleport?` | teleport.c:801 | det | all | proves: op=has_property prop=TELEPORT_CONTROL  |
-| monster_spell_weaker_fixed | `You feel momentarily weakened.` | mcastu.c:450 | det | all | proves: op=has_property prop=FIXED_ABIL Weaken spell blocked by sustain ability (FIXED_ABIL). |
+| monster_spell_weaker_fixed | `You feel momentarily weakened.` | mcastu.c:450 | det | all | proves: op=has_property prop=ANTIMAGIC Weaken spell blocked by magic resistance (mcastu.c:446-450 Antimagic). |
 | poly_control_prompt | `Become what kind of monster? [type the name]` | polyself.c:423 | det | all | proves: op=has_property prop=POLYMORPH_CONTROL  |
 | proof_acid | `The %s doesn't hurt.` | zap.c:3875 | det | not 3.4.3,3.6.0 | proves: op=has_property prop=ACID_RES  [older: 3.6.0: The acid doesn't hurt.] |
 | proof_cold_ray | `You don't feel cold.` | zap.c:3803 | det | all | proves: op=has_property prop=COLD_RES  |
@@ -567,7 +567,7 @@ Columns: id, message format as printed (wrapper prefix included), 3.6.6 source, 
 | invis_timeout | `You are no longer invisible.` | timeout.c:627 | det | all | timed_loss: op=timed prop=INVIS value=False  |
 | invis_timeout2 | `You can no longer see through yourself.` | timeout.c:627 | det | all | timed_loss: op=timed prop=INVIS value=False  |
 | passes_walls_end | `You feel hemmed in again.` | timeout.c:684 | det | not 3.4.3,3.6.0 | timed_loss:   |
-| speed_timeout | `You feel yourself slowing down%s.` | timeout.c:595 | det | all | timed_loss:   |
+| speed_timeout | `You feel yourself slowing down%s.` | timeout.c:595 | det | all | timed_loss: op=timed prop=FAST value=False Timed speed (potion/spell of speed) ran out; " a bit" when intrinsic speed remains. |
 | warning_timeout | `You are no longer warned about %s.` | timeout.c:675 | det | not 3.4.3,3.6.0,3.6.1 | timed_loss:   |
 
 ### sync (35 entries)

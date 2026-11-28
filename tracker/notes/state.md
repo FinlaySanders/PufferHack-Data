@@ -1,6 +1,8 @@
 # State tracker: ttyrec -> player state over time (2026-11-06)
 
-The state tracker is the layer above the frame layer (notes/frames.md). It turns a NAO/NLD-NAO ttyrec into a
+> Written during development (2026-11-06). The scripts and results it cites under `validation/`, `gt/`, `gtmsg/`, `eval/` and `data/` belonged to the tracker's first evaluation harness; they are no longer in the tree and are in the history at commit 16777d3. Line references `file.c:N` are to NetHack 3.6.6.
+
+The state tracker is the layer above the frame layer (tracker/notes/frames.md). It turns a NAO/NLD-NAO ttyrec into a
 timeline of what the player has and is: status-line stats, the inventory letter by letter (what the player sees,
 with quantity, BUC/enchantment/charges when shown, worn state, and how sure the tracker is), intrinsics and
 extrinsics with their source, conduct counters, the identifications learned, and, when a dumplog exists, a
@@ -18,14 +20,14 @@ Code (all in this work directory):
 | `tracker/cops.py` | catalogue entries executed by their effect op (armor destroyed, items destroyed, slot changes, ...) |
 | `tracker/reconcile.py` | end-of-game comparison with a dumplog; identities applied back to the timeline |
 | `tracker/dumplog.py` | dumplog parser, now also NAO's 3.4.3 format (`parse343`) |
-| `tracker/objdata.json` | 3.6.6 objects[] (compiled from objects.c by `tools/objdump/dump_objects.c`), prop names, artifacts; `tools/build_objdata.py` |
-| `tracker/kits.json` | starting-kit templates per role/race; `tools/build_kits.py` |
+| `tracker/objdata.json` | 3.6.6 objects[] (compiled from objects.c by `tracker/tools/objdump/dump_objects.c`), prop names, artifacts; `tracker/tools/build_objdata.py` |
+| `tracker/kits.json` | starting-kit templates per role/race; `tracker/tools/build_kits.py` |
 | `tracker/ranks.json` | rank title -> role (role.c roles[]) |
 | `tracker/FORMAT.md` | the output format |
-| `validation/state/` | `score_gt.py` (ground truth), `human.py`, `samples.py`, `coverage.py`, `timing.py`, `inject_i.py` + `build_inv_corpus.sh`, `first_diff.py`, `tools/trk_debug.py` |
+| `validation/state/` | `score_gt.py` (ground truth), `human.py`, `samples.py`, `coverage.py`, `timing.py`, `inject_i.py` + `build_inv_corpus.sh`, `first_diff.py`, `tracker/tools/trk_debug.py` |
 | `tests/test_state.py` | 16 tests (46 with the frame and emulator tests) |
 
-Source references `file.c:N` are /puffertank/nle-stock/src (NetHack 3.6.6); `state.py:N` etc. are tracker/ here.
+Source references `file.c:N` are NetHack 3.6.6 src/ (NetHack 3.6.6); `state.py:N` etc. are tracker/ here.
 
 ## 0. Results in short
 
@@ -50,7 +52,7 @@ python -m tracker.state FILE [--dumplog D] --out OUT.jsonl.gz
 ```
 
 `hero` (from the xlogfile or dumplog) matters for curses games, where the welcome line is often not captured
-(notes/frames.md section 7): without it the role is still read from the rank title on the status line
+(tracker/notes/frames.md section 7): without it the role is still read from the rank title on the status line
 (`state.py:1545 role_from_title`), but race, and so race intrinsics, stay unknown. `version` selects the 3.4.3
 level tables and the 3.4.3 gold rule (no gold object, `state.py:542 on_status`).
 
@@ -77,7 +79,7 @@ What sets an item, strongest first:
 2. **Partial listings**: pick-up, drop, identify and put-in menus upsert the rows that belong to the inventory
    (rows under a class header, never floor/container lists).
 3. **`x - item.` lines** (prinv, invent.c:2440; `state.py:879 h_prinv`). The count shown depends on the caller
-   (notes/messages.md section 2): a pick-up prints the count picked up, wield/quiver/put on/identify print the whole
+   (tracker/notes/messages.md section 2): a pick-up prints the count picked up, wield/quiver/put on/identify print the whole
    stack. The tracker treats a line as a whole-stack display when it follows a wield/ready/put on/adjust prompt,
    comes during identification, carries an #adjust prefix, or pairs with another weapon line (`)` and `x` print
    the wielded and alternate weapons together, `state.py:928 _weapon_pair`). Otherwise, if the letter already holds
@@ -146,7 +148,7 @@ unknown is kept pending and its candidates are flagged `u`; a later full or clas
 - Status-line conditions give blinded, deaf, confusion, stunned, halluc, stoned, slimed, strangled, sick,
   levitation and flying. While `HD:` shows, the status title names the polymorph form, and the form's properties
   (polyself.c:56-98 set_uasmon, evaluated for every monst.c form into `objdata.json forms` by
-  `tools/build_objdata.py`) are added with source `form`.
+  `tracker/tools/build_objdata.py`) are added with source `form`.
 
 ### 2.5 Reconciliation (`tracker/reconcile.py`)
 
@@ -209,7 +211,7 @@ Two settings:
 | extrinsics recall, all / source item shows its type | 65.3% / 99.93% | 55.9% / 83.4% |
 | timed recall | 64.1% | 79.5% |
 
-What the remaining differences are (`validation/state/score_gt.py` breakdowns, `first_diff.py`, `tools/trk_debug.py`):
+What the remaining differences are (`validation/state/score_gt.py` breakdowns, `first_diff.py`, `tracker/tools/trk_debug.py`):
 - Items whose pick-up line was hidden by ESC at `--More--` exist only as placeholders until a prompt or listing
   shows them (corpus `never`/`placeholder` categories).
 - Stacks the agents throw one at a time with no message naming the missile (silent throws, then autopickup).

@@ -1,5 +1,7 @@
 # NAO human-game input formats (ttyrec, dumplog, xlogfile)
 
+> Written during development (2026-11-05). The scripts and results it cites under `validation/`, `gt/`, `gtmsg/`, `eval/` and `data/` belonged to the tracker's first evaluation harness; they are no longer in the tree and are in the history at commit 16777d3. Line references `file.c:N` are to NetHack 3.6.6.
+
 2026-11-05. Groundwork for the frame-to-state tracker (inventory, stats and intrinsics over time,
 from human NAO / NLD-NAO games). This covers what the inputs contain, how to decode them, and
 how ttyrecs pair with end-of-game truth. Code: `tracker/` (decoder), `validation/` (every number
@@ -41,11 +43,11 @@ below comes from a script there, with logs in `validation/results/`).
   - 4 are only the first session (part 0) of multi-session games (PR, ValkGDQ-01-16,
     ValkGDQ-01-26, aoei-01-12).
 
-## 1. Sources on this box
+## 1. Sources used for this note
 
 | what | where | notes |
 |---|---|---|
-| 9 NAO ttyrecs (2020-2021, all 3.6.6, all ascensions) | `/puffertank/experiments/nld-nao-route-20261006/recordings/` | 8 curses, 1 tty; heavily selected (speedrunners and strong players) |
+| 9 NAO ttyrecs (2020-2021, all 3.6.6, all ascensions) | `tests/data/human/recordings/` | 8 curses, 1 tty; heavily selected (speedrunners and strong players) |
 | 391 NAO dumplogs (all ascensions) | `.../nld-nao-route-20261006/dumplogs/` | nh361 x128, nh363 x6, nh364 x25, nh366 x232; picked by an earlier no-Sokoban-prize query |
 | NAO xlogfiles | `.../nld-nao_xlogfiles.zip`, extracted to `data/xlog/` | `xlogfile.nh360/361/362/363+` (tab-separated), `xlogfile.full.txt` (3.4.3 and older, `:`-separated) |
 | 9 extra small ttyrecs + 5 dumplogs, 3.4.3..3.6.6 | `data/samples/` (`index.json` holds the xlog rows) | downloaded from archive.alt.org for format coverage. Only 9 of 56 tries succeeded: the server 403s whenever the guessed file name is wrong, and it lists no directories |
@@ -64,7 +66,7 @@ out to about 15-20 core-hours of decompression plus emulation (§9).
 - **Times** are the server wall clock in UTC. The file name is the session start in UTC,
   `<player>/YYYY-MM-DD.HH:MM:SS.ttyrec.bz2`. The dgamelaunch banner in record 0 gives
   `Player:`, `Game: NetHack 3.6.6`, `Server:`, `Filename:` and `Time: (<epoch>)`
-  (`tracker/pairing.py:ttyrec_header`). The banner's version can be stale: needler's xlog
+  (the first harness). The banner's version can be stale: needler's xlog
   row says 3.6.3 but the banner says 3.6.2. Treat the xlog/dumplog version as authoritative.
 - **Records are capped at 4095 bytes.** Big redraws span several records less than 1 ms
   apart, and escape sequences can be split across records (the emulator keeps parser state
@@ -89,7 +91,7 @@ out to about 15-20 core-hours of decompression plus emulation (§9).
 - **Multi-session games**: each restore after a save starts a new file. NLE assigns files
   to games with `nle/dataset/populate_db.py:assign_ttyrecs_to_games`: a ttyrec belongs to the
   player's game when its start lies between `starttime - 5 min` and `endtime`. This is
-  reimplemented in `tracker/pairing.py:assign`.
+  reimplemented in `ingest.py`.
 
 ## 3. Terminal features used, and the decoder
 
@@ -235,7 +237,7 @@ as (top, left, bottom, right), inclusive:
     letter-to-item timeline. Truncated names need completing from `i` menus or pick-up
     messages.
 
-### 4.3 Status lines (`tracker/screen.py`, all versions)
+### 4.3 Status lines (`tracker/status.py`, all versions)
 
 - Line 1: `[Name the Rank            ] St:18/01 Dx:11 Co:20 In:5 Wi:8 Ch:10 Lawful S:3`.
   - Brackets come from `hitpointbar` (3.6.1+, `doc/fixes36.1:817`). The HP fraction is shown
@@ -371,7 +373,7 @@ appearances to true identities, take the per-game appearance table that the end 
 reveals (and the identifications seen during play), and apply it backwards. Items used up
 before the end may never be identified.
 
-## 7. xlogfile fields (end-of-game metadata; `tracker/pairing.py:parse_xlog_line`)
+## 7. xlogfile fields (end-of-game metadata; `ingest.py`)
 
 - 3.6 files are tab-separated `key=value`; 3.4.3 and older (`xlogfile.full.txt`) use `:`.
 - Keys in 3.6: version, points, deathdnum, deathlev, maxlvl, hp, maxhp, deaths, deathdate,
@@ -408,7 +410,7 @@ before the end may never be identified.
   (`fixes36.0:959`).
 - Message wording drifts across releases; consult `doc/fixes36.*` while building the message
   catalogue. The 3.6.6 source for that catalogue is the lean tree's `src/` or
-  `/puffertank/nle-stock/src`.
+  NetHack 3.6.6 `src/`.
 - The banner version can lag the real binary (needler: banner 3.6.2, xlog 3.6.3, binary dir
   `nh362.20190528`).
 

@@ -1,3286 +1,3286 @@
 {
-"note": "identified object name (objnam.c xname as the tracker shows it, or the bare objects.c name) -> NLE otyp (NetHack 3.6.6 without MAIL, NUM_OBJECTS = 453); appearances are not keys: use the dumplog identities (tracker/reconcile.py annotate) first",
-"num_objects": 453,
 "by_name": {
-"strange object": 0,
-"arrow": 1,
-"elven arrow": 2,
-"orcish arrow": 3,
-"silver arrow": 4,
-"ya": 5,
-"crossbow bolt": 6,
-"dart": 7,
-"shuriken": 8,
-"boomerang": 9,
-"spear": 10,
-"elven spear": 11,
-"orcish spear": 12,
-"dwarvish spear": 13,
-"silver spear": 14,
-"javelin": 15,
-"trident": 16,
-"dagger": 17,
-"elven dagger": 18,
-"orcish dagger": 19,
-"silver dagger": 20,
-"athame": 21,
-"scalpel": 22,
-"knife": 23,
-"stiletto": 24,
-"worm tooth": 25,
-"crysknife": 26,
-"axe": 27,
-"battle-axe": 28,
-"short sword": 29,
-"elven short sword": 30,
-"orcish short sword": 31,
-"dwarvish short sword": 32,
-"scimitar": 33,
-"silver saber": 34,
-"broadsword": 35,
-"elven broadsword": 36,
-"long sword": 37,
-"two-handed sword": 38,
-"katana": 39,
-"tsurugi": 40,
-"runesword": 41,
-"partisan": 42,
-"ranseur": 43,
-"spetum": 44,
-"glaive": 45,
-"lance": 46,
-"halberd": 47,
-"bardiche": 48,
-"voulge": 49,
-"dwarvish mattock": 50,
-"fauchard": 51,
-"guisarme": 52,
-"bill-guisarme": 53,
-"lucern hammer": 54,
-"bec de corbin": 55,
-"mace": 56,
-"morning star": 57,
-"war hammer": 58,
-"club": 59,
-"rubber hose": 60,
-"quarterstaff": 61,
+"Amulet of Yendor": 188,
+"Bell of Opening": 238,
+"Book of the Dead": 382,
+"C-ration": 270,
+"Candelabrum of Invocation": 237,
+"Hawaiian shirt": 115,
+"K-ration": 269,
+"T-shirt": 116,
+"Uruk-hai shield": 131,
+"acid": 295,
+"acid venom": 452,
+"adornment": 150,
+"agate": 431,
+"agate stone": 431,
+"aggravate monster": 162,
 "aklys": 62,
-"flail": 63,
-"bullwhip": 64,
+"alchemy smock": 123,
+"amber": 421,
+"amber stone": 421,
+"amethyst": 427,
+"amethyst stone": 427,
+"amnesia": 313,
+"amulet of ESP": 178,
+"amulet of change": 183,
+"amulet of life saving": 179,
+"amulet of magical breathing": 186,
+"amulet of reflection": 185,
+"amulet of restful sleep": 181,
+"amulet of strangulation": 180,
+"amulet of unchanging": 184,
+"amulet versus poison": 182,
+"apple": 252,
+"aquamarine": 420,
+"aquamarine stone": 420,
+"arrow": 1,
+"athame": 21,
+"axe": 27,
+"bag of holding": 194,
+"bag of tricks": 195,
+"banana": 256,
+"banded mail": 104,
+"bardiche": 48,
+"battle-axe": 28,
+"beartrap": 219,
+"bec de corbin": 55,
+"bell": 230,
+"bill-guisarme": 53,
+"black dragon scale mail": 87,
+"black dragon scales": 96,
+"black opal": 416,
+"blank paper": 339,
+"blindfold": 208,
+"blinding venom": 451,
+"blindness": 275,
+"blue dragon scale mail": 88,
+"blue dragon scales": 97,
+"boomerang": 9,
+"booze": 292,
+"boulder": 447,
 "bow": 65,
-"elven bow": 66,
-"orcish bow": 67,
-"yumi": 68,
-"sling": 69,
-"crossbow": 70,
-"elven leather helm": 71,
-"orcish helm": 72,
-"dwarvish iron helm": 73,
-"fedora": 74,
+"brass lantern": 201,
+"broadsword": 35,
+"bronze plate mail": 102,
+"bugle": 231,
+"bullwhip": 64,
+"can of grease": 215,
+"cancellation": 376,
+"candy bar": 263,
+"carrot": 257,
+"cause fear": 358,
+"chain mail": 107,
+"charging": 317,
+"charm monster": 361,
+"cheap plastic imitation of the Amulet of Yendor": 187,
+"chest": 190,
+"chrysoberyl": 425,
+"chrysoberyl stone": 425,
+"citrine": 419,
+"citrine stone": 419,
+"clairvoyance": 359,
+"cloak of displacement": 128,
+"cloak of invisibility": 126,
+"cloak of magic resistance": 127,
+"cloak of protection": 125,
+"clove of garlic": 259,
+"club": 59,
+"cold": 403,
+"cold resistance": 167,
+"cone of cold": 343,
+"conflict": 163,
+"confuse monster": 300,
+"confusion": 274,
 "cornuthaum": 75,
-"dunce cap": 76,
+"corpse": 240,
+"cram ration": 267,
+"cream pie": 262,
+"create familiar": 375,
+"create monster": 304,
+"credit card": 198,
+"crossbow": 70,
+"crossbow bolt": 6,
+"crysknife": 26,
+"crystal ball": 206,
+"crystal plate mail": 101,
+"cure blindness": 352,
+"cure sickness": 360,
+"dagger": 17,
+"dart": 7,
+"death": 405,
 "dented pot": 77,
-"helmet": 78,
+"destroy armor": 299,
+"detect food": 357,
+"detect monsters": 347,
+"detect treasure": 368,
+"detect unseen": 363,
+"diamond": 412,
+"dig": 340,
+"digging": 400,
+"dilithium crystal": 411,
+"drain life": 353,
+"drum of earthquake": 233,
+"dunce cap": 76,
+"dwarvish cloak": 120,
+"dwarvish iron helm": 73,
+"dwarvish mattock": 50,
+"dwarvish mithril-coat": 105,
+"dwarvish roundshield": 134,
+"dwarvish short sword": 32,
+"dwarvish spear": 13,
+"earth": 315,
+"egg": 241,
+"elven arrow": 2,
+"elven boots": 146,
+"elven bow": 66,
+"elven broadsword": 36,
+"elven cloak": 118,
+"elven dagger": 18,
+"elven leather helm": 71,
+"elven mithril-coat": 106,
+"elven shield": 130,
+"elven short sword": 30,
+"elven spear": 11,
+"emerald": 417,
+"enchant armor": 298,
+"enchant weapon": 303,
+"enlightenment": 285,
+"eucalyptus leaf": 251,
+"expensive camera": 204,
+"extra healing": 283,
+"fauchard": 51,
+"fedora": 74,
+"figurine": 216,
+"finger of death": 345,
+"fire": 314,
+"fire horn": 226,
+"fire resistance": 166,
+"fireball": 342,
+"flail": 63,
+"flint": 445,
+"flint stone": 445,
+"fluorite": 429,
+"fluorite stone": 429,
+"food detection": 310,
+"food ration": 268,
+"force bolt": 350,
+"fortune cookie": 264,
+"free action": 169,
+"frost horn": 225,
+"fruit juice": 294,
+"full healing": 290,
+"fumble boots": 148,
+"gain ability": 272,
+"gain constitution": 152,
+"gain energy": 288,
+"gain level": 284,
+"gain strength": 151,
+"garnet": 426,
+"garnet stone": 426,
+"gauntlets of dexterity": 139,
+"gauntlets of fumbling": 137,
+"gauntlets of power": 138,
+"genocide": 306,
+"glaive": 45,
+"glob of black pudding": 249,
+"glob of brown pudding": 247,
+"glob of gray ooze": 246,
+"glob of green slime": 248,
+"gold detection": 309,
+"gold piece": 410,
+"grappling hook": 235,
+"gray dragon scale mail": 82,
+"gray dragon scales": 91,
+"green dragon scale mail": 89,
+"green dragon scales": 98,
+"guisarme": 52,
+"halberd": 47,
+"hallucination": 279,
+"haste self": 362,
+"healing": 282,
+"heavy iron ball": 449,
 "helm of brilliance": 79,
 "helm of opposite alignment": 80,
 "helm of telepathy": 81,
-"gray dragon scale mail": 82,
-"silver dragon scale mail": 83,
-"red dragon scale mail": 84,
-"white dragon scale mail": 85,
-"orange dragon scale mail": 86,
-"black dragon scale mail": 87,
-"blue dragon scale mail": 88,
-"green dragon scale mail": 89,
-"yellow dragon scale mail": 90,
-"gray dragon scales": 91,
-"silver dragon scales": 92,
-"red dragon scales": 93,
-"white dragon scales": 94,
-"orange dragon scales": 95,
-"black dragon scales": 96,
-"blue dragon scales": 97,
-"green dragon scales": 98,
-"yellow dragon scales": 99,
-"plate mail": 100,
-"crystal plate mail": 101,
-"bronze plate mail": 102,
-"splint mail": 103,
-"banded mail": 104,
-"dwarvish mithril-coat": 105,
-"elven mithril-coat": 106,
-"chain mail": 107,
-"orcish chain mail": 108,
-"scale mail": 109,
-"studded leather armor": 110,
-"ring mail": 111,
-"orcish ring mail": 112,
-"leather armor": 113,
-"leather jacket": 114,
-"Hawaiian shirt": 115,
-"T-shirt": 116,
-"mummy wrapping": 117,
-"elven cloak": 118,
-"orcish cloak": 119,
-"dwarvish cloak": 120,
-"oilskin cloak": 121,
-"robe": 122,
-"alchemy smock": 123,
-"leather cloak": 124,
-"cloak of protection": 125,
-"cloak of invisibility": 126,
-"cloak of magic resistance": 127,
-"cloak of displacement": 128,
-"small shield": 129,
-"elven shield": 130,
-"Uruk-hai shield": 131,
-"orcish shield": 132,
-"large shield": 133,
-"dwarvish roundshield": 134,
-"shield of reflection": 135,
-"leather gloves": 136,
-"gauntlets of fumbling": 137,
-"gauntlets of power": 138,
-"gauntlets of dexterity": 139,
-"low boots": 140,
-"iron shoes": 141,
+"helmet": 78,
 "high boots": 142,
-"speed boots": 143,
-"water walking boots": 144,
-"jumping boots": 145,
-"elven boots": 146,
-"kicking boots": 147,
-"fumble boots": 148,
-"levitation boots": 149,
-"adornment": 150,
-"ring of adornment": 150,
-"ring of gain strength": 151,
-"gain strength": 151,
-"ring of gain constitution": 152,
-"gain constitution": 152,
-"increase accuracy": 153,
-"ring of increase accuracy": 153,
-"ring of increase damage": 154,
-"increase damage": 154,
-"protection": 155,
-"ring of protection": 155,
-"regeneration": 156,
-"ring of regeneration": 156,
-"searching": 157,
-"ring of searching": 157,
-"ring of stealth": 158,
-"stealth": 158,
-"sustain ability": 159,
-"ring of sustain ability": 159,
-"levitation": 160,
-"ring of levitation": 160,
-"ring of hunger": 161,
-"hunger": 161,
-"ring of aggravate monster": 162,
-"aggravate monster": 162,
-"conflict": 163,
-"ring of conflict": 163,
-"ring of warning": 164,
-"warning": 164,
-"poison resistance": 165,
-"ring of poison resistance": 165,
-"ring of fire resistance": 166,
-"fire resistance": 166,
-"ring of cold resistance": 167,
-"cold resistance": 167,
-"shock resistance": 168,
-"ring of shock resistance": 168,
-"free action": 169,
-"ring of free action": 169,
-"slow digestion": 170,
-"ring of slow digestion": 170,
-"teleportation": 171,
-"ring of teleportation": 171,
-"teleport control": 172,
-"ring of teleport control": 172,
-"ring of polymorph": 173,
-"polymorph": 173,
-"ring of polymorph control": 174,
-"polymorph control": 174,
-"invisibility": 175,
-"ring of invisibility": 175,
-"see invisible": 176,
-"ring of see invisible": 176,
-"protection from shape changers": 177,
-"ring of protection from shape changers": 177,
-"amulet of ESP": 178,
-"amulet of life saving": 179,
-"amulet of strangulation": 180,
-"amulet of restful sleep": 181,
-"amulet versus poison": 182,
-"amulet of change": 183,
-"amulet of unchanging": 184,
-"amulet of reflection": 185,
-"amulet of magical breathing": 186,
-"cheap plastic imitation of the Amulet of Yendor": 187,
-"Amulet of Yendor": 188,
-"large box": 189,
-"chest": 190,
-"ice box": 191,
-"sack": 192,
-"oilskin sack": 193,
-"bag of holding": 194,
-"bag of tricks": 195,
-"skeleton key": 196,
-"lock pick": 197,
-"credit card": 198,
-"tallow candle": 199,
-"wax candle": 200,
-"brass lantern": 201,
-"oil lamp": 202,
-"magic lamp": 203,
-"expensive camera": 204,
-"mirror": 205,
-"crystal ball": 206,
-"lenses": 207,
-"blindfold": 208,
-"towel": 209,
-"saddle": 210,
-"leash": 211,
-"stethoscope": 212,
-"tinning kit": 213,
-"tin opener": 214,
-"can of grease": 215,
-"figurine": 216,
-"magic marker": 217,
-"land mine": 218,
-"beartrap": 219,
-"tin whistle": 220,
-"magic whistle": 221,
-"wooden flute": 222,
-"magic flute": 223,
-"tooled horn": 224,
-"frost horn": 225,
-"fire horn": 226,
 "horn of plenty": 227,
-"wooden harp": 228,
-"magic harp": 229,
-"bell": 230,
-"bugle": 231,
-"leather drum": 232,
-"drum of earthquake": 233,
-"pick-axe": 234,
-"grappling hook": 235,
-"unicorn horn": 236,
-"Candelabrum of Invocation": 237,
-"Bell of Opening": 238,
-"tripe ration": 239,
-"corpse": 240,
-"egg": 241,
-"meatball": 242,
-"meat stick": 243,
 "huge chunk of meat": 244,
-"meat ring": 245,
-"glob of gray ooze": 246,
-"glob of brown pudding": 247,
-"glob of green slime": 248,
-"glob of black pudding": 249,
-"kelp frond": 250,
-"eucalyptus leaf": 251,
-"apple": 252,
-"orange": 253,
-"pear": 254,
-"melon": 255,
-"banana": 256,
-"carrot": 257,
-"sprig of wolfsbane": 258,
-"clove of garlic": 259,
-"slime mold": 260,
-"lump of royal jelly": 261,
-"cream pie": 262,
-"candy bar": 263,
-"fortune cookie": 264,
-"pancake": 265,
-"lembas wafer": 266,
-"cram ration": 267,
-"food ration": 268,
-"K-ration": 269,
-"C-ration": 270,
-"tin": 271,
-"gain ability": 272,
-"potion of gain ability": 272,
-"potion of restore ability": 273,
-"restore ability": 273,
-"potion of confusion": 274,
-"confusion": 274,
-"potion of blindness": 275,
-"blindness": 275,
-"potion of paralysis": 276,
-"paralysis": 276,
-"potion of speed": 277,
-"speed": 277,
-"potion of levitation": 278,
-"potion of hallucination": 279,
-"hallucination": 279,
-"potion of invisibility": 280,
-"potion of see invisible": 281,
-"potion of healing": 282,
-"healing": 282,
-"extra healing": 283,
-"potion of extra healing": 283,
-"gain level": 284,
-"potion of gain level": 284,
-"potion of enlightenment": 285,
-"enlightenment": 285,
-"potion of monster detection": 286,
-"monster detection": 286,
-"potion of object detection": 287,
-"object detection": 287,
-"potion of gain energy": 288,
-"gain energy": 288,
-"potion of sleeping": 289,
-"sleeping": 289,
-"potion of full healing": 290,
-"full healing": 290,
-"potion of polymorph": 291,
-"potion of booze": 292,
-"booze": 292,
-"potion of sickness": 293,
-"sickness": 293,
-"fruit juice": 294,
-"potion of fruit juice": 294,
-"potion of acid": 295,
-"acid": 295,
-"potion of oil": 296,
-"oil": 296,
-"potion of water": 297,
-"water": 297,
-"scroll of enchant armor": 298,
-"enchant armor": 298,
-"scroll of destroy armor": 299,
-"destroy armor": 299,
-"scroll of confuse monster": 300,
-"confuse monster": 300,
-"scare monster": 301,
-"scroll of scare monster": 301,
-"scroll of remove curse": 302,
-"remove curse": 302,
-"scroll of enchant weapon": 303,
-"enchant weapon": 303,
-"create monster": 304,
-"scroll of create monster": 304,
-"scroll of taming": 305,
-"taming": 305,
-"scroll of genocide": 306,
-"genocide": 306,
-"scroll of light": 307,
-"light": 307,
-"scroll of teleportation": 308,
-"scroll of gold detection": 309,
-"gold detection": 309,
-"scroll of food detection": 310,
-"food detection": 310,
-"scroll of identify": 311,
+"hunger": 161,
+"ice box": 191,
 "identify": 311,
-"scroll of magic mapping": 312,
-"magic mapping": 312,
-"scroll of amnesia": 313,
-"amnesia": 313,
-"scroll of fire": 314,
-"fire": 314,
-"earth": 315,
-"scroll of earth": 315,
-"scroll of punishment": 316,
-"punishment": 316,
-"scroll of charging": 317,
-"charging": 317,
-"scroll of stinking cloud": 318,
-"stinking cloud": 318,
-"scroll of blank paper": 339,
-"blank paper": 339,
-"spellbook of dig": 340,
-"dig": 340,
-"spellbook of magic missile": 341,
-"magic missile": 341,
-"spellbook of fireball": 342,
-"fireball": 342,
-"spellbook of cone of cold": 343,
-"cone of cold": 343,
-"sleep": 344,
-"spellbook of sleep": 344,
-"finger of death": 345,
-"spellbook of finger of death": 345,
-"spellbook of light": 346,
-"spellbook of detect monsters": 347,
-"detect monsters": 347,
-"spellbook of healing": 348,
-"knock": 349,
-"spellbook of knock": 349,
-"spellbook of force bolt": 350,
-"force bolt": 350,
-"spellbook of confuse monster": 351,
-"spellbook of cure blindness": 352,
-"cure blindness": 352,
-"drain life": 353,
-"spellbook of drain life": 353,
-"spellbook of slow monster": 354,
-"slow monster": 354,
-"spellbook of wizard lock": 355,
-"wizard lock": 355,
-"spellbook of create monster": 356,
-"spellbook of detect food": 357,
-"detect food": 357,
-"cause fear": 358,
-"spellbook of cause fear": 358,
-"clairvoyance": 359,
-"spellbook of clairvoyance": 359,
-"spellbook of cure sickness": 360,
-"cure sickness": 360,
-"charm monster": 361,
-"spellbook of charm monster": 361,
-"spellbook of haste self": 362,
-"haste self": 362,
-"spellbook of detect unseen": 363,
-"detect unseen": 363,
-"spellbook of levitation": 364,
-"spellbook of extra healing": 365,
-"spellbook of restore ability": 366,
-"spellbook of invisibility": 367,
-"spellbook of detect treasure": 368,
-"detect treasure": 368,
-"spellbook of remove curse": 369,
-"spellbook of magic mapping": 370,
-"spellbook of identify": 371,
-"turn undead": 372,
-"spellbook of turn undead": 372,
-"spellbook of polymorph": 373,
-"teleport away": 374,
-"spellbook of teleport away": 374,
-"create familiar": 375,
-"spellbook of create familiar": 375,
-"cancellation": 376,
-"spellbook of cancellation": 376,
-"spellbook of protection": 377,
-"jumping": 378,
-"spellbook of jumping": 378,
-"spellbook of stone to flesh": 379,
-"stone to flesh": 379,
-"spellbook of blank paper": 380,
-"novel": 381,
-"spellbook of novel": 381,
-"Book of the Dead": 382,
-"spellbook of Book of the Dead": 382,
-"wand of light": 383,
-"wand of secret door detection": 384,
-"secret door detection": 384,
-"wand of enlightenment": 385,
-"wand of create monster": 386,
-"wand of wishing": 387,
-"wishing": 387,
-"nothing": 388,
-"wand of nothing": 388,
-"striking": 389,
-"wand of striking": 389,
-"make invisible": 390,
-"wand of make invisible": 390,
-"wand of slow monster": 391,
-"wand of speed monster": 392,
-"speed monster": 392,
-"wand of undead turning": 393,
-"undead turning": 393,
-"wand of polymorph": 394,
-"wand of cancellation": 395,
-"wand of teleportation": 396,
-"opening": 397,
-"wand of opening": 397,
-"wand of locking": 398,
-"locking": 398,
-"probing": 399,
-"wand of probing": 399,
-"digging": 400,
-"wand of digging": 400,
-"wand of magic missile": 401,
-"wand of fire": 402,
-"wand of cold": 403,
-"cold": 403,
-"wand of sleep": 404,
-"death": 405,
-"wand of death": 405,
-"wand of lightning": 406,
-"lightning": 406,
-"gold piece": 410,
-"dilithium crystal": 411,
-"diamond": 412,
-"ruby": 413,
-"jacinth stone": 414,
+"increase accuracy": 153,
+"increase damage": 154,
+"invisibility": 175,
+"iron chain": 450,
+"iron shoes": 141,
 "jacinth": 414,
-"sapphire": 415,
-"black opal": 416,
-"emerald": 417,
-"turquoise stone": 418,
-"turquoise": 418,
-"citrine stone": 419,
-"citrine": 419,
-"aquamarine": 420,
-"aquamarine stone": 420,
-"amber": 421,
-"amber stone": 421,
-"topaz stone": 422,
-"topaz": 422,
-"jet stone": 423,
-"jet": 423,
-"opal": 424,
-"chrysoberyl stone": 425,
-"chrysoberyl": 425,
-"garnet": 426,
-"garnet stone": 426,
-"amethyst": 427,
-"amethyst stone": 427,
+"jacinth stone": 414,
+"jade": 432,
+"jade stone": 432,
 "jasper": 428,
 "jasper stone": 428,
-"fluorite stone": 429,
-"fluorite": 429,
+"javelin": 15,
+"jet": 423,
+"jet stone": 423,
+"jumping": 378,
+"jumping boots": 145,
+"katana": 39,
+"kelp frond": 250,
+"kicking boots": 147,
+"knife": 23,
+"knock": 349,
+"lance": 46,
+"land mine": 218,
+"large box": 189,
+"large shield": 133,
+"leash": 211,
+"leather armor": 113,
+"leather cloak": 124,
+"leather drum": 232,
+"leather gloves": 136,
+"leather jacket": 114,
+"lembas wafer": 266,
+"lenses": 207,
+"levitation": 160,
+"levitation boots": 149,
+"light": 307,
+"lightning": 406,
+"loadstone": 443,
+"lock pick": 197,
+"locking": 398,
+"long sword": 37,
+"low boots": 140,
+"lucern hammer": 54,
+"luckstone": 442,
+"lump of royal jelly": 261,
+"mace": 56,
+"magic flute": 223,
+"magic harp": 229,
+"magic lamp": 203,
+"magic mapping": 312,
+"magic marker": 217,
+"magic missile": 341,
+"magic whistle": 221,
+"make invisible": 390,
+"meat ring": 245,
+"meat stick": 243,
+"meatball": 242,
+"melon": 255,
+"mirror": 205,
+"monster detection": 286,
+"morning star": 57,
+"mummy wrapping": 117,
+"nothing": 388,
+"novel": 381,
+"object detection": 287,
 "obsidian": 430,
 "obsidian stone": 430,
-"agate": 431,
-"agate stone": 431,
-"jade stone": 432,
-"jade": 432,
-"worthless piece of white glass": 433,
-"worthless piece of blue glass": 434,
-"worthless piece of red glass": 435,
-"worthless piece of yellowish brown glass": 436,
-"worthless piece of orange glass": 437,
-"worthless piece of yellow glass": 438,
-"worthless piece of black glass": 439,
-"worthless piece of green glass": 440,
-"worthless piece of violet glass": 441,
-"luckstone": 442,
-"loadstone": 443,
-"touchstone": 444,
-"flint stone": 445,
-"flint": 445,
+"oil": 296,
+"oil lamp": 202,
+"oilskin cloak": 121,
+"oilskin sack": 193,
+"opal": 424,
+"opening": 397,
+"orange": 253,
+"orange dragon scale mail": 86,
+"orange dragon scales": 95,
+"orcish arrow": 3,
+"orcish bow": 67,
+"orcish chain mail": 108,
+"orcish cloak": 119,
+"orcish dagger": 19,
+"orcish helm": 72,
+"orcish ring mail": 112,
+"orcish shield": 132,
+"orcish short sword": 31,
+"orcish spear": 12,
+"pancake": 265,
+"paralysis": 276,
+"partisan": 42,
+"pear": 254,
+"pick-axe": 234,
+"plate mail": 100,
+"poison resistance": 165,
+"polymorph": 173,
+"polymorph control": 174,
+"potion of acid": 295,
+"potion of blindness": 275,
+"potion of booze": 292,
+"potion of confusion": 274,
+"potion of enlightenment": 285,
+"potion of extra healing": 283,
+"potion of fruit juice": 294,
+"potion of full healing": 290,
+"potion of gain ability": 272,
+"potion of gain energy": 288,
+"potion of gain level": 284,
+"potion of hallucination": 279,
+"potion of healing": 282,
+"potion of invisibility": 280,
+"potion of levitation": 278,
+"potion of monster detection": 286,
+"potion of object detection": 287,
+"potion of oil": 296,
+"potion of paralysis": 276,
+"potion of polymorph": 291,
+"potion of restore ability": 273,
+"potion of see invisible": 281,
+"potion of sickness": 293,
+"potion of sleeping": 289,
+"potion of speed": 277,
+"potion of water": 297,
+"probing": 399,
+"protection": 155,
+"protection from shape changers": 177,
+"punishment": 316,
+"quarterstaff": 61,
+"ranseur": 43,
+"red dragon scale mail": 84,
+"red dragon scales": 93,
+"regeneration": 156,
+"remove curse": 302,
+"restore ability": 273,
+"ring mail": 111,
+"ring of adornment": 150,
+"ring of aggravate monster": 162,
+"ring of cold resistance": 167,
+"ring of conflict": 163,
+"ring of fire resistance": 166,
+"ring of free action": 169,
+"ring of gain constitution": 152,
+"ring of gain strength": 151,
+"ring of hunger": 161,
+"ring of increase accuracy": 153,
+"ring of increase damage": 154,
+"ring of invisibility": 175,
+"ring of levitation": 160,
+"ring of poison resistance": 165,
+"ring of polymorph": 173,
+"ring of polymorph control": 174,
+"ring of protection": 155,
+"ring of protection from shape changers": 177,
+"ring of regeneration": 156,
+"ring of searching": 157,
+"ring of see invisible": 176,
+"ring of shock resistance": 168,
+"ring of slow digestion": 170,
+"ring of stealth": 158,
+"ring of sustain ability": 159,
+"ring of teleport control": 172,
+"ring of teleportation": 171,
+"ring of warning": 164,
+"robe": 122,
 "rock": 446,
-"boulder": 447,
+"rubber hose": 60,
+"ruby": 413,
+"runesword": 41,
+"sack": 192,
+"saddle": 210,
+"sapphire": 415,
+"scale mail": 109,
+"scalpel": 22,
+"scare monster": 301,
+"scimitar": 33,
+"scroll of amnesia": 313,
+"scroll of blank paper": 339,
+"scroll of charging": 317,
+"scroll of confuse monster": 300,
+"scroll of create monster": 304,
+"scroll of destroy armor": 299,
+"scroll of earth": 315,
+"scroll of enchant armor": 298,
+"scroll of enchant weapon": 303,
+"scroll of fire": 314,
+"scroll of food detection": 310,
+"scroll of genocide": 306,
+"scroll of gold detection": 309,
+"scroll of identify": 311,
+"scroll of light": 307,
+"scroll of magic mapping": 312,
+"scroll of punishment": 316,
+"scroll of remove curse": 302,
+"scroll of scare monster": 301,
+"scroll of stinking cloud": 318,
+"scroll of taming": 305,
+"scroll of teleportation": 308,
+"searching": 157,
+"secret door detection": 384,
+"see invisible": 176,
+"shield of reflection": 135,
+"shock resistance": 168,
+"short sword": 29,
+"shuriken": 8,
+"sickness": 293,
+"silver arrow": 4,
+"silver dagger": 20,
+"silver dragon scale mail": 83,
+"silver dragon scales": 92,
+"silver saber": 34,
+"silver spear": 14,
+"skeleton key": 196,
+"sleep": 344,
+"sleeping": 289,
+"slime mold": 260,
+"sling": 69,
+"slow digestion": 170,
+"slow monster": 354,
+"small shield": 129,
+"spear": 10,
+"speed": 277,
+"speed boots": 143,
+"speed monster": 392,
+"spellbook of Book of the Dead": 382,
+"spellbook of blank paper": 380,
+"spellbook of cancellation": 376,
+"spellbook of cause fear": 358,
+"spellbook of charm monster": 361,
+"spellbook of clairvoyance": 359,
+"spellbook of cone of cold": 343,
+"spellbook of confuse monster": 351,
+"spellbook of create familiar": 375,
+"spellbook of create monster": 356,
+"spellbook of cure blindness": 352,
+"spellbook of cure sickness": 360,
+"spellbook of detect food": 357,
+"spellbook of detect monsters": 347,
+"spellbook of detect treasure": 368,
+"spellbook of detect unseen": 363,
+"spellbook of dig": 340,
+"spellbook of drain life": 353,
+"spellbook of extra healing": 365,
+"spellbook of finger of death": 345,
+"spellbook of fireball": 342,
+"spellbook of force bolt": 350,
+"spellbook of haste self": 362,
+"spellbook of healing": 348,
+"spellbook of identify": 371,
+"spellbook of invisibility": 367,
+"spellbook of jumping": 378,
+"spellbook of knock": 349,
+"spellbook of levitation": 364,
+"spellbook of light": 346,
+"spellbook of magic mapping": 370,
+"spellbook of magic missile": 341,
+"spellbook of novel": 381,
+"spellbook of polymorph": 373,
+"spellbook of protection": 377,
+"spellbook of remove curse": 369,
+"spellbook of restore ability": 366,
+"spellbook of sleep": 344,
+"spellbook of slow monster": 354,
+"spellbook of stone to flesh": 379,
+"spellbook of teleport away": 374,
+"spellbook of turn undead": 372,
+"spellbook of wizard lock": 355,
+"spetum": 44,
+"splint mail": 103,
+"sprig of wolfsbane": 258,
 "statue": 448,
-"heavy iron ball": 449,
-"iron chain": 450,
-"blinding venom": 451,
-"acid venom": 452
+"stealth": 158,
+"stethoscope": 212,
+"stiletto": 24,
+"stinking cloud": 318,
+"stone to flesh": 379,
+"strange object": 0,
+"striking": 389,
+"studded leather armor": 110,
+"sustain ability": 159,
+"tallow candle": 199,
+"taming": 305,
+"teleport away": 374,
+"teleport control": 172,
+"teleportation": 171,
+"tin": 271,
+"tin opener": 214,
+"tin whistle": 220,
+"tinning kit": 213,
+"tooled horn": 224,
+"topaz": 422,
+"topaz stone": 422,
+"touchstone": 444,
+"towel": 209,
+"trident": 16,
+"tripe ration": 239,
+"tsurugi": 40,
+"turn undead": 372,
+"turquoise": 418,
+"turquoise stone": 418,
+"two-handed sword": 38,
+"undead turning": 393,
+"unicorn horn": 236,
+"voulge": 49,
+"wand of cancellation": 395,
+"wand of cold": 403,
+"wand of create monster": 386,
+"wand of death": 405,
+"wand of digging": 400,
+"wand of enlightenment": 385,
+"wand of fire": 402,
+"wand of light": 383,
+"wand of lightning": 406,
+"wand of locking": 398,
+"wand of magic missile": 401,
+"wand of make invisible": 390,
+"wand of nothing": 388,
+"wand of opening": 397,
+"wand of polymorph": 394,
+"wand of probing": 399,
+"wand of secret door detection": 384,
+"wand of sleep": 404,
+"wand of slow monster": 391,
+"wand of speed monster": 392,
+"wand of striking": 389,
+"wand of teleportation": 396,
+"wand of undead turning": 393,
+"wand of wishing": 387,
+"war hammer": 58,
+"warning": 164,
+"water": 297,
+"water walking boots": 144,
+"wax candle": 200,
+"white dragon scale mail": 85,
+"white dragon scales": 94,
+"wishing": 387,
+"wizard lock": 355,
+"wooden flute": 222,
+"wooden harp": 228,
+"worm tooth": 25,
+"worthless piece of black glass": 439,
+"worthless piece of blue glass": 434,
+"worthless piece of green glass": 440,
+"worthless piece of orange glass": 437,
+"worthless piece of red glass": 435,
+"worthless piece of violet glass": 441,
+"worthless piece of white glass": 433,
+"worthless piece of yellow glass": 438,
+"worthless piece of yellowish brown glass": 436,
+"ya": 5,
+"yellow dragon scale mail": 90,
+"yellow dragon scales": 99,
+"yumi": 68
 },
+"note": "identified object name (objnam.c xname as the tracker shows it, or the bare objects.c name) -> NLE otyp (NetHack 3.6.6 without MAIL, NUM_OBJECTS = 453); appearances are not keys: use the dumplog identities (tracker/reconcile.py annotate) first",
+"num_objects": 453,
 "objects": [
 {
-"nle_otyp": 0,
+"cls": "]",
+"desc": null,
 "name": "strange object",
-"desc": null,
-"cls": "]"
+"nle_otyp": 0
 },
 {
-"nle_otyp": 1,
+"cls": ")",
+"desc": null,
 "name": "arrow",
-"desc": null,
-"cls": ")"
+"nle_otyp": 1
 },
 {
-"nle_otyp": 2,
-"name": "elven arrow",
+"cls": ")",
 "desc": "runed arrow",
-"cls": ")"
+"name": "elven arrow",
+"nle_otyp": 2
 },
 {
-"nle_otyp": 3,
-"name": "orcish arrow",
+"cls": ")",
 "desc": "crude arrow",
-"cls": ")"
+"name": "orcish arrow",
+"nle_otyp": 3
 },
 {
-"nle_otyp": 4,
+"cls": ")",
+"desc": null,
 "name": "silver arrow",
-"desc": null,
-"cls": ")"
+"nle_otyp": 4
 },
 {
-"nle_otyp": 5,
-"name": "ya",
+"cls": ")",
 "desc": "bamboo arrow",
-"cls": ")"
+"name": "ya",
+"nle_otyp": 5
 },
 {
-"nle_otyp": 6,
+"cls": ")",
+"desc": null,
 "name": "crossbow bolt",
-"desc": null,
-"cls": ")"
+"nle_otyp": 6
 },
 {
-"nle_otyp": 7,
+"cls": ")",
+"desc": null,
 "name": "dart",
-"desc": null,
-"cls": ")"
+"nle_otyp": 7
 },
 {
-"nle_otyp": 8,
-"name": "shuriken",
+"cls": ")",
 "desc": "throwing star",
-"cls": ")"
+"name": "shuriken",
+"nle_otyp": 8
 },
 {
-"nle_otyp": 9,
+"cls": ")",
+"desc": null,
 "name": "boomerang",
-"desc": null,
-"cls": ")"
+"nle_otyp": 9
 },
 {
-"nle_otyp": 10,
+"cls": ")",
+"desc": null,
 "name": "spear",
-"desc": null,
-"cls": ")"
+"nle_otyp": 10
 },
 {
-"nle_otyp": 11,
-"name": "elven spear",
+"cls": ")",
 "desc": "runed spear",
-"cls": ")"
+"name": "elven spear",
+"nle_otyp": 11
 },
 {
-"nle_otyp": 12,
-"name": "orcish spear",
+"cls": ")",
 "desc": "crude spear",
-"cls": ")"
+"name": "orcish spear",
+"nle_otyp": 12
 },
 {
-"nle_otyp": 13,
-"name": "dwarvish spear",
+"cls": ")",
 "desc": "stout spear",
-"cls": ")"
+"name": "dwarvish spear",
+"nle_otyp": 13
 },
 {
-"nle_otyp": 14,
+"cls": ")",
+"desc": null,
 "name": "silver spear",
-"desc": null,
-"cls": ")"
+"nle_otyp": 14
 },
 {
-"nle_otyp": 15,
-"name": "javelin",
+"cls": ")",
 "desc": "throwing spear",
-"cls": ")"
+"name": "javelin",
+"nle_otyp": 15
 },
 {
-"nle_otyp": 16,
+"cls": ")",
+"desc": null,
 "name": "trident",
-"desc": null,
-"cls": ")"
+"nle_otyp": 16
 },
 {
-"nle_otyp": 17,
+"cls": ")",
+"desc": null,
 "name": "dagger",
-"desc": null,
-"cls": ")"
+"nle_otyp": 17
 },
 {
-"nle_otyp": 18,
-"name": "elven dagger",
+"cls": ")",
 "desc": "runed dagger",
-"cls": ")"
+"name": "elven dagger",
+"nle_otyp": 18
 },
 {
-"nle_otyp": 19,
-"name": "orcish dagger",
+"cls": ")",
 "desc": "crude dagger",
-"cls": ")"
+"name": "orcish dagger",
+"nle_otyp": 19
 },
 {
-"nle_otyp": 20,
+"cls": ")",
+"desc": null,
 "name": "silver dagger",
-"desc": null,
-"cls": ")"
+"nle_otyp": 20
 },
 {
-"nle_otyp": 21,
+"cls": ")",
+"desc": null,
 "name": "athame",
-"desc": null,
-"cls": ")"
+"nle_otyp": 21
 },
 {
-"nle_otyp": 22,
+"cls": ")",
+"desc": null,
 "name": "scalpel",
-"desc": null,
-"cls": ")"
+"nle_otyp": 22
 },
 {
-"nle_otyp": 23,
+"cls": ")",
+"desc": null,
 "name": "knife",
-"desc": null,
-"cls": ")"
+"nle_otyp": 23
 },
 {
-"nle_otyp": 24,
+"cls": ")",
+"desc": null,
 "name": "stiletto",
-"desc": null,
-"cls": ")"
+"nle_otyp": 24
 },
 {
-"nle_otyp": 25,
+"cls": ")",
+"desc": null,
 "name": "worm tooth",
-"desc": null,
-"cls": ")"
+"nle_otyp": 25
 },
 {
-"nle_otyp": 26,
+"cls": ")",
+"desc": null,
 "name": "crysknife",
-"desc": null,
-"cls": ")"
+"nle_otyp": 26
 },
 {
-"nle_otyp": 27,
+"cls": ")",
+"desc": null,
 "name": "axe",
-"desc": null,
-"cls": ")"
+"nle_otyp": 27
 },
 {
-"nle_otyp": 28,
-"name": "battle-axe",
+"cls": ")",
 "desc": "double-headed axe",
-"cls": ")"
+"name": "battle-axe",
+"nle_otyp": 28
 },
 {
-"nle_otyp": 29,
+"cls": ")",
+"desc": null,
 "name": "short sword",
-"desc": null,
-"cls": ")"
+"nle_otyp": 29
 },
 {
-"nle_otyp": 30,
-"name": "elven short sword",
+"cls": ")",
 "desc": "runed short sword",
-"cls": ")"
+"name": "elven short sword",
+"nle_otyp": 30
 },
 {
-"nle_otyp": 31,
-"name": "orcish short sword",
+"cls": ")",
 "desc": "crude short sword",
-"cls": ")"
+"name": "orcish short sword",
+"nle_otyp": 31
 },
 {
-"nle_otyp": 32,
-"name": "dwarvish short sword",
+"cls": ")",
 "desc": "broad short sword",
-"cls": ")"
+"name": "dwarvish short sword",
+"nle_otyp": 32
 },
 {
-"nle_otyp": 33,
-"name": "scimitar",
+"cls": ")",
 "desc": "curved sword",
-"cls": ")"
+"name": "scimitar",
+"nle_otyp": 33
 },
 {
-"nle_otyp": 34,
+"cls": ")",
+"desc": null,
 "name": "silver saber",
-"desc": null,
-"cls": ")"
+"nle_otyp": 34
 },
 {
-"nle_otyp": 35,
+"cls": ")",
+"desc": null,
 "name": "broadsword",
-"desc": null,
-"cls": ")"
+"nle_otyp": 35
 },
 {
-"nle_otyp": 36,
+"cls": ")",
+"desc": "runed broadsword",
 "name": "elven broadsword",
-"desc": "runed broadsword",
-"cls": ")"
+"nle_otyp": 36
 },
 {
-"nle_otyp": 37,
+"cls": ")",
+"desc": null,
 "name": "long sword",
-"desc": null,
-"cls": ")"
+"nle_otyp": 37
 },
 {
-"nle_otyp": 38,
+"cls": ")",
+"desc": null,
 "name": "two-handed sword",
-"desc": null,
-"cls": ")"
+"nle_otyp": 38
 },
 {
-"nle_otyp": 39,
-"name": "katana",
+"cls": ")",
 "desc": "samurai sword",
-"cls": ")"
+"name": "katana",
+"nle_otyp": 39
 },
 {
-"nle_otyp": 40,
-"name": "tsurugi",
+"cls": ")",
 "desc": "long samurai sword",
-"cls": ")"
+"name": "tsurugi",
+"nle_otyp": 40
 },
 {
-"nle_otyp": 41,
-"name": "runesword",
+"cls": ")",
 "desc": "runed broadsword",
-"cls": ")"
+"name": "runesword",
+"nle_otyp": 41
 },
 {
-"nle_otyp": 42,
-"name": "partisan",
+"cls": ")",
 "desc": "vulgar polearm",
-"cls": ")"
+"name": "partisan",
+"nle_otyp": 42
 },
 {
-"nle_otyp": 43,
-"name": "ranseur",
+"cls": ")",
 "desc": "hilted polearm",
-"cls": ")"
+"name": "ranseur",
+"nle_otyp": 43
 },
 {
-"nle_otyp": 44,
-"name": "spetum",
+"cls": ")",
 "desc": "forked polearm",
-"cls": ")"
+"name": "spetum",
+"nle_otyp": 44
 },
 {
-"nle_otyp": 45,
-"name": "glaive",
+"cls": ")",
 "desc": "single-edged polearm",
-"cls": ")"
+"name": "glaive",
+"nle_otyp": 45
 },
 {
-"nle_otyp": 46,
+"cls": ")",
+"desc": null,
 "name": "lance",
-"desc": null,
-"cls": ")"
+"nle_otyp": 46
 },
 {
-"nle_otyp": 47,
-"name": "halberd",
+"cls": ")",
 "desc": "angled poleaxe",
-"cls": ")"
+"name": "halberd",
+"nle_otyp": 47
 },
 {
-"nle_otyp": 48,
-"name": "bardiche",
+"cls": ")",
 "desc": "long poleaxe",
-"cls": ")"
+"name": "bardiche",
+"nle_otyp": 48
 },
 {
-"nle_otyp": 49,
-"name": "voulge",
+"cls": ")",
 "desc": "pole cleaver",
-"cls": ")"
+"name": "voulge",
+"nle_otyp": 49
 },
 {
-"nle_otyp": 50,
-"name": "dwarvish mattock",
+"cls": ")",
 "desc": "broad pick",
-"cls": ")"
+"name": "dwarvish mattock",
+"nle_otyp": 50
 },
 {
-"nle_otyp": 51,
-"name": "fauchard",
+"cls": ")",
 "desc": "pole sickle",
-"cls": ")"
+"name": "fauchard",
+"nle_otyp": 51
 },
 {
-"nle_otyp": 52,
-"name": "guisarme",
+"cls": ")",
 "desc": "pruning hook",
-"cls": ")"
+"name": "guisarme",
+"nle_otyp": 52
 },
 {
-"nle_otyp": 53,
-"name": "bill-guisarme",
+"cls": ")",
 "desc": "hooked polearm",
-"cls": ")"
+"name": "bill-guisarme",
+"nle_otyp": 53
 },
 {
-"nle_otyp": 54,
-"name": "lucern hammer",
+"cls": ")",
 "desc": "pronged polearm",
-"cls": ")"
+"name": "lucern hammer",
+"nle_otyp": 54
 },
 {
-"nle_otyp": 55,
-"name": "bec de corbin",
+"cls": ")",
 "desc": "beaked polearm",
-"cls": ")"
+"name": "bec de corbin",
+"nle_otyp": 55
 },
 {
-"nle_otyp": 56,
+"cls": ")",
+"desc": null,
 "name": "mace",
-"desc": null,
-"cls": ")"
+"nle_otyp": 56
 },
 {
-"nle_otyp": 57,
+"cls": ")",
+"desc": null,
 "name": "morning star",
-"desc": null,
-"cls": ")"
+"nle_otyp": 57
 },
 {
-"nle_otyp": 58,
+"cls": ")",
+"desc": null,
 "name": "war hammer",
-"desc": null,
-"cls": ")"
+"nle_otyp": 58
 },
 {
-"nle_otyp": 59,
+"cls": ")",
+"desc": null,
 "name": "club",
-"desc": null,
-"cls": ")"
+"nle_otyp": 59
 },
 {
-"nle_otyp": 60,
+"cls": ")",
+"desc": null,
 "name": "rubber hose",
-"desc": null,
-"cls": ")"
+"nle_otyp": 60
 },
 {
-"nle_otyp": 61,
-"name": "quarterstaff",
+"cls": ")",
 "desc": "staff",
-"cls": ")"
+"name": "quarterstaff",
+"nle_otyp": 61
 },
 {
-"nle_otyp": 62,
-"name": "aklys",
+"cls": ")",
 "desc": "thonged club",
-"cls": ")"
+"name": "aklys",
+"nle_otyp": 62
 },
 {
-"nle_otyp": 63,
+"cls": ")",
+"desc": null,
 "name": "flail",
-"desc": null,
-"cls": ")"
+"nle_otyp": 63
 },
 {
-"nle_otyp": 64,
+"cls": ")",
+"desc": null,
 "name": "bullwhip",
-"desc": null,
-"cls": ")"
+"nle_otyp": 64
 },
 {
-"nle_otyp": 65,
+"cls": ")",
+"desc": null,
 "name": "bow",
-"desc": null,
-"cls": ")"
+"nle_otyp": 65
 },
 {
-"nle_otyp": 66,
-"name": "elven bow",
+"cls": ")",
 "desc": "runed bow",
-"cls": ")"
+"name": "elven bow",
+"nle_otyp": 66
 },
 {
-"nle_otyp": 67,
-"name": "orcish bow",
+"cls": ")",
 "desc": "crude bow",
-"cls": ")"
+"name": "orcish bow",
+"nle_otyp": 67
 },
 {
-"nle_otyp": 68,
-"name": "yumi",
+"cls": ")",
 "desc": "long bow",
-"cls": ")"
+"name": "yumi",
+"nle_otyp": 68
 },
 {
-"nle_otyp": 69,
+"cls": ")",
+"desc": null,
 "name": "sling",
-"desc": null,
-"cls": ")"
+"nle_otyp": 69
 },
 {
-"nle_otyp": 70,
+"cls": ")",
+"desc": null,
 "name": "crossbow",
-"desc": null,
-"cls": ")"
+"nle_otyp": 70
 },
 {
-"nle_otyp": 71,
-"name": "elven leather helm",
+"cls": "[",
 "desc": "leather hat",
-"cls": "["
+"name": "elven leather helm",
+"nle_otyp": 71
 },
 {
-"nle_otyp": 72,
-"name": "orcish helm",
+"cls": "[",
 "desc": "iron skull cap",
-"cls": "["
+"name": "orcish helm",
+"nle_otyp": 72
 },
 {
-"nle_otyp": 73,
-"name": "dwarvish iron helm",
+"cls": "[",
 "desc": "hard hat",
-"cls": "["
+"name": "dwarvish iron helm",
+"nle_otyp": 73
 },
 {
-"nle_otyp": 74,
+"cls": "[",
+"desc": null,
 "name": "fedora",
-"desc": null,
-"cls": "["
+"nle_otyp": 74
 },
 {
-"nle_otyp": 75,
+"cls": "[",
+"desc": "conical hat",
 "name": "cornuthaum",
-"desc": "conical hat",
-"cls": "["
+"nle_otyp": 75
 },
 {
-"nle_otyp": 76,
+"cls": "[",
+"desc": "conical hat",
 "name": "dunce cap",
-"desc": "conical hat",
-"cls": "["
+"nle_otyp": 76
 },
 {
-"nle_otyp": 77,
+"cls": "[",
+"desc": null,
 "name": "dented pot",
-"desc": null,
-"cls": "["
+"nle_otyp": 77
 },
 {
-"nle_otyp": 78,
-"name": "helmet",
+"cls": "[",
 "desc": "plumed helmet",
-"cls": "["
+"name": "helmet",
+"nle_otyp": 78
 },
 {
-"nle_otyp": 79,
-"name": "helm of brilliance",
+"cls": "[",
 "desc": "etched helmet",
-"cls": "["
+"name": "helm of brilliance",
+"nle_otyp": 79
 },
 {
-"nle_otyp": 80,
-"name": "helm of opposite alignment",
+"cls": "[",
 "desc": "crested helmet",
-"cls": "["
+"name": "helm of opposite alignment",
+"nle_otyp": 80
 },
 {
-"nle_otyp": 81,
-"name": "helm of telepathy",
+"cls": "[",
 "desc": "visored helmet",
-"cls": "["
+"name": "helm of telepathy",
+"nle_otyp": 81
 },
 {
-"nle_otyp": 82,
+"cls": "[",
+"desc": null,
 "name": "gray dragon scale mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 82
 },
 {
-"nle_otyp": 83,
+"cls": "[",
+"desc": null,
 "name": "silver dragon scale mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 83
 },
 {
-"nle_otyp": 84,
+"cls": "[",
+"desc": null,
 "name": "red dragon scale mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 84
 },
 {
-"nle_otyp": 85,
+"cls": "[",
+"desc": null,
 "name": "white dragon scale mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 85
 },
 {
-"nle_otyp": 86,
+"cls": "[",
+"desc": null,
 "name": "orange dragon scale mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 86
 },
 {
-"nle_otyp": 87,
+"cls": "[",
+"desc": null,
 "name": "black dragon scale mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 87
 },
 {
-"nle_otyp": 88,
+"cls": "[",
+"desc": null,
 "name": "blue dragon scale mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 88
 },
 {
-"nle_otyp": 89,
+"cls": "[",
+"desc": null,
 "name": "green dragon scale mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 89
 },
 {
-"nle_otyp": 90,
+"cls": "[",
+"desc": null,
 "name": "yellow dragon scale mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 90
 },
 {
-"nle_otyp": 91,
+"cls": "[",
+"desc": null,
 "name": "gray dragon scales",
-"desc": null,
-"cls": "["
+"nle_otyp": 91
 },
 {
-"nle_otyp": 92,
+"cls": "[",
+"desc": null,
 "name": "silver dragon scales",
-"desc": null,
-"cls": "["
+"nle_otyp": 92
 },
 {
-"nle_otyp": 93,
+"cls": "[",
+"desc": null,
 "name": "red dragon scales",
-"desc": null,
-"cls": "["
+"nle_otyp": 93
 },
 {
-"nle_otyp": 94,
+"cls": "[",
+"desc": null,
 "name": "white dragon scales",
-"desc": null,
-"cls": "["
+"nle_otyp": 94
 },
 {
-"nle_otyp": 95,
+"cls": "[",
+"desc": null,
 "name": "orange dragon scales",
-"desc": null,
-"cls": "["
+"nle_otyp": 95
 },
 {
-"nle_otyp": 96,
+"cls": "[",
+"desc": null,
 "name": "black dragon scales",
-"desc": null,
-"cls": "["
+"nle_otyp": 96
 },
 {
-"nle_otyp": 97,
+"cls": "[",
+"desc": null,
 "name": "blue dragon scales",
-"desc": null,
-"cls": "["
+"nle_otyp": 97
 },
 {
-"nle_otyp": 98,
+"cls": "[",
+"desc": null,
 "name": "green dragon scales",
-"desc": null,
-"cls": "["
+"nle_otyp": 98
 },
 {
-"nle_otyp": 99,
+"cls": "[",
+"desc": null,
 "name": "yellow dragon scales",
-"desc": null,
-"cls": "["
+"nle_otyp": 99
 },
 {
-"nle_otyp": 100,
+"cls": "[",
+"desc": null,
 "name": "plate mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 100
 },
 {
-"nle_otyp": 101,
+"cls": "[",
+"desc": null,
 "name": "crystal plate mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 101
 },
 {
-"nle_otyp": 102,
+"cls": "[",
+"desc": null,
 "name": "bronze plate mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 102
 },
 {
-"nle_otyp": 103,
+"cls": "[",
+"desc": null,
 "name": "splint mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 103
 },
 {
-"nle_otyp": 104,
+"cls": "[",
+"desc": null,
 "name": "banded mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 104
 },
 {
-"nle_otyp": 105,
+"cls": "[",
+"desc": null,
 "name": "dwarvish mithril-coat",
-"desc": null,
-"cls": "["
+"nle_otyp": 105
 },
 {
-"nle_otyp": 106,
+"cls": "[",
+"desc": null,
 "name": "elven mithril-coat",
-"desc": null,
-"cls": "["
+"nle_otyp": 106
 },
 {
-"nle_otyp": 107,
+"cls": "[",
+"desc": null,
 "name": "chain mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 107
 },
 {
-"nle_otyp": 108,
-"name": "orcish chain mail",
+"cls": "[",
 "desc": "crude chain mail",
-"cls": "["
+"name": "orcish chain mail",
+"nle_otyp": 108
 },
 {
-"nle_otyp": 109,
+"cls": "[",
+"desc": null,
 "name": "scale mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 109
 },
 {
-"nle_otyp": 110,
+"cls": "[",
+"desc": null,
 "name": "studded leather armor",
-"desc": null,
-"cls": "["
+"nle_otyp": 110
 },
 {
-"nle_otyp": 111,
+"cls": "[",
+"desc": null,
 "name": "ring mail",
-"desc": null,
-"cls": "["
+"nle_otyp": 111
 },
 {
-"nle_otyp": 112,
-"name": "orcish ring mail",
+"cls": "[",
 "desc": "crude ring mail",
-"cls": "["
+"name": "orcish ring mail",
+"nle_otyp": 112
 },
 {
-"nle_otyp": 113,
+"cls": "[",
+"desc": null,
 "name": "leather armor",
-"desc": null,
-"cls": "["
+"nle_otyp": 113
 },
 {
-"nle_otyp": 114,
+"cls": "[",
+"desc": null,
 "name": "leather jacket",
-"desc": null,
-"cls": "["
+"nle_otyp": 114
 },
 {
-"nle_otyp": 115,
+"cls": "[",
+"desc": null,
 "name": "Hawaiian shirt",
-"desc": null,
-"cls": "["
+"nle_otyp": 115
 },
 {
-"nle_otyp": 116,
+"cls": "[",
+"desc": null,
 "name": "T-shirt",
-"desc": null,
-"cls": "["
+"nle_otyp": 116
 },
 {
-"nle_otyp": 117,
+"cls": "[",
+"desc": null,
 "name": "mummy wrapping",
-"desc": null,
-"cls": "["
+"nle_otyp": 117
 },
 {
-"nle_otyp": 118,
-"name": "elven cloak",
+"cls": "[",
 "desc": "faded pall",
-"cls": "["
+"name": "elven cloak",
+"nle_otyp": 118
 },
 {
-"nle_otyp": 119,
-"name": "orcish cloak",
+"cls": "[",
 "desc": "coarse mantelet",
-"cls": "["
+"name": "orcish cloak",
+"nle_otyp": 119
 },
 {
-"nle_otyp": 120,
-"name": "dwarvish cloak",
+"cls": "[",
 "desc": "hooded cloak",
-"cls": "["
+"name": "dwarvish cloak",
+"nle_otyp": 120
 },
 {
-"nle_otyp": 121,
-"name": "oilskin cloak",
+"cls": "[",
 "desc": "slippery cloak",
-"cls": "["
+"name": "oilskin cloak",
+"nle_otyp": 121
 },
 {
-"nle_otyp": 122,
+"cls": "[",
+"desc": null,
 "name": "robe",
-"desc": null,
-"cls": "["
+"nle_otyp": 122
 },
 {
-"nle_otyp": 123,
-"name": "alchemy smock",
+"cls": "[",
 "desc": "apron",
-"cls": "["
+"name": "alchemy smock",
+"nle_otyp": 123
 },
 {
-"nle_otyp": 124,
+"cls": "[",
+"desc": null,
 "name": "leather cloak",
-"desc": null,
-"cls": "["
+"nle_otyp": 124
 },
 {
-"nle_otyp": 125,
-"name": "cloak of protection",
+"cls": "[",
 "desc": "tattered cape",
-"cls": "["
+"name": "cloak of protection",
+"nle_otyp": 125
 },
 {
-"nle_otyp": 126,
-"name": "cloak of invisibility",
+"cls": "[",
 "desc": "opera cloak",
-"cls": "["
+"name": "cloak of invisibility",
+"nle_otyp": 126
 },
 {
-"nle_otyp": 127,
-"name": "cloak of magic resistance",
+"cls": "[",
 "desc": "ornamental cope",
-"cls": "["
+"name": "cloak of magic resistance",
+"nle_otyp": 127
 },
 {
-"nle_otyp": 128,
-"name": "cloak of displacement",
+"cls": "[",
 "desc": "piece of cloth",
-"cls": "["
+"name": "cloak of displacement",
+"nle_otyp": 128
 },
 {
-"nle_otyp": 129,
+"cls": "[",
+"desc": null,
 "name": "small shield",
-"desc": null,
-"cls": "["
+"nle_otyp": 129
 },
 {
-"nle_otyp": 130,
-"name": "elven shield",
+"cls": "[",
 "desc": "blue and green shield",
-"cls": "["
+"name": "elven shield",
+"nle_otyp": 130
 },
 {
-"nle_otyp": 131,
-"name": "Uruk-hai shield",
+"cls": "[",
 "desc": "white-handed shield",
-"cls": "["
+"name": "Uruk-hai shield",
+"nle_otyp": 131
 },
 {
-"nle_otyp": 132,
-"name": "orcish shield",
+"cls": "[",
 "desc": "red-eyed shield",
-"cls": "["
+"name": "orcish shield",
+"nle_otyp": 132
 },
 {
-"nle_otyp": 133,
+"cls": "[",
+"desc": null,
 "name": "large shield",
-"desc": null,
-"cls": "["
+"nle_otyp": 133
 },
 {
-"nle_otyp": 134,
-"name": "dwarvish roundshield",
+"cls": "[",
 "desc": "large round shield",
-"cls": "["
+"name": "dwarvish roundshield",
+"nle_otyp": 134
 },
 {
-"nle_otyp": 135,
-"name": "shield of reflection",
+"cls": "[",
 "desc": "polished silver shield",
-"cls": "["
+"name": "shield of reflection",
+"nle_otyp": 135
 },
 {
-"nle_otyp": 136,
-"name": "leather gloves",
+"cls": "[",
 "desc": "old gloves",
-"cls": "["
+"name": "leather gloves",
+"nle_otyp": 136
 },
 {
-"nle_otyp": 137,
-"name": "gauntlets of fumbling",
+"cls": "[",
 "desc": "padded gloves",
-"cls": "["
+"name": "gauntlets of fumbling",
+"nle_otyp": 137
 },
 {
-"nle_otyp": 138,
-"name": "gauntlets of power",
+"cls": "[",
 "desc": "riding gloves",
-"cls": "["
+"name": "gauntlets of power",
+"nle_otyp": 138
 },
 {
-"nle_otyp": 139,
-"name": "gauntlets of dexterity",
+"cls": "[",
 "desc": "fencing gloves",
-"cls": "["
+"name": "gauntlets of dexterity",
+"nle_otyp": 139
 },
 {
-"nle_otyp": 140,
-"name": "low boots",
+"cls": "[",
 "desc": "walking shoes",
-"cls": "["
+"name": "low boots",
+"nle_otyp": 140
 },
 {
-"nle_otyp": 141,
-"name": "iron shoes",
+"cls": "[",
 "desc": "hard shoes",
-"cls": "["
+"name": "iron shoes",
+"nle_otyp": 141
 },
 {
-"nle_otyp": 142,
-"name": "high boots",
+"cls": "[",
 "desc": "jackboots",
-"cls": "["
+"name": "high boots",
+"nle_otyp": 142
 },
 {
-"nle_otyp": 143,
-"name": "speed boots",
+"cls": "[",
 "desc": "combat boots",
-"cls": "["
+"name": "speed boots",
+"nle_otyp": 143
 },
 {
-"nle_otyp": 144,
-"name": "water walking boots",
+"cls": "[",
 "desc": "jungle boots",
-"cls": "["
+"name": "water walking boots",
+"nle_otyp": 144
 },
 {
-"nle_otyp": 145,
-"name": "jumping boots",
+"cls": "[",
 "desc": "hiking boots",
-"cls": "["
+"name": "jumping boots",
+"nle_otyp": 145
 },
 {
-"nle_otyp": 146,
-"name": "elven boots",
+"cls": "[",
 "desc": "mud boots",
-"cls": "["
+"name": "elven boots",
+"nle_otyp": 146
 },
 {
-"nle_otyp": 147,
-"name": "kicking boots",
+"cls": "[",
 "desc": "buckled boots",
-"cls": "["
+"name": "kicking boots",
+"nle_otyp": 147
 },
 {
-"nle_otyp": 148,
-"name": "fumble boots",
+"cls": "[",
 "desc": "riding boots",
-"cls": "["
+"name": "fumble boots",
+"nle_otyp": 148
 },
 {
-"nle_otyp": 149,
-"name": "levitation boots",
+"cls": "[",
 "desc": "snow boots",
-"cls": "["
+"name": "levitation boots",
+"nle_otyp": 149
 },
 {
-"nle_otyp": 150,
-"name": "ring of adornment",
+"cls": "=",
 "desc": "wooden",
-"cls": "="
+"name": "ring of adornment",
+"nle_otyp": 150
 },
 {
-"nle_otyp": 151,
-"name": "ring of gain strength",
+"cls": "=",
 "desc": "granite",
-"cls": "="
+"name": "ring of gain strength",
+"nle_otyp": 151
 },
 {
-"nle_otyp": 152,
-"name": "ring of gain constitution",
+"cls": "=",
 "desc": "opal",
-"cls": "="
+"name": "ring of gain constitution",
+"nle_otyp": 152
 },
 {
-"nle_otyp": 153,
-"name": "ring of increase accuracy",
+"cls": "=",
 "desc": "clay",
-"cls": "="
+"name": "ring of increase accuracy",
+"nle_otyp": 153
 },
 {
-"nle_otyp": 154,
-"name": "ring of increase damage",
+"cls": "=",
 "desc": "coral",
-"cls": "="
+"name": "ring of increase damage",
+"nle_otyp": 154
 },
 {
-"nle_otyp": 155,
-"name": "ring of protection",
+"cls": "=",
 "desc": "black onyx",
-"cls": "="
+"name": "ring of protection",
+"nle_otyp": 155
 },
 {
-"nle_otyp": 156,
-"name": "ring of regeneration",
+"cls": "=",
 "desc": "moonstone",
-"cls": "="
+"name": "ring of regeneration",
+"nle_otyp": 156
 },
 {
-"nle_otyp": 157,
-"name": "ring of searching",
+"cls": "=",
 "desc": "tiger eye",
-"cls": "="
+"name": "ring of searching",
+"nle_otyp": 157
 },
 {
-"nle_otyp": 158,
-"name": "ring of stealth",
+"cls": "=",
 "desc": "jade",
-"cls": "="
+"name": "ring of stealth",
+"nle_otyp": 158
 },
 {
-"nle_otyp": 159,
+"cls": "=",
+"desc": "bronze",
 "name": "ring of sustain ability",
-"desc": "bronze",
-"cls": "="
+"nle_otyp": 159
 },
 {
-"nle_otyp": 160,
-"name": "ring of levitation",
+"cls": "=",
 "desc": "agate",
-"cls": "="
+"name": "ring of levitation",
+"nle_otyp": 160
 },
 {
-"nle_otyp": 161,
-"name": "ring of hunger",
+"cls": "=",
 "desc": "topaz",
-"cls": "="
+"name": "ring of hunger",
+"nle_otyp": 161
 },
 {
-"nle_otyp": 162,
-"name": "ring of aggravate monster",
+"cls": "=",
 "desc": "sapphire",
-"cls": "="
+"name": "ring of aggravate monster",
+"nle_otyp": 162
 },
 {
-"nle_otyp": 163,
+"cls": "=",
+"desc": "ruby",
 "name": "ring of conflict",
-"desc": "ruby",
-"cls": "="
+"nle_otyp": 163
 },
 {
-"nle_otyp": 164,
-"name": "ring of warning",
+"cls": "=",
 "desc": "diamond",
-"cls": "="
+"name": "ring of warning",
+"nle_otyp": 164
 },
 {
-"nle_otyp": 165,
-"name": "ring of poison resistance",
+"cls": "=",
 "desc": "pearl",
-"cls": "="
+"name": "ring of poison resistance",
+"nle_otyp": 165
 },
 {
-"nle_otyp": 166,
+"cls": "=",
+"desc": "iron",
 "name": "ring of fire resistance",
-"desc": "iron",
-"cls": "="
+"nle_otyp": 166
 },
 {
-"nle_otyp": 167,
+"cls": "=",
+"desc": "brass",
 "name": "ring of cold resistance",
-"desc": "brass",
-"cls": "="
+"nle_otyp": 167
 },
 {
-"nle_otyp": 168,
+"cls": "=",
+"desc": "copper",
 "name": "ring of shock resistance",
-"desc": "copper",
-"cls": "="
+"nle_otyp": 168
 },
 {
-"nle_otyp": 169,
-"name": "ring of free action",
+"cls": "=",
 "desc": "twisted",
-"cls": "="
+"name": "ring of free action",
+"nle_otyp": 169
 },
 {
-"nle_otyp": 170,
+"cls": "=",
+"desc": "steel",
 "name": "ring of slow digestion",
-"desc": "steel",
-"cls": "="
+"nle_otyp": 170
 },
 {
-"nle_otyp": 171,
+"cls": "=",
+"desc": "silver",
 "name": "ring of teleportation",
-"desc": "silver",
-"cls": "="
+"nle_otyp": 171
 },
 {
-"nle_otyp": 172,
+"cls": "=",
+"desc": "gold",
 "name": "ring of teleport control",
-"desc": "gold",
-"cls": "="
+"nle_otyp": 172
 },
 {
-"nle_otyp": 173,
-"name": "ring of polymorph",
+"cls": "=",
 "desc": "ivory",
-"cls": "="
+"name": "ring of polymorph",
+"nle_otyp": 173
 },
 {
-"nle_otyp": 174,
+"cls": "=",
+"desc": "emerald",
 "name": "ring of polymorph control",
-"desc": "emerald",
-"cls": "="
+"nle_otyp": 174
 },
 {
-"nle_otyp": 175,
-"name": "ring of invisibility",
+"cls": "=",
 "desc": "wire",
-"cls": "="
+"name": "ring of invisibility",
+"nle_otyp": 175
 },
 {
-"nle_otyp": 176,
-"name": "ring of see invisible",
+"cls": "=",
 "desc": "engagement",
-"cls": "="
+"name": "ring of see invisible",
+"nle_otyp": 176
 },
 {
-"nle_otyp": 177,
-"name": "ring of protection from shape changers",
+"cls": "=",
 "desc": "shiny",
-"cls": "="
+"name": "ring of protection from shape changers",
+"nle_otyp": 177
 },
 {
-"nle_otyp": 178,
-"name": "amulet of ESP",
+"cls": "\"",
 "desc": "circular",
-"cls": "\""
+"name": "amulet of ESP",
+"nle_otyp": 178
 },
 {
-"nle_otyp": 179,
-"name": "amulet of life saving",
+"cls": "\"",
 "desc": "spherical",
-"cls": "\""
+"name": "amulet of life saving",
+"nle_otyp": 179
 },
 {
-"nle_otyp": 180,
-"name": "amulet of strangulation",
+"cls": "\"",
 "desc": "oval",
-"cls": "\""
+"name": "amulet of strangulation",
+"nle_otyp": 180
 },
 {
-"nle_otyp": 181,
-"name": "amulet of restful sleep",
+"cls": "\"",
 "desc": "triangular",
-"cls": "\""
+"name": "amulet of restful sleep",
+"nle_otyp": 181
 },
 {
-"nle_otyp": 182,
-"name": "amulet versus poison",
+"cls": "\"",
 "desc": "pyramidal",
-"cls": "\""
+"name": "amulet versus poison",
+"nle_otyp": 182
 },
 {
-"nle_otyp": 183,
-"name": "amulet of change",
+"cls": "\"",
 "desc": "square",
-"cls": "\""
+"name": "amulet of change",
+"nle_otyp": 183
 },
 {
-"nle_otyp": 184,
-"name": "amulet of unchanging",
+"cls": "\"",
 "desc": "concave",
-"cls": "\""
+"name": "amulet of unchanging",
+"nle_otyp": 184
 },
 {
-"nle_otyp": 185,
+"cls": "\"",
+"desc": "hexagonal",
 "name": "amulet of reflection",
-"desc": "hexagonal",
-"cls": "\""
+"nle_otyp": 185
 },
 {
-"nle_otyp": 186,
-"name": "amulet of magical breathing",
+"cls": "\"",
 "desc": "octagonal",
-"cls": "\""
+"name": "amulet of magical breathing",
+"nle_otyp": 186
 },
 {
-"nle_otyp": 187,
+"cls": "\"",
+"desc": "Amulet of Yendor",
 "name": "cheap plastic imitation of the Amulet of Yendor",
-"desc": "Amulet of Yendor",
-"cls": "\""
+"nle_otyp": 187
 },
 {
-"nle_otyp": 188,
+"cls": "\"",
+"desc": "Amulet of Yendor",
 "name": "Amulet of Yendor",
-"desc": "Amulet of Yendor",
-"cls": "\""
+"nle_otyp": 188
 },
 {
-"nle_otyp": 189,
+"cls": "(",
+"desc": null,
 "name": "large box",
-"desc": null,
-"cls": "("
+"nle_otyp": 189
 },
 {
-"nle_otyp": 190,
+"cls": "(",
+"desc": null,
 "name": "chest",
-"desc": null,
-"cls": "("
+"nle_otyp": 190
 },
 {
-"nle_otyp": 191,
+"cls": "(",
+"desc": null,
 "name": "ice box",
-"desc": null,
-"cls": "("
+"nle_otyp": 191
 },
 {
-"nle_otyp": 192,
+"cls": "(",
+"desc": "bag",
 "name": "sack",
-"desc": "bag",
-"cls": "("
+"nle_otyp": 192
 },
 {
-"nle_otyp": 193,
+"cls": "(",
+"desc": "bag",
 "name": "oilskin sack",
-"desc": "bag",
-"cls": "("
+"nle_otyp": 193
 },
 {
-"nle_otyp": 194,
+"cls": "(",
+"desc": "bag",
 "name": "bag of holding",
-"desc": "bag",
-"cls": "("
+"nle_otyp": 194
 },
 {
-"nle_otyp": 195,
+"cls": "(",
+"desc": "bag",
 "name": "bag of tricks",
-"desc": "bag",
-"cls": "("
+"nle_otyp": 195
 },
 {
-"nle_otyp": 196,
-"name": "skeleton key",
+"cls": "(",
 "desc": "key",
-"cls": "("
+"name": "skeleton key",
+"nle_otyp": 196
 },
 {
-"nle_otyp": 197,
+"cls": "(",
+"desc": null,
 "name": "lock pick",
-"desc": null,
-"cls": "("
+"nle_otyp": 197
 },
 {
-"nle_otyp": 198,
+"cls": "(",
+"desc": null,
 "name": "credit card",
-"desc": null,
-"cls": "("
+"nle_otyp": 198
 },
 {
-"nle_otyp": 199,
+"cls": "(",
+"desc": "candle",
 "name": "tallow candle",
-"desc": "candle",
-"cls": "("
+"nle_otyp": 199
 },
 {
-"nle_otyp": 200,
+"cls": "(",
+"desc": "candle",
 "name": "wax candle",
-"desc": "candle",
-"cls": "("
+"nle_otyp": 200
 },
 {
-"nle_otyp": 201,
+"cls": "(",
+"desc": null,
 "name": "brass lantern",
-"desc": null,
-"cls": "("
+"nle_otyp": 201
 },
 {
-"nle_otyp": 202,
+"cls": "(",
+"desc": "lamp",
 "name": "oil lamp",
-"desc": "lamp",
-"cls": "("
+"nle_otyp": 202
 },
 {
-"nle_otyp": 203,
+"cls": "(",
+"desc": "lamp",
 "name": "magic lamp",
-"desc": "lamp",
-"cls": "("
+"nle_otyp": 203
 },
 {
-"nle_otyp": 204,
+"cls": "(",
+"desc": null,
 "name": "expensive camera",
-"desc": null,
-"cls": "("
+"nle_otyp": 204
 },
 {
-"nle_otyp": 205,
-"name": "mirror",
+"cls": "(",
 "desc": "looking glass",
-"cls": "("
+"name": "mirror",
+"nle_otyp": 205
 },
 {
-"nle_otyp": 206,
-"name": "crystal ball",
+"cls": "(",
 "desc": "glass orb",
-"cls": "("
+"name": "crystal ball",
+"nle_otyp": 206
 },
 {
-"nle_otyp": 207,
+"cls": "(",
+"desc": null,
 "name": "lenses",
-"desc": null,
-"cls": "("
+"nle_otyp": 207
 },
 {
-"nle_otyp": 208,
+"cls": "(",
+"desc": null,
 "name": "blindfold",
-"desc": null,
-"cls": "("
+"nle_otyp": 208
 },
 {
-"nle_otyp": 209,
+"cls": "(",
+"desc": null,
 "name": "towel",
-"desc": null,
-"cls": "("
+"nle_otyp": 209
 },
 {
-"nle_otyp": 210,
+"cls": "(",
+"desc": null,
 "name": "saddle",
-"desc": null,
-"cls": "("
+"nle_otyp": 210
 },
 {
-"nle_otyp": 211,
+"cls": "(",
+"desc": null,
 "name": "leash",
-"desc": null,
-"cls": "("
+"nle_otyp": 211
 },
 {
-"nle_otyp": 212,
+"cls": "(",
+"desc": null,
 "name": "stethoscope",
-"desc": null,
-"cls": "("
+"nle_otyp": 212
 },
 {
-"nle_otyp": 213,
+"cls": "(",
+"desc": null,
 "name": "tinning kit",
-"desc": null,
-"cls": "("
+"nle_otyp": 213
 },
 {
-"nle_otyp": 214,
+"cls": "(",
+"desc": null,
 "name": "tin opener",
-"desc": null,
-"cls": "("
+"nle_otyp": 214
 },
 {
-"nle_otyp": 215,
+"cls": "(",
+"desc": null,
 "name": "can of grease",
-"desc": null,
-"cls": "("
+"nle_otyp": 215
 },
 {
-"nle_otyp": 216,
+"cls": "(",
+"desc": null,
 "name": "figurine",
-"desc": null,
-"cls": "("
+"nle_otyp": 216
 },
 {
-"nle_otyp": 217,
+"cls": "(",
+"desc": null,
 "name": "magic marker",
-"desc": null,
-"cls": "("
+"nle_otyp": 217
 },
 {
-"nle_otyp": 218,
+"cls": "(",
+"desc": null,
 "name": "land mine",
-"desc": null,
-"cls": "("
+"nle_otyp": 218
 },
 {
-"nle_otyp": 219,
+"cls": "(",
+"desc": null,
 "name": "beartrap",
-"desc": null,
-"cls": "("
+"nle_otyp": 219
 },
 {
-"nle_otyp": 220,
+"cls": "(",
+"desc": "whistle",
 "name": "tin whistle",
-"desc": "whistle",
-"cls": "("
+"nle_otyp": 220
 },
 {
-"nle_otyp": 221,
+"cls": "(",
+"desc": "whistle",
 "name": "magic whistle",
-"desc": "whistle",
-"cls": "("
+"nle_otyp": 221
 },
 {
-"nle_otyp": 222,
+"cls": "(",
+"desc": "flute",
 "name": "wooden flute",
-"desc": "flute",
-"cls": "("
+"nle_otyp": 222
 },
 {
-"nle_otyp": 223,
+"cls": "(",
+"desc": "flute",
 "name": "magic flute",
-"desc": "flute",
-"cls": "("
+"nle_otyp": 223
 },
 {
-"nle_otyp": 224,
+"cls": "(",
+"desc": "horn",
 "name": "tooled horn",
-"desc": "horn",
-"cls": "("
+"nle_otyp": 224
 },
 {
-"nle_otyp": 225,
+"cls": "(",
+"desc": "horn",
 "name": "frost horn",
-"desc": "horn",
-"cls": "("
+"nle_otyp": 225
 },
 {
-"nle_otyp": 226,
+"cls": "(",
+"desc": "horn",
 "name": "fire horn",
-"desc": "horn",
-"cls": "("
+"nle_otyp": 226
 },
 {
-"nle_otyp": 227,
+"cls": "(",
+"desc": "horn",
 "name": "horn of plenty",
-"desc": "horn",
-"cls": "("
+"nle_otyp": 227
 },
 {
-"nle_otyp": 228,
+"cls": "(",
+"desc": "harp",
 "name": "wooden harp",
-"desc": "harp",
-"cls": "("
+"nle_otyp": 228
 },
 {
-"nle_otyp": 229,
+"cls": "(",
+"desc": "harp",
 "name": "magic harp",
-"desc": "harp",
-"cls": "("
+"nle_otyp": 229
 },
 {
-"nle_otyp": 230,
+"cls": "(",
+"desc": null,
 "name": "bell",
-"desc": null,
-"cls": "("
+"nle_otyp": 230
 },
 {
-"nle_otyp": 231,
+"cls": "(",
+"desc": null,
 "name": "bugle",
-"desc": null,
-"cls": "("
+"nle_otyp": 231
 },
 {
-"nle_otyp": 232,
+"cls": "(",
+"desc": "drum",
 "name": "leather drum",
-"desc": "drum",
-"cls": "("
+"nle_otyp": 232
 },
 {
-"nle_otyp": 233,
+"cls": "(",
+"desc": "drum",
 "name": "drum of earthquake",
-"desc": "drum",
-"cls": "("
+"nle_otyp": 233
 },
 {
-"nle_otyp": 234,
+"cls": "(",
+"desc": null,
 "name": "pick-axe",
-"desc": null,
-"cls": "("
+"nle_otyp": 234
 },
 {
-"nle_otyp": 235,
-"name": "grappling hook",
+"cls": "(",
 "desc": "iron hook",
-"cls": "("
+"name": "grappling hook",
+"nle_otyp": 235
 },
 {
-"nle_otyp": 236,
+"cls": "(",
+"desc": null,
 "name": "unicorn horn",
-"desc": null,
-"cls": "("
+"nle_otyp": 236
 },
 {
-"nle_otyp": 237,
-"name": "Candelabrum of Invocation",
+"cls": "(",
 "desc": "candelabrum",
-"cls": "("
+"name": "Candelabrum of Invocation",
+"nle_otyp": 237
 },
 {
-"nle_otyp": 238,
-"name": "Bell of Opening",
+"cls": "(",
 "desc": "silver bell",
-"cls": "("
+"name": "Bell of Opening",
+"nle_otyp": 238
 },
 {
-"nle_otyp": 239,
+"cls": "%",
+"desc": null,
 "name": "tripe ration",
-"desc": null,
-"cls": "%"
+"nle_otyp": 239
 },
 {
-"nle_otyp": 240,
+"cls": "%",
+"desc": null,
 "name": "corpse",
-"desc": null,
-"cls": "%"
+"nle_otyp": 240
 },
 {
-"nle_otyp": 241,
+"cls": "%",
+"desc": null,
 "name": "egg",
-"desc": null,
-"cls": "%"
+"nle_otyp": 241
 },
 {
-"nle_otyp": 242,
+"cls": "%",
+"desc": null,
 "name": "meatball",
-"desc": null,
-"cls": "%"
+"nle_otyp": 242
 },
 {
-"nle_otyp": 243,
+"cls": "%",
+"desc": null,
 "name": "meat stick",
-"desc": null,
-"cls": "%"
+"nle_otyp": 243
 },
 {
-"nle_otyp": 244,
+"cls": "%",
+"desc": null,
 "name": "huge chunk of meat",
-"desc": null,
-"cls": "%"
+"nle_otyp": 244
 },
 {
-"nle_otyp": 245,
+"cls": "%",
+"desc": null,
 "name": "meat ring",
-"desc": null,
-"cls": "%"
+"nle_otyp": 245
 },
 {
-"nle_otyp": 246,
+"cls": "%",
+"desc": null,
 "name": "glob of gray ooze",
-"desc": null,
-"cls": "%"
+"nle_otyp": 246
 },
 {
-"nle_otyp": 247,
+"cls": "%",
+"desc": null,
 "name": "glob of brown pudding",
-"desc": null,
-"cls": "%"
+"nle_otyp": 247
 },
 {
-"nle_otyp": 248,
+"cls": "%",
+"desc": null,
 "name": "glob of green slime",
-"desc": null,
-"cls": "%"
+"nle_otyp": 248
 },
 {
-"nle_otyp": 249,
+"cls": "%",
+"desc": null,
 "name": "glob of black pudding",
-"desc": null,
-"cls": "%"
+"nle_otyp": 249
 },
 {
-"nle_otyp": 250,
+"cls": "%",
+"desc": null,
 "name": "kelp frond",
-"desc": null,
-"cls": "%"
+"nle_otyp": 250
 },
 {
-"nle_otyp": 251,
+"cls": "%",
+"desc": null,
 "name": "eucalyptus leaf",
-"desc": null,
-"cls": "%"
+"nle_otyp": 251
 },
 {
-"nle_otyp": 252,
+"cls": "%",
+"desc": null,
 "name": "apple",
-"desc": null,
-"cls": "%"
+"nle_otyp": 252
 },
 {
-"nle_otyp": 253,
+"cls": "%",
+"desc": null,
 "name": "orange",
-"desc": null,
-"cls": "%"
+"nle_otyp": 253
 },
 {
-"nle_otyp": 254,
+"cls": "%",
+"desc": null,
 "name": "pear",
-"desc": null,
-"cls": "%"
+"nle_otyp": 254
 },
 {
-"nle_otyp": 255,
+"cls": "%",
+"desc": null,
 "name": "melon",
-"desc": null,
-"cls": "%"
+"nle_otyp": 255
 },
 {
-"nle_otyp": 256,
+"cls": "%",
+"desc": null,
 "name": "banana",
-"desc": null,
-"cls": "%"
+"nle_otyp": 256
 },
 {
-"nle_otyp": 257,
+"cls": "%",
+"desc": null,
 "name": "carrot",
-"desc": null,
-"cls": "%"
+"nle_otyp": 257
 },
 {
-"nle_otyp": 258,
+"cls": "%",
+"desc": null,
 "name": "sprig of wolfsbane",
-"desc": null,
-"cls": "%"
+"nle_otyp": 258
 },
 {
-"nle_otyp": 259,
+"cls": "%",
+"desc": null,
 "name": "clove of garlic",
-"desc": null,
-"cls": "%"
+"nle_otyp": 259
 },
 {
-"nle_otyp": 260,
+"cls": "%",
+"desc": null,
 "name": "slime mold",
-"desc": null,
-"cls": "%"
+"nle_otyp": 260
 },
 {
-"nle_otyp": 261,
+"cls": "%",
+"desc": null,
 "name": "lump of royal jelly",
-"desc": null,
-"cls": "%"
+"nle_otyp": 261
 },
 {
-"nle_otyp": 262,
+"cls": "%",
+"desc": null,
 "name": "cream pie",
-"desc": null,
-"cls": "%"
+"nle_otyp": 262
 },
 {
-"nle_otyp": 263,
+"cls": "%",
+"desc": null,
 "name": "candy bar",
-"desc": null,
-"cls": "%"
+"nle_otyp": 263
 },
 {
-"nle_otyp": 264,
+"cls": "%",
+"desc": null,
 "name": "fortune cookie",
-"desc": null,
-"cls": "%"
+"nle_otyp": 264
 },
 {
-"nle_otyp": 265,
+"cls": "%",
+"desc": null,
 "name": "pancake",
-"desc": null,
-"cls": "%"
+"nle_otyp": 265
 },
 {
-"nle_otyp": 266,
+"cls": "%",
+"desc": null,
 "name": "lembas wafer",
-"desc": null,
-"cls": "%"
+"nle_otyp": 266
 },
 {
-"nle_otyp": 267,
+"cls": "%",
+"desc": null,
 "name": "cram ration",
-"desc": null,
-"cls": "%"
+"nle_otyp": 267
 },
 {
-"nle_otyp": 268,
+"cls": "%",
+"desc": null,
 "name": "food ration",
-"desc": null,
-"cls": "%"
+"nle_otyp": 268
 },
 {
-"nle_otyp": 269,
+"cls": "%",
+"desc": null,
 "name": "K-ration",
-"desc": null,
-"cls": "%"
+"nle_otyp": 269
 },
 {
-"nle_otyp": 270,
+"cls": "%",
+"desc": null,
 "name": "C-ration",
-"desc": null,
-"cls": "%"
+"nle_otyp": 270
 },
 {
-"nle_otyp": 271,
+"cls": "%",
+"desc": null,
 "name": "tin",
-"desc": null,
-"cls": "%"
+"nle_otyp": 271
 },
 {
-"nle_otyp": 272,
-"name": "potion of gain ability",
+"cls": "!",
 "desc": "ruby",
-"cls": "!"
+"name": "potion of gain ability",
+"nle_otyp": 272
 },
 {
-"nle_otyp": 273,
+"cls": "!",
+"desc": "pink",
 "name": "potion of restore ability",
-"desc": "pink",
-"cls": "!"
+"nle_otyp": 273
 },
 {
-"nle_otyp": 274,
+"cls": "!",
+"desc": "orange",
 "name": "potion of confusion",
-"desc": "orange",
-"cls": "!"
+"nle_otyp": 274
 },
 {
-"nle_otyp": 275,
+"cls": "!",
+"desc": "yellow",
 "name": "potion of blindness",
-"desc": "yellow",
-"cls": "!"
+"nle_otyp": 275
 },
 {
-"nle_otyp": 276,
-"name": "potion of paralysis",
+"cls": "!",
 "desc": "emerald",
-"cls": "!"
+"name": "potion of paralysis",
+"nle_otyp": 276
 },
 {
-"nle_otyp": 277,
+"cls": "!",
+"desc": "dark green",
 "name": "potion of speed",
-"desc": "dark green",
-"cls": "!"
+"nle_otyp": 277
 },
 {
-"nle_otyp": 278,
+"cls": "!",
+"desc": "cyan",
 "name": "potion of levitation",
-"desc": "cyan",
-"cls": "!"
+"nle_otyp": 278
 },
 {
-"nle_otyp": 279,
-"name": "potion of hallucination",
+"cls": "!",
 "desc": "sky blue",
-"cls": "!"
+"name": "potion of hallucination",
+"nle_otyp": 279
 },
 {
-"nle_otyp": 280,
-"name": "potion of invisibility",
+"cls": "!",
 "desc": "brilliant blue",
-"cls": "!"
+"name": "potion of invisibility",
+"nle_otyp": 280
 },
 {
-"nle_otyp": 281,
+"cls": "!",
+"desc": "magenta",
 "name": "potion of see invisible",
-"desc": "magenta",
-"cls": "!"
+"nle_otyp": 281
 },
 {
-"nle_otyp": 282,
-"name": "potion of healing",
+"cls": "!",
 "desc": "purple-red",
-"cls": "!"
+"name": "potion of healing",
+"nle_otyp": 282
 },
 {
-"nle_otyp": 283,
-"name": "potion of extra healing",
+"cls": "!",
 "desc": "puce",
-"cls": "!"
+"name": "potion of extra healing",
+"nle_otyp": 283
 },
 {
-"nle_otyp": 284,
-"name": "potion of gain level",
+"cls": "!",
 "desc": "milky",
-"cls": "!"
+"name": "potion of gain level",
+"nle_otyp": 284
 },
 {
-"nle_otyp": 285,
-"name": "potion of enlightenment",
+"cls": "!",
 "desc": "swirly",
-"cls": "!"
+"name": "potion of enlightenment",
+"nle_otyp": 285
 },
 {
-"nle_otyp": 286,
-"name": "potion of monster detection",
+"cls": "!",
 "desc": "bubbly",
-"cls": "!"
+"name": "potion of monster detection",
+"nle_otyp": 286
 },
 {
-"nle_otyp": 287,
-"name": "potion of object detection",
+"cls": "!",
 "desc": "smoky",
-"cls": "!"
+"name": "potion of object detection",
+"nle_otyp": 287
 },
 {
-"nle_otyp": 288,
-"name": "potion of gain energy",
+"cls": "!",
 "desc": "cloudy",
-"cls": "!"
+"name": "potion of gain energy",
+"nle_otyp": 288
 },
 {
-"nle_otyp": 289,
-"name": "potion of sleeping",
+"cls": "!",
 "desc": "effervescent",
-"cls": "!"
+"name": "potion of sleeping",
+"nle_otyp": 289
 },
 {
-"nle_otyp": 290,
+"cls": "!",
+"desc": "black",
 "name": "potion of full healing",
-"desc": "black",
-"cls": "!"
+"nle_otyp": 290
 },
 {
-"nle_otyp": 291,
-"name": "potion of polymorph",
+"cls": "!",
 "desc": "golden",
-"cls": "!"
+"name": "potion of polymorph",
+"nle_otyp": 291
 },
 {
-"nle_otyp": 292,
-"name": "potion of booze",
+"cls": "!",
 "desc": "brown",
-"cls": "!"
+"name": "potion of booze",
+"nle_otyp": 292
 },
 {
-"nle_otyp": 293,
-"name": "potion of sickness",
+"cls": "!",
 "desc": "fizzy",
-"cls": "!"
+"name": "potion of sickness",
+"nle_otyp": 293
 },
 {
-"nle_otyp": 294,
-"name": "potion of fruit juice",
+"cls": "!",
 "desc": "dark",
-"cls": "!"
+"name": "potion of fruit juice",
+"nle_otyp": 294
 },
 {
-"nle_otyp": 295,
+"cls": "!",
+"desc": "white",
 "name": "potion of acid",
-"desc": "white",
-"cls": "!"
+"nle_otyp": 295
 },
 {
-"nle_otyp": 296,
-"name": "potion of oil",
+"cls": "!",
 "desc": "murky",
-"cls": "!"
+"name": "potion of oil",
+"nle_otyp": 296
 },
 {
-"nle_otyp": 297,
-"name": "potion of water",
+"cls": "!",
 "desc": "clear",
-"cls": "!"
+"name": "potion of water",
+"nle_otyp": 297
 },
 {
-"nle_otyp": 298,
-"name": "scroll of enchant armor",
+"cls": "?",
 "desc": "ZELGO MER",
-"cls": "?"
+"name": "scroll of enchant armor",
+"nle_otyp": 298
 },
 {
-"nle_otyp": 299,
-"name": "scroll of destroy armor",
+"cls": "?",
 "desc": "JUYED AWK YACC",
-"cls": "?"
+"name": "scroll of destroy armor",
+"nle_otyp": 299
 },
 {
-"nle_otyp": 300,
-"name": "scroll of confuse monster",
+"cls": "?",
 "desc": "NR 9",
-"cls": "?"
+"name": "scroll of confuse monster",
+"nle_otyp": 300
 },
 {
-"nle_otyp": 301,
-"name": "scroll of scare monster",
+"cls": "?",
 "desc": "XIXAXA XOXAXA XUXAXA",
-"cls": "?"
+"name": "scroll of scare monster",
+"nle_otyp": 301
 },
 {
-"nle_otyp": 302,
-"name": "scroll of remove curse",
+"cls": "?",
 "desc": "PRATYAVAYAH",
-"cls": "?"
+"name": "scroll of remove curse",
+"nle_otyp": 302
 },
 {
-"nle_otyp": 303,
-"name": "scroll of enchant weapon",
+"cls": "?",
 "desc": "DAIYEN FOOELS",
-"cls": "?"
+"name": "scroll of enchant weapon",
+"nle_otyp": 303
 },
 {
-"nle_otyp": 304,
-"name": "scroll of create monster",
+"cls": "?",
 "desc": "LEP GEX VEN ZEA",
-"cls": "?"
+"name": "scroll of create monster",
+"nle_otyp": 304
 },
 {
-"nle_otyp": 305,
-"name": "scroll of taming",
+"cls": "?",
 "desc": "PRIRUTSENIE",
-"cls": "?"
+"name": "scroll of taming",
+"nle_otyp": 305
 },
 {
-"nle_otyp": 306,
-"name": "scroll of genocide",
+"cls": "?",
 "desc": "ELBIB YLOH",
-"cls": "?"
+"name": "scroll of genocide",
+"nle_otyp": 306
 },
 {
-"nle_otyp": 307,
-"name": "scroll of light",
+"cls": "?",
 "desc": "VERR YED HORRE",
-"cls": "?"
+"name": "scroll of light",
+"nle_otyp": 307
 },
 {
-"nle_otyp": 308,
-"name": "scroll of teleportation",
+"cls": "?",
 "desc": "VENZAR BORGAVVE",
-"cls": "?"
+"name": "scroll of teleportation",
+"nle_otyp": 308
 },
 {
-"nle_otyp": 309,
-"name": "scroll of gold detection",
+"cls": "?",
 "desc": "THARR",
-"cls": "?"
+"name": "scroll of gold detection",
+"nle_otyp": 309
 },
 {
-"nle_otyp": 310,
-"name": "scroll of food detection",
+"cls": "?",
 "desc": "YUM YUM",
-"cls": "?"
+"name": "scroll of food detection",
+"nle_otyp": 310
 },
 {
-"nle_otyp": 311,
-"name": "scroll of identify",
+"cls": "?",
 "desc": "KERNOD WEL",
-"cls": "?"
+"name": "scroll of identify",
+"nle_otyp": 311
 },
 {
-"nle_otyp": 312,
-"name": "scroll of magic mapping",
+"cls": "?",
 "desc": "ELAM EBOW",
-"cls": "?"
+"name": "scroll of magic mapping",
+"nle_otyp": 312
 },
 {
-"nle_otyp": 313,
-"name": "scroll of amnesia",
+"cls": "?",
 "desc": "DUAM XNAHT",
-"cls": "?"
+"name": "scroll of amnesia",
+"nle_otyp": 313
 },
 {
-"nle_otyp": 314,
-"name": "scroll of fire",
+"cls": "?",
 "desc": "ANDOVA BEGARIN",
-"cls": "?"
+"name": "scroll of fire",
+"nle_otyp": 314
 },
 {
-"nle_otyp": 315,
-"name": "scroll of earth",
+"cls": "?",
 "desc": "KIRJE",
-"cls": "?"
+"name": "scroll of earth",
+"nle_otyp": 315
 },
 {
-"nle_otyp": 316,
-"name": "scroll of punishment",
+"cls": "?",
 "desc": "VE FORBRYDERNE",
-"cls": "?"
+"name": "scroll of punishment",
+"nle_otyp": 316
 },
 {
-"nle_otyp": 317,
-"name": "scroll of charging",
+"cls": "?",
 "desc": "HACKEM MUCHE",
-"cls": "?"
+"name": "scroll of charging",
+"nle_otyp": 317
 },
 {
-"nle_otyp": 318,
-"name": "scroll of stinking cloud",
+"cls": "?",
 "desc": "VELOX NEB",
-"cls": "?"
+"name": "scroll of stinking cloud",
+"nle_otyp": 318
 },
 {
-"nle_otyp": 319,
-"name": null,
+"cls": "?",
 "desc": "FOOBIE BLETCH",
-"cls": "?"
+"name": null,
+"nle_otyp": 319
 },
 {
-"nle_otyp": 320,
-"name": null,
+"cls": "?",
 "desc": "TEMOV",
-"cls": "?"
+"name": null,
+"nle_otyp": 320
 },
 {
-"nle_otyp": 321,
-"name": null,
+"cls": "?",
 "desc": "GARVEN DEH",
-"cls": "?"
+"name": null,
+"nle_otyp": 321
 },
 {
-"nle_otyp": 322,
-"name": null,
+"cls": "?",
 "desc": "READ ME",
-"cls": "?"
+"name": null,
+"nle_otyp": 322
 },
 {
-"nle_otyp": 323,
-"name": null,
+"cls": "?",
 "desc": "ETAOIN SHRDLU",
-"cls": "?"
+"name": null,
+"nle_otyp": 323
 },
 {
-"nle_otyp": 324,
-"name": null,
+"cls": "?",
 "desc": "LOREM IPSUM",
-"cls": "?"
+"name": null,
+"nle_otyp": 324
 },
 {
-"nle_otyp": 325,
-"name": null,
+"cls": "?",
 "desc": "FNORD",
-"cls": "?"
+"name": null,
+"nle_otyp": 325
 },
 {
-"nle_otyp": 326,
-"name": null,
+"cls": "?",
 "desc": "KO BATE",
-"cls": "?"
+"name": null,
+"nle_otyp": 326
 },
 {
-"nle_otyp": 327,
-"name": null,
+"cls": "?",
 "desc": "ABRA KA DABRA",
-"cls": "?"
+"name": null,
+"nle_otyp": 327
 },
 {
-"nle_otyp": 328,
-"name": null,
+"cls": "?",
 "desc": "ASHPD SODALG",
-"cls": "?"
+"name": null,
+"nle_otyp": 328
 },
 {
-"nle_otyp": 329,
-"name": null,
+"cls": "?",
 "desc": "ZLORFIK",
-"cls": "?"
+"name": null,
+"nle_otyp": 329
 },
 {
-"nle_otyp": 330,
-"name": null,
+"cls": "?",
 "desc": "GNIK SISI VLE",
-"cls": "?"
+"name": null,
+"nle_otyp": 330
 },
 {
-"nle_otyp": 331,
-"name": null,
+"cls": "?",
 "desc": "HAPAX LEGOMENON",
-"cls": "?"
+"name": null,
+"nle_otyp": 331
 },
 {
-"nle_otyp": 332,
-"name": null,
+"cls": "?",
 "desc": "EIRIS SAZUN IDISI",
-"cls": "?"
+"name": null,
+"nle_otyp": 332
 },
 {
-"nle_otyp": 333,
-"name": null,
+"cls": "?",
 "desc": "PHOL ENDE WODAN",
-"cls": "?"
+"name": null,
+"nle_otyp": 333
 },
 {
-"nle_otyp": 334,
-"name": null,
+"cls": "?",
 "desc": "GHOTI",
-"cls": "?"
+"name": null,
+"nle_otyp": 334
 },
 {
-"nle_otyp": 335,
-"name": null,
+"cls": "?",
 "desc": "MAPIRO MAHAMA DIROMAT",
-"cls": "?"
+"name": null,
+"nle_otyp": 335
 },
 {
-"nle_otyp": 336,
-"name": null,
+"cls": "?",
 "desc": "VAS CORP BET MANI",
-"cls": "?"
+"name": null,
+"nle_otyp": 336
 },
 {
-"nle_otyp": 337,
-"name": null,
+"cls": "?",
 "desc": "XOR OTA",
-"cls": "?"
+"name": null,
+"nle_otyp": 337
 },
 {
-"nle_otyp": 338,
-"name": null,
+"cls": "?",
 "desc": "STRC PRST SKRZ KRK",
-"cls": "?"
+"name": null,
+"nle_otyp": 338
 },
 {
-"nle_otyp": 339,
-"name": "scroll of blank paper",
+"cls": "?",
 "desc": "unlabeled",
-"cls": "?"
+"name": "scroll of blank paper",
+"nle_otyp": 339
 },
 {
-"nle_otyp": 340,
-"name": "spellbook of dig",
+"cls": "+",
 "desc": "parchment",
-"cls": "+"
+"name": "spellbook of dig",
+"nle_otyp": 340
 },
 {
-"nle_otyp": 341,
-"name": "spellbook of magic missile",
+"cls": "+",
 "desc": "vellum",
-"cls": "+"
+"name": "spellbook of magic missile",
+"nle_otyp": 341
 },
 {
-"nle_otyp": 342,
-"name": "spellbook of fireball",
+"cls": "+",
 "desc": "ragged",
-"cls": "+"
+"name": "spellbook of fireball",
+"nle_otyp": 342
 },
 {
-"nle_otyp": 343,
-"name": "spellbook of cone of cold",
+"cls": "+",
 "desc": "dog eared",
-"cls": "+"
+"name": "spellbook of cone of cold",
+"nle_otyp": 343
 },
 {
-"nle_otyp": 344,
-"name": "spellbook of sleep",
+"cls": "+",
 "desc": "mottled",
-"cls": "+"
+"name": "spellbook of sleep",
+"nle_otyp": 344
 },
 {
-"nle_otyp": 345,
-"name": "spellbook of finger of death",
+"cls": "+",
 "desc": "stained",
-"cls": "+"
+"name": "spellbook of finger of death",
+"nle_otyp": 345
 },
 {
-"nle_otyp": 346,
-"name": "spellbook of light",
+"cls": "+",
 "desc": "cloth",
-"cls": "+"
+"name": "spellbook of light",
+"nle_otyp": 346
 },
 {
-"nle_otyp": 347,
-"name": "spellbook of detect monsters",
+"cls": "+",
 "desc": "leathery",
-"cls": "+"
+"name": "spellbook of detect monsters",
+"nle_otyp": 347
 },
 {
-"nle_otyp": 348,
+"cls": "+",
+"desc": "white",
 "name": "spellbook of healing",
-"desc": "white",
-"cls": "+"
+"nle_otyp": 348
 },
 {
-"nle_otyp": 349,
-"name": "spellbook of knock",
+"cls": "+",
 "desc": "pink",
-"cls": "+"
+"name": "spellbook of knock",
+"nle_otyp": 349
 },
 {
-"nle_otyp": 350,
+"cls": "+",
+"desc": "red",
 "name": "spellbook of force bolt",
-"desc": "red",
-"cls": "+"
+"nle_otyp": 350
 },
 {
-"nle_otyp": 351,
+"cls": "+",
+"desc": "orange",
 "name": "spellbook of confuse monster",
-"desc": "orange",
-"cls": "+"
+"nle_otyp": 351
 },
 {
-"nle_otyp": 352,
+"cls": "+",
+"desc": "yellow",
 "name": "spellbook of cure blindness",
-"desc": "yellow",
-"cls": "+"
+"nle_otyp": 352
 },
 {
-"nle_otyp": 353,
-"name": "spellbook of drain life",
+"cls": "+",
 "desc": "velvet",
-"cls": "+"
+"name": "spellbook of drain life",
+"nle_otyp": 353
 },
 {
-"nle_otyp": 354,
-"name": "spellbook of slow monster",
+"cls": "+",
 "desc": "light green",
-"cls": "+"
+"name": "spellbook of slow monster",
+"nle_otyp": 354
 },
 {
-"nle_otyp": 355,
-"name": "spellbook of wizard lock",
+"cls": "+",
 "desc": "dark green",
-"cls": "+"
+"name": "spellbook of wizard lock",
+"nle_otyp": 355
 },
 {
-"nle_otyp": 356,
-"name": "spellbook of create monster",
+"cls": "+",
 "desc": "turquoise",
-"cls": "+"
+"name": "spellbook of create monster",
+"nle_otyp": 356
 },
 {
-"nle_otyp": 357,
-"name": "spellbook of detect food",
+"cls": "+",
 "desc": "cyan",
-"cls": "+"
+"name": "spellbook of detect food",
+"nle_otyp": 357
 },
 {
-"nle_otyp": 358,
-"name": "spellbook of cause fear",
+"cls": "+",
 "desc": "light blue",
-"cls": "+"
+"name": "spellbook of cause fear",
+"nle_otyp": 358
 },
 {
-"nle_otyp": 359,
-"name": "spellbook of clairvoyance",
+"cls": "+",
 "desc": "dark blue",
-"cls": "+"
+"name": "spellbook of clairvoyance",
+"nle_otyp": 359
 },
 {
-"nle_otyp": 360,
-"name": "spellbook of cure sickness",
+"cls": "+",
 "desc": "indigo",
-"cls": "+"
+"name": "spellbook of cure sickness",
+"nle_otyp": 360
 },
 {
-"nle_otyp": 361,
-"name": "spellbook of charm monster",
+"cls": "+",
 "desc": "magenta",
-"cls": "+"
+"name": "spellbook of charm monster",
+"nle_otyp": 361
 },
 {
-"nle_otyp": 362,
-"name": "spellbook of haste self",
+"cls": "+",
 "desc": "purple",
-"cls": "+"
+"name": "spellbook of haste self",
+"nle_otyp": 362
 },
 {
-"nle_otyp": 363,
+"cls": "+",
+"desc": "violet",
 "name": "spellbook of detect unseen",
-"desc": "violet",
-"cls": "+"
+"nle_otyp": 363
 },
 {
-"nle_otyp": 364,
-"name": "spellbook of levitation",
+"cls": "+",
 "desc": "tan",
-"cls": "+"
+"name": "spellbook of levitation",
+"nle_otyp": 364
 },
 {
-"nle_otyp": 365,
-"name": "spellbook of extra healing",
+"cls": "+",
 "desc": "plaid",
-"cls": "+"
+"name": "spellbook of extra healing",
+"nle_otyp": 365
 },
 {
-"nle_otyp": 366,
-"name": "spellbook of restore ability",
+"cls": "+",
 "desc": "light brown",
-"cls": "+"
+"name": "spellbook of restore ability",
+"nle_otyp": 366
 },
 {
-"nle_otyp": 367,
-"name": "spellbook of invisibility",
+"cls": "+",
 "desc": "dark brown",
-"cls": "+"
+"name": "spellbook of invisibility",
+"nle_otyp": 367
 },
 {
-"nle_otyp": 368,
+"cls": "+",
+"desc": "gray",
 "name": "spellbook of detect treasure",
-"desc": "gray",
-"cls": "+"
+"nle_otyp": 368
 },
 {
-"nle_otyp": 369,
-"name": "spellbook of remove curse",
+"cls": "+",
 "desc": "wrinkled",
-"cls": "+"
+"name": "spellbook of remove curse",
+"nle_otyp": 369
 },
 {
-"nle_otyp": 370,
-"name": "spellbook of magic mapping",
+"cls": "+",
 "desc": "dusty",
-"cls": "+"
+"name": "spellbook of magic mapping",
+"nle_otyp": 370
 },
 {
-"nle_otyp": 371,
-"name": "spellbook of identify",
+"cls": "+",
 "desc": "bronze",
-"cls": "+"
+"name": "spellbook of identify",
+"nle_otyp": 371
 },
 {
-"nle_otyp": 372,
+"cls": "+",
+"desc": "copper",
 "name": "spellbook of turn undead",
-"desc": "copper",
-"cls": "+"
+"nle_otyp": 372
 },
 {
-"nle_otyp": 373,
+"cls": "+",
+"desc": "silver",
 "name": "spellbook of polymorph",
-"desc": "silver",
-"cls": "+"
+"nle_otyp": 373
 },
 {
-"nle_otyp": 374,
-"name": "spellbook of teleport away",
+"cls": "+",
 "desc": "gold",
-"cls": "+"
+"name": "spellbook of teleport away",
+"nle_otyp": 374
 },
 {
-"nle_otyp": 375,
-"name": "spellbook of create familiar",
+"cls": "+",
 "desc": "glittering",
-"cls": "+"
+"name": "spellbook of create familiar",
+"nle_otyp": 375
 },
 {
-"nle_otyp": 376,
-"name": "spellbook of cancellation",
+"cls": "+",
 "desc": "shining",
-"cls": "+"
+"name": "spellbook of cancellation",
+"nle_otyp": 376
 },
 {
-"nle_otyp": 377,
-"name": "spellbook of protection",
+"cls": "+",
 "desc": "dull",
-"cls": "+"
+"name": "spellbook of protection",
+"nle_otyp": 377
 },
 {
-"nle_otyp": 378,
-"name": "spellbook of jumping",
+"cls": "+",
 "desc": "thin",
-"cls": "+"
+"name": "spellbook of jumping",
+"nle_otyp": 378
 },
 {
-"nle_otyp": 379,
-"name": "spellbook of stone to flesh",
+"cls": "+",
 "desc": "thick",
-"cls": "+"
+"name": "spellbook of stone to flesh",
+"nle_otyp": 379
 },
 {
-"nle_otyp": 380,
-"name": "spellbook of blank paper",
+"cls": "+",
 "desc": "plain",
-"cls": "+"
+"name": "spellbook of blank paper",
+"nle_otyp": 380
 },
 {
-"nle_otyp": 381,
-"name": "spellbook of novel",
+"cls": "+",
 "desc": "paperback",
-"cls": "+"
+"name": "spellbook of novel",
+"nle_otyp": 381
 },
 {
-"nle_otyp": 382,
-"name": "spellbook of Book of the Dead",
+"cls": "+",
 "desc": "papyrus",
-"cls": "+"
+"name": "spellbook of Book of the Dead",
+"nle_otyp": 382
 },
 {
-"nle_otyp": 383,
-"name": "wand of light",
+"cls": "/",
 "desc": "glass",
-"cls": "/"
+"name": "wand of light",
+"nle_otyp": 383
 },
 {
-"nle_otyp": 384,
-"name": "wand of secret door detection",
+"cls": "/",
 "desc": "balsa",
-"cls": "/"
+"name": "wand of secret door detection",
+"nle_otyp": 384
 },
 {
-"nle_otyp": 385,
-"name": "wand of enlightenment",
+"cls": "/",
 "desc": "crystal",
-"cls": "/"
+"name": "wand of enlightenment",
+"nle_otyp": 385
 },
 {
-"nle_otyp": 386,
-"name": "wand of create monster",
+"cls": "/",
 "desc": "maple",
-"cls": "/"
+"name": "wand of create monster",
+"nle_otyp": 386
 },
 {
-"nle_otyp": 387,
-"name": "wand of wishing",
+"cls": "/",
 "desc": "pine",
-"cls": "/"
+"name": "wand of wishing",
+"nle_otyp": 387
 },
 {
-"nle_otyp": 388,
-"name": "wand of nothing",
+"cls": "/",
 "desc": "oak",
-"cls": "/"
+"name": "wand of nothing",
+"nle_otyp": 388
 },
 {
-"nle_otyp": 389,
-"name": "wand of striking",
+"cls": "/",
 "desc": "ebony",
-"cls": "/"
+"name": "wand of striking",
+"nle_otyp": 389
 },
 {
-"nle_otyp": 390,
-"name": "wand of make invisible",
+"cls": "/",
 "desc": "marble",
-"cls": "/"
+"name": "wand of make invisible",
+"nle_otyp": 390
 },
 {
-"nle_otyp": 391,
-"name": "wand of slow monster",
+"cls": "/",
 "desc": "tin",
-"cls": "/"
+"name": "wand of slow monster",
+"nle_otyp": 391
 },
 {
-"nle_otyp": 392,
-"name": "wand of speed monster",
+"cls": "/",
 "desc": "brass",
-"cls": "/"
+"name": "wand of speed monster",
+"nle_otyp": 392
 },
 {
-"nle_otyp": 393,
-"name": "wand of undead turning",
+"cls": "/",
 "desc": "copper",
-"cls": "/"
+"name": "wand of undead turning",
+"nle_otyp": 393
 },
 {
-"nle_otyp": 394,
-"name": "wand of polymorph",
+"cls": "/",
 "desc": "silver",
-"cls": "/"
+"name": "wand of polymorph",
+"nle_otyp": 394
 },
 {
-"nle_otyp": 395,
-"name": "wand of cancellation",
+"cls": "/",
 "desc": "platinum",
-"cls": "/"
+"name": "wand of cancellation",
+"nle_otyp": 395
 },
 {
-"nle_otyp": 396,
-"name": "wand of teleportation",
+"cls": "/",
 "desc": "iridium",
-"cls": "/"
+"name": "wand of teleportation",
+"nle_otyp": 396
 },
 {
-"nle_otyp": 397,
-"name": "wand of opening",
+"cls": "/",
 "desc": "zinc",
-"cls": "/"
+"name": "wand of opening",
+"nle_otyp": 397
 },
 {
-"nle_otyp": 398,
-"name": "wand of locking",
+"cls": "/",
 "desc": "aluminum",
-"cls": "/"
+"name": "wand of locking",
+"nle_otyp": 398
 },
 {
-"nle_otyp": 399,
-"name": "wand of probing",
+"cls": "/",
 "desc": "uranium",
-"cls": "/"
+"name": "wand of probing",
+"nle_otyp": 399
 },
 {
-"nle_otyp": 400,
-"name": "wand of digging",
+"cls": "/",
 "desc": "iron",
-"cls": "/"
+"name": "wand of digging",
+"nle_otyp": 400
 },
 {
-"nle_otyp": 401,
-"name": "wand of magic missile",
+"cls": "/",
 "desc": "steel",
-"cls": "/"
+"name": "wand of magic missile",
+"nle_otyp": 401
 },
 {
-"nle_otyp": 402,
-"name": "wand of fire",
+"cls": "/",
 "desc": "hexagonal",
-"cls": "/"
+"name": "wand of fire",
+"nle_otyp": 402
 },
 {
-"nle_otyp": 403,
-"name": "wand of cold",
+"cls": "/",
 "desc": "short",
-"cls": "/"
+"name": "wand of cold",
+"nle_otyp": 403
 },
 {
-"nle_otyp": 404,
-"name": "wand of sleep",
+"cls": "/",
 "desc": "runed",
-"cls": "/"
+"name": "wand of sleep",
+"nle_otyp": 404
 },
 {
-"nle_otyp": 405,
-"name": "wand of death",
+"cls": "/",
 "desc": "long",
-"cls": "/"
+"name": "wand of death",
+"nle_otyp": 405
 },
 {
-"nle_otyp": 406,
-"name": "wand of lightning",
+"cls": "/",
 "desc": "curved",
-"cls": "/"
+"name": "wand of lightning",
+"nle_otyp": 406
 },
 {
-"nle_otyp": 407,
-"name": null,
+"cls": "/",
 "desc": "forked",
-"cls": "/"
+"name": null,
+"nle_otyp": 407
 },
 {
-"nle_otyp": 408,
-"name": null,
+"cls": "/",
 "desc": "spiked",
-"cls": "/"
-},
-{
-"nle_otyp": 409,
 "name": null,
+"nle_otyp": 408
+},
+{
+"cls": "/",
 "desc": "jeweled",
-"cls": "/"
+"name": null,
+"nle_otyp": 409
 },
 {
-"nle_otyp": 410,
+"cls": "$",
+"desc": null,
 "name": "gold piece",
-"desc": null,
-"cls": "$"
+"nle_otyp": 410
 },
 {
-"nle_otyp": 411,
+"cls": "*",
+"desc": "white",
 "name": "dilithium crystal",
-"desc": "white",
-"cls": "*"
+"nle_otyp": 411
 },
 {
-"nle_otyp": 412,
+"cls": "*",
+"desc": "white",
 "name": "diamond",
-"desc": "white",
-"cls": "*"
+"nle_otyp": 412
 },
 {
-"nle_otyp": 413,
+"cls": "*",
+"desc": "red",
 "name": "ruby",
-"desc": "red",
-"cls": "*"
+"nle_otyp": 413
 },
 {
-"nle_otyp": 414,
+"cls": "*",
+"desc": "orange",
 "name": "jacinth stone",
-"desc": "orange",
-"cls": "*"
+"nle_otyp": 414
 },
 {
-"nle_otyp": 415,
+"cls": "*",
+"desc": "blue",
 "name": "sapphire",
-"desc": "blue",
-"cls": "*"
+"nle_otyp": 415
 },
 {
-"nle_otyp": 416,
+"cls": "*",
+"desc": "black",
 "name": "black opal",
-"desc": "black",
-"cls": "*"
+"nle_otyp": 416
 },
 {
-"nle_otyp": 417,
+"cls": "*",
+"desc": "green",
 "name": "emerald",
-"desc": "green",
-"cls": "*"
+"nle_otyp": 417
 },
 {
-"nle_otyp": 418,
+"cls": "*",
+"desc": "green",
 "name": "turquoise stone",
-"desc": "green",
-"cls": "*"
+"nle_otyp": 418
 },
 {
-"nle_otyp": 419,
+"cls": "*",
+"desc": "yellow",
 "name": "citrine stone",
-"desc": "yellow",
-"cls": "*"
+"nle_otyp": 419
 },
 {
-"nle_otyp": 420,
+"cls": "*",
+"desc": "green",
 "name": "aquamarine stone",
-"desc": "green",
-"cls": "*"
+"nle_otyp": 420
 },
 {
-"nle_otyp": 421,
+"cls": "*",
+"desc": "yellowish brown",
 "name": "amber stone",
-"desc": "yellowish brown",
-"cls": "*"
+"nle_otyp": 421
 },
 {
-"nle_otyp": 422,
+"cls": "*",
+"desc": "yellowish brown",
 "name": "topaz stone",
-"desc": "yellowish brown",
-"cls": "*"
+"nle_otyp": 422
 },
 {
-"nle_otyp": 423,
+"cls": "*",
+"desc": "black",
 "name": "jet stone",
-"desc": "black",
-"cls": "*"
+"nle_otyp": 423
 },
 {
-"nle_otyp": 424,
+"cls": "*",
+"desc": "white",
 "name": "opal",
-"desc": "white",
-"cls": "*"
+"nle_otyp": 424
 },
 {
-"nle_otyp": 425,
+"cls": "*",
+"desc": "yellow",
 "name": "chrysoberyl stone",
-"desc": "yellow",
-"cls": "*"
+"nle_otyp": 425
 },
 {
-"nle_otyp": 426,
+"cls": "*",
+"desc": "red",
 "name": "garnet stone",
-"desc": "red",
-"cls": "*"
+"nle_otyp": 426
 },
 {
-"nle_otyp": 427,
+"cls": "*",
+"desc": "violet",
 "name": "amethyst stone",
-"desc": "violet",
-"cls": "*"
+"nle_otyp": 427
 },
 {
-"nle_otyp": 428,
+"cls": "*",
+"desc": "red",
 "name": "jasper stone",
-"desc": "red",
-"cls": "*"
+"nle_otyp": 428
 },
 {
-"nle_otyp": 429,
+"cls": "*",
+"desc": "violet",
 "name": "fluorite stone",
-"desc": "violet",
-"cls": "*"
+"nle_otyp": 429
 },
 {
-"nle_otyp": 430,
+"cls": "*",
+"desc": "black",
 "name": "obsidian stone",
-"desc": "black",
-"cls": "*"
+"nle_otyp": 430
 },
 {
-"nle_otyp": 431,
+"cls": "*",
+"desc": "orange",
 "name": "agate stone",
-"desc": "orange",
-"cls": "*"
+"nle_otyp": 431
 },
 {
-"nle_otyp": 432,
+"cls": "*",
+"desc": "green",
 "name": "jade stone",
-"desc": "green",
-"cls": "*"
+"nle_otyp": 432
 },
 {
-"nle_otyp": 433,
-"name": "worthless piece of white glass",
+"cls": "*",
 "desc": "white",
-"cls": "*"
+"name": "worthless piece of white glass",
+"nle_otyp": 433
 },
 {
-"nle_otyp": 434,
-"name": "worthless piece of blue glass",
+"cls": "*",
 "desc": "blue",
-"cls": "*"
+"name": "worthless piece of blue glass",
+"nle_otyp": 434
 },
 {
-"nle_otyp": 435,
-"name": "worthless piece of red glass",
+"cls": "*",
 "desc": "red",
-"cls": "*"
+"name": "worthless piece of red glass",
+"nle_otyp": 435
 },
 {
-"nle_otyp": 436,
-"name": "worthless piece of yellowish brown glass",
+"cls": "*",
 "desc": "yellowish brown",
-"cls": "*"
+"name": "worthless piece of yellowish brown glass",
+"nle_otyp": 436
 },
 {
-"nle_otyp": 437,
-"name": "worthless piece of orange glass",
+"cls": "*",
 "desc": "orange",
-"cls": "*"
+"name": "worthless piece of orange glass",
+"nle_otyp": 437
 },
 {
-"nle_otyp": 438,
-"name": "worthless piece of yellow glass",
+"cls": "*",
 "desc": "yellow",
-"cls": "*"
+"name": "worthless piece of yellow glass",
+"nle_otyp": 438
 },
 {
-"nle_otyp": 439,
-"name": "worthless piece of black glass",
+"cls": "*",
 "desc": "black",
-"cls": "*"
+"name": "worthless piece of black glass",
+"nle_otyp": 439
 },
 {
-"nle_otyp": 440,
-"name": "worthless piece of green glass",
+"cls": "*",
 "desc": "green",
-"cls": "*"
+"name": "worthless piece of green glass",
+"nle_otyp": 440
 },
 {
-"nle_otyp": 441,
-"name": "worthless piece of violet glass",
+"cls": "*",
 "desc": "violet",
-"cls": "*"
+"name": "worthless piece of violet glass",
+"nle_otyp": 441
 },
 {
-"nle_otyp": 442,
+"cls": "*",
+"desc": "gray",
 "name": "luckstone",
-"desc": "gray",
-"cls": "*"
+"nle_otyp": 442
 },
 {
-"nle_otyp": 443,
+"cls": "*",
+"desc": "gray",
 "name": "loadstone",
-"desc": "gray",
-"cls": "*"
+"nle_otyp": 443
 },
 {
-"nle_otyp": 444,
+"cls": "*",
+"desc": "gray",
 "name": "touchstone",
-"desc": "gray",
-"cls": "*"
+"nle_otyp": 444
 },
 {
-"nle_otyp": 445,
+"cls": "*",
+"desc": "gray",
 "name": "flint stone",
-"desc": "gray",
-"cls": "*"
+"nle_otyp": 445
 },
 {
-"nle_otyp": 446,
+"cls": "*",
+"desc": null,
 "name": "rock",
-"desc": null,
-"cls": "*"
+"nle_otyp": 446
 },
 {
-"nle_otyp": 447,
+"cls": "`",
+"desc": null,
 "name": "boulder",
-"desc": null,
-"cls": "`"
+"nle_otyp": 447
 },
 {
-"nle_otyp": 448,
+"cls": "`",
+"desc": null,
 "name": "statue",
-"desc": null,
-"cls": "`"
+"nle_otyp": 448
 },
 {
-"nle_otyp": 449,
+"cls": "0",
+"desc": null,
 "name": "heavy iron ball",
-"desc": null,
-"cls": "0"
+"nle_otyp": 449
 },
 {
-"nle_otyp": 450,
+"cls": "_",
+"desc": null,
 "name": "iron chain",
-"desc": null,
-"cls": "_"
+"nle_otyp": 450
 },
 {
-"nle_otyp": 451,
+"cls": ".",
+"desc": "splash of venom",
 "name": "blinding venom",
-"desc": "splash of venom",
-"cls": "."
+"nle_otyp": 451
 },
 {
-"nle_otyp": 452,
-"name": "acid venom",
+"cls": ".",
 "desc": "splash of venom",
-"cls": "."
+"name": "acid venom",
+"nle_otyp": 452
 }
 ]
 }

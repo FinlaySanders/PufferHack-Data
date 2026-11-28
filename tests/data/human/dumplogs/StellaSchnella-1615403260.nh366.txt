@@ -1,0 +1,473 @@
+Unix NetHack Version 3.6.6-0 post-release - last build Sun Mar 15 07:25:42 2020 (36ee1849b1932d72a2340233c57701b1274c90ee,branch:NetHack-3.6).
+
+Game began 2021-03-10 19:07:40, ended 2021-03-11 00:30:39.
+
+StellaSchnella, chaotic male elven Wizard
+
+            -----                                             -----
+             ...|                                             |...    2
+     ---------..--   ------                        -----     --..---------
+     |.....?.|...-- --......                      .......   --...|.......|
+     |......%|%%..---...%....         -+-        ..[......---..4.|.%A.0..|
+     |..._[..)%....%.%.$......         .        ...............@@-A.Ah%..|
+     |....%%.|.%..---.........         .        -.........---?...|.%.@'.@|5
+     |.......|.%.-- --.)....           |         -.......-  --...|.....A.|
+     ---------..--   ----.-                      ----|----   --?.--------- 3
+             ...|      |...-------           -------...---    |...   5   5
+            -----      |..).[%.%.|      ..   |............    -----
+                       -------...--     ... --......%%....
+                             |....--   ..  --.......%.....
+                             ---...----.----.%....%.......
+                               |.$....%............)%.....
+                               --------------------------
+StellaSchn the Master Mind Flayer  St:17 Dx:11 Co:13 In:19 Wi:12 Ch:9  Chaotic
+Astral Plane $:87 HP:22(55) Pw:30(154) AC:-10 HD:13 T:6527  Satiated Fly
+
+Latest messages:
+ The fire giant is killed!
+ The Angel of Moloch swings his long sword at the giant ant.
+ The Angel of Moloch hits the giant ant.
+ The giant ant is killed!
+ The priestess of Moloch swings her mace at the killer bee.
+ The priestess of Moloch hits the killer bee.
+ The killer bee is killed!
+ The Angel of Moloch swings her long sword at the giant beetle.
+ The Angel of Moloch hits the giant beetle.
+ The giant beetle is killed!
+ Pick an object.
+ What do you want to remove? [E or ?*]
+ You cannot take off your gloves to remove the ring.
+ Unknown command ' '.
+ What do you want to use or apply? [abekm-pr-vyABIJMY or ?*]
+ N - a potion of holy water.
+ The glass golem turns to flee.
+ The Angel of Moloch swings her long sword at the Angel of Thoth.
+ The Angel of Moloch misses the Angel of Thoth.
+ The Angel of Moloch swings her long sword at the Angel of Thoth.
+ The Angel of Moloch hits the Angel of Thoth.
+ The Angel of Moloch hits the Angel of Thoth.
+ What do you want to dip? [$abej-pr-yA-EH-JMNQSU-WY or ?*]
+ What do you want to dip a +0 pair of leather gloves (being worn) into? [N or ?*]
+ Your pair of leather gloves glows amber.
+ What do you want to remove? [cEP or ?*]
+ You were wearing an uncursed ring of conflict (on left hand).
+ The Angel of Thoth swings her long sword.
+ The Angel of Thoth hits!
+ The Angel of Thoth swings her long sword.
+ The Angel of Thoth hits!
+ The Angel of Thoth hits!
+ The Angel of Thoth casts a spell at you!
+ You are hit by a shower of missiles!
+ The missiles bounce off!
+ What do you want to sacrifice? [l or ?*]
+ Never mind.
+ There is a high altar to Anhur (chaotic) here.
+ What do you want to sacrifice? [l or ?*]
+ You offer the Amulet of Yendor to Anhur...
+ An invisible choir sings, and you are bathed in radiance...
+ The voice of Anhur booms out: "Mortal, thou hast done well!"
+ "In return for thy service, I grant thee the gift of Immortality!"
+ You ascend to the status of Demigod...
+ Do you want your possessions identified? [ynq] (y)
+ Do you want to see your attributes? [ynq] (y)
+ Do you want an account of creatures vanquished? [ynaq] (y)
+ Do you want a list of species genocided and extinct? [ynq] (y)
+ Do you want to see your conduct? [ynq] (y)
+ Do you want to see the dungeon overview? [ynq] (y)
+
+Inventory:
+ Coins
+  $ - 87 gold pieces
+ Amulets
+  E - an uncursed amulet of life saving (being worn)
+  j - the blessed Eye of the Aethiopica
+ Weapons
+  w - a blessed +1 quarterstaff (weapon in hands)
+ Armor
+  Q - an uncursed thoroughly burnt +0 elven leather helm (being worn)
+  H - an uncursed thoroughly burnt +0 pair of leather gloves (being worn)
+  S - a cursed thoroughly burnt +0 pair of speed boots (being worn)
+  W - an uncursed +0 pair of water walking boots
+  U - a cursed thoroughly burnt +0 cloak of magic resistance (being worn)
+  h - an uncursed +1 silver dragon scale mail (being worn)
+ Scrolls
+  C - a blessed scroll of blank paper
+  x - an uncursed scroll of destroy armor
+ Rings
+  c - an uncursed ring of conflict
+  P - a blessed ring of polymorph control named B (on right hand)
+  V - an uncursed ring of teleport control
+ Wands
+  J - a wand of cancellation (0:0)
+  M - a wand of death (0:0)
+  o - a wand of death (2:3)
+  I - a wand of digging (0:0)
+  r - a cursed wand of digging (0:0)
+  B - a blessed wand of polymorph (1:0)
+  p - a wand of polymorph (0:1)
+  y - a wand of polymorph (2:0)
+  t - a wand of secret door detection (0:1)
+  s - a wand of sleep (1:11)
+  k - a wand of sleep (0:1)
+  v - a cursed wand of teleportation (4:1)
+ Tools
+  n - an uncursed oilskin sack containing 14 items
+  a - an uncursed tooled horn
+  b - an uncursed blindfold
+  m - a crystal ball (1:0)
+  A - a magic marker (1:12)
+  e - an uncursed skeleton key named r:poison
+  Y - an uncursed stethoscope
+  u - a blessed +0 unicorn horn
+ Gems/Stones
+  D - an uncursed turquoise stone
+
+Contents of the oilskin sack:
+  a blessed scroll of amnesia
+  3 uncursed scrolls of blank paper
+  2 uncursed scrolls of create monster
+  a blessed scroll of identify
+  a cursed scroll of identify
+  an uncursed scroll of light
+  an uncursed scroll of magic mapping
+  an uncursed scroll of scare monster
+  an uncursed potion of booze
+  an uncursed potion of full healing
+  an uncursed potion of restore ability
+  an uncursed potion of see invisible
+  4 uncursed potions of water
+  a potion of unholy water
+
+StellaSchnella the Wizard's attributes:
+
+Background:
+ You were in male master mind flayer form.
+ You were actually an Enchanter, a level 17 male elven Wizard.
+ You were chaotic, on a mission for Anhur
+ who was opposed by Ptah (lawful) and Thoth (neutral).
+ You started out female.
+ You were in the endgame, on the Astral Plane.
+ You entered the dungeon 6527 turns ago.
+ It was the midnight hour.
+
+Basics:
+ You had 22 out of 55 hit points.
+ You had 30 out of 154 energy points (spell power).
+ You had 13 hit dice.
+ Your armor class was -10.
+ Your wallet contained 87 zorkmids.
+ Autopickup was off.
+
+Final Characteristics:
+ Your strength was 17.
+ Your dexterity was 11.
+ Your constitution was 13.
+ Your intelligence was 19.
+ Your wisdom was 12.
+ Your charisma was 9.
+
+Final Status:
+ You were transformed.
+ You were flying.
+ You were satiated.
+ You were unencumbered.
+ You were wielding a quarterstaff.
+ You had expert skill with quarterstaff.
+
+Final Attributes:
+ You were piously aligned.
+ You were magic-protected.
+ You were sleep resistant.
+ You were poison resistant.
+ You saw invisible.
+ You were telepathic.
+ You were warned.
+ You had infravision.
+ You were invisible to others.
+ You had teleport control.
+ You were warded.
+ You took half spell damage.
+ You had polymorph control.
+ You were polymorphed into a master mind flayer.
+ You were very fast.
+ You had reflection.
+ Your life would have been saved.
+ You survived.
+
+Vanquished creatures:
+    Orcus
+    Juiblex
+the Wizard of Yendor (4 times)
+    Pestilence (twice)
+    Famine (thrice)
+    Vlad the Impaler
+  2 high priests
+ an iron golem
+  2 storm giants
+  a balrog
+  a purple worm
+  2 gray dragons
+ 10 silver dragons
+  a white dragon
+  3 black dragons
+  3 blue dragons
+  6 minotaurs
+the Dark One
+  2 baluchitheria
+ 12 Angels
+  a stone golem
+  a master mind flayer
+  a Nazgul
+  2 guardian nagas
+ 16 vampire lords
+  a skeleton
+  a shopkeeper
+ 13 aligned priests
+  4 liches
+  3 nurses
+ an ice devil
+  a nalfeshnee
+  a lurker above
+ an ettin
+ 10 vampires
+  2 lieutenants
+ 10 ghosts
+  a valkyrie
+  2 winged gargoyles
+  4 long worms
+  3 fire giants
+  2 ogre kings
+ an ice troll
+  a rock troll
+  2 Elvenkings
+  2 hezrous
+  5 bone devils
+  4 large mimics
+  3 couatls
+  2 stalkers
+  2 earth elementals
+  2 water elementals
+  a giant mummy
+  2 black nagas
+  9 xorns
+  3 giant zombies
+ an elf-lord
+  a sergeant
+  2 barbed devils
+  a salamander
+  a warhorse
+  2 xans
+  2 ettin mummies
+ an ogre lord
+  a quantum mechanic
+  4 trolls
+  a sasquatch
+ an erinys
+  2 mariliths
+  2 sharks
+  a gelatinous cube
+  a pyrolisk
+  a large dog
+  a gargoyle
+  5 tengu
+  2 leocrottas
+  a mountain centaur
+  5 stone giants
+ an elf mummy
+  a red naga
+  a green slime
+  3 pit vipers
+ 26 wraiths
+  a carnivorous ape
+  4 ettin zombies
+ 21 soldiers
+  2 succubi
+  3 horned devils
+  2 incubi
+  a chameleon
+  a crocodile
+ 28 giant beetles
+  2 cockatrices
+  a wolf
+  a lynx
+  a gremlin
+  4 leprechauns
+  a giant spider
+  3 scorpions
+ 17 vampire bats
+  a gnome king
+  4 rust monsters
+  2 owlbears
+  2 yetis
+  3 giant eels
+  5 chickatrices
+  a jaguar
+  a black unicorn
+  9 ravens
+  a gnome mummy
+  a snake
+  5 human zombies
+ 33 soldier ants
+ 20 fire ants
+  3 imps
+  a lemure
+  2 quasits
+  a fog cloud
+  2 gnome lords
+  3 elf zombies
+  2 ghouls
+  a straw golem
+  2 jellyfish
+ 34 giant ants
+  a floating eye
+  a kitten
+  2 dwarves
+  6 homunculi
+  8 giant bats
+  a monkey
+  2 orc zombies
+  5 dwarf zombies
+ 26 killer bees
+  a hobbit
+  2 manes
+  a hobgoblin
+  a giant rat
+  a cave spider
+  a yellow mold
+ 13 gnomes
+  8 gnome zombies
+  a gecko
+  3 jackals
+  3 goblins
+  2 grid bugs
+  5 bats
+  2 lichens
+  3 kobold zombies
+  4 newts
+585 creatures vanquished.
+
+Genocided or extinct species:
+ liches
+ demiliches
+ master liches
+ arch-liches
+ erinyes (extinct)
+4 species genocided.
+1 species extinct.
+
+Voluntary challenges:
+ You genocided 4 types of monsters.
+ You used 8 wishes.
+ You did not wish for any artifacts.
+
+The Elemental Planes:
+   Astral Plane: <- You are here.
+      Some temples.
+   Plane of Water:
+   Plane of Fire:
+   Plane of Air:
+   Plane of Earth:
+The Dungeons of Doom: levels 1 to 28
+   Level 1:
+      One way stairs up to The Elemental Planes.
+   Level 2:
+      An untended shop, a fountain.
+   Level 3:
+      Stairs down to The Gnomish Mines.
+   Level 4:
+   Level 5:
+      A fountain, a grave.
+   Level 6:
+   Level 7:
+      A fountain.
+   Level 8:
+      A fountain, a sink, a grave.
+   Level 9:
+      Many fountains.
+   Level 10:
+   Level 11:
+      An altar to Anhur.
+   Level 12:
+      A fountain.
+   Level 13:
+      A sink, many graves.
+   Level 14:
+      An altar to Anhur, a fountain.
+   Level 15:
+   Level 16:
+      Summoned by Neferet the Green.
+      Portal to The Quest.
+   Level 17:
+   Level 18:
+      A primitive area.
+   Level 19:
+   Level 20:
+      A temple, a grave.
+   Level 21:
+   Level 22:
+      A fountain.
+   Level 23:
+      An altar to Anhur, a fountain.
+   Level 24:
+      Some fountains.
+   Level 25:
+      A fountain.
+   Level 26:
+      A fountain.
+   Level 27:
+   Level 28:
+      A fountain.
+      The castle (play notes "EECDF" to open or close drawbridge).
+      Connection to Gehennom.
+Gehennom: levels 29 to 49
+   Level 29:
+   Level 30:
+   Level 31:
+   Level 32:
+   Level 33:
+   Level 34:
+   Level 35:
+      A fountain.
+   Level 36: "Baalzebub"
+   Level 37: "righthand is up"
+      Stairs up to Vlad's Tower, level 36.
+   Level 38: "ORCUS"
+      An untended shop, an altar, many graves.
+   Level 39:
+   Level 40:
+   Level 41:
+   Level 42:
+   Level 43:
+   Level 44:
+   Level 45:
+   Level 46:
+   Level 47:
+   Level 48:
+   Level 49:
+      A temple, many graves.
+      Moloch's Sanctum.
+The Gnomish Mines: levels 4 to 5
+   Level 4:
+   Level 5:
+The Quest: levels 1 to 5
+   Level 1:
+      Given quest by Neferet the Green.
+   Level 2:
+   Level 3:
+   Level 4:
+   Level 5:
+      A temple.
+Vlad's Tower: levels 36 up to 34
+   Level 34:
+   Level 35:
+   Level 36:
+
+Goodbye StellaSchnella the Demigod...
+
+You went to your reward with 887160 points,
+The Eye of the Aethiopica (worth 4000 zorkmids and 10000 points)
+       1 turquoise stone (worth 2000 zorkmids),
+       1 amulet of life saving (worth 150 zorkmids),
+and 87 pieces of gold, after 6527 moves.
+You were level 17 with a maximum of 84 hit points when you ascended.
+

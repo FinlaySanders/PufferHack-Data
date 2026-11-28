@@ -1,5 +1,7 @@
 # Levels and branches (tracker/levels.py)
 
+> Written during development (2026-11). The scripts and results it cites under `validation/`, `gt/`, `gtmsg/`, `eval/` and `data/` belonged to the tracker's first evaluation harness; they are no longer in the tree and are in the history at commit 16777d3. Line references `file.c:N` are to NetHack 3.6.6.
+
 The status line shows the depth (`Dlvl:N`), the quest (`Home N`), Fort Ludios and the planes, but not the Gnomish Mines,
 Sokoban, Gehennom or Vlad's Tower. `LevelTracker` recovers them from the map.
 
@@ -38,5 +40,5 @@ Rows get `stats.lv` (level id), `stats.branch`, `stats.special`; the summary has
   confirmed): main 99.2 / 98.6%, Mines 97.2 / 97.7%, Sokoban 98.9 / 99.0%, Gehennom 99.5 / 98.7%, Vlad's 99.2 / 98.5%.
   Landmarks found: Oracle 98%, Valley 99%, Sanctum 97%, Minetown 96%, Sokoban entrance 95%, Vlad's entrance 90%,
   Mines entrance 92%, Rogue level 93%, Castle 90%, Big Room 85%, quest portal 86% (the call comes on arrival, the overview
-  names the portal only once it is found). nh-profiles tools/levels_dumplog.py + levels_dumplog_sum.py.
+  names the portal only once it is found). nh-profiles tracker/tools/levels_dumplog.py + levels_dumplog_sum.py.
 - cost: +13% tracker time on long games.

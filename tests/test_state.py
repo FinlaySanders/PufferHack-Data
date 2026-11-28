@@ -11,11 +11,10 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from tracker import doname as D  # noqa: E402
-from tracker import props as P  # noqa: E402
 from tracker.state import expand_letters, load, track  # noqa: E402
 
-REC = os.path.join(ROOT, 'data/human/recordings/')
-DUMP = os.path.join(ROOT, 'data/human/dumplogs/')
+REC = os.path.join(ROOT, 'tests/data/human/recordings/')
+DUMP = os.path.join(ROOT, 'tests/data/human/dumplogs/')
 T0 = 1600000000
 
 
@@ -146,8 +145,7 @@ def test_timeline_roundtrip(tmp_path):
 # ---------------------------------------------------------------- local NAO games and the ground truth corpus
 
 def _need(p):
-    if not os.path.exists(p):
-        pytest.skip('local data not present: ' + p)
+    assert os.path.exists(p), p
     return p
 
 
@@ -177,7 +175,7 @@ def test_role_from_status_title():
 
 
 def test_tty_sample_matches_dumplog():
-    S = os.path.join(ROOT, 'data/samples/')
+    S = os.path.join(ROOT, 'tests/data/samples/')
     tl = track(_need(S + 'caymanjim-2020-02-20.18:52:50.ttyrec.bz2'), dumplog=_need(S + 'caymanjim-1582224770.nh364.txt'))
     inv_ = tl.summary['reconcile']['inventory']
     # the end state is the tracker's own, not the identified disclosure list (eval/FIXES.md, REVIEW_1 finding 1)
@@ -186,7 +184,7 @@ def test_tty_sample_matches_dumplog():
 
 
 def test_ground_truth_game_with_inventory_checks():
-    d = os.path.join(ROOT, 'data/corpus_inv/mid')
+    d = os.path.join(ROOT, 'tests/data/corpus_inv/mid')
     name = 'ch_g000009'
     _need(os.path.join(d, name + '.state.jsonl.gz'))
     states = []

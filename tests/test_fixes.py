@@ -7,7 +7,6 @@ import json
 import os
 import sys
 
-import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fixlib as L  # noqa: E402
@@ -27,8 +26,7 @@ SPIRI = L.SAMPLES + 'spiridion-2018-10-31.22:29:22.ttyrec.bz2'
 
 
 def _need(p):
-    if not os.path.exists(p):
-        pytest.skip('data not present: ' + p)
+    assert os.path.exists(p), p
     return p
 
 
@@ -381,14 +379,10 @@ def test_end_echoed_disclosure_answer():
 
 
 def test_end_disclosure_ground_truth_variant():
-    """data/var_disclose: the same games replayed with the disclosure prompted: the final inventory equals the one of
+    """tests/data/var_disclose: the same games replayed with the disclosure prompted: the final inventory equals the one of
     the game without disclosure"""
-    d = os.path.join(L.ROOT, 'data/var_disclose')
-    names = sorted(os.path.basename(p)[:-4] for p in __import__('glob').glob(d + '/*/*.res'))
-    if not names:
-        pytest.skip('data/var_disclose not built')
-    names = [n for n in names if n in ('bo_g000003', 'bo_g000573', 'ch_g000000', 'ch_g000012', 'ch_g000483')]
-    for n in names:
+    d = os.path.join(L.ROOT, 'tests/data/var_disclose')
+    for n in ('bo_g000003', 'bo_g000573', 'ch_g000000', 'ch_g000012', 'ch_g000483'):
         tier = 'mid' if n.startswith('ch') else 'early'
         a = track(os.path.join(d, tier, n + '.nao.ttyrec.bz2'))
         b = track(os.path.join(L.CORPUS, tier, n + '.nao.ttyrec.bz2'))

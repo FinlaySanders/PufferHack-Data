@@ -17,7 +17,7 @@ full `inv` and `props` (carried forward from the last row that had them). Write 
 |---|---|
 | `schema` | 1 |
 | `source` | the ttyrec path |
-| `interface` | `tty` or `curses` (frame layer, notes/frames.md) |
+| `interface` | `tty` or `curses` (frame layer, tracker/notes/frames.md) |
 | `rows`, `cols` | terminal size |
 | `version` | the NetHack version the caller passed (default 3.6.6); it selects the 3.4.3 level-intrinsic tables |
 | `hero` | `role`, `race`, `gender`, `align`, from the welcome message (allmain.c:688-689) or the caller's `hero=` (xlog/dumplog) |
@@ -136,4 +136,4 @@ so they are lower bounds when messages were missed.
 mail (otyp 339) on, it is one higher than NLE's (NLE is built without MAIL, 453 objects; blank paper is 339 there).
 Every object also carries `nle_otyp` (None for the scroll of mail), and `tracker/nle_objects.json` maps identified
 names to NLE otyps (`by_name`); `tracker.doname.nle_otyp(base)` does the lookup for a display base that names one
-type. Start-state synthesis must go through these, by name, never through `otyp` (tools/build_nle_otyp.py).
+type. Start-state synthesis must go through these, by name, never through `otyp` (tracker/tools/build_nle_otyp.py).

@@ -1,0 +1,678 @@
+Unix NetHack Version 3.6.7 - last build Fri Feb 17 15:47:41 2023 (3ff9b0f54818f925015e8ed60ae25891f0a884b6).
+
+Game began 2023-11-12 18:46:24, ended 2023-11-13 23:18:45.
+
+KyivKyiv, lawful male human Knight
+
+                                      ---
+                                       .
+            -----                      .                      -----
+             ...|                      _                      |...
+     ---------%%--   ----              .                     --..---------
+     |.......|.%.-- --....             .                .-- --..@|..@.@..|A
+     |.......|....---......           -|-            .....---..@@|.%.....|
+     |..._%.%-.%.%%-...%....           .            ...%......A..%a..@...|gA
+     |.......|..%.---).%.....          .           .......---....|..@A...|
+     |.......|%%.-- --%......          |           ......-- --..a|.a.....|A
+     ---------..--   ----.---                      --.----   --..---------
+             ...|      |...-------           -------...-      |...A     @
+            -----      |.........|           |..........      -----
+                       -------...--   ...   --.........
+                             |....--  ..%  --.........
+                             ---..(----|----..%......
+                               |.......).%.%....
+                               ----------------
+KyivKyiv the Banneret    St:25 Dx:16 Co:17 In:10 Wi:18 Ch:18  Lawful
+Astral Plane $:0  HP:191(199) Pw:147(147) AC:-25 Xp:20/5149631 T:24449  Burdened
+
+Latest messages:
+ The fire ant bites the soldier ant.
+ The soldier ant is on fire!
+ The giant ant misses the soldier ant.
+ The soldier ant misses the soldier ant.
+ The soldier ant misses the soldier ant.
+ The invisible renegade Angel of Lugh swings his long sword.
+ The invisible renegade Angel of Lugh hits!
+ The invisible renegade Angel of Lugh swings his long sword.
+ The invisible renegade Angel of Lugh hits!
+ The invisible renegade Angel of Lugh hits!
+ The invisible renegade Angel of Lugh casts a spell at you!
+ You are hit by a shower of missiles!
+ The missiles bounce off!
+ The priest of Moloch swings his mace at the killer bee.
+ The priest of Moloch hits the killer bee.
+ The killer bee is killed!
+ The invisible high priestess of Lugh swings her mace at the fire ant.
+ The invisible high priestess of Lugh hits the fire ant.
+ The fire ant is killed!
+ The soldier ant misses the giant ant.
+ The soldier ant stings the giant ant.
+ The giant ant is killed!
+ The soldier ant misses the giant beetle.
+ The soldier ant misses the giant beetle.
+ The soldier ant misses the soldier ant.
+ The soldier ant misses the soldier ant.
+ The priest of Manannan Mac Lir swings his mace at the soldier ant.
+ The priest of Manannan Mac Lir hits the soldier ant.
+ The soldier ant is killed!
+ Your displaced image doesn't fool the invisible high priestess of Lugh!
+ The invisible high priestess of Lugh zaps a wand of striking!
+ Boing!
+ The invisible high priestess of Lugh zaps a wand of striking!
+ Boing!
+ The soldier ant misses the soldier ant.
+ The soldier ant stings the soldier ant.
+ The soldier ant is killed!
+ There is a high altar to Lugh (lawful) here.
+ What do you want to sacrifice? [o or ?*] ?
+ You offer the Amulet of Yendor to Lugh...
+ An invisible choir sings, and you are bathed in radiance...
+ The voice of Lugh booms: "Mortal, thou hast done well!"
+ "In return for thy service, I grant thee the gift of Immortality!"
+ You ascend to the status of Demigod...
+ Do you want your possessions identified? [ynq] (y) y
+ Do you want to see your attributes? [ynq] (y) y
+ Do you want an account of creatures vanquished? [ynaq] (y) y
+ Do you want a list of species genocided and extinct? [ynq] (y) y
+ Do you want to see your conduct? [ynq] (y) y
+ Do you want to see the dungeon overview? [ynq] (y) y
+
+Inventory:
+ Amulets
+  y - an uncursed amulet of life saving (being worn)
+ Weapons
+  a - the blessed rustproof +6 Excalibur (weapon in hand)
+ Armor
+  B - a blessed fireproof +6 elven leather helm (being worn)
+  W - a blessed rustproof +4 pair of gauntlets of power (being worn)
+  Q - a blessed +3 pair of speed boots (being worn)
+  I - an uncursed fireproof +4 cloak of displacement (being worn)
+  d - a cursed -1 cloak of protection
+  F - a blessed +5 silver dragon scale mail (being worn)
+ Comestibles
+  f - 3 uncursed food rations
+ Scrolls
+  S - an uncursed scroll of enchant armor
+  j - an uncursed scroll of punishment
+  U - an uncursed scroll of teleportation
+ Spellbooks
+  J - the cursed Book of the Dead
+ Rings
+  R - an uncursed ring of conflict (on left hand)
+  T - an uncursed ring of free action
+  t - an uncursed +2 ring of increase damage (on right hand)
+  l - a blessed ring of levitation
+  i - an uncursed ring of slow digestion
+ Wands
+  G - a wand of cancellation (0:4)
+  A - a wand of cancellation (0:1)
+  r - a wand of create monster (0:9)
+  M - a wand of death (0:6)
+  H - a wand of death (0:2)
+  V - a wand of death (0:0)
+  X - a wand of enlightenment (0:11)
+  Y - a wand of enlightenment (0:11)
+  p - a wand of light (0:10)
+  q - a blessed wand of polymorph (0:4)
+  c - a cursed wand of striking (0:1)
+  h - a wand of teleportation (0:4)
+  w - a wand of teleportation (0:0)
+  C - a wand of teleportation (0:0)
+ Tools
+  s - a blessed bag of holding containing 55 items
+  n - an uncursed bugle
+  O - the Bell of Opening (0:2)
+  Z - an uncursed blindfold
+  e - the uncursed Candelabrum of Invocation (no candles attached)
+  m - a blessed magic marker (0:14)
+  N - the blessed Magic Mirror of Merlin
+  z - an uncursed magic whistle
+  P - an uncursed oil lamp (lit)
+  g - the blessed Orb of Detection (0:3)
+  x - a +0 pick-axe
+  k - an uncursed skeleton key
+  D - an uncursed stethoscope
+  u - a +0 unicorn horn
+ Gems/Stones
+  v - a blessed luckstone
+
+Contents of the bag of holding:
+  42382 gold pieces
+  an uncursed amulet of reflection
+  the +0 Grimtooth
+  an uncursed +0 pair of elven boots
+  an uncursed -3 pair of water walking boots
+  an uncursed +0 shield of reflection
+  an uncursed scroll of amnesia
+  6 uncursed scrolls of blank paper
+  a blessed scroll of charging
+  an uncursed scroll of confuse monster
+  a blessed scroll of create monster
+  2 uncursed scrolls of create monster
+  an uncursed scroll of destroy armor
+  a cursed scroll of destroy armor
+  an uncursed scroll of fire
+  3 uncursed scrolls of magic mapping
+  an uncursed scroll of scare monster
+  an uncursed scroll of stinking cloud
+  4 blessed scrolls of teleportation
+  an uncursed scroll of teleportation
+  an uncursed scroll of teleportation
+  an uncursed potion of booze
+  an uncursed potion of fruit juice
+  an uncursed potion of gain ability
+  2 uncursed potions of healing
+  an uncursed potion of invisibility
+  2 uncursed potions of levitation
+  an uncursed potion of monster detection
+  an uncursed potion of restore ability
+  an uncursed potion of see invisible
+  9 potions of holy water
+  an uncursed potion of water
+  an uncursed ring of polymorph
+  a wand of wishing (1:1)
+  8 uncursed agate stones
+  an uncursed amber stone
+  3 uncursed amethyst stones
+  4 uncursed aquamarine stones
+  3 uncursed black opals
+  3 uncursed citrine stones
+  10 uncursed diamonds
+  2 uncursed dilithium crystals
+  4 uncursed emeralds
+  an uncursed fluorite stone
+  2 uncursed garnet stones
+  10 uncursed jacinth stones
+  5 uncursed jade stones
+  3 uncursed jasper stones
+  5 uncursed jet stones
+  an uncursed obsidian stone
+  an uncursed opal
+  5 uncursed rubies
+  3 uncursed sapphires
+  an uncursed topaz stone
+  5 uncursed turquoise stones
+
+KyivKyiv the Knight's attributes:
+
+Background:
+ You were a Banneret, a level 20 male human Knight.
+ You were lawful, on a mission for Lugh
+ who was opposed by Brigit (neutral) and Manannan Mac Lir (chaotic).
+ You were in the endgame, on the Astral Plane.
+ You entered the dungeon 24449 turns ago.
+ It was nighttime.
+ There was a new moon in effect when your adventure ended.
+ You had 5149631 experience points, 4850369 more were needed for level 21.
+
+Basics:
+ You had 191 out of 199 hit points.
+ You had all 147 energy points (spell power).
+ Your armor class was -25.
+ Your wallet was empty.
+ Autopickup was off.
+
+Final Characteristics:
+ Your strength was 25 (base:18/08, innate limit:18/100).
+ Your dexterity was 16 (limit:18).
+ Your constitution was 17 (peak:18, limit:18).
+ Your intelligence was 10 (limit:18).
+ Your wisdom was 18 (limit:18).
+ Your charisma was 18 (limit:18).
+
+Final Status:
+ You were burdened; movement was slightly slowed.
+ You were wielding a long sword.
+ You had expert skill with long sword.
+
+Final Attributes:
+ You were the Hand of Elbereth.
+ You were piously aligned.
+ You were magic-protected.
+ You were fire resistant.
+ You were cold resistant.
+ You were sleep resistant.
+ You were shock resistant.
+ You were poison resistant.
+ You were level-drain resistant.
+ You saw invisible.
+ You were telepathic.
+ You had automatic searching.
+ You were invisible to others.
+ You were displaced.
+ You caused conflict.
+ You could jump.
+ You had a small damage bonus (+2).
+ You were warded.
+ You took half spell damage.
+ You were very fast.
+ You had reflection.
+ Your life would have been saved.
+ You were extremely lucky.
+ You had extra luck.
+ Good luck did not time out for you.
+ You survived after being killed once.
+
+Vanquished creatures:
+    Asmodeus
+    Baalzebub
+    Geryon
+    Orcus
+    Juiblex
+the Wizard of Yendor (8 times)
+    Death
+    Famine (thrice)
+    Vlad the Impaler
+  a high priest
+  a mastodon
+    Medusa
+  3 iron golems
+  7 storm giants
+  2 glass golems
+  a balrog
+  6 purple worms
+  4 gray dragons
+  a silver dragon
+  7 red dragons
+  3 white dragons
+ an orange dragon
+  5 black dragons
+  4 blue dragons
+  2 green dragons
+  2 yellow dragons
+ 17 minotaurs
+  2 jabberwocks
+    Ixoth
+  3 baluchitheria
+  5 Angels
+  a stone golem
+  5 Olog-hai
+  a Nazgul
+ 10 pit fiends
+  a sandestin
+  4 hell hounds
+  4 titanotheres
+  a trapper
+  a baby orange dragon
+  2 guardian nagas
+  7 disenchanters
+ 20 vampire lords
+  a skeleton
+ 17 aligned priests
+  2 captains
+  4 shades
+  3 liches
+  7 nurses
+  6 ice devils
+  6 nalfeshnees
+  6 lurkers above
+  2 Aleaxes
+  a frost giant
+  5 ettins
+  9 black puddings
+ 16 vampires
+ 10 lieutenants
+ 41 ghosts
+  2 winged gargoyles
+  a giant mimic
+  3 long worms
+ 11 zruties
+  4 fire giants
+  4 ogre kings
+  2 rock trolls
+  8 umber hulks
+  a flesh golem
+  3 Elvenkings
+  4 doppelgangers
+ 11 hezrous
+  7 bone devils
+  5 large mimics
+  a wumpus
+  6 fire vortices
+ 11 stalkers
+  4 air elementals
+  3 fire elementals
+  7 earth elementals
+ 16 water elementals
+  4 giant mummies
+  7 xorns
+ 16 giant zombies
+  4 elf-lords
+ 15 sergeants
+  8 barbed devils
+ 10 vrocks
+  7 salamanders
+  6 wargs
+  2 winter wolves
+  3 hell hound pups
+  6 small mimics
+  a glass piercer
+  9 warhorses
+  5 steam vortices
+  6 xans
+  2 ettin mummies
+  7 ogre lords
+  5 quantum mechanics
+  7 trolls
+  4 wood golems
+  3 erinyes
+  6 mariliths
+  4 sharks
+  4 gelatinous cubes
+  2 pyrolisks
+  4 freezing spheres
+  6 flaming spheres
+  8 shocking spheres
+  3 large cats
+  3 tigers
+  7 gargoyles
+  2 tengu
+ 11 ochre jellies
+  4 leocrottas
+  6 energy vortices
+  2 mountain centaurs
+  a stone giant
+  6 elf mummies
+  5 human mummies
+  5 red nagas
+  3 green slimes
+  a python
+  a pit viper
+ 21 cobras
+ 41 wraiths
+  2 carnivorous apes
+ 12 ettin zombies
+  3 leather golems
+  7 Grey-elves
+ 82 soldiers
+  a watchman
+  3 succubi
+  4 horned devils
+  3 incubi
+  4 chameleons
+  a crocodile
+ 21 giant beetles
+  a quivering blob
+ 11 cockatrices
+  8 wolves
+  5 winter wolf cubs
+  4 panthers
+ 23 gremlins
+  a leprechaun
+ an orc-captain
+  a mumak
+ 12 giant spiders
+  3 scorpions
+  6 horses
+  4 black lights
+  7 vampire bats
+  3 forest centaurs
+  2 gnome kings
+  3 orc mummies
+ 12 ogres
+  2 brown puddings
+  5 rust monsters
+  7 owlbears
+  a gold golem
+  a Green-elf
+  7 giant eels
+  5 lizards
+  5 dingoes
+  a dog
+  6 jaguars
+  4 gray unicorns
+  4 dust vortices
+  4 ravens
+  a plains centaur
+  5 gnome mummies
+  2 snakes
+  6 apes
+ 14 human zombies
+  7 Woodland-elves
+ 19 soldier ants
+  7 fire ants
+  3 imps
+ 46 quasits
+  a wood nymph
+  a water nymph
+  2 mountain nymphs
+ 12 Mordor orcs
+  9 Uruk-hai
+  2 orc shamans
+  2 rock piercers
+  4 rock moles
+  a pony
+  a fog cloud
+  6 yellow lights
+  a shrieker
+ 13 gnome lords
+  6 gnomish wizards
+  a red naga hatchling
+  2 gray oozes
+  a barrow wight
+ 15 elf zombies
+ 13 ghouls
+  a straw golem
+  a paper golem
+  3 jellyfish
+  a baby crocodile
+ 24 giant ants
+  a little dog
+  a floating eye
+  9 dwarves
+  2 homunculi
+  a kobold lord
+  a kobold shaman
+ 11 rothes
+  2 rabid rats
+  a centipede
+  2 giant bats
+ 10 orc zombies
+ 15 dwarf zombies
+  3 iguanas
+ 17 killer bees
+  3 acid blobs
+  a coyote
+  a gas spore
+  3 hobbits
+  2 hobgoblins
+  6 giant rats
+  2 cave spiders
+  a yellow mold
+ 59 gnomes
+  3 garter snakes
+ 14 gnome zombies
+  3 geckos
+  6 jackals
+  a kobold
+  3 goblins
+  2 grid bugs
+  2 bats
+  2 lichens
+  8 kobold zombies
+ 10 newts
+1440 creatures vanquished.
+
+Genocided or extinct species:
+ hobbits
+ dwarves
+ bugbears
+ dwarf lords
+ dwarf kings
+ mind flayers
+ master mind flayers
+ liches
+ demiliches
+ master liches
+ arch-liches
+ rust monsters
+ disenchanters
+ erinyes (extinct)
+ jellyfish
+ piranha
+ sharks
+ giant eels
+ electric eels
+ krakens
+19 species genocided.
+1 species extinct.
+
+Voluntary challenges:
+ You genocided 19 types of monsters.
+ You never changed form.
+ You used 6 wishes (1 for an artifact).
+
+The Elemental Planes:
+   Astral Plane: <- You are here.
+      Many altars.
+   Plane of Water:
+   Plane of Fire:
+   Plane of Air:
+   Plane of Earth:
+The Dungeons of Doom: levels 1 to 28
+   Level 1:
+      A fountain.
+      One way stairs up to The Elemental Planes.
+   Level 2:
+      A scroll shop.
+   Level 3:
+      Many fountains, a grave.
+      Stairs down to The Gnomish Mines.
+   Level 4:
+   Level 5:
+      An armor shop, a fountain.
+   Level 6:
+   Level 7:
+      Many fountains.
+   Level 8:
+      A fountain.
+      Stairs up to Sokoban, level 7.
+   Level 9:
+   Level 10:
+      A fountain, a sink.
+   Level 11:
+   Level 12:
+   Level 13:
+      A weapon shop, a fountain.
+   Level 14:
+      A fountain.
+      Portal to The Quest.
+   Level 15:
+   Level 16:
+      An altar to Lugh, a fountain.
+   Level 17:
+      A primitive area.
+   Level 18:
+   Level 19:
+      An altar to Lugh.
+   Level 20:
+   Level 21:
+      A fountain.
+   Level 22:
+      A fountain.
+   Level 23:
+      A fountain.
+   Level 24:
+      A temple, a fountain.
+   Level 25:
+   Level 26:
+   Level 27:
+   Level 28:
+      A fountain.
+      The castle (play notes "DABGA" to open or close drawbridge).
+      Connection to Gehennom.
+Gehennom: levels 29 to 51
+   Level 29:
+      A temple, many graves.
+      Valley of the Dead.
+   Level 30:
+   Level 31:
+   Level 32:
+      A fountain.
+   Level 33:
+   Level 34:
+   Level 35:
+   Level 36:
+   Level 37:
+      Stairs up to Vlad's Tower, level 36.
+   Level 38:
+   Level 39:
+      Some graves.
+   Level 40:
+   Level 41:
+   Level 42:
+   Level 43:
+   Level 44:
+   Level 45:
+   Level 46:
+   Level 47:
+   Level 48:
+   Level 49:
+   Level 50:
+   Level 51:
+      A temple, many graves.
+      Moloch's Sanctum.
+The Gnomish Mines: levels 4 to 11
+   Level 4:
+   Level 5:
+   Level 6:
+   Level 7:
+      Many shops, a temple, some fountains.
+   Level 8:
+   Level 9:
+   Level 10:
+   Level 11:
+The Quest: levels 1 to 6
+   Level 1:
+      A throne.
+      Completed quest for King Arthur.
+   Level 2:
+   Level 3:
+      A temple.
+   Level 4:
+   Level 5:
+   Level 6:
+Sokoban:
+   Level 7:
+      Unsolved.
+Vlad's Tower: levels 36 up to 34
+   Level 34:
+   Level 35:
+   Level 36:
+
+Fare thee well KyivKyiv the Demigod...
+
+You went to your reward with 2131124 points,
+Excalibur (worth 4000 zorkmids and 10000 points)
+The Candelabrum of Invocation (worth 5000 zorkmids and 12500 points)
+The Orb of Detection (worth 2500 zorkmids and 6250 points)
+Grimtooth (worth 300 zorkmids and 750 points)
+The Book of the Dead (worth 10000 zorkmids and 25000 points)
+The Magic Mirror of Merlin (worth 1500 zorkmids and 3750 points)
+The Bell of Opening (worth 5000 zorkmids and 12500 points)
+      10 diamonds (worth 40000 zorkmids),
+      10 jacinth stones (worth 32500 zorkmids),
+       8 agate stones (worth 1600 zorkmids),
+       5 rubies (worth 17500 zorkmids),
+       5 turquoise stones (worth 10000 zorkmids),
+       5 jet stones (worth 4250 zorkmids),
+       5 jade stones (worth 1500 zorkmids),
+       4 emeralds (worth 10000 zorkmids),
+       4 aquamarine stones (worth 6000 zorkmids),
+       3 sapphires (worth 9000 zorkmids),
+       3 black opals (worth 7500 zorkmids),
+       3 citrine stones (worth 4500 zorkmids),
+       3 amethyst stones (worth 1800 zorkmids),
+       3 jasper stones (worth 1500 zorkmids),
+       2 dilithium crystals (worth 9000 zorkmids),
+       2 garnet stones (worth 1400 zorkmids),
+       1 amber stone (worth 1000 zorkmids),
+       1 topaz stone (worth 900 zorkmids),
+       1 opal (worth 800 zorkmids),
+       1 fluorite stone (worth 400 zorkmids),
+       1 obsidian stone (worth 200 zorkmids),
+       1 amulet of life saving (worth 150 zorkmids),
+       1 amulet of reflection (worth 150 zorkmids),
+and 42382 pieces of gold, after 24449 moves.
+You were level 20 with a maximum of 199 hit points when you ascended.
+

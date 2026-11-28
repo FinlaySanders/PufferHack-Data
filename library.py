@@ -1,0 +1,412 @@
+# library.py: start states for PufferHack from tracked human games.
+#   library.py build OUT KIND VALUE [N [LEVEL ...]]: every ascension's state at a profile point (track.py's index: first
+#     arrival; versions VERSIONS; the pack listed in full in the last WINDOW turns; no health flag, tracker/snap.health),
+#     written as a ph_build spec (PufferHack src/ph_build.c) and built there with the trainer's options ->
+#     OUT/manifest{,_train,_heldout}.tsv; one player in ten is held out. N: the first N only (0: all). LEVEL: spec level
+#     lines; the same heroes are put there instead, each on one of them
+#   library.py thin SRC OUT train|tiers [N]: a built library with each kit thinned. Every item of a start has one fixed
+#     uniform draw u; the kit at keep fraction f holds the items with u < f, so kits are nested across fractions and f = 1
+#     is the human's kit. An item inside a bag has its own draw, and goes when its bag goes. The four quest items are never
+#     dropped. XL, HP, stats, intrinsics and divine protection (the full build's, SRC/results.tsv) stay the human's; AC
+#     follows the armour that is left. Every state of a start is made on one map (levelseed = the start's number).
+#       train: every start of SRC/manifest_train.tsv once, f its own uniform draw -> OUT/manifest_train.tsv
+#       tiers: the first N starts of SRC/manifest_heldout.tsv at f = 1 0.75 0.5 0.25 0 -> OUT/manifest_fNN.tsv
+# Unknown to the tracker and so set to defaults in a spec: base attributes hidden by gauntlets of power; divine protection
+# comes from the AC (engine/build_ckpts.c). What is inside the bags, the spells with the turns each is still known for and
+# the skill levels come from the tracker (take-out menus, the spell menu and study messages, #enhance); the free skill
+# slots are what the levels gained leave after those advances. Luck, the alignment record, the prayer timeout, the god's
+# anger and the genocided species come from the tracker's ledgers (luck.py, piety.py).
+import os, re, sys, json, hashlib, sqlite3, subprocess
+import paths
+from tracker import trajectory
+
+VERSIONS = ('3.6.6', '3.6.7')
+WINDOW = 1000  # turns since the pack was last listed in full
+ARTIFACTS = {'Excalibur', 'Stormbringer', 'Mjollnir', 'Cleaver', 'Grimtooth', 'Orcrist', 'Sting', 'Magicbane', 'Frost Brand',
+             'Fire Brand', 'Dragonbane', 'Demonbane', 'Werebane', 'Grayswandir', 'Giantslayer', 'Ogresmasher', 'Trollsbane',
+             'Vorpal Blade', 'Snickersnee', 'Sunsword', 'The Orb of Detection', 'The Heart of Ahriman', 'The Sceptre of Might',
+             'The Staff of Aesculapius', 'The Magic Mirror of Merlin', 'The Eyes of the Overworld', 'The Mitre of Holiness',
+             'The Longbow of Diana', 'The Master Key of Thievery', 'The Tsurugi of Muramasa', 'The Platinum Yendorian Express Card',
+             'The Orb of Fate', 'The Eye of the Aethiopica'}
+ART_LOWER = {a.lower(): a for a in ARTIFACTS} | {a.lower()[4:]: a for a in ARTIFACTS if a.startswith('The ')}
+CANON = {}  # NLE object number -> its class-qualified name ('wand of digging', not 'digging'): the longest one
+for _k, _v in json.load(open(f'{paths.REPO}/tracker/nle_objects.json'))['by_name'].items():
+    if len(_k) > len(CANON.get(_v, '')):
+        CANON[_v] = _k
+RACE = {'Hum': 'human', 'Elf': 'elf', 'Dwa': 'dwarf', 'Gno': 'gnome', 'Orc': 'orc'}
+GENDER = {'Mal': 'male', 'Fem': 'female'}
+ALIGN = {'Law': 'lawful', 'Neu': 'neutral', 'Cha': 'chaotic'}
+WEAR = {'body': 'worn', 'cloak': 'worn', 'helmet': 'worn', 'gloves': 'worn', 'boots': 'worn', 'shield': 'worn', 'shirt': 'worn',
+        'amulet': 'worn', 'blindfold': 'worn', 'left_ring': 'lring', 'right_ring': 'rring', 'weapon': 'wield', 'swapweapon': 'swap',
+        'quiver': 'quiver'}
+WEAR_ORDER = ['shirt', 'body', 'cloak', 'helmet', 'gloves', 'boots', 'shield', 'amulet', 'left_ring', 'right_ring', 'blindfold',
+              'weapon', 'swapweapon', 'quiver']
+SPECIAL = {'castle': 'castle', 'medusa': 'medusa', 'valley': 'valley', 'sanctum': 'sanctum', 'oracle': 'oracle', 'bigroom': 'bigrm',
+           'minetown': 'minetn', 'mines_end': 'minend', 'wizard_tower': 'wizard1', 'fake_wizard': 'fakewiz1', 'juiblex': 'juiblex',
+           'orcus': 'orcus', 'asmodeus': 'asmodeus', 'baalzebub': 'baalz', 'knox': 'knox', 'rogue': 'rogue',
+           'sokoban_1': 'soko1', 'sokoban_2': 'soko2', 'sokoban_3': 'soko3', 'sokoban_4': 'soko4',
+           'vlad_1': 'tower1', 'vlad_2': 'tower2', 'vlad_3': 'tower3'}
+PLANES = {'earth': 'earth', 'air': 'air', 'fire': 'fire', 'water': 'water', 'astral': 'astral'}
+INTRINSIC_OK = {'fire_res', 'cold_res', 'sleep_res', 'disint_res', 'shock_res', 'poison_res', 'acid_res', 'stone_res', 'drain_res',
+                'sick_res', 'see_invis', 'telepat', 'warning', 'searching', 'infravision', 'stealth', 'teleport', 'teleport_control',
+                'polymorph_control', 'regeneration', 'energy_regeneration', 'protection', 'slow_digestion', 'fast', 'free_action',
+                'reflecting', 'antimagic', 'halluc_res', 'jumping', 'invis', 'displaced'}
+
+
+# the trainer's options, with the character in the name as NLE does
+TRAIN_REST = ('autopickup,color,disclose:-i -a -v -g -c -o,!tombstone,mention_walls,nobones,nocmdassist,nolegacy,nosparkle,'
+              'pickup_burden:unencumbered,pickup_types:$?!/,runmode:teleport,showexp,showscore,time,!status_updates')
+
+
+def options(rec):
+    who = '-'.join(x.lower()[:3] for x in (rec['role'], rec['race'], rec['align0'], rec['gender0']))
+    return f'name:Agent-{who},{TRAIN_REST}'
+
+
+KEEN = 20000  # spell.c: turns a spell is known for after its book is read
+LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+HOLDING = re.compile(r'\b(hold\w*|boh)\b', re.I)
+BAG_FULL = 10  # stacks inside: unidentified bags at game end, 47 of 57 with this many are bags of holding, 3 of 12 below
+
+
+def item_line(it, pre=()):
+    flags, words = list(pre), []
+    if (it.get('q') or 1) > 1:
+        words.append(str(it['q']))
+    if it.get('buc'):
+        words.append(it['buc'])
+    else:
+        flags.append('nobuc')
+    if it.get('pre'):  # 3.7 words the 3.6 wish parser does not know: tempered is its 'fixed', cracked has no 3.6 form
+        words += [w for w in it['pre'].replace('tempered', 'fixed').split() if w != 'cracked']
+    if it.get('spe') is not None:
+        words.append(f"{it['spe']:+d}")
+    elif it.get('cls') in ('[', ')', '=', '/') and it.get('otyp') is not None:
+        flags.append('noench')
+    base = it.get('base') or ''
+    if not base or base.startswith('(') or it.get('k') == 'placeholder' or base.startswith('cheap plastic imitation'):
+        return None
+    art = ART_LOWER.get(base.lower()) or ART_LOWER.get((it.get('named') or '').lower())
+    if art:
+        name = art  # an artifact by its name
+    elif it.get('otyp') is not None:
+        name = CANON.get(it['otyp'], base)  # the type's own name, not its appearance or the shown singular
+    elif it.get('id'):
+        # the type it turned out to be (snap.identities). The hero does not know it yet, unless their own call label says
+        # that type: a label is knowledge the agent cannot read, so such an item is given identified
+        if not it.get('id_known'):
+            flags.append('unid')
+        name = CANON.get(it.get('id_otyp'), it['id'])
+    else:
+        flags.append('unid')
+        m = re.match(r'^(\w+) (gem|stone)$', base)
+        name = f'worthless piece of {m.group(1)} glass' if m and m.group(2) == 'gem' else base  # mostly glass, unidentified
+        if base == 'gray stone':
+            name = 'luckstone'  # what a carried one mostly is; the wish parser would make a loadstone one time in four
+        n_in = it.get('n_in') or len(it.get('in') or []) or (it.get('in_seen') or [0])[0]
+        if base == 'bag' and n_in:
+            # a bag with things in it is not a bag of tricks; a well filled one is a bag of holding four times in five
+            name = 'bag of holding' if n_in >= BAG_FULL or HOLDING.search(it.get('called') or '') else 'sack'
+    words.append(name)
+    if it.get('chg'):
+        words.append(f"({it['chg']})")
+    if it.get('named') and not art and it['named'].lower() != base.lower() and '(' not in it['named']:  # the wish parser cuts at '('
+        words.append(f"named {it['named']}")
+    for s in it.get('worn') or []:
+        if s in WEAR:
+            flags.append(WEAR[s])
+    if it.get('l') and it['l'].isalpha():
+        flags.append('let=' + it['l'])
+    return 'item ' + ' '.join(dict.fromkeys(flags)) + (' ' if flags else '') + ' '.join(words)
+
+
+def skill_lines(props):
+    """#enhance rows the tracker holds; an advance message for a skill no menu has shown is that many steps up"""
+    sk = props.get('skills') or {}
+    out = [f'skill {n} {lev.lower()}' for n, lev in sorted(sk.items()) if lev != 'Restricted']
+    return out + [f'skill {n} +{min(k, 9)}' for n, k in sorted((props.get('skill_adv') or {}).items()) if n not in sk]
+
+
+def _band(ret):
+    if ret == '(gone)':
+        return 0, 0
+    m = re.match(r'^(\d+)%(?:-(\d+)%)?$', ret or '')
+    return (int(m.group(1)), int(m.group(2) or m.group(1))) if m else None
+
+
+def spell_lines(props, turn):
+    """the spells the tracker holds, each with the turns it is still known for: KEEN from the turn its book was read (a
+    spell never seen studied: from turn 1); where the spell menu's retention band disagreed with that count when it was
+    shown, the middle of the band, aged since. No spell tracked: the fresh hero's own, aged by the game's turns."""
+    sp = props.get('spells') or {}
+    if not sp:
+        return [f'spellage {turn}'] if turn > 1 else []
+    out = ['nospells']
+    for name, v in sp.items():
+        t0 = v['t'] if isinstance(v.get('t'), int) else 1
+        ret = KEEN - (turn - t0)
+        b, wt = _band(v.get('retention')), v.get('wt')
+        if b is not None and isinstance(wt, int) and wt >= t0:
+            r = KEEN - (wt - t0)
+            pc = 0 if r < 1 else 100 if r >= KEEN else (r - 1) // 200 + 1  # spell.c spellretention
+            if not b[0] - 1 <= pc <= b[1] + 1:
+                ret = (max(b[0] - 1, 0) + b[1]) * 100 - (turn - wt)
+        out.append(f'spell {name} {max(0, min(KEEN, ret))}')
+    return out
+
+
+def bag_lines(inv):
+    """what is inside each carried container, after every carried item: 'item in=L ...'; a container inside one gets a
+    letter no carried item has, and its own contents follow it. Returns (lines, contents with no letter left for them)."""
+    used = {it.get('l') for it in inv}
+    free = [c for c in reversed(LETTERS) if c not in used] + ['@']
+    out, lost = [], 0
+    for it in inv:
+        l = it.get('l')
+        if not (l and l.isalpha()) or item_line(it) is None:
+            lost += sum(1 + len(x.get('in') or ()) for x in it.get('in') or ())
+            continue
+        for x in it.get('in') or ():
+            if x.get('in') and free:
+                y = free.pop(0)
+                out.append(item_line(x, (f'in={l}', f'let={y}')))
+                out += [item_line(z, (f'in={y}',)) for z in x['in']]
+            else:
+                out.append(item_line(x, (f'in={l}',)))
+                lost += len(x.get('in') or ())
+    return [ln for ln in out if ln], lost
+
+
+PAST_MEDUSA = re.compile(r'level (castle|valley|sanctum|wizard\d|fakewiz\d|juiblex|orcus|asmodeus|baalz|tower\d|earth|air|fire|water'
+                         r'|astral|gehennom|vlad)\b')
+
+
+def _finish(out, rec, level_line):
+    # a hero below Medusa's level has passed her: one made later would otherwise wait alive one staircase up
+    return '\n'.join(out + ['killed Medusa'] * bool(PAST_MEDUSA.match(level_line)) + [level_line]) + '\n'
+
+
+RACE_MON = {'hum': 'human', 'elf': 'elf', 'dwa': 'dwarf', 'gno': 'gnome', 'orc': 'orc'}
+
+
+def spec(rec, luck=None, align=None, prayer=None):
+    st = rec.get('stats') or {}
+    if luck is None:  # the snapshot's tracked u.uluck; a carried luckstone adds its 3 by itself
+        luck = rec['luck'] if isinstance(rec.get('luck'), int) else 0
+    if align is None:  # tracked u.ualign.record: the turn's cap unless something emptied it lately (tracker piety.py)
+        align = rec['record'] if isinstance(rec.get('record'), int) else 10
+    if prayer is None:  # tracked prayer timeout
+        prayer = rec['prayer'] if isinstance(rec.get('prayer'), int) else 300
+    out = ['skipbad']
+    if isinstance(st.get('xl'), int):
+        out.append(f"xl {st['xl']}")
+    out += skill_lines(rec.get('props') or {})  # after xl: the levels gained give the slots the advances use
+    out += spell_lines(rec.get('props') or {}, rec['turn'] if isinstance(rec.get('turn'), int) else 1)
+    if isinstance(st.get('hp'), int) and isinstance(st.get('hpmax'), int) and st['hp'] > 0:
+        out.append(f"hp {st['hp']} {max(st['hp'], st['hpmax'])}")
+    if isinstance(st.get('pw'), int) and isinstance(st.get('pwmax'), int):
+        out.append(f"pw {st['pw']} {max(st['pw'], st['pwmax'])}")
+    inv = rec.get('inv') or []
+    worn = {s: it for it in inv for s in it.get('worn') or []}
+    bonus = {'in': 0, 'wi': 0, 'dx': 0, 'co': 0, 'ch': 0, 'st': 0}
+    for s, it in worn.items():
+        b, sp = (it.get('base') or ''), it.get('spe') or 0
+        if 'helm of brilliance' in b:
+            bonus['in'] += sp; bonus['wi'] += sp
+        elif 'gauntlets of dexterity' in b:
+            bonus['dx'] += sp
+        elif 'ring of gain strength' in b:
+            bonus['st'] += sp
+        elif 'ring of gain constitution' in b:
+            bonus['co'] += sp
+        elif 'ring of adornment' in b:
+            bonus['ch'] += sp
+    gop = any('gauntlets of power' in (it.get('base') or '') for it in worn.values())
+    for k, name in (('dx', 'Dx'), ('co', 'Co'), ('in', 'In'), ('wi', 'Wi'), ('ch', 'Ch')):
+        if isinstance(st.get(k), int):
+            out.append(f"attr {name} {min(25, max(3, st[k] - bonus[k]))}")
+    if st.get('st') and not gop and not bonus['st']:
+        out.append(f"attr St {st['st']}")
+    props = (rec.get('props') or {}).get('p') or {}
+    for p, src in sorted(props.items()):
+        if p in INTRINSIC_OK and 'outside' in src:
+            out.append(f'intrinsic {p}')
+    if isinstance(rec.get('turn'), int) and rec['turn'] > 1:
+        out.append(f"turn {rec['turn']}")
+    out += [f'luck {luck}', f'align {align}', f'prayer {prayer}']
+    if rec.get('anger'):  # the tracker knows that the god is angry, not how angry: 1 is the least
+        out.append('anger 1')
+    own = RACE_MON.get((rec.get('race') or '').lower()[:3])  # ph_build refuses the hero's own race
+    out += [f'genocide {w}' for w in rec.get('genocided') or () if w != own]
+    lines = []
+    for it in inv:
+        ln = item_line(it)
+        if ln:
+            order = min((WEAR_ORDER.index(s) for s in it.get('worn') or [] if s in WEAR_ORDER), default=len(WEAR_ORDER))
+            lines.append((order, ln))
+    out += [ln for _, ln in sorted(lines, key=lambda x: x[0])]
+    out += bag_lines(inv)[0]
+    br, sp, d = st.get('branch'), st.get('special'), st.get('depth')
+    ENTRY = {'sokoban': 'soko4', 'mines': 'mines:1', 'gehennom': 'valley', 'vlad': 'tower3', 'quest': 'quest:1', 'endgame': 'earth',
+             'ludios': 'knox'}
+    if rec.get('pt') == 'special':
+        sp = rec['pv']
+    elif rec.get('pt') == 'branch' and rec['pv'] in ENTRY:
+        return _finish(out, rec, f"level {ENTRY[rec['pv']]}" + ('' if rec['pv'] in ('endgame', 'ludios') else ' at up'))
+    if sp in SPECIAL:
+        return _finish(out, rec, f'level {SPECIAL[sp]} at up')
+    elif br == 'endgame':
+        loc = (st.get('loc') or '').lower()
+        return _finish(out, rec, f"level {next((v for k, v in PLANES.items() if k in loc), 'earth')}")
+    elif br in ('mines', 'gehennom', 'vlad', 'sokoban') and isinstance(d, int):
+        return _finish(out, rec, f'level {br} depth {d} at up')
+    elif br == 'quest':
+        out.append(f"level quest:{st.get('home') or 1} at up")
+    elif br == 'ludios':
+        out.append('level knox')
+    elif isinstance(d, int):
+        out.append(f'level depth {d} at up')
+    return '\n'.join(out) + '\n'
+
+
+def _run(man, out):
+    """build_ckpts over a manifest in parallel -> {name: its result fields}; OUT/results.tsv"""
+    jobs, ps, res = open(man).readlines(), [], {}
+    for k in range(PROCS):
+        open(f'{man}.{k}', 'w').writelines(jobs[k::PROCS])
+        ps.append(subprocess.Popen([f'{paths.TOOLS}/build_ckpts', f'{paths.PH}/build/dat', f'{man}.{k}', f'{out}/ckpt'],
+                                   stdout=open(f'{out}/results.{k}.tsv', 'w'), stderr=subprocess.DEVNULL))
+    for p in ps:
+        p.wait()
+    with open(f'{out}/results.tsv', 'w') as o:
+        for k in range(PROCS):
+            for l in open(f'{out}/results.{k}.tsv'):
+                o.write(l); res[l.split('\t')[0]] = dict(x.split('=', 1) for x in l.rstrip('\n').split('\t')[1:] if '=' in x)
+            os.remove(f'{out}/results.{k}.tsv'); os.remove(f'{man}.{k}')
+    return res
+
+
+PROCS = int(os.environ.get('KIT_PROCS', 8))
+U = lambda s: int(hashlib.sha1(s.encode()).hexdigest()[:13], 16) / 16.0 ** 13
+held = lambda player: int(hashlib.sha1(player.encode()).hexdigest(), 16) % 10 == 0
+
+
+def build(out, pt, pv, n=0, *levels):
+    for d in ('specs', 'ckpt'):
+        os.makedirs(f'{out}/{d}', exist_ok=True)
+    db = sqlite3.connect(f'file:{paths.OUT}/games.sqlite?mode=ro', uri=True)
+    q = db.execute(f"""SELECT g.file, g.name, min(m.step), sum(m.flags != '') FROM marks m JOIN games g USING (gameid)
+                       WHERE m.kind = ? AND m.value IS ? AND g.death LIKE 'ascended%' AND g.version IN ({','.join('?' * len(VERSIONS))})
+                       AND m.stale <= ? GROUP BY g.gameid ORDER BY g.gameid""", (pt, pv, *VERSIONS, WINDOW)).fetchall()
+    flagged = sum(1 for r in q if r[3])
+    recs = [r for r in q if not r[3]]
+    recs = recs[:int(n)] if int(n) > 0 else recs
+    meta, who = {}, {}
+    with open(f'{out}/build_manifest.tsv', 'w') as man:
+        for f, player, _, _ in recs:
+            r = trajectory.at(f'{paths.OUT}/traj/{f}', pt, pv)
+            name = f"{pv}_{r['gameid']}"
+            who[name] = player
+            text = spec(r)
+            if levels:
+                text = re.sub(r'(?m)^level .*$', levels[int(hashlib.sha1(name.encode()).hexdigest(), 16) // 10 % len(levels)], text)
+            open(f'{out}/specs/{name}.spec', 'w').write(text)
+            man.write(f"{name}\t{options(r)}\t{out}/specs/{name}.spec\t{r['stats'].get('ac')}\n")
+            st = r['stats']
+            meta[name] = {'xl': st.get('xl'), 'hpmax': st.get('hpmax'), 'ac': st.get('ac'), 'depth': st.get('depth'), 'role': r['role'],
+                          'player': player, 'props': sorted(((r.get('props') or {}).get('p') or {}).keys()),
+                          'inv': [it.get('base') for it in r.get('inv') or [] if it.get('base')]}
+    json.dump(meta, open(f'{out}/meta.json', 'w'))
+    res = _run(f'{out}/build_manifest.tsv', out)
+    ok = {k: v for k, v in res.items() if v.get('rc') == '0'}
+    with open(f'{out}/manifest.tsv', 'w') as man, open(f'{out}/manifest_train.tsv', 'w') as tr, open(f'{out}/manifest_heldout.tsv', 'w') as ho:
+        for ln in open(f'{out}/build_manifest.tsv'):
+            name, opts = ln.split('\t')[:2]
+            if name in ok:
+                row = f'{name}\t{opts}\t{out}/ckpt/{name}.ckpt\n'
+                man.write(row)
+                (ho if held(who[name]) else tr).write(row)
+    deps = sorted(int(v['depth']) for v in ok.values())
+    print(f"{pt}:{pv}: {flagged} states left out on a health flag; {len(ok)} of {len(recs)} built, "
+          f"{sum(held(who[k]) for k in ok)} held out ({len({who[k] for k in ok})} players); depth p10/p50/p90 "
+          f"{deps[len(deps) // 10] if deps else '-'}/{deps[len(deps) // 2] if deps else '-'}/{deps[9 * len(deps) // 10] if deps else '-'}")
+
+
+TIERS = (1.0, 0.75, 0.5, 0.25, 0.0)
+QUEST = re.compile(r'Amulet of Yendor|Bell of Opening|Candelabrum of Invocation|Book of the Dead')
+FLAG = re.compile(r'^(?:worn|wield|swap|twoweap|quiver|lring|rring|unid|nobuc|noench|(let|in)=(.))$')
+
+
+def flags(ln):
+    """the letter an item line gives its item and the letter of the container it goes into"""
+    fl = {}
+    for tok in ln.split()[1:]:
+        m = FLAG.match(tok)
+        if not m:
+            break
+        if m.group(1):
+            fl[m.group(1)] = m.group(2)
+    return fl.get('let'), fl.get('in')
+
+
+def thin_spec(name, spec, f, prot):
+    """every item line has its own draw, the ones inside a bag too; a bag that goes takes what it holds with it, and a
+    bag holding a quest item stays"""
+    lines = spec.splitlines()
+    quest = lambda ln: QUEST.search(ln) and 'cheap plastic' not in ln
+    stay, grew = {flags(ln)[1] for ln in lines if ln.startswith('item ') and quest(ln)}, True
+    while grew:  # a container inside a container
+        more = {flags(ln)[1] for ln in lines if ln.startswith('item ') and flags(ln)[0] in stay} - stay
+        grew = bool(more - {None})
+        stay |= more
+    out, kept, i, gone = [], [], 0, set()
+    for ln in lines:
+        if ln.startswith('item '):
+            i += 1
+            let, box = flags(ln)
+            if box in gone or not (U(f'{name}:{i}') < f or quest(ln) or (let and let in stay)):
+                if let:
+                    gone.add(let)
+                continue
+            kept.append(ln[5:])
+        if ln.startswith('level '):
+            out.append(f"levelseed {re.search(r'[0-9]+', name).group()}")
+        out.append(ln)
+    return '\n'.join(out) + f'\nprotection {prot}\n' * (prot > 0), kept, i
+
+
+def thin(src, out, mode, n=0):
+    src, out, n = src.rstrip('/'), out.rstrip('/'), int(n)
+    for d in ('specs', 'ckpt'):
+        os.makedirs(f'{out}/{d}', exist_ok=True)
+    prot = {l.split('\t')[0]: int(re.search(r'\tprot=(\d+)', l).group(1)) for l in open(f'{src}/results.tsv') if '\tprot=' in l}
+    rows = [l.rstrip('\n').split('\t') for l in open(f"{src}/manifest_{'train' if mode == 'train' else 'heldout'}.tsv")]
+    rows = rows[:n] if n > 0 else rows
+    specf = {l.split('\t')[0]: l.split('\t')[2] for l in open(f'{src}/build_manifest.tsv')}
+    meta, jobs = {}, []
+    for name, opts, _ in rows:
+        text0 = open(specf[name]).read()
+        for f in ((U(name + ':f'),) if mode == 'train' else TIERS):
+            new = name if mode == 'train' else f'{name}_f{round(100 * f):02d}'  # the leading number seeds the map: one map per start
+            text, kept, total = thin_spec(name, text0, f, prot[name])
+            open(f'{out}/specs/{new}.spec', 'w').write(text)
+            meta[new] = {'src': name, 'f': f, 'items': total, 'kept': kept}
+            jobs.append(f'{new}\t{opts}\t{out}/specs/{new}.spec\n')
+    json.dump(meta, open(f'{out}/meta.json', 'w'))
+    open(f'{out}/build_manifest.tsv', 'w').writelines(jobs)
+    res = _run(f'{out}/build_manifest.tsv', out)
+    ok = lambda new: res.get(new, {}).get('rc') == '0'  # as the source library: a skipped item is not a failed start
+    if mode == 'train':
+        good = [(name, opts) for name, opts, _ in rows if ok(name)]
+        open(f'{out}/manifest_train.tsv', 'w').writelines(f'{n_}\t{o_}\t{out}/ckpt/{n_}.ckpt\n' for n_, o_ in good)
+        print(f'{out}: {len(good)} of {len(rows)} built')
+        return
+    tag = lambda f: f'f{round(100 * f):02d}'
+    good = [r for r in rows if all(ok(f'{r[0]}_{tag(f)}') for f in TIERS)]  # the same starts, in the same order, in every tier
+    for f in TIERS:
+        open(f'{out}/manifest_{tag(f)}.tsv', 'w').writelines(f'{r[0]}_{tag(f)}\t{r[1]}\t{out}/ckpt/{r[0]}_{tag(f)}.ckpt\n' for r in good)
+    print(f'{out}: {len(good)} of {len(rows)} starts built in all tiers')
+
+
+if __name__ == '__main__':
+    {'build': build, 'thin': thin}[sys.argv[1]](*sys.argv[2:])

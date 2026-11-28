@@ -311,7 +311,6 @@ def test_r11_intrinsics():
     level gains re-grant only the levels gained (attrib.c adjabil)"""
     st, _ = at(WIZ, [10268])
     assert 'fixed_abil' not in st[10268]['props'] and 'antimagic' in st[10268]['props']
-    sys.path.insert(0, os.path.join(L.ROOT, 'eval', 'review0'))
     import probes as PB
     tl = track(PB.game_xl([(b'You feel cooler.', {}), (b'Welcome to experience level 2.', {'xl': 2})]))
     assert 'cold_res' not in tl.tracker.props.rows_dict()

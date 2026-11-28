@@ -13,7 +13,8 @@ timeline.
 The goal is profiles of what human players carry and are at a given depth or turn. Those profiles are for synthesizing
 later-game start states.
 
-The evaluation below is the tracker's first one (2026-11-09, `eval/FIXES.md`). Accuracy on human ascensions with the
+The evaluation below is the tracker's first one (2026-11-09). Its harness and reports (`eval/`, `gt/`, `validation/`,
+`snapshots/`, `data/`) are not in the tree any more; they are in the history at commit 16777d3. Accuracy on human ascensions with the
 later work (bags, spells, skills, Luck, alignment, prayer) is in the README at the repository root.
 
 ## Run it
@@ -156,19 +157,8 @@ Pre-fix numbers: `eval/REPORT.md`. Post-fix and the comparison: `eval/FIXES.md`.
 | path | what |
 |---|---|
 | `tracker/` | the tracker (`state.py` entry point), data files (`catalog.json`, `kits.json`, `objdata.json`, `nle_objects.json`), `FORMAT.md` |
-| `tests/` | 75 tests: frame layer, emulator, state rules, `test_fixes.py` (one or more per review fix) |
-| `eval/` | `REPORT.md` (pre-fix evaluation), `REVIEW_0.md`, `REVIEW_1.md`, `FIXES.md` (fixes and post-fix evaluation), scripts, `results/` (pre-fix, REPORT.md), `results_pre/` and `results_post/` (both trackers on every set) |
-| `snapshots/` | `prefix/` and `postfix/` trackers (the scored versions) |
-| `notes/` | design notes: frames, state, messages, formats, ground truth |
-| `gt/` | ground-truth tooling: replay, state dump, NAO stream converter, scenario generator, evaluation-set builders |
-| `data/` | `corpus` (911 GT games), `corpus_inv`, `corpus_inv_paged`, `heldout`, `heldout_inv`, `heldout_human`, `var_*` stress sets, `samples` (tty human samples), kits, xlogs |
-| `tools/` | catalogue, kits, object table builders, `fetch_heldout_human.py` |
+| `tracker/notes/` | design notes: frames, state, messages, formats, ground truth |
+| `tracker/tools/` | the builders of the catalogue, kits and object tables (not run since they moved here from `tools/`) |
+| `tests/` | frame layer, emulator, state rules, `test_fixes.py` (one or more per review fix) |
 
-Human recordings and dumplogs for the tests: `data/human/{recordings,dumplogs}` (not in git).
-
-## Reproduce
-
-```
-python -m pytest -q tests/
-bash eval/run_fixes.sh     # every evaluation set, pre-fix and post-fix (eval/FIXES.md section 9 for the rest)
-```
+Most tests read human recordings and engine games under `data/` (not in git) and skip without them.

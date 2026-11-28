@@ -1,0 +1,682 @@
+Unix NetHack Version 3.6.7 - last build Fri Feb 17 15:47:41 2023 (3ff9b0f54818f925015e8ed60ae25891f0a884b6).
+
+Game began 2023-12-25 08:10:17, ended 2023-12-26 08:27:54.
+
+KyivKyiv, chaotic male human Rogue
+
+                                                              -----
+                                                              |...4
+                                                             --..---------
+                                                      ..    --...|...@...|
+                                                     .  ..---.5.4|.......|
+                                                     .    .@A@.a.-..@@...|
+                                                     .    ---5%5.|.......|
+                                                    ...     --...|..@....|
+                                                   --)-      --..---------
+                                             -------...       |...
+                                             |/........       -----
+                                             -...----
+                                              ...
+
+KyivKyiv the Filcher    St:25 Dx:18 Co:18 In:10 Wi:15 Ch:9  Chaotic
+Astral Plane $:24 HP:279(279) Pw:117(117) AC:-28 Xp:22/20012710 T:33274 
+
+Latest messages:
+ Severe wounds appear on your body!
+ You hit the giant beetle.
+ You kill the giant beetle!
+ You hear a chugging sound.
+ The Angel of Mog misses!
+ The Angel of Mog hits!
+ The Angel of Mog hits!
+ The Angel of Mog casts a spell at you!
+ You are hit by a shower of missiles!
+ The missiles bounce off!
+ The invisible Angel of Issek hits!
+ The invisible Angel of Issek misses!
+ The invisible Angel of Issek hits!
+ The invisible Angel of Issek casts a spell at you!
+ You are hit by a shower of missiles!
+ The missiles bounce off!
+ The priestess of Issek misses!
+ The priestess of Issek misses!
+ You hear a chugging sound.
+ You hear a chugging sound.
+ For some reason, Maud the invisible Matriarch's presence is known to you.
+ You feel aggravated at Maud the invisible Matriarch.
+ Something casts a spell at thin air!
+ Something casts a spell at thin air!
+ Something casts a spell at thin air!
+ Famine moves the priest of Moloch out of the way!
+ A nearby voice intones:
+ "Pilgrim, you enter a sacred place!"
+ What do you want to use or apply? [ghjkmnp-suvyDEMRW-Z or ?*] u
+ You can see again.
+ Keni the invisible Patriarch turns to flee.
+ The priestess of Issek picks up a cloak of protection.
+ The priestess of Issek removes a robe and puts on a cloak of protection.
+ Maud the invisible Matriarch turns to flee.
+ Maud the invisible Matriarch wields a long sword!
+ "Verily, thy corpse could not smell worse!"
+ You see here 24 gold pieces.
+ $ - 24 gold pieces.
+ What do you want to drink? [z or ?*] ?
+ Never mind.
+ There is a high altar to Kos (chaotic) here.
+ What do you want to sacrifice? [i or ?*] ?
+ You offer the Amulet of Yendor to Kos...
+ An invisible choir sings, and you are bathed in radiance...
+ The voice of Kos rings out: "Mortal, thou hast done well!"
+ "In return for thy service, I grant thee the gift of Immortality!"
+ You ascend to the status of Demigod...
+ Do you want your possessions identified? [ynq] (y) y
+ Do you want to see your attributes? [ynq] (y) y
+ Do you want an account of creatures vanquished? [ynaq] (y) q
+
+Inventory:
+ Coins
+  $ - 24 gold pieces
+ Amulets
+  V - an uncursed amulet of life saving
+  S - an uncursed amulet of reflection (being worn)
+ Weapons
+  b - a +7 silver saber (wielded in other hand)
+  a - the blessed rustproof +6 Stormbringer (weapon in hand)
+ Armor
+  G - a blessed +4 elven leather helm (being worn)
+  o - a blessed very rusty +4 pair of gauntlets of power (being worn)
+  H - an uncursed fireproof +4 pair of speed boots (being worn)
+  t - an uncursed +0 pair of water walking boots
+  L - a blessed +4 cloak of displacement (being worn)
+  e - an uncursed +5 T-shirt with text "You're killing me!" (being worn)
+  A - an uncursed +5 gray dragon scale mail (being worn)
+ Comestibles
+  x - an uncursed slime mold
+  B - an uncursed food ration
+ Spellbooks
+  f - the uncursed Book of the Dead
+ Potions
+  z - an uncursed potion of blindness
+ Rings
+  J - an uncursed ring of conflict
+  C - an uncursed ring of free action (on right hand)
+  l - an uncursed ring of levitation
+  c - an uncursed ring of slow digestion (on left hand)
+ Wands
+  r - a wand of digging (0:7)
+  v - a wand of digging (0:7)
+  X - a cursed wand of enlightenment (0:12)
+  j - a wand of make invisible (0:5)
+  W - a wand of striking (0:2)
+  Y - a wand of teleportation (0:6)
+  Z - a wand of teleportation (0:6)
+  g - a wand of teleportation (0:4)
+  h - a wand of teleportation (0:3)
+ Tools
+  s - a blessed bag of holding containing 58 items
+  y - an empty uncursed oilskin sack
+  E - a magic harp (0:7)
+  m - the Bell of Opening (0:2)
+  k - an uncursed blindfold
+  n - the uncursed Candelabrum of Invocation (no candles attached)
+  p - an uncursed lock pick
+  R - an uncursed magic whistle
+  q - the blessed Master Key of Thievery
+  D - an uncursed stethoscope
+  u - a +0 unicorn horn
+  M - a cursed +0 unicorn horn
+ Gems/Stones
+  Q - a blessed luckstone
+
+Contents of the bag of holding:
+  34219 gold pieces
+  an uncursed amulet of magical breathing
+  an uncursed amulet of restful sleep
+  the fireproof +5 Orcrist
+  an uncursed +3 helm of opposite alignment
+  an uncursed +0 shield of reflection
+  an uncursed scroll of blank paper
+  an uncursed scroll of confuse monster
+  an uncursed scroll of create monster
+  2 uncursed scrolls of destroy armor
+  4 uncursed scrolls of earth
+  a blessed scroll of enchant armor
+  a blessed scroll of enchant weapon
+  an uncursed scroll of enchant weapon
+  5 uncursed scrolls of identify
+  an uncursed scroll of scare monster
+  an uncursed scroll of scare monster
+  2 uncursed scrolls of stinking cloud
+  an uncursed scroll of taming
+  3 uncursed potions of extra healing
+  an uncursed potion of fruit juice
+  an uncursed potion of full healing
+  an uncursed potion of full healing
+  5 blessed potions of healing
+  2 uncursed potions of invisibility
+  2 uncursed potions of levitation
+  a blessed potion of speed
+  2 uncursed potions of speed
+  a potion of holy water named 3
+  a potion of holy water named 2
+  a potion of holy water named 5
+  6 potions of holy water named 7
+  a potion of holy water named 4
+  an uncursed ring of polymorph
+  an uncursed ring of polymorph control
+  an uncursed ring of protection from shape changers
+  an uncursed ring of regeneration
+  a blessed wand of polymorph (0:0)
+  4 uncursed agate stones
+  5 uncursed amber stones
+  5 uncursed amethyst stones
+  6 uncursed aquamarine stones
+  an uncursed black opal
+  5 uncursed chrysoberyl stones
+  4 uncursed citrine stones
+  2 uncursed diamonds
+  an uncursed dilithium crystal
+  2 uncursed emeralds
+  4 uncursed garnet stones
+  2 uncursed jacinth stones
+  8 uncursed jade stones
+  13 uncursed jasper stones
+  8 uncursed jet stones
+  3 uncursed obsidian stones
+  4 uncursed opals
+  5 uncursed rubies
+  2 uncursed sapphires
+  an uncursed turquoise stone
+
+KyivKyiv the Rogue's attributes:
+
+Background:
+ You were a Filcher, a level 22 male human Rogue.
+ You were chaotic, on a mission for Kos
+ who was opposed by Issek (lawful) and Mog (neutral).
+ You were in the endgame, on the Astral Plane.
+ You entered the dungeon 33274 turns ago.
+ There was a full moon in effect when your adventure ended.
+ You had 20012710 experience points, 9987290 more were needed for level 23.
+
+Basics:
+ You had all 279 hit points.
+ You had all 117 energy points (spell power).
+ Your armor class was -28.
+ Your wallet contained 24 zorkmids.
+ Autopickup was off.
+
+Final Characteristics:
+ Your strength was 25 (base:18/14, innate limit:18/100).
+ Your dexterity was 18 (limit:18).
+ Your constitution was 18 (limit:18).
+ Your intelligence was 10 (limit:18).
+ Your wisdom was 15 (limit:18).
+ Your charisma was 9 (limit:18).
+
+Final Status:
+ You were unencumbered.
+ You were wielding two weapons at once.
+ You had expert skill with two weapon combat.
+
+Final Attributes:
+ You were the Glory of Arioch.
+ You were piously aligned.
+ You were magic-protected.
+ You were fire resistant.
+ You were cold resistant.
+ You were sleep resistant.
+ You were shock resistant.
+ You were poison resistant.
+ You were level-drain resistant.
+ You saw invisible.
+ You were telepathic.
+ You were warned.
+ You had automatic searching.
+ You were invisible to others.
+ You were displaced.
+ You were stealthy.
+ You had teleport control.
+ You had slower digestion.
+ You were warded.
+ You took half physical damage.
+ You were very fast.
+ You had reflection.
+ You had free action.
+ You were extremely lucky.
+ You had extra luck.
+ Good luck did not time out for you.
+ You survived.
+
+Vanquished creatures:
+    Asmodeus
+    Orcus
+    Yeenoghu
+    Juiblex
+the Wizard of Yendor (7 times)
+    Death
+    Vlad the Impaler
+  a high priest
+  a mastodon
+    Medusa
+  2 krakens
+  2 iron golems
+ 10 storm giants
+  a titan
+  a glass golem
+  a balrog
+ 10 purple worms
+  2 gray dragons
+  a silver dragon
+  3 red dragons
+  3 white dragons
+  3 orange dragons
+  4 black dragons
+  4 blue dragons
+  4 green dragons
+  4 yellow dragons
+ 15 minotaurs
+  5 jabberwocks
+the Master Assassin
+  3 baluchitheria
+  3 Angels
+  a demilich
+  2 stone golems
+  6 Olog-hai
+  a Nazgul
+  7 pit fiends
+  5 hell hounds
+  3 titanotheres
+  3 trappers
+  a baby white dragon
+  2 baby orange dragons
+ 19 guardian nagas
+  2 vampire lords
+  5 skeletons
+  a shopkeeper
+ 13 aligned priests
+  4 captains
+  5 shades
+  2 liches
+  2 clay golems
+  3 nurses
+  4 ice devils
+  2 nalfeshnees
+  3 lurkers above
+ an Aleax
+  3 frost giants
+  4 ettins
+  4 golden nagas
+  9 black puddings
+  3 lieutenants
+  a watch captain
+ 27 ghosts
+  3 queen bees
+  6 winged gargoyles
+  a mind flayer
+  6 giant mimics
+  3 long worms
+  4 zruties
+ 16 fire giants
+  8 ogre kings
+  7 rock trolls
+  7 umber hulks
+  6 flesh golems
+  8 Elvenkings
+  4 doppelgangers
+  5 hezrous
+  6 bone devils
+  7 large mimics
+  a wumpus
+  3 fire vortices
+  3 couatls
+ 14 stalkers
+  2 air elementals
+  5 fire elementals
+  5 earth elementals
+ 11 water elementals
+  3 hill giants
+  4 giant mummies
+  4 black nagas
+  5 xorns
+ 14 giant zombies
+  4 elf-lords
+ 21 sergeants
+  a water demon
+  3 barbed devils
+  5 vrocks
+  5 salamanders
+ 10 wargs
+  5 winter wolves
+  4 hell hound pups
+ 14 small mimics
+  a glass piercer
+  7 warhorses
+  2 steam vortices
+  9 xans
+  4 ettin mummies
+  2 ogre lords
+  4 quantum mechanics
+ 16 trolls
+  a sasquatch
+  4 wood golems
+  2 erinyes
+  3 mariliths
+  5 sharks
+  4 electric eels
+  6 gelatinous cubes
+  4 pyrolisks
+  2 large dogs
+  2 freezing spheres
+  9 flaming spheres
+  7 shocking spheres
+  6 large cats
+  3 tigers
+  7 gargoyles
+  a dwarf king
+  2 tengu
+  2 ochre jellies
+  9 leocrottas
+  3 energy vortices
+  3 mountain centaurs
+  2 stone giants
+  2 elf mummies
+  2 human mummies
+  5 red nagas
+  4 green slimes
+  4 pythons
+  7 pit vipers
+  4 cobras
+ 33 wraiths
+  6 carnivorous apes
+ 10 ettin zombies
+  a leather golem
+  6 Grey-elves
+ 47 soldiers
+  4 watchmen
+  5 succubi
+  9 horned devils
+  6 incubi
+ 27 chameleons
+  2 crocodiles
+ 16 giant beetles
+ 11 cockatrices
+  6 wolves
+  6 winter wolf cubs
+  4 lynxes
+  a panther
+  6 gremlins
+ 53 leprechauns
+  3 orc-captains
+  3 iron piercers
+  2 mumakil
+  9 giant spiders
+  7 scorpions
+  8 horses
+  3 ice vortices
+  4 black lights
+  9 vampire bats
+  2 forest centaurs
+  a gnome king
+  3 dwarf mummies
+  6 ogres
+  5 brown puddings
+  6 rust monsters
+  6 owlbears
+  5 yetis
+  a gold golem
+  2 piranha
+  4 giant eels
+  3 lizards
+  a thug
+  8 chickatrices
+  2 dingoes
+  a dog
+  4 housecats
+  3 jaguars
+  2 dwarf lords
+  3 blue jellies
+  6 white unicorns
+  4 gray unicorns
+  a black unicorn
+  4 dust vortices
+  5 ravens
+  4 plains centaurs
+  4 gnome mummies
+  5 snakes
+ 11 apes
+ 17 human zombies
+  3 rope golems
+  5 Woodland-elves
+ 13 soldier ants
+  5 fire ants
+ 19 bugbears
+  5 quasits
+  3 wood nymphs
+ 17 water nymphs
+  2 mountain nymphs
+  2 Mordor orcs
+ an Uruk-hai
+  2 orc shamans
+  7 rock piercers
+  2 rock moles
+  2 ponies
+  5 fog clouds
+  7 yellow lights
+  4 shriekers
+  4 violet fungi
+ 29 gnome lords
+  7 gnomish wizards
+  3 kobold mummies
+  a golden naga hatchling
+  a guardian naga hatchling
+  6 gray oozes
+  a barrow wight
+ 14 elf zombies
+  8 ghouls
+  2 straw golems
+  a jellyfish
+  2 baby crocodiles
+ 20 giant ants
+  a little dog
+  2 floating eyes
+  2 kittens
+ 22 dwarves
+  2 homunculi
+  a kobold lord
+  8 kobold shamans
+ 23 hill orcs
+ 20 rothes
+  a rabid rat
+  2 centipedes
+  6 giant bats
+  4 monkeys
+  9 orc zombies
+  9 dwarf zombies
+  2 werejackals
+  4 iguanas
+ 82 killer bees
+  3 acid blobs
+  2 coyotes
+  3 gas spores
+  8 hobbits
+ 10 manes
+  2 large kobolds
+ 13 hobgoblins
+  8 giant rats
+  5 cave spiders
+  2 brown molds
+  a yellow mold
+  a green mold
+  a red mold
+ 57 gnomes
+ 11 garter snakes
+  7 gnome zombies
+  6 geckos
+  4 jackals
+  a fox
+  5 kobolds
+  2 goblins
+ 12 sewer rats
+  a bat
+  5 lichens
+ 12 kobold zombies
+ 11 newts
+1681 creatures vanquished.
+
+Genocided species:
+ hobbits
+ dwarves
+ bugbears
+ dwarf lords
+ dwarf kings
+ mind flayers
+ master mind flayers
+ liches
+ demiliches
+ master liches
+ arch-liches
+ disenchanters
+ vampires
+ vampire lords
+14 species genocided.
+
+Voluntary challenges:
+ You genocided 14 types of monsters.
+ You never changed form.
+ You used 6 wishes.
+ You did not wish for any artifacts.
+
+The Elemental Planes:
+   Astral Plane: <- You are here.
+      A temple to Kos.
+   Plane of Water:
+   Plane of Fire:
+   Plane of Air:
+   Plane of Earth:
+The Dungeons of Doom: levels 1 to 27
+   Level 1:
+      An altar to Kos.
+      One way stairs up to The Elemental Planes.
+   Level 2:
+      A health food store.
+   Level 3:
+      An untended shop, a fountain.
+      Stairs down to The Gnomish Mines.
+   Level 4:
+      A shop.
+   Level 5:
+      Many fountains.
+      Oracle of Delphi.
+   Level 6:
+      Stairs up to Sokoban, level 5.
+   Level 7:
+      A fountain.
+   Level 8:
+   Level 9:
+      A scroll shop, an altar to Kos.
+   Level 10:
+   Level 11:
+      Summoned by the Master of Thieves.
+      Portal to The Quest.
+   Level 12:
+      Many fountains.
+      A very big room.
+   Level 13:
+      A fountain.
+   Level 14:
+      An altar.
+   Level 15:
+      An altar, some fountains.
+   Level 16:
+      A primitive area.
+   Level 17:
+      Some fountains.
+   Level 18:
+      A sink.
+   Level 19:
+      A fountain.
+   Level 20:
+      A fountain.
+   Level 21:
+   Level 22:
+   Level 23:
+   Level 24:
+   Level 25:
+   Level 26:
+   Level 27:
+      The castle.
+      Connection to Gehennom.
+Gehennom: levels 28 to 48
+   Level 28:
+      A temple, many graves.
+      Valley of the Dead.
+   Level 29:
+   Level 30:
+   Level 31:
+   Level 32:
+      Some fountains.
+   Level 33:
+   Level 34:
+   Level 35:
+   Level 36:
+   Level 37:
+   Level 38:
+      Some shops, an altar, many graves.
+      Stairs up to Vlad's Tower, level 37.
+   Level 39:
+   Level 40:
+   Level 41:
+   Level 42:
+   Level 43:
+   Level 44:
+   Level 45:
+   Level 46:
+   Level 47:
+   Level 48:
+      A temple, many graves.
+      Moloch's Sanctum.
+The Gnomish Mines: levels 4 to 11
+   Level 4:
+   Level 5:
+   Level 6:
+   Level 7:
+      Many shops, a temple, many fountains.
+   Level 8:
+   Level 9:
+   Level 10:
+   Level 11:
+The Quest: levels 1 to 6
+   Level 1:
+      Given quest by the Master of Thieves.
+   Level 2:
+   Level 3:
+   Level 4:
+   Level 5:
+   Level 6:
+Sokoban: levels 5 up to 2
+   Level 2:
+      Solved.
+   Level 3:
+      Solved.
+   Level 4:
+      Solved.
+   Level 5:
+      Unsolved.
+Vlad's Tower: levels 37 up to 35
+   Level 35:
+   Level 36:
+   Level 37:
+
+Goodbye KyivKyiv the Demigod...
+
+You went to your reward with 1688772 points,
+Stormbringer (worth 8000 zorkmids and 20000 points)
+The Book of the Dead (worth 10000 zorkmids and 25000 points)
+The Bell of Opening (worth 5000 zorkmids and 12500 points)
+The Candelabrum of Invocation (worth 5000 zorkmids and 12500 points)
+The Master Key of Thievery (worth 3500 zorkmids and 8750 points)
+Orcrist (worth 2000 zorkmids and 5000 points)
+and 34243 pieces of gold, after 33274 moves.
+You were level 22 with a maximum of 279 hit points when you ascended.
+

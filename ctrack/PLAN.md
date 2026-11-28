@@ -16,11 +16,11 @@ pipeline once its test is exact. The goal is one whole pass over all games in mi
 | `luck.c` | `luck.py`, `piety.py` | luck and prayer bookkeeping | `cmp_rules.py` | done, in use |
 | `track.c`, `ctk.py` | rest of `state.py` (`track`, `_track_session`, `row`) | per-session loop, rows; `ctk.track` replaces `state.track` | `e2e.py`, `e2e_work.py` | done, in use |
 
-Status (2026-11-28): the pipeline (`pipeline/run_part.py`) tracks with the C port; `PH_TRACKER=py` selects the Python
-reference. `e2e_work.py` runs both through `run_part.work` and compares snapshots, quality and timeline: 1,368 of 1,368
-local bundles the same, and 400 of 400 pilot games through `e2e.py`. One pass over the 1,368 bundles takes 132 s on 28
-processes (Python: 8,565 s summed, C: 2,295 s summed). Still in Python per game: the first-turn scan, level
-classification, reconcile and the writer.
+Status (2026-11-28): `track.py` tracks with the C port; `PH_TRACKER=py` selects the Python reference. `check.py` runs
+both on the fixture games and compares the whole timeline. Before the scripts named in the table were removed (they are
+in the history at 16777d3), 1,368 of 1,368 local games and 400 of 400 pilot games came out the same. One pass over the
+1,368 games takes 132 s on 28 processes (Python: 8,565 s summed, C: 2,295 s summed). Still in Python per game: the
+first-turn scan, level classification, reconcile and the writer.
 
 The tracker has about 190 compiled patterns and 65 registered message rules. They are not rewritten by hand:
 `gen_rx.py` reads each pattern from the Python module and emits it as a matcher program for `rx.c`, so a rule changed

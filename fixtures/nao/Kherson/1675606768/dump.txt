@@ -1,0 +1,731 @@
+Unix NetHack Version 3.6.6-0 post-release - last build Wed Mar  2 21:18:52 2022 (68a0ebdf17ebd0808775aac4cd10437b340f7f63,branch:master).
+
+Game began 2023-02-05 14:19:28, ended 2023-02-06 01:14:00.
+
+Kherson, neutral male human Wizard
+
+            -----
+    A      .....|
+   A ---------..--   ----
+     |.X..@..|...-- --....
+     |.......|....---......
+     |...@.AA.@@A@@-........
+     |...@...|U@..---........
+     |.......|A..-- --...%...--
+     ---------.@--   ----[----    -
+             ...|      |...--------.
+            -----      |........+|..
+                       -------...--.
+                             |....-
+                             ---..
+                               |.
+
+Kherson the Sorcerer      St:25 Dx:16 Co:17 In:22 Wi:19 Ch:12  Neutral
+Astral Plane $:0  HP:238(252) Pw:254(254) AC:-29 Xp:21/10012691 T:17158 
+
+Latest messages:
+ The magic missile misses the renegade Angel of Thoth.
+ The magic missile hits you!
+ But it reflects from your armor!
+ The magic missile hits the renegade Angel of Thoth.
+ But it reflects from the renegade Angel of Thoth's shield!
+ The magic missile whizzes by you!
+ The Angel of Moloch zaps you with a magic missile!
+ The magic missile misses the Angel of Anhur.
+ The magic missile misses the renegade Angel of Thoth.
+ The magic missile whizzes by you!
+ What do you want to use or apply? [b-dgkmprsuwxzDEIJN-TVXZ or ?*] u
+ You feel less confused now.
+ The Angel of Moloch zaps you with a magic missile!
+ The magic missile hits the priest of Moloch!
+ The soldier ant is killed by the magic missile!
+ The magic missile hits the Angel of Anhur.
+ The magic missile misses the renegade Angel of Thoth.
+ The Angel of Anhur zaps you with a magic missile!
+ The magic missile hits the renegade Angel of Thoth.
+ But it reflects from the renegade Angel of Thoth's shield!
+ The magic missile hits the Angel of Anhur.
+ The magic missile misses the Angel of Moloch.
+ The magic missile hits the priest of Moloch!
+ The priest of Thoth wields a mace!
+ "I've met smarter (and prettier) acid blobs."
+ The Angel of Anhur zaps you with a magic missile!
+ The magic missile hits the renegade Angel of Thoth.
+ But it reflects from the renegade Angel of Thoth's shield!
+ The magic missile misses the Angel of Anhur.
+ The magic missile hits the priest of Ptah!
+ The Angel of Moloch zaps you with a magic missile!
+ The magic missile hits the renegade priest of Thoth!
+ The magic missile hits the priest of Anhur!
+ The magic missile misses the Angel of Anhur.
+ The magic missile hits the renegade Angel of Thoth.
+ But it reflects from the renegade Angel of Thoth's shield!
+ The magic missile misses the Angel of Anhur.
+ There is a high altar to Thoth (neutral) here.
+ What do you want to sacrifice? [e or ?*] e
+ You offer the Amulet of Yendor to Thoth...
+ An invisible choir sings, and you are bathed in radiance...
+ The voice of Thoth thunders: "Mortal, thou hast done well!"
+ "In return for thy service, I grant thee the gift of Immortality!"
+ You ascend to the status of Demigod...
+ Do you want your possessions identified? [ynq] (y) y
+ Do you want to see your attributes? [ynq] (y) y
+ Do you want an account of creatures vanquished? [ynaq] (y) y
+ Do you want a list of species genocided and extinct? [ynq] (y) y
+ Do you want to see your conduct? [ynq] (y) y
+ Do you want to see the dungeon overview? [ynq] (y) y
+
+Inventory:
+ Amulets
+  f - an uncursed amulet of life saving
+  n - the blessed Eye of the Aethiopica (being worn)
+ Weapons
+  q - the blessed rustproof +1 Demonbane
+  a - the blessed fireproof +7 Staff of Aesculapius (weapon in hands)
+ Armor
+  M - a blessed rustproof +4 helm of brilliance (being worn)
+  B - a blessed +5 pair of gauntlets of power (being worn)
+  y - a blessed fireproof +4 pair of speed boots (being worn)
+  K - a blessed +4 cloak of magic resistance (being worn)
+  v - a blessed fireproof +5 T-shirt with text "It is better to light a candle than to curse the darkness" (being worn)
+  U - an uncursed +4 silver dragon scale mail (being worn)
+ Comestibles
+  L - 8 uncursed lumps of royal jelly
+ Scrolls
+  h - an uncursed scroll of enchant armor
+  W - a blessed scroll of taming
+  i - an uncursed scroll of taming
+ Spellbooks
+  Y - the uncursed Book of the Dead
+ Rings
+  G - an uncursed ring of conflict
+  F - an uncursed ring of free action
+  l - a blessed ring of levitation
+  t - an uncursed ring of regeneration (on right hand)
+  A - an uncursed ring of stealth (on left hand)
+ Wands
+  d - a wand of cancellation (0:5)
+  r - a wand of create monster (0:11)
+  w - a wand of death (0:2)
+  c - a wand of digging (0:3)
+  P - a wand of enlightenment (0:13)
+  z - a wand of polymorph (0:5)
+  I - a wand of polymorph (0:4)
+  R - a wand of secret door detection (0:10)
+  S - a wand of sleep (0:6)
+  D - a wand of teleportation (0:8)
+  g - a wand of teleportation (0:6)
+  J - a wand of teleportation (0:4)
+  Q - a wand of teleportation (0:1)
+  X - a wand of wishing (1:0)
+ Tools
+  s - a blessed bag of holding containing 58 items
+  b - an uncursed bugle
+  Z - a magic harp (0:3)
+  p - the Bell of Opening (0:2)
+  T - an uncursed blindfold
+  V - the uncursed Candelabrum of Invocation (no candles attached)
+  N - the blessed Eyes of the Overworld (being worn)
+  m - a blessed magic marker (0:39)
+  O - an uncursed magic whistle
+  x - a +0 pick-axe
+  k - an uncursed skeleton key
+  E - an uncursed stethoscope
+  u - a +0 unicorn horn
+ Gems/Stones
+  H - a blessed luckstone
+
+Contents of the bag of holding:
+  14468 gold pieces
+  an uncursed amulet of reflection
+  a blessed amulet of unchanging
+  the rustproof +0 Magicbane
+  an uncursed +0 elven leather helm
+  an uncursed +0 pair of water walking boots
+  an uncursed +0 cloak of displacement
+  3 uncursed scrolls of amnesia
+  3 uncursed scrolls of blank paper
+  2 uncursed scrolls of confuse monster
+  8 uncursed scrolls of create monster
+  2 uncursed scrolls of destroy armor
+  an uncursed scroll of earth
+  3 blessed scrolls of enchant armor
+  an uncursed scroll of enchant armor
+  3 blessed scrolls of enchant weapon
+  an uncursed scroll of enchant weapon
+  a blessed scroll of fire
+  an uncursed scroll of fire
+  an uncursed scroll of food detection
+  a blessed scroll of identify
+  2 uncursed scrolls of identify
+  a blessed scroll of light
+  an uncursed scroll of light
+  a blessed scroll of magic mapping
+  an uncursed scroll of magic mapping
+  an uncursed scroll of scare monster
+  an uncursed scroll of stinking cloud
+  a blessed scroll of teleportation
+  2 blessed scrolls of teleportation
+  8 uncursed scrolls of teleportation
+  a cursed scroll of teleportation
+  an uncursed potion of acid
+  an uncursed potion of extra healing
+  an uncursed potion of oil
+  an uncursed potion of speed
+  14 potions of holy water
+  an uncursed potion of water
+  an uncursed potion of water
+  an uncursed ring of polymorph
+  an uncursed ring of searching
+  an uncursed agate stone
+  an uncursed amethyst stone
+  5 uncursed chrysoberyl stones
+  an uncursed citrine stone
+  5 uncursed diamonds
+  9 uncursed emeralds
+  an uncursed fluorite stone
+  an uncursed garnet stone
+  5 uncursed jacinth stones
+  3 uncursed jasper stones
+  an uncursed jet stone
+  3 uncursed obsidian stones
+  an uncursed opal
+  10 uncursed rubies
+  4 uncursed sapphires
+  an uncursed topaz stone
+  an uncursed turquoise stone
+
+Kherson the Wizard's attributes:
+
+Background:
+ You were a Sorcerer, a level 21 male human Wizard.
+ You were neutral, on a mission for Thoth
+ who was opposed by Ptah (lawful) and Anhur (chaotic).
+ You were in the endgame, on the Astral Plane.
+ You entered the dungeon 17158 turns ago.
+ It was nighttime.
+ There was a full moon in effect when your adventure ended.
+ You had 10012691 experience points, 9987309 more were needed for level 22.
+
+Basics:
+ You had 238 out of 252 hit points.
+ You had all 254 energy points (spell power).
+ Your armor class was -29.
+ Your wallet was empty.
+ Autopickup was off.
+
+Final Characteristics:
+ Your strength was 25 (base:18/33, innate limit:18/100).
+ Your dexterity was 16 (limit:18).
+ Your constitution was 17 (limit:18).
+ Your intelligence was 22 (base:18, innate limit:18).
+ Your wisdom was 19 (base:15, innate limit:18).
+ Your charisma was 12 (limit:18).
+
+Final Status:
+ You were unencumbered.
+ You were wielding a quarterstaff.
+ You had expert skill with quarterstaff.
+
+Final Attributes:
+ You were the Envoy of Balance.
+ You were piously aligned.
+ You were magic-protected.
+ You were fire resistant.
+ You were cold resistant.
+ You were sleep resistant.
+ You were disintegration-resistant.
+ You were shock resistant.
+ You were poison resistant.
+ You were level-drain resistant.
+ You could see.
+ You saw invisible.
+ You were telepathic.
+ You were warned.
+ You were invisible to others.
+ You were stealthy.
+ You had teleport control.
+ You regenerated.
+ You were warded.
+ You took half spell damage.
+ You were very fast.
+ You had reflection.
+ You were extremely lucky.
+ You had extra luck.
+ Good luck did not time out for you.
+ You survived.
+
+Vanquished creatures:
+    Orcus
+    Juiblex
+the Wizard of Yendor (4 times)
+    Famine
+    Vlad the Impaler
+  a high priest
+  a mastodon
+    Medusa
+ an Archon
+  2 iron golems
+  6 storm giants
+  a titan
+  3 glass golems
+  3 balrogs
+  3 purple worms
+  a silver dragon
+  2 red dragons
+  4 white dragons
+ an orange dragon
+  6 black dragons
+  a blue dragon
+  2 green dragons
+  2 yellow dragons
+ 15 minotaurs
+  a jabberwock
+the Dark One
+  3 Angels
+  2 stone golems
+  7 Olog-hai
+  2 Nazgul
+  6 pit fiends
+  2 sandestins
+  5 hell hounds
+  2 titanotheres
+  a trapper
+  a baby white dragon
+  5 baby yellow dragons
+  3 guardian nagas
+  4 disenchanters
+  a vampire lord
+  2 skeletons
+  8 aligned priests
+  6 captains
+  3 shades
+  5 clay golems
+  3 nurses
+  2 ice devils
+  2 nalfeshnees
+  3 lurkers above
+  2 Aleaxes
+  2 frost giants
+  2 ettins
+  2 golden nagas
+  2 vampires
+  5 lieutenants
+ 27 ghosts
+  2 queen bees
+  3 winged gargoyles
+  5 giant mimics
+  2 long worms
+  4 zruties
+  a fire giant
+  6 ogre kings
+  5 ice trolls
+  5 rock trolls
+  7 umber hulks
+  7 Elvenkings
+  2 doppelgangers
+  7 hezrous
+  4 bone devils
+ 11 large mimics
+  3 wumpuses
+  3 fire vortices
+  3 couatls
+  7 stalkers
+  5 air elementals
+  3 fire elementals
+  3 earth elementals
+  3 water elementals
+ 10 hill giants
+  5 giant mummies
+  2 black nagas
+  9 xorns
+  9 giant zombies
+  6 elf-lords
+  5 sergeants
+  a water demon
+  2 barbed devils
+  6 vrocks
+  5 salamanders
+  9 wargs
+  2 winter wolves
+  4 hell hound pups
+ 11 small mimics
+  3 warhorses
+  4 steam vortices
+  7 xans
+  5 ettin mummies
+  2 ogre lords
+  6 quantum mechanics
+  8 trolls
+  2 sasquatches
+  2 wood golems
+ an erinys
+  2 mariliths
+  4 gelatinous cubes
+  a freezing sphere
+  3 flaming spheres
+  8 shocking spheres
+  3 tigers
+  2 gargoyles
+  a dwarf king
+ 14 tengu
+  5 ochre jellies
+  4 leocrottas
+  5 energy vortices
+  a mountain centaur
+  2 elf mummies
+  2 human mummies
+  2 red nagas
+  2 pythons
+  5 pit vipers
+ 24 cobras
+ 18 wraiths
+  3 carnivorous apes
+  6 ettin zombies
+  a leather golem
+  4 Grey-elves
+ 61 soldiers
+  3 succubi
+  a horned devil
+  3 incubi
+  a chameleon
+  2 giant beetles
+  3 cockatrices
+  2 winter wolf cubs
+  4 gremlins
+ 10 orc-captains
+  2 mumakil
+  8 giant spiders
+  2 scorpions
+ an ice vortex
+ 27 vampire bats
+  4 forest centaurs
+  3 gnome kings
+ an ogre
+  a brown pudding
+  5 rust monsters
+ an owlbear
+  a gold golem
+  a werewolf
+  6 Green-elves
+  3 lizards
+  3 chickatrices
+  3 jaguars
+  a dwarf lord
+  a blue jelly
+  3 white unicorns
+  2 black unicorns
+  2 dust vortices
+ 12 ravens
+  3 plains centaurs
+  5 gnome mummies
+  2 snakes
+  2 apes
+  5 human zombies
+  2 Woodland-elves
+  2 soldier ants
+  3 fire ants
+  3 bugbears
+  4 imps
+  a lemure
+  9 quasits
+  3 water nymphs
+  2 mountain nymphs
+  a Mordor orc
+ 16 Uruk-hai
+  6 orc shamans
+  2 rock piercers
+  a rock mole
+  4 fog clouds
+  3 yellow lights
+  a shrieker
+ 14 gnome lords
+  a gnomish wizard
+  2 Kop Lieutenants
+  3 kobold mummies
+  a golden naga hatchling
+  a gray ooze
+  a barrow wight
+  4 elf zombies
+  5 ghouls
+  a straw golem
+  a paper golem
+  a baby crocodile
+  5 giant ants
+  7 floating eyes
+  a kitten
+ 12 dwarves
+  6 homunculi
+  2 kobold shamans
+ 20 hill orcs
+  4 rothes
+  a rabid rat
+  7 giant bats
+  7 Kop Sergeants
+  a monkey
+  2 orc zombies
+  3 dwarf zombies
+  4 iguanas
+ 92 killer bees
+ an acid blob
+  2 coyotes
+  a gas spore
+  6 hobbits
+  a manes
+  2 hobgoblins
+ an orc
+  a giant rat
+  a cave spider
+  a brown mold
+  3 yellow molds
+ 44 gnomes
+  8 Keystone Kops
+  3 garter snakes
+  8 gnome zombies
+  3 geckos
+ 10 jackals
+  2 foxes
+  a kobold
+  5 goblins
+  2 sewer rats
+  6 grid bugs
+  7 bats
+  3 lichens
+  6 kobold zombies
+  4 newts
+1139 creatures vanquished.
+
+Genocided or extinct species:
+ chickatrices
+ cockatrices
+ pyrolisks
+ hobbits
+ dwarves
+ bugbears
+ dwarf lords
+ dwarf kings
+ mind flayers
+ master mind flayers
+ wood nymphs
+ water nymphs
+ mountain nymphs
+ baby gray dragons
+ baby silver dragons
+ baby red dragons
+ baby white dragons
+ baby orange dragons
+ baby black dragons
+ baby blue dragons
+ baby green dragons
+ baby yellow dragons
+ gray dragons
+ silver dragons
+ red dragons
+ white dragons
+ orange dragons
+ black dragons
+ blue dragons
+ green dragons
+ yellow dragons
+ giants
+ stone giants
+ hill giants
+ fire giants
+ frost giants
+ ettins
+ storm giants
+ minotaurs
+ liches
+ demiliches
+ master liches
+ arch-liches
+ gray oozes
+ brown puddings
+ green slimes
+ black puddings
+ rust monsters
+ disenchanters
+ garter snakes
+ snakes
+ water moccasins
+ pythons
+ pit vipers
+ cobras
+ trolls
+ ice trolls
+ rock trolls
+ water trolls
+ Olog-hai
+ vampires
+ vampire lords
+ erinyes (extinct)
+ jellyfish
+ piranha
+ sharks
+ giant eels
+ electric eels
+ krakens
+68 species genocided.
+1 species extinct.
+
+Voluntary challenges:
+ You genocided 68 types of monsters.
+ You never polymorphed an object.
+ You never changed form.
+ You used 12 wishes (2 for artifacts).
+
+The Elemental Planes:
+   Astral Plane: <- You are here.
+      A temple to Thoth.
+   Plane of Water:
+   Plane of Fire:
+   Plane of Air:
+   Plane of Earth:
+The Dungeons of Doom: levels 1 to 28
+   Level 1:
+      A fountain, a sink.
+      One way stairs up to The Elemental Planes.
+   Level 2:
+      A grave.
+   Level 3:
+      A general store, a sink.
+   Level 4:
+      A wand shop, a fountain.
+      Stairs down to The Gnomish Mines.
+   Level 5:
+   Level 6:
+      A fountain.
+   Level 7:
+      Some fountains.
+   Level 8:
+   Level 9:
+      A temple, a fountain.
+   Level 10:
+      Some fountains.
+   Level 11:
+      A grave.
+   Level 12:
+      A temple.
+   Level 13:
+   Level 14:
+      A fountain.
+      Summoned by Neferet the Green.
+      Portal to The Quest.
+   Level 15:
+      Many fountains.
+   Level 16:
+      A fountain.
+   Level 17:
+      A primitive area.
+   Level 18:
+      A general store.
+   Level 19:
+      An altar to Thoth, a sink.
+   Level 20:
+   Level 21:
+      A general store.
+   Level 22:
+      A sink, a grave.
+   Level 23:
+   Level 24:
+      An altar to Thoth.
+   Level 25:
+   Level 26:
+      Some fountains, many trees.
+   Level 27:
+   Level 28:
+      A fountain.
+      The castle.
+      Connection to Gehennom.
+Gehennom: levels 29 to 52
+   Level 29:
+      A temple, many graves.
+      Valley of the Dead.
+   Level 30:
+   Level 31:
+   Level 32:
+      A fountain.
+   Level 33:
+   Level 34:
+   Level 35:
+   Level 36:
+   Level 37:
+   Level 38:
+   Level 39:
+   Level 40:
+   Level 41:
+      Stairs up to Vlad's Tower, level 40.
+   Level 42:
+   Level 43:
+      Some shops, an altar, many graves.
+   Level 44:
+   Level 45:
+   Level 46:
+   Level 47:
+   Level 48:
+   Level 49:
+   Level 50:
+   Level 51:
+   Level 52:
+      A temple, many graves.
+      Moloch's Sanctum.
+The Gnomish Mines: levels 5 to 12
+   Level 5:
+   Level 6:
+   Level 7:
+      An altar to Thoth, a fountain.
+   Level 8:
+   Level 9:
+   Level 10:
+   Level 11:
+   Level 12:
+      Some fountains.
+The Quest: levels 1 to 6
+   Level 1:
+      A throne.
+      Given quest by Neferet the Green.
+   Level 2:
+   Level 3:
+   Level 4:
+   Level 5:
+   Level 6:
+      A temple.
+Vlad's Tower: levels 40 up to 38
+   Level 38:
+   Level 39:
+   Level 40:
+
+Goodbye Kherson the Demigod...
+
+You went to your reward with 1177356 points,
+The Staff of Aesculapius (worth 5000 zorkmids and 12500 points)
+The Eye of the Aethiopica (worth 4000 zorkmids and 10000 points)
+The Bell of Opening (worth 5000 zorkmids and 12500 points)
+Demonbane (worth 2500 zorkmids and 6250 points)
+Magicbane (worth 3500 zorkmids and 8750 points)
+The Eyes of the Overworld (worth 2500 zorkmids and 6250 points)
+The Candelabrum of Invocation (worth 5000 zorkmids and 12500 points)
+The Book of the Dead (worth 10000 zorkmids and 25000 points)
+      10 rubies (worth 35000 zorkmids),
+       9 emeralds (worth 22500 zorkmids),
+       5 diamonds (worth 20000 zorkmids),
+       5 jacinth stones (worth 16250 zorkmids),
+       5 chrysoberyl stones (worth 3500 zorkmids),
+       4 sapphires (worth 12000 zorkmids),
+       3 jasper stones (worth 1500 zorkmids),
+       3 obsidian stones (worth 600 zorkmids),
+       1 turquoise stone (worth 2000 zorkmids),
+       1 citrine stone (worth 1500 zorkmids),
+       1 topaz stone (worth 900 zorkmids),
+       1 jet stone (worth 850 zorkmids),
+       1 opal (worth 800 zorkmids),
+       1 garnet stone (worth 700 zorkmids),
+       1 amethyst stone (worth 600 zorkmids),
+       1 fluorite stone (worth 400 zorkmids),
+       1 agate stone (worth 200 zorkmids),
+       1 amulet of life saving (worth 150 zorkmids),
+       1 amulet of unchanging (worth 150 zorkmids),
+       1 amulet of reflection (worth 150 zorkmids),
+and 14468 pieces of gold, after 17158 moves.
+You were level 21 with a maximum of 252 hit points when you ascended.
+

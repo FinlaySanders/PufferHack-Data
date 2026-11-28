@@ -1,0 +1,684 @@
+Unix NetHack Version 3.6.7 - last build Fri Feb 17 15:47:41 2023 (3ff9b0f54818f925015e8ed60ae25891f0a884b6).
+
+Game began 2023-10-21 16:41:54, ended 2023-10-22 23:41:14.
+
+KyivKyiv, neutral male human Healer
+
+                                   ---------
+                                   |.......|
+                                  .|.......|                  -----
+                                  .|..._...|                  |...         4
+                                  .|.......|          ----   --..---------1
+                                |  |.......|  |      ....-- --...|)......|
+                                |. ----.---- .|     ......---.4%.|@.@....| 5
+                                |.............|    .....)..-@A.%A-...@...|15
+                                ---.....%...---   ........---)...|..@....|
+                                  -----[-----   --.......-- --%..|...@...|
+                                  - ....%..-     ----.----   --..---------
+                             ------....%%...--------...--     |...
+                            .....|...[.%).%..|....0......     -----
+                            .....--.....%...--..........
+                            ......--..%.%..--).........
+                             .....0----|----[...[....
+                              .............)........
+                                ---------------
+KyivKyiv the Magister        St:25 Dx:18 Co:18 In:18 Wi:18 Ch:18  Neutral
+Astral Plane $:0  HP:429(429) Pw:259(259) AC:-33 Xp:25/51185287 T:23115 
+
+Latest messages:
+ The Angel of Athena swings his long sword at the priestess of Athena.
+ The Angel of Athena hits the priestess of Athena.
+ The Angel of Athena swings his long sword at the priestess of Athena.
+ The Angel of Athena hits the priestess of Athena.
+ The priestess of Athena is killed!
+ The Angel of Athena swings her long sword at the Angel of Poseidon.
+ The Angel of Athena hits the Angel of Poseidon.
+ The Angel of Athena swings her long sword at the Angel of Poseidon.
+ The Angel of Athena misses the Angel of Poseidon.
+ The Angel of Athena misses the Angel of Poseidon.
+ The Angel of Poseidon swings his long sword at the Angel of Athena.
+ The Angel of Poseidon hits the Angel of Athena.
+ The Angel of Poseidon swings his long sword at the Angel of Athena.
+ The Angel of Poseidon hits the Angel of Athena.
+ The Angel of Poseidon hits the Angel of Athena.
+ The Angel of Athena is killed!
+ The renegade priest of Hermes turns to flee.
+ The priest of Athena swings his mace at the priest of Poseidon.
+ The priest of Athena hits the priest of Poseidon.
+ The priest of Athena hits the priest of Poseidon.
+ The Angel of Athena picks up a set of yellow dragon scales.
+ The Angel of Athena puts on a set of yellow dragon scales.
+ The Angel of Poseidon zaps you with a magic missile!
+ The magic missile hits the priestess of Poseidon!
+ The magic missile misses the Angel of Athena.
+ The magic missile whizzes by you!
+ "Come here often?"
+ The priestess of Hermes swings her mace at the renegade priest of Hermes.
+ The priestess of Hermes hits the renegade priest of Hermes.
+ The priestess of Hermes hits the renegade priest of Hermes.
+ The renegade priest of Hermes swings his mace at the priestess of Hermes.
+ The renegade priest of Hermes hits the priestess of Hermes.
+ The renegade priest of Hermes hits the priestess of Hermes.
+ The priest of Athena swings his mace at the priest of Poseidon.
+ The priest of Athena hits the priest of Poseidon.
+ The priest of Poseidon is killed!
+ The high priestess of Hermes wields a mace!
+ There is a high altar to Hermes (neutral) here.
+ What do you want to sacrifice? [V or ?*] ?
+ You offer the Amulet of Yendor to Hermes...
+ An invisible choir sings, and you are bathed in radiance...
+ The voice of Hermes rings out: "Mortal, thou hast done well!"
+ "In return for thy service, I grant thee the gift of Immortality!"
+ You ascend to the status of Demigod...
+ Do you want your possessions identified? [ynq] (y) y
+ Do you want to see your attributes? [ynq] (y) y
+ Do you want an account of creatures vanquished? [ynaq] (y) y
+ Do you want a list of species genocided? [ynq] (y) y
+ Do you want to see your conduct? [ynq] (y) y
+ Do you want to see the dungeon overview? [ynq] (y) y
+
+Inventory:
+ Amulets
+  Y - an uncursed amulet of life saving (being worn)
+ Weapons
+  a - the blessed +7 Staff of Aesculapius (weapon in hands)
+ Armor
+  y - a blessed +5 elven leather helm (being worn)
+  j - a blessed rustproof +5 pair of gauntlets of power (being worn)
+  A - a blessed +5 pair of speed boots (being worn)
+  t - a blessed fireproof +5 robe (being worn)
+  L - a blessed +4 silver dragon scale mail (being worn)
+ Comestibles
+  E - an uncursed carrot
+  o - 2 uncursed food rations
+ Spellbooks
+  D - the uncursed Book of the Dead
+ Potions
+  f - a blessed potion of healing
+ Rings
+  G - an uncursed ring of conflict (on right hand)
+  l - an uncursed ring of levitation
+  F - an uncursed ring of slow digestion (on left hand)
+ Wands
+  O - a wand of cancellation (0:6)
+  d - a wand of death (2:8)
+  n - a wand of digging (0:5)
+  J - a wand of enlightenment (0:10)
+  S - a wand of light (0:11)
+  p - a blessed wand of polymorph (0:0)
+  N - a wand of probing (0:4)
+  w - a wand of secret door detection (0:11)
+  P - a wand of striking (0:0)
+  B - a wand of teleportation (0:8)
+  h - a wand of teleportation (0:8)
+  Q - a wand of teleportation (0:5)
+ Tools
+  s - a blessed bag of holding containing 56 items
+  T - an empty uncursed oilskin sack
+  U - an uncursed bugle
+  C - the Bell of Opening (0:1)
+  b - an uncursed blindfold
+  H - the uncursed Candelabrum of Invocation (no candles attached)
+  W - the blessed Eyes of the Overworld (being worn)
+  m - a blessed magic marker (1:6)
+  z - an uncursed magic whistle
+  e - a blessed oil lamp
+  x - a +0 pick-axe
+  k - an uncursed skeleton key
+  c - an uncursed stethoscope
+  u - a +0 unicorn horn
+ Gems/Stones
+  r - a blessed luckstone
+
+Contents of the bag of holding:
+  49178 gold pieces
+  the rustproof +6 Magicbane
+  the rustproof +0 Giantslayer
+  the blessed rustproof +1 Vorpal Blade
+  an uncursed +0 pair of water walking boots
+  a blessed +0 cloak of displacement
+  a blessed scroll of blank paper
+  an uncursed scroll of blank paper
+  4 uncursed scrolls of blank paper
+  an uncursed scroll of blank paper
+  an uncursed scroll of create monster
+  a blessed scroll of enchant armor
+  an uncursed scroll of identify
+  an uncursed scroll of identify
+  an uncursed scroll of magic mapping
+  a blessed scroll of remove curse
+  a blessed scroll of remove curse
+  2 uncursed scrolls of remove curse
+  an uncursed scroll of scare monster
+  an uncursed scroll of scare monster
+  a blessed scroll of stinking cloud
+  an uncursed scroll of taming
+  2 uncursed scrolls of teleportation
+  an uncursed spellbook of sleep
+  an uncursed potion of confusion
+  2 uncursed potions of full healing
+  a blessed potion of levitation
+  a blessed potion of levitation
+  4 uncursed potions of levitation
+  a cursed potion of paralysis
+  6 potions of holy water
+  an uncursed potion of water
+  an uncursed ring of free action
+  a blessed +1 ring of increase damage
+  an uncursed ring of polymorph
+  an uncursed ring of protection from shape changers
+  an uncursed ring of stealth
+  an uncursed ring of teleport control
+  an uncursed ring of teleportation
+  a wand of wishing (1:0)
+  4 uncursed agate stones
+  2 uncursed amber stones
+  2 uncursed amethyst stones
+  7 uncursed aquamarine stones
+  2 uncursed citrine stones
+  3 uncursed diamonds
+  2 uncursed dilithium crystals
+  7 uncursed emeralds
+  4 uncursed fluorite stones
+  4 uncursed garnet stones
+  8 uncursed jacinth stones
+  4 uncursed jade stones
+  2 uncursed obsidian stones
+  an uncursed opal
+  9 uncursed rubies
+  5 uncursed topaz stones
+
+KyivKyiv the Healer's attributes:
+
+Background:
+ You were a Magister, a level 25 male human Healer.
+ You were neutral, on a mission for Hermes
+ who was opposed by Athena (lawful) and Poseidon (chaotic).
+ You were in the endgame, on the Astral Plane.
+ You entered the dungeon 23115 turns ago.
+ It was nighttime.
+ You had 51185287 experience points, 8814713 more were needed for level 26.
+
+Basics:
+ You had all 429 hit points.
+ You had all 259 energy points (spell power).
+ Your armor class was -33.
+ Your wallet was empty.
+ Autopickup was off.
+
+Final Characteristics:
+ Your strength was 25 (base:18/04, innate limit:18/100).
+ Your dexterity was 18 (limit:18).
+ Your constitution was 18 (limit:18).
+ Your intelligence was 18 (limit:18).
+ Your wisdom was 18 (limit:18).
+ Your charisma was 18 (limit:18).
+
+Final Status:
+ You were unencumbered.
+ You were wielding a quarterstaff.
+ You had expert skill with quarterstaff.
+
+Final Attributes:
+ You were the Envoy of Balance.
+ You were piously aligned.
+ You were magic-protected.
+ You were fire resistant.
+ You were cold resistant.
+ You were sleep resistant.
+ You were shock resistant.
+ You were poison resistant.
+ You were level-drain resistant.
+ You saw invisible.
+ You were telepathic.
+ You were warned.
+ You were invisible to others.
+ You caused conflict.
+ You regenerated.
+ You had slower digestion.
+ You had a small defense bonus (+5).
+ You were guarded.
+ You were very fast.
+ You had reflection.
+ Your life would have been saved.
+ You were extremely lucky.
+ You had extra luck.
+ Good luck did not time out for you.
+ You survived.
+
+Vanquished creatures:
+    Asmodeus
+    Orcus
+    Juiblex
+the Wizard of Yendor (9 times)
+    Death (twice)
+    Pestilence
+    Vlad the Impaler
+ an arch-lich
+  a high priest
+  a mastodon
+    Medusa
+  3 iron golems
+the Cyclops
+  5 storm giants
+  a titan
+  2 glass golems
+  2 balrogs
+  4 purple worms
+  2 gray dragons
+  3 silver dragons
+  4 red dragons
+  5 white dragons
+  4 orange dragons
+  6 black dragons
+  7 blue dragons
+  7 green dragons
+  5 yellow dragons
+ 13 minotaurs
+  a jabberwock
+  5 baluchitheria
+ 10 Angels
+  a demilich
+  5 stone golems
+  a master mind flayer
+ an Olog-hai
+  4 Nazgul
+  2 pit fiends
+  a sandestin
+  2 hell hounds
+  5 titanotheres
+  4 trappers
+  a guardian naga
+  a disenchanter
+ 17 vampire lords
+  a skeleton
+ 12 aligned priests
+  3 captains
+  3 shades
+  a lich
+  2 clay golems
+  2 nurses
+  2 ice devils
+  2 nalfeshnees
+  5 lurkers above
+  2 Aleaxes
+  2 frost giants
+  2 ettins
+  3 golden nagas
+  8 black puddings
+ 16 vampires
+  3 lieutenants
+ 16 ghosts
+  4 winged gargoyles
+  a mind flayer
+  3 long worms
+  4 zruties
+  6 fire giants
+  6 ogre kings
+ 13 rock trolls
+  3 umber hulks
+  4 Elvenkings
+  4 doppelgangers
+  7 hezrous
+  9 bone devils
+  a large mimic
+  a wumpus
+  2 fire vortices
+  2 couatls
+  8 stalkers
+ an air elemental
+  5 fire elementals
+  3 earth elementals
+  3 water elementals
+  9 hill giants
+  3 giant mummies
+  2 black nagas
+ 12 xorns
+ 15 giant zombies
+  6 elf-lords
+ 20 sergeants
+  6 barbed devils
+  4 vrocks
+  2 salamanders
+  7 wargs
+  3 winter wolves
+  3 hell hound pups
+  8 small mimics
+  a glass piercer
+  2 warhorses
+  4 steam vortices
+ 10 xans
+  4 ettin mummies
+  5 ogre lords
+  2 quantum mechanics
+ 12 trolls
+  2 sasquatches
+  a wood golem
+  2 mariliths
+  5 sharks
+  6 electric eels
+  6 gelatinous cubes
+  2 large dogs
+  2 flaming spheres
+  4 shocking spheres
+  3 tigers
+  5 gargoyles
+  a dwarf king
+  4 tengu
+  4 ochre jellies
+  4 leocrottas
+  3 energy vortices
+  3 mountain centaurs
+  2 stone giants
+ an elf mummy
+  2 human mummies
+  4 red nagas
+  a green slime
+  4 pythons
+ 11 pit vipers
+  3 cobras
+ 29 wraiths
+  7 carnivorous apes
+  7 ettin zombies
+ 12 Grey-elves
+ 63 soldiers
+  3 succubi
+  3 horned devils
+  6 incubi
+  3 chameleons
+  2 crocodiles
+ 11 giant beetles
+  4 quivering blobs
+ 12 cockatrices
+  8 wolves
+  a winter wolf cub
+  a lynx
+  a panther
+  9 gremlins
+  2 spotted jellies
+ 18 leprechauns
+  5 orc-captains
+  4 iron piercers
+  4 mumakil
+  3 giant spiders
+  6 scorpions
+  4 horses
+  4 black lights
+ 11 vampire bats
+  3 forest centaurs
+  4 gnome kings
+  2 orc mummies
+  3 dwarf mummies
+ an ogre
+  2 brown puddings
+  7 rust monsters
+ 10 owlbears
+  7 yetis
+  5 gold golems
+  a werewolf
+ 11 Green-elves
+  5 giant eels
+  2 lizards
+  5 chickatrices
+  2 dingoes
+  3 housecats
+  a jaguar
+  2 dwarf lords
+  2 white unicorns
+  a black unicorn
+  8 dust vortices
+  7 ravens
+  a plains centaur
+  3 gnome mummies
+ 18 snakes
+  7 apes
+ 14 human zombies
+  6 rope golems
+ 11 soldier ants
+  9 fire ants
+ 15 bugbears
+ an imp
+  7 quasits
+  2 wood nymphs
+  3 water nymphs
+  2 mountain nymphs
+ 11 Mordor orcs
+ 13 Uruk-hai
+  2 orc shamans
+  9 rock piercers
+  4 rock moles
+  a pony
+  3 fog clouds
+  7 yellow lights
+  2 shriekers
+  2 violet fungi
+ 18 gnome lords
+ 14 gnomish wizards
+  a kobold mummy
+  a black naga hatchling
+  2 gray oozes
+  a barrow wight
+ 15 elf zombies
+  5 ghouls
+  2 straw golems
+  a paper golem
+  3 jellyfish
+ 13 giant ants
+  3 little dogs
+  8 floating eyes
+  a kitten
+ 19 dwarves
+  2 homunculi
+  2 kobold lords
+  4 kobold shamans
+ 15 hill orcs
+ 14 rothes
+ 21 rabid rats
+  a centipede
+  a giant bat
+  a monkey
+ 13 orc zombies
+ 10 dwarf zombies
+  2 wererats
+  2 werejackals
+  9 iguanas
+ 21 killer bees
+ 13 acid blobs
+  7 coyotes
+  a gas spore
+  8 hobbits
+  2 manes
+ 12 hobgoblins
+ 48 giant rats
+  6 cave spiders
+  2 brown molds
+  3 yellow molds
+  a green mold
+ 66 gnomes
+ 11 garter snakes
+ 13 gnome zombies
+  4 geckos
+  9 jackals
+  a kobold
+  5 goblins
+ 16 sewer rats
+ 11 grid bugs
+  6 lichens
+ 10 kobold zombies
+  6 newts
+1531 creatures vanquished.
+
+Genocided species:
+ hobbits
+ dwarves
+ bugbears
+ dwarf lords
+ dwarf kings
+ mind flayers
+ master mind flayers
+ liches
+ demiliches
+ master liches
+ arch-liches
+ jellyfish
+ piranha
+ sharks
+ giant eels
+ electric eels
+ krakens
+17 species genocided.
+
+Voluntary challenges:
+ You genocided 17 types of monsters.
+ You never changed form.
+ You used 6 wishes (2 for artifacts).
+
+The Elemental Planes:
+   Astral Plane: <- You are here.
+      Some temples.
+   Plane of Water:
+   Plane of Fire:
+   Plane of Air:
+   Plane of Earth:
+The Dungeons of Doom: levels 1 to 27
+   Level 1:
+      A fountain.
+      One way stairs up to The Elemental Planes.
+   Level 2:
+      An altar to Hermes.
+   Level 3:
+      Stairs down to The Gnomish Mines.
+   Level 4:
+      A general store, a fountain, a grave.
+   Level 5:
+      Many fountains.
+      Oracle of Delphi.
+   Level 6:
+      An altar to Hermes, some fountains, a grave.
+      Stairs up to Sokoban, level 5.
+   Level 7:
+   Level 8:
+      Many fountains.
+   Level 9:
+   Level 10:
+      An armor shop, a fountain.
+   Level 11:
+      Portal to The Quest.
+   Level 12:
+      A fountain.
+   Level 13:
+      A fountain, a grave.
+   Level 14:
+      A temple to Hermes.
+   Level 15:
+      A primitive area.
+   Level 16:
+      Some fountains.
+   Level 17:
+      Many graves.
+   Level 18:
+      A fountain.
+   Level 19:
+      A temple to Hermes.
+   Level 20:
+   Level 21:
+      A fountain.
+   Level 22:
+      Some altars to Hermes, a sink.
+   Level 23:
+      A fountain, a sink.
+   Level 24:
+      An altar to Hermes, a fountain.
+   Level 25:
+   Level 26:
+   Level 27:
+      A fountain.
+      The castle.
+      Connection to Gehennom.
+Gehennom: levels 28 to 47
+   Level 28:
+      A temple, many graves.
+      Valley of the Dead.
+   Level 29:
+   Level 30:
+   Level 31:
+   Level 32:
+   Level 33:
+   Level 34:
+      A fountain.
+   Level 35:
+   Level 36:
+      Stairs up to Vlad's Tower, level 35.
+   Level 37:
+   Level 38:
+   Level 39:
+   Level 40:
+   Level 41:
+      An altar.
+   Level 42:
+   Level 43:
+   Level 44:
+   Level 45:
+   Level 46:
+   Level 47:
+      A temple, many graves.
+      Moloch's Sanctum.
+The Gnomish Mines: levels 4 to 11
+   Level 4:
+   Level 5:
+   Level 6:
+   Level 7:
+      Many shops, a temple, some fountains.
+   Level 8:
+   Level 9:
+   Level 10:
+   Level 11:
+The Quest: levels 1 to 6
+   Level 1:
+      A throne.
+      Completed quest for Hippocrates.
+   Level 2:
+   Level 3:
+      A temple.
+   Level 4:
+   Level 5:
+   Level 6:
+Sokoban:
+   Level 5:
+      Unsolved.
+Vlad's Tower: levels 35 up to 33
+   Level 33:
+   Level 34:
+   Level 35:
+
+Goodbye KyivKyiv the Demigod...
+
+You went to your reward with 1514690 points,
+The Staff of Aesculapius (worth 5000 zorkmids and 12500 points)
+Vorpal Blade (worth 4000 zorkmids and 10000 points)
+Magicbane (worth 3500 zorkmids and 8750 points)
+Giantslayer (worth 200 zorkmids and 500 points)
+The Bell of Opening (worth 5000 zorkmids and 12500 points)
+The Book of the Dead (worth 10000 zorkmids and 25000 points)
+The Candelabrum of Invocation (worth 5000 zorkmids and 12500 points)
+The Eyes of the Overworld (worth 2500 zorkmids and 6250 points)
+       9 rubies (worth 31500 zorkmids),
+       8 jacinth stones (worth 26000 zorkmids),
+       7 emeralds (worth 17500 zorkmids),
+       7 aquamarine stones (worth 10500 zorkmids),
+       5 topaz stones (worth 4500 zorkmids),
+       4 garnet stones (worth 2800 zorkmids),
+       4 fluorite stones (worth 1600 zorkmids),
+       4 agate stones (worth 800 zorkmids),
+       4 jade stones (worth 1200 zorkmids),
+       3 diamonds (worth 12000 zorkmids),
+       2 dilithium crystals (worth 9000 zorkmids),
+       2 citrine stones (worth 3000 zorkmids),
+       2 amber stones (worth 2000 zorkmids),
+       2 amethyst stones (worth 1200 zorkmids),
+       2 obsidian stones (worth 400 zorkmids),
+       1 opal (worth 800 zorkmids),
+       1 amulet of life saving (worth 150 zorkmids),
+and 49178 pieces of gold, after 23115 moves.
+You were level 25 with a maximum of 429 hit points when you ascended.
+

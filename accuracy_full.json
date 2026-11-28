@@ -1,0 +1,15 @@
+{
+ "what": "2,254 NAO games of 2023-24 with a dump, run locally",
+ "tracker": "2026-11-28",
+ "result": {
+  "games": 2254,
+  "complete": 2167,
+  "carried": 77252,
+  "carried_ok": 76777,
+  "bag": 140942,
+  "bag_ok": 126103,
+  "bag_games": 2012,
+  "bag_exact": 137,
+  "errors": 4
+ }
+}

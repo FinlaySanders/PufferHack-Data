@@ -1,0 +1,670 @@
+Unix NetHack Version 3.6.7 - last build Fri Feb 17 15:47:41 2023 (3ff9b0f54818f925015e8ed60ae25891f0a884b6).
+
+Game began 2023-06-13 13:06:20, ended 2023-06-13 22:08:26.
+
+Spazm, chaotic male human Samurai
+
+                                                                ---
+                                                                ..
+                                                     -----    -..---------
+                                                    .....-- --...|.......|
+                                                   .......---....|.......|
+                                                  ..%...@..%%%%AA-AA.@...|
+                                                  ...%....---%...|...@...|
+                                                  ...*..%-- --...|.......|
+                                                  ---)----    -..---------
+                                             -------...|       ...
+                                             |.......%.|       ----
+                                             -...-------
+                                            -....|
+                                             ..---
+                                              .
+
+Spazm the Ryoshu       St:25 Dx:17 Co:18 In:12 Wi:16 Ch:13  Chaotic
+Astral Plane $:0  HP:147(156) Pw:55(55) AC:-23 Exp:16 T:26595 
+
+Latest messages:
+ The priest of Susanowo swings his mace at the giant ant.
+ The priest of Susanowo hits the giant ant.
+ The giant ant is killed!
+ The renegade priestess of Amaterasu Omikami swings her mace at the Angel of Amaterasu Omikami.
+ The renegade priestess of Amaterasu Omikami hits the Angel of Amaterasu Omikami.
+ The renegade priestess of Amaterasu Omikami hits the Angel of Amaterasu Omikami.
+ The renegade Angel of Amaterasu Omikami zaps a wand of fire!
+ The bolt of fire whizzes by you!
+ The bolt of fire bounces!
+ The Angel of Susanowo picks up a smooth shield.
+ There is a high altar to Susanowo (chaotic) here.
+ What do you want to use or apply? [ac-ehlouzAGHQSTY or ?*] z
+ k - a wand of wishing (1:1).
+ What do you want to zap? [cehklHQSY or ?*] k
+ You may wish for an object.
+ For what do you wish? helm of opposite alignment
+ y - a crested helmet.
+ Your movements are slowed slightly because of your load.
+ "Doth pain excite thee?  Wouldst thou prefer the whip?"
+ The Angel of Susanowo zaps you with a magic missile!
+ The magic missile misses the renegade Angel of Amaterasu Omikami.
+ The magic missile whizzes by you!
+ What do you want to take off? [nqKM or ?*] ?
+ You finish taking off your helm.
+ What do you want to wear? [ny or ?*] ?
+ The Angel of Amaterasu Omikami zaps you with a magic missile!
+ The magic missile hits the Angel of Susanowo.
+ The magic missile misses the renegade Angel of Amaterasu Omikami.
+ The magic missile whizzes by you!
+ The magic missile bounces!
+ The renegade Angel of Amaterasu Omikami zaps a wand of fire!
+ The bolt of fire whizzes by you!
+ "Wait!  I shall polymorph into a grid bug to give thee a fighting chance!"
+ You finish your dressing maneuver.
+ Your mind oscillates briefly.
+ You are blasted by Excalibur's power!
+ There is a high altar to Susanowo (chaotic) here.
+ There is a high altar to Susanowo (chaotic) here.
+ What do you want to sacrifice? [f or ?*] ?
+ You offer the Amulet of Yendor to Susanowo...
+ An invisible choir sings, and you are bathed in radiance...
+ The voice of Susanowo rings out: "Mortal, thou hast done well!"
+ "In return for thy service, I grant thee the gift of Immortality!"
+ You ascend to the status of Demigod...
+ Do you want your possessions identified? [ynq] (y) y
+ Do you want to see your attributes? [ynq] (y) y
+ Do you want an account of creatures vanquished? [ynaq] (y) y
+ Do you want a list of species genocided? [ynq] (y) y
+ Do you want to see your conduct? [ynq] (y) y
+ Do you want to see the dungeon overview? [ynq] (y) y
+
+Inventory:
+ Amulets
+  V - an uncursed amulet of life saving (being worn)
+ Weapons
+  W - the blessed rustproof +7 Excalibur (weapon in hand)
+  j - a blessed rustproof +7 katana (wielded in other hand)
+ Armor
+  n - an uncursed thoroughly rusty corroded +0 dwarvish iron helm
+  y - a cursed -2 helm of opposite alignment (being worn)
+  q - an uncursed greased rustproof +5 pair of gauntlets of power (being worn)
+  K - a blessed greased fireproof +4 pair of speed boots (being worn)
+  M - a blessed fireproof +5 cloak of magic resistance (being worn)
+  x - a blessed +4 Hawaiian shirt (being worn)
+  w - a blessed greased +4 silver dragon scale mail (being worn)
+ Comestibles
+  N - an uncursed gunyoki
+  s - a cursed lizard corpse
+ Rings
+  b - a blessed ring of conflict (on left hand)
+  C - an uncursed ring of free action
+  m - an uncursed ring of levitation
+ Wands
+  e - a wand of death (0:0)
+  h - a wand of digging (0:0)
+  Q - a wand of fire (0:2)
+  S - a cursed wand of lightning (0:5)
+  c - a wand of secret door detection (0:5)
+  l - a wand of sleep (0:4)
+  H - a wand of striking (0:0)
+  Y - a wand of teleportation (0:4)
+  k - a wand of wishing (1:0)
+ Tools
+  z - a blessed bag of holding containing 77 items
+  u - a blessed bugle
+  G - an uncursed magic lamp (lit)
+  T - a magic marker (1:16)
+  a - an uncursed magic whistle
+  o - an uncursed skeleton key
+  A - a blessed towel
+  d - a blessed +0 unicorn horn
+ Gems/Stones
+  I - an uncursed luckstone
+
+Contents of the bag of holding:
+  a cursed amulet of magical breathing
+  20 +0 ya
+  a +0 yumi
+  a +0 wakizashi
+  an uncursed +0 pair of levitation boots
+  an uncursed clove of garlic
+  10 uncursed gunyoki
+  21 uncursed K-rations
+  an uncursed sprig of wolfsbane
+  12 uncursed tripe rations
+  an uncursed lizard corpse
+  4 uncursed lizard corpses
+  16 blessed scrolls of blank paper
+  an uncursed scroll of blank paper
+  11 cursed scrolls of blank paper
+  2 uncursed scrolls of create monster
+  a blessed scroll of destroy armor
+  an uncursed scroll of earth
+  an uncursed scroll of enchant weapon
+  an uncursed scroll of genocide
+  4 uncursed scrolls of identify
+  2 uncursed scrolls of light
+  a cursed scroll of light
+  a blessed scroll of remove curse
+  an uncursed scroll of remove curse
+  2 blessed scrolls of scare monster
+  a blessed scroll of teleportation
+  a blessed scroll of teleportation
+  an uncursed scroll of teleportation
+  a blessed potion of confusion
+  an uncursed potion of enlightenment
+  4 blessed potions of full healing
+  an uncursed potion of full healing
+  an uncursed potion of full healing
+  a cursed potion of full healing
+  a blessed potion of hallucination
+  an uncursed potion of object detection
+  2 uncursed potions of paralysis
+  an uncursed potion of sleeping
+  23 potions of holy water
+  an uncursed potion of water
+  a potion of unholy water
+  an uncursed ring of levitation
+  an uncursed ring of shock resistance
+  an uncursed ring of stealth
+  an uncursed ring of stealth
+  an uncursed ring of teleport control
+  an uncursed ring of teleport control
+  a wand of cold (0:5)
+  a wand of cold (0:4)
+  a wand of death (0:5)
+  a wand of death (0:4)
+  a wand of death (0:4)
+  a wand of digging (0:7)
+  a wand of digging (0:6)
+  a wand of digging (0:4)
+  a wand of light (0:12)
+  a wand of lightning (0:7)
+  a wand of lightning (0:5)
+  a blessed wand of locking (0:8)
+  a wand of locking (0:6)
+  a wand of make invisible (0:6)
+  a blessed wand of opening (0:2)
+  a wand of polymorph (0:4)
+  a wand of probing (0:5)
+  a wand of probing (0:2)
+  a wand of secret door detection (0:15)
+  a wand of secret door detection (0:11)
+  a wand of sleep (0:7)
+  a wand of sleep (0:6)
+  a wand of sleep (0:5)
+  a wand of sleep (0:5)
+  a wand of speed monster (0:1)
+  a wand of striking (0:7)
+  a wand of striking (0:5)
+  a wand of teleportation (0:4)
+  a +0 pick-axe
+
+Spazm the Samurai's attributes:
+
+Background:
+ You were a Ryoshu, a level 16 male human Samurai.
+ You were chaotic, temporarily on a mission for Susanowo
+ who was opposed by Amaterasu Omikami (lawful) and Raijin (neutral).
+ You were actually lawful.
+ You were in the endgame, on the Astral Plane.
+ You entered the dungeon 26595 turns ago.
+ It was nighttime.
+ You had 343994 experience points, 296006 more were needed to attain level 17.
+
+Basics:
+ You had 147 out of 156 hit points.
+ You had all 55 energy points (spell power).
+ Your armor class was -23.
+ Your wallet was empty.
+ Autopickup was off.
+
+Final Characteristics:
+ Your strength was 25 (base:18/38, innate limit:18/100).
+ Your dexterity was 17 (limit:18).
+ Your constitution was 18 (limit:18).
+ Your intelligence was 12 (limit:18).
+ Your wisdom was 16 (limit:18).
+ Your charisma was 13 (limit:18).
+
+Final Status:
+ You were unencumbered.
+ You were wielding two weapons at once.
+ You had expert skill with two weapon combat.
+
+Final Attributes:
+ You were fervently aligned.
+ You were magic-protected.
+ You were fire resistant.
+ You were cold resistant.
+ You were sleep resistant.
+ You were disintegration-resistant.
+ You were shock resistant.
+ You were poison resistant.
+ You were level-drain resistant.
+ You saw invisible.
+ You were telepathic.
+ You had automatic searching.
+ You were invisible to others.
+ You were stealthy.
+ You caused conflict.
+ You were warded.
+ You were very fast.
+ You had reflection.
+ Your life would have been saved.
+ You were lucky.
+ You had extra luck.
+ Bad luck did not time out for you.
+ Good luck did not time out for you.
+ You survived.
+
+Vanquished creatures:
+    Asmodeus
+    Baalzebub
+    Geryon
+    Orcus
+    Juiblex
+the Wizard of Yendor (thrice)
+    Famine
+    Vlad the Impaler
+ an arch-lich
+  a high priest
+  3 mastodons
+    Medusa
+  a kraken
+ an iron golem
+  3 storm giants
+  3 glass golems
+  4 purple worms
+  2 red dragons
+  a white dragon
+ an orange dragon
+  2 black dragons
+  a blue dragon
+  3 green dragons
+ 11 minotaurs
+  2 jabberwocks
+    Ashikaga Takauji
+  3 baluchitheria
+  2 Angels
+  2 demiliches
+  a stone golem
+  2 master mind flayers
+  2 Olog-hai
+  3 pit fiends
+  2 sandestins
+  a hell hound
+  5 titanotheres
+  2 trappers
+  2 baby orange dragons
+  a guardian naga
+  a disenchanter
+ 22 vampire lords
+  7 aligned priests
+  4 shades
+  8 liches
+  2 clay golems
+  6 nurses
+  5 ice devils
+  2 nalfeshnees
+  2 frost giants
+  2 ettins
+  3 black puddings
+ 20 vampires
+  8 lieutenants
+ 36 ghosts
+  8 samurai
+  2 queen bees
+  a winged gargoyle
+  3 giant mimics
+  5 long worms
+  2 zruties
+  2 fire giants
+  6 ogre kings
+  8 ice trolls
+  a rock troll
+  6 umber hulks
+  a flesh golem
+  2 Elvenkings
+  2 doppelgangers
+  7 hezrous
+  4 bone devils
+  3 large mimics
+  a fire vortex
+  a couatl
+ 33 stalkers
+  2 air elementals
+  3 earth elementals
+  3 water elementals
+  3 hill giants
+  3 giant mummies
+  6 xorns
+  9 giant zombies
+  6 elf-lords
+ 11 sergeants
+  2 water demons
+  5 barbed devils
+  7 vrocks
+  a salamander
+  4 wargs
+  a winter wolf
+  2 hell hound pups
+  5 small mimics
+  a glass piercer
+  6 warhorses
+  a steam vortex
+  2 xans
+  2 ettin mummies
+  4 ogre lords
+  4 quantum mechanics
+ 19 trolls
+  4 wood golems
+  a marilith
+  a djinni
+  2 sharks
+  3 gelatinous cubes
+  a pyrolisk
+  6 large dogs
+  4 freezing spheres
+  3 flaming spheres
+  6 shocking spheres
+  4 tigers
+  2 gargoyles
+  7 ochre jellies
+  5 leocrottas
+ an energy vortex
+  a mountain centaur
+  5 elf mummies
+  2 human mummies
+  2 red nagas
+  2 green slimes
+  a python
+  a pit viper
+ 50 wraiths
+ 18 ettin zombies
+ 59 soldiers
+  4 watchmen
+  4 succubi
+  2 horned devils
+  3 incubi
+  4 chameleons
+  2 crocodiles
+  6 giant beetles
+  2 quivering blobs
+ 11 cockatrices
+ 74 wolves
+  4 winter wolf cubs
+  4 lynxes
+  3 panthers
+  4 gremlins
+  4 leprechauns
+  3 orc-captains
+  4 iron piercers
+  a mumak
+  9 giant spiders
+  2 scorpions
+  2 horses
+ an ice vortex
+  3 black lights
+  8 vampire bats
+  4 forest centaurs
+  4 gnome kings
+  3 orc mummies
+  5 dwarf mummies
+  7 ogres
+  2 brown puddings
+  8 rust monsters
+  4 owlbears
+  3 yetis
+  a gold golem
+  a werewolf
+  9 Green-elves
+  a piranha
+  5 giant eels
+  8 lizards
+ 21 ninja
+  6 chickatrices
+  6 dingoes
+  2 dogs
+  2 housecats
+  5 jaguars
+  3 dwarf lords
+  4 blue jellies
+  a white unicorn
+  5 gray unicorns
+  a black unicorn
+  2 dust vortices
+  2 ravens
+  2 plains centaurs
+  4 gnome mummies
+  a snake
+ 17 water moccasins
+  9 apes
+ 15 human zombies
+  4 rope golems
+  2 Woodland-elves
+ 15 soldier ants
+  7 fire ants
+  7 bugbears
+  3 imps
+  2 quasits
+  3 wood nymphs
+  4 water nymphs
+  7 Mordor orcs
+ an Uruk-hai
+  2 orc shamans
+  2 rock piercers
+  a rock mole
+  2 ponies
+  2 fog clouds
+  4 yellow lights
+  2 shriekers
+  2 violet fungi
+ 18 gnome lords
+  5 gnomish wizards
+  a kobold mummy
+  a red naga hatchling
+  a black naga hatchling
+  2 golden naga hatchlings
+  2 gray oozes
+  a barrow wight
+ 19 elf zombies
+ 21 ghouls
+  4 straw golems
+  a paper golem
+  2 jellyfish
+  a baby crocodile
+ 20 giant ants
+  2 little dogs
+  5 floating eyes
+  3 kittens
+  6 dwarves
+  3 homunculi
+  2 kobold lords
+  5 hill orcs
+ 13 rothes
+  a rabid rat
+  2 centipedes
+  a giant bat
+  a monkey
+ 23 orc zombies
+ 17 dwarf zombies
+  a wererat
+  5 iguanas
+ 57 killer bees
+  5 acid blobs
+  4 coyotes
+  5 hobbits
+ 13 manes
+  3 large kobolds
+ 13 hobgoblins
+  4 giant rats
+  7 cave spiders
+  4 brown molds
+  a yellow mold
+  3 green molds
+  3 red molds
+ 58 gnomes
+ 21 garter snakes
+ 14 gnome zombies
+  5 geckos
+  5 jackals
+  9 foxes
+  3 kobolds
+  3 goblins
+ 10 sewer rats
+  5 grid bugs
+  9 lichens
+ 12 kobold zombies
+  7 newts
+1490 creatures vanquished.
+
+Genocided species:
+ hobbits
+ dwarves
+ bugbears
+ dwarf lords
+ dwarf kings
+ mind flayers
+ master mind flayers
+ liches
+ demiliches
+ master liches
+ arch-liches
+11 species genocided.
+
+Voluntary challenges:
+ You genocided 11 types of monsters.
+ You never polymorphed an object.
+ You never changed form.
+ You used 9 wishes.
+ You did not wish for any artifacts.
+
+The Elemental Planes:
+   Astral Plane: <- You are here.
+      A temple to Susanowo.
+   Plane of Water:
+   Plane of Fire:
+   Plane of Air:
+   Plane of Earth:
+The Dungeons of Doom: levels 1 to 27
+   Level 1:
+      A fountain.
+      One way stairs up to The Elemental Planes.
+   Level 2:
+      Stairs down to The Gnomish Mines.
+   Level 3:
+   Level 4:
+   Level 5:
+      A grave.
+   Level 6:
+      Many fountains.
+      Oracle of Delphi.
+   Level 7:
+      A fountain.
+      Stairs up to Sokoban, level 6.
+   Level 8:
+   Level 9:
+      An altar to Susanowo.
+   Level 10:
+      A general store, an altar to Susanowo.
+   Level 11:
+   Level 12:
+      A sink.
+      Summoned by Lord Sato.
+      Portal to The Quest.
+   Level 13:
+      A grave.
+   Level 14:
+      A grave.
+   Level 15:
+      An altar.
+   Level 16:
+      Many graves.
+   Level 17:
+      A primitive area.
+   Level 18:
+   Level 19:
+   Level 20:
+      Some graves.
+   Level 21:
+      A sink, a grave.
+   Level 22:
+      A delicatessen, a grave.
+   Level 23:
+      A general store.
+   Level 24:
+      A grave.
+   Level 25:
+      A temple.
+   Level 26:
+   Level 27:
+      The castle.
+      Connection to Gehennom.
+Gehennom: levels 28 to 48
+   Level 28:
+      A temple, many graves.
+      Valley of the Dead.
+   Level 29:
+   Level 30:
+   Level 31:
+   Level 32:
+   Level 33:
+      A fountain.
+   Level 34:
+   Level 35:
+   Level 36:
+   Level 37:
+   Level 38:
+      Stairs up to Vlad's Tower, level 37.
+   Level 39:
+      An altar, a grave.
+   Level 40:
+   Level 41:
+   Level 42:
+   Level 43:
+   Level 44:
+   Level 45:
+   Level 46:
+   Level 47:
+   Level 48:
+      A temple, many graves.
+      Moloch's Sanctum.
+The Gnomish Mines: levels 3 to 10
+   Level 3:
+   Level 4:
+   Level 5:
+      Many shops, a temple to Susanowo, many fountains.
+   Level 6:
+   Level 7:
+   Level 8:
+   Level 9:
+   Level 10:
+The Quest: levels 1 to 6
+   Level 1:
+      Given quest by Lord Sato.
+   Level 2:
+   Level 3:
+   Level 4:
+   Level 5:
+   Level 6:
+Sokoban: levels 6 up to 3
+   Level 3:
+      Solved.
+   Level 4:
+      Solved.
+   Level 5:
+      Solved.
+   Level 6:
+      Solved.
+Vlad's Tower: levels 37 up to 35
+   Level 35:
+   Level 36:
+   Level 37:
+
+Sayonara Spazm the Demigod...
+
+You went to your reward with 671576 points,
+Excalibur (worth 4000 zorkmids and 10000 points)
+       1 amulet of life saving (worth 150 zorkmids),
+       1 amulet of magical breathing (worth 150 zorkmids),
+and 0 pieces of gold, after 26595 moves.
+You were level 16 with a maximum of 156 hit points when you ascended.
+

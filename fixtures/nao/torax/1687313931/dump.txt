@@ -1,0 +1,679 @@
+Unix NetHack Version 3.6.7 - last build Fri Feb 17 15:47:41 2023 (3ff9b0f54818f925015e8ed60ae25891f0a884b6).
+
+Game began 2023-06-21 02:18:51, ended 2023-06-22 00:03:20.
+
+torax, lawful female dwarven Cavewoman
+
+                                                              -----
+                                                              |...   B
+                                                 ---------   --..---------@
+                                                --.......-- --..A|.......|
+                                               --.........---.@@@|.......|
+                                               |.....A.........@.-...@...|
+                                               --.....%...---..@@|...@...|
+                                                --.....%.-- --...|.......|A
+                                                 ----%----   --..---------
+                                             -------..%---    |A..
+                                             |.......%....    -----
+                                             -............
+                                            -....)..%.....
+                                           -.............
+                                            ............
+                                             ----------
+Torax the Wayfarer       St:25 Dx:20 Co:20 In:16 Wi:20 Ch:13  Lawful
+Astral Plane $:0  HP:204(247) Pw:54(54) AC:-43 Xp:14/144735 T:21289 
+
+Latest messages:
+ The priestess of Anshar casts a spell!
+ You hear some noises.
+ You hear some noises in the distance.
+ The magic missile hits the renegade priestess of Anu!
+ The magic missile hits the white dragon.
+ The magic missile misses the Angel of Anshar.
+ The magic missile hits the priestess of Ishtar!
+ What do you want to zap? [ijnyzABDFIJV or ?*] y
+ In what direction? 6
+ The Angel of Anshar hits!
+ The Angel of Anshar hits!
+ The Angel of Anshar hits!
+ The Angel of Anshar casts a spell at you!
+ You are hit by a shower of missiles!
+ The missiles bounce off!
+ The priest of Ishtar hits!
+ The priest of Ishtar kicks!
+ The priest of Ishtar casts a spell at you!
+ A sudden geyser slams into you from nowhere!
+ You hear a chugging sound.
+ You hear some noises.
+ Where do you want to jump?
+ (For instructions type a '?')
+ You cannot see where to land!
+ A nearby voice intones:
+ "Pilgrim, you enter a sacred place!"
+ What do you want to use or apply? [h-ln-ps-uyzABDFIJM-OUV or ?*] u
+ You can see again.
+ The priest of Ishtar picks up a long sword.
+ The priestess of Ishtar swings her mace at Steve the invisible Arbalester.
+ The priestess of Ishtar misses Steve the invisible Arbalester.
+ The priestess of Ishtar misses Steve the invisible Arbalester.
+ You hear some noises in the distance.
+ Where do you want to jump?
+ (For instructions type a '?')
+ The priestess of Ishtar picks up a smooth shield.
+ The priestess of Ishtar removes a small shield and puts on a smooth shield.
+ There is a high altar to Anu (lawful) here.
+ What do you want to sacrifice? [q or ?*] ?
+ You offer the Amulet of Yendor to Anu...
+ An invisible choir sings, and you are bathed in radiance...
+ The voice of Anu booms: "Mortal, thou hast done well!"
+ "In return for thy service, I grant thee the gift of Immortality!"
+ You ascend to the status of Demigoddess...
+ Do you want your possessions identified? [ynq] (y) y
+ Do you want to see your attributes? [ynq] (y) y
+ Do you want an account of creatures vanquished? [ynaq] (y) y
+ Do you want a list of species genocided and extinct? [ynq] (y) y
+ Do you want to see your conduct? [ynq] (y) y
+ Do you want to see the dungeon overview? [ynq] (y) y
+
+Inventory:
+ Amulets
+  Z - an uncursed amulet of ESP (being worn)
+ Weapons
+  T - the rustproof +2 Magicbane
+  Y - the blessed greased rustproof +6 Frost Brand
+  K - the blessed +5 Sceptre of Might (weapon in hand)
+ Armor
+  E - a blessed rustproof +4 helm of brilliance (being worn)
+  Q - a blessed rustproof +5 pair of gauntlets of power (being worn)
+  v - a blessed greased fireproof +0 pair of jumping boots (being worn)
+  m - a blessed greased fireproof +4 pair of speed boots
+  e - a blessed +5 shield of reflection (being worn)
+  f - a blessed fireproof +4 cloak of protection (being worn)
+  g - an uncursed greased fireproof +4 T-shirt with text "I'm With Stupid -->" (being worn)
+  H - a blessed greased +4 gray dragon scale mail (being worn)
+ Comestibles
+  c - 4 uncursed lumps of royal jelly
+ Spellbooks
+  S - the uncursed Book of the Dead
+ Rings
+  R - an uncursed ring of free action (on left hand)
+  b - an uncursed ring of levitation
+  P - an uncursed ring of shock resistance (on right hand)
+  x - an uncursed ring of slow digestion
+ Wands
+  I - a cursed wand of cancellation (0:2)
+  V - a wand of cold (0:4)
+  B - a wand of death (0:1)
+  j - a wand of digging (0:7)
+  z - a wand of digging (0:5)
+  A - a wand of digging (0:0)
+  D - a wand of enlightenment (0:12)
+  i - a wand of secret door detection (0:13)
+  y - a wand of teleportation (0:7)
+  F - a wand of teleportation (0:7)
+  J - a cursed wand of teleportation (0:0)
+  n - a wand of wishing (1:0)
+ Tools
+  o - a blessed bag of holding containing 56 items
+  M - an uncursed sack containing 2 items
+  h - an uncursed tooled horn
+  N - the Bell of Opening (0:2)
+  p - the uncursed Candelabrum of Invocation (7 candles, lit)
+  U - a blessed crystal ball (1:2)
+  l - a blessed magic lamp
+  O - a blessed magic marker (0:23)
+  k - a cursed skeleton key
+  s - a cursed stethoscope
+  t - an uncursed towel
+  u - a blessed +0 unicorn horn
+ Gems/Stones
+  X - an uncursed agate stone
+  w - 4 uncursed rubies
+  C - a cursed luckstone
+
+Contents of the bag of holding:
+  an uncursed amulet of life saving
+  the blessed rustproof +0 Snickersnee
+  an uncursed +0 helm of opposite alignment
+  3 uncursed food rations
+  an uncursed lizard corpse
+  2 blessed scrolls of blank paper
+  3 blessed scrolls of charging
+  an uncursed scroll of earth
+  4 blessed scrolls of gold detection
+  an uncursed scroll of gold detection
+  2 uncursed scrolls of remove curse
+  a blessed scroll of taming
+  3 uncursed scrolls of taming
+  3 cursed scrolls of taming
+  a cursed scroll of teleportation
+  an uncursed potion of booze
+  a blessed potion of confusion
+  2 uncursed potions of confusion
+  2 blessed potions of full healing
+  a blessed potion of levitation
+  3 potions of holy water
+  an uncursed +2 ring of increase damage
+  an uncursed ring of polymorph
+  an uncursed ring of polymorph control
+  an uncursed ring of regeneration
+  an uncursed ring of sustain ability
+  a wand of cold (0:5)
+  a cursed wand of cold (0:5)
+  a wand of digging (0:8)
+  a wand of digging (0:8)
+  a wand of digging (0:7)
+  a wand of digging (0:6)
+  a wand of fire (0:7)
+  a cursed wand of lightning (0:4)
+  a wand of striking (0:4)
+  a wand of striking (0:4)
+  a wand of striking (0:2)
+  a wand of teleportation (0:7)
+  a wand of teleportation (0:5)
+  a wand of wishing (1:3)
+  an uncursed bugle
+  a can of grease (0:24)
+  a magic marker (1:5)
+  a magic marker (1:2)
+  an uncursed magic whistle
+  an uncursed pair of lenses
+  an uncursed agate stone
+  7 uncursed amber stones
+  10 uncursed amethyst stones
+  9 uncursed diamonds
+  an uncursed dilithium crystal
+  17 uncursed emeralds
+  4 uncursed jade stones
+  6 uncursed obsidian stones
+  9 uncursed opals
+  13 uncursed rubies
+
+Contents of the sack:
+  a wand of cancellation (0:0)
+  a cursed wand of cancellation (0:7)
+
+Torax the Cavewoman's attributes:
+
+Background:
+ You were a Wayfarer, a level 14 dwarven Cavewoman.
+ You were lawful, on a mission for Anu
+ who was opposed by Ishtar (neutral) and Anshar (chaotic).
+ You were in the endgame, on the Astral Plane.
+ You entered the dungeon 21289 turns ago.
+ It was the midnight hour.
+ You had 144735 experience points, 15265 more were needed to attain level 15.
+
+Basics:
+ You had 204 out of 247 hit points.
+ You had all 54 energy points (spell power).
+ Your armor class was -43.
+ Your wallet was empty.
+ Autopickup was off.
+
+Final Characteristics:
+ Your strength was 25 (base:18/23, innate limit:18/100).
+ Your dexterity was 20 (limit:20).
+ Your constitution was 20 (limit:20).
+ Your intelligence was 16 (base:12, limit:16).
+ Your wisdom was 20 (base:16, innate limit:16).
+ Your charisma was 13 (limit:16).
+
+Final Status:
+ You were unencumbered.
+ You were wielding a mace.
+ You had expert skill with mace.
+
+Final Attributes:
+ You were piously aligned.
+ You were magic-protected.
+ You were fire resistant.
+ You were cold resistant.
+ You were disintegration-resistant.
+ You were shock resistant.
+ You were poison resistant.
+ You saw invisible.
+ You were telepathic.
+ You had infravision.
+ You caused conflict.
+ You could jump.
+ You had a moderate defense bonus (+10).
+ You were protected.
+ You were very fast.
+ You had reflection.
+ You had free action.
+ You were very lucky.
+ You had reduced luck.
+ Bad luck did not time out for you.
+ You survived.
+
+Vanquished creatures:
+    Asmodeus
+    Baalzebub
+    Orcus
+    Yeenoghu
+    Juiblex
+the Wizard of Yendor (thrice)
+    Death
+    Vlad the Impaler
+  a high priest
+  a mastodon
+    Medusa
+    Croesus
+ 15 krakens
+  8 storm giants
+  a glass golem
+  a balrog
+the Chromatic Dragon
+  a purple worm
+  a gray dragon
+  a silver dragon
+  2 red dragons
+  2 white dragons
+ an orange dragon
+  5 black dragons
+  2 green dragons
+  a yellow dragon
+  9 minotaurs
+  2 Angels
+  a stone golem
+ an Olog-hai
+  2 Nazgul
+  4 pit fiends
+  a sandestin
+  2 hell hounds
+  3 titanotheres
+  a baby gray dragon
+ 19 vampire lords
+  3 skeletons
+  9 aligned priests
+  a captain
+  6 shades
+  a lich
+  a clay golem
+  2 nurses
+  4 ice devils
+  2 nalfeshnees
+  a lurker above
+  3 ettins
+ 29 vampires
+  9 lieutenants
+ 39 ghosts
+  2 queen bees
+  4 winged gargoyles
+  a mind flayer
+  3 giant mimics
+  5 long worms
+  4 zruties
+  4 fire giants
+  5 ogre kings
+  3 ice trolls
+  2 rock trolls
+  6 umber hulks
+  3 Elvenkings
+  2 doppelgangers
+  a hezrou
+  6 bone devils
+  4 large mimics
+  a wumpus
+  a fire vortex
+  5 stalkers
+  5 air elementals
+  5 earth elementals
+  2 water elementals
+ 20 hill giants
+  2 giant mummies
+  5 xorns
+ 20 giant zombies
+  4 elf-lords
+ 21 sergeants
+  9 barbed devils
+  3 vrocks
+  4 salamanders
+  9 wargs
+  2 winter wolves
+  5 hell hound pups
+  7 small mimics
+  a glass piercer
+  3 warhorses
+  2 steam vortices
+  4 xans
+  2 ettin mummies
+  3 ogre lords
+  4 quantum mechanics
+ 12 trolls
+  3 erinyes
+  5 mariliths
+  7 sharks
+  8 electric eels
+  2 gelatinous cubes
+  3 freezing spheres
+  2 flaming spheres
+  3 tigers
+  a gargoyle
+  a dwarf king
+  a tengu
+ an ochre jelly
+  2 leocrottas
+  2 energy vortices
+  3 mountain centaurs
+  a stone giant
+  5 elf mummies
+  4 red nagas
+  5 pythons
+  7 pit vipers
+  2 cobras
+ 42 wraiths
+  2 carnivorous apes
+ 14 ettin zombies
+  2 leather golems
+  2 Grey-elves
+106 soldiers
+  2 succubi
+ 10 horned devils
+  6 incubi
+  a chameleon
+  2 crocodiles
+  5 giant beetles
+  4 quivering blobs
+ 13 cockatrices
+ 10 wolves
+  2 panthers
+ 40 gremlins
+  a spotted jelly
+ 15 leprechauns
+  5 orc-captains
+ an iron piercer
+  4 giant spiders
+  a scorpion
+  3 horses
+  2 ice vortices
+  a baby long worm
+  4 black lights
+  6 vampire bats
+  3 forest centaurs
+  a gnome king
+  3 orc mummies
+  a dwarf mummy
+ an ogre
+  a brown pudding
+  2 rust monsters
+ an owlbear
+  3 yetis
+  3 gold golems
+  2 werewolves
+  3 Green-elves
+  6 piranha
+ 19 giant eels
+  3 lizards
+  a chickatrice
+  5 jaguars
+  3 blue jellies
+  a gray unicorn
+  a black unicorn
+  2 dust vortices
+ 18 ravens
+  4 plains centaurs
+  3 gnome mummies
+  4 snakes
+  3 apes
+ 19 human zombies
+  5 Woodland-elves
+  4 soldier ants
+ 15 fire ants
+ 50 bugbears
+ an imp
+  a quasit
+  a wood nymph
+  2 water nymphs
+  2 mountain nymphs
+ 22 Mordor orcs
+ 11 Uruk-hai
+  2 orc shamans
+  4 rock piercers
+  5 rock moles
+  2 ponies
+  4 fog clouds
+  5 yellow lights
+  4 shriekers
+  a gnome lord
+  2 kobold mummies
+  2 golden naga hatchlings
+  a guardian naga hatchling
+  a gray ooze
+  8 elf zombies
+ 10 ghouls
+  a straw golem
+  2 paper golems
+  7 jellyfish
+  2 baby crocodiles
+ 14 giant ants
+  3 little dogs
+  4 floating eyes
+  a kitten
+  2 dwarves
+  a homunculus
+  a kobold lord
+  2 kobold shamans
+  a hill orc
+  5 rothes
+  4 rabid rats
+  2 centipedes
+  a giant bat
+  a monkey
+ 13 orc zombies
+ 14 dwarf zombies
+  2 wererats
+  4 iguanas
+ 57 killer bees
+ an acid blob
+  2 coyotes
+  a gas spore
+  6 hobbits
+ 13 manes
+  a large kobold
+  9 hobgoblins
+  8 giant rats
+  6 cave spiders
+  2 brown molds
+  a yellow mold
+  a green mold
+  3 red molds
+  2 gnomes
+  6 garter snakes
+ 15 gnome zombies
+  5 geckos
+  9 jackals
+  a fox
+  2 kobolds
+  5 goblins
+  6 sewer rats
+  3 grid bugs
+  a bat
+  6 lichens
+ 12 kobold zombies
+  4 newts
+1357 creatures vanquished.
+
+Genocided or extinct species:
+ master mind flayers
+ liches
+ demiliches
+ master liches
+ arch-liches
+ rust monsters
+ disenchanters
+ erinyes (extinct)
+ jellyfish
+ piranha
+ sharks
+ giant eels
+ electric eels
+ krakens
+13 species genocided.
+1 species extinct.
+
+Voluntary challenges:
+ You genocided 13 types of monsters.
+ You never polymorphed an object.
+ You never changed form.
+ You used 15 wishes (1 for an artifact).
+
+The Elemental Planes:
+   Astral Plane: <- You are here.
+      A temple.
+   Plane of Water:
+   Plane of Fire:
+   Plane of Air:
+   Plane of Earth:
+The Dungeons of Doom: levels 1 to 25
+   Level 1:
+      A fountain.
+      One way stairs up to The Elemental Planes.
+   Level 2:
+      A fountain.
+   Level 3:
+      A general store.
+      Stairs down to The Gnomish Mines.
+   Level 4:
+      A sink.
+   Level 5:
+   Level 6:
+   Level 7:
+      A grave.
+   Level 8:
+      Some graves.
+      Final resting place for
+         Homage-Arc-Dwa-Fem-Law, killed by a rock troll,
+         marmoset-Pri-Hum-Mal-Law, killed by a rock troll,
+         dedal2-Wiz-Hum-Mal-Neu, killed by a rock troll,
+         marmoset-Pri-Hum-Mal-Law, killed by a chameleon imitating a clay golem,
+         h2g2-Rog-Hum-Fem-Cha, killed by a plains centaur.
+   Level 9:
+      Many fountains.
+   Level 10:
+      A general store, a fountain.
+      Stairs up to Sokoban, level 9.
+   Level 11:
+      A temple, some fountains, a sink.
+   Level 12:
+      A sink.
+   Level 13:
+      A temple.
+   Level 14:
+   Level 15:
+      Portal to The Quest.
+   Level 16:
+      A fountain.
+   Level 17:
+      A primitive area.
+   Level 18:
+      A temple, some fountains.
+   Level 19:
+      A fountain, a sink, a grave.
+      Portal to Fort Ludios.
+   Level 20:
+   Level 21:
+   Level 22:
+      Many trees.
+   Level 23:
+   Level 24:
+   Level 25:
+      A fountain.
+      The castle.
+      Connection to Gehennom.
+Gehennom: levels 26 to 48
+   Level 26:
+      A temple, many graves.
+      Valley of the Dead.
+   Level 27:
+   Level 28:
+   Level 29:
+   Level 30:
+      A fountain.
+   Level 31:
+   Level 32:
+   Level 33:
+   Level 34:
+   Level 35:
+   Level 36:
+      Stairs up to Vlad's Tower, level 35.
+   Level 37:
+      Some shops, an altar, a grave.
+   Level 38:
+   Level 39:
+   Level 40:
+   Level 41:
+   Level 42:
+   Level 43:
+   Level 44:
+   Level 45:
+   Level 46:
+   Level 47:
+   Level 48:
+      A temple, many graves.
+      Moloch's Sanctum.
+The Gnomish Mines: levels 4 to 12
+   Level 4:
+   Level 5:
+   Level 6: "feral rock troll downstairs"
+      Many shops, a temple, some fountains.
+   Level 7:
+   Level 8:
+      A grave.
+      Final resting place for
+         GemOfWonder-Pri-Hum-Fem-Neu, killed by a dart.
+   Level 9:
+   Level 10:
+   Level 11:
+   Level 12:
+The Quest: levels 1 to 5
+   Level 1:
+      A temple.
+      Completed quest for Shaman Karnov.
+   Level 2:
+   Level 3:
+   Level 4:
+   Level 5:
+Sokoban: levels 9 up to 6
+   Level 6:
+      Unsolved.
+   Level 7:
+      Solved.
+   Level 8:
+      Solved.
+   Level 9:
+      Solved.
+Fort Ludios:
+   Level 1:
+      Fort Ludios.
+Vlad's Tower: levels 35 up to 33
+   Level 33:
+   Level 34:
+   Level 35:
+
+Goodbye torax the Demigoddess...
+
+You went to your reward with 1836668 points,
+Snickersnee (worth 1200 zorkmids and 3000 points)
+The Candelabrum of Invocation (worth 5000 zorkmids and 12500 points)
+The Sceptre of Might (worth 2500 zorkmids and 6250 points)
+The Bell of Opening (worth 5000 zorkmids and 12500 points)
+The Book of the Dead (worth 10000 zorkmids and 25000 points)
+Magicbane (worth 3500 zorkmids and 8750 points)
+Frost Brand (worth 3000 zorkmids and 7500 points)
+      17 rubies (worth 59500 zorkmids),
+      17 emeralds (worth 42500 zorkmids),
+      10 amethyst stones (worth 6000 zorkmids),
+       9 diamonds (worth 36000 zorkmids),
+       9 opals (worth 7200 zorkmids),
+       7 amber stones (worth 7000 zorkmids),
+       6 obsidian stones (worth 1200 zorkmids),
+       4 jade stones (worth 1200 zorkmids),
+       2 agate stones (worth 400 zorkmids),
+       1 dilithium crystal (worth 4500 zorkmids),
+       1 amulet of ESP (worth 150 zorkmids),
+       1 amulet of life saving (worth 150 zorkmids),
+and 0 pieces of gold, after 21289 moves.
+You were level 14 with a maximum of 247 hit points when you ascended.
+

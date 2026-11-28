@@ -1,0 +1,706 @@
+Unix NetHack Version 3.6.6-0 post-release - last build Wed Mar  2 21:18:52 2022 (68a0ebdf17ebd0808775aac4cd10437b340f7f63,branch:master).
+
+Game began 2023-01-07 12:19:56, ended 2023-01-08 22:25:35.
+
+Gently, chaotic female human Barbarian
+
+            -----
+             ...|
+     ---------..--   ----
+     |.......|...-- --....
+    3|.......|.15%---......
+     |...@@.A-..A..a........
+     |.......|.54%---...%....
+    5|.......|...-- --...[...
+     ---------..--   ----|---
+             ...|      -...-------
+            -----     ........%'.|
+                       ........))--
+                        ..........--
+                         ..........----
+                          ........%.....
+                           -------------
+Gently the Reaver          St:25 Dx:18 Co:18 In:14 Wi:18 Ch:13  Chaotic
+Astral Plane $:0  HP:128(243) Pw:74(74) AC:-7 Xp:21/10037500 T:19734 
+
+Latest messages:
+ The priestess of Crom picks up a burnt small shield.
+ The fire ant bites!
+ The fire ant misses!
+ The high priest intones:
+ "Pilgrim, you enter a sacred place!"
+ The priestess of Crom picks up a long sword.
+ The fire ant misses!
+ The fire ant misses!
+ The Angel of Set zaps you with a magic missile!
+ The magic missile hits you!
+ But it reflects from your armor!
+ The magic missile hits the Angel of Set.
+ "Verily, thy corpse could not smell worse!"
+ The priestess of Crom picks up a large shield.
+ The priestess of Crom removes a small shield and puts on a large shield.
+ Unknown command ' '.
+ Unknown command ' '.
+ The Angel of Crom zaps you with a magic missile!
+ The magic missile hits you!
+ But it reflects from your armor!
+ The priestess of Crom casts a spell!
+ The priestess of Crom looks better.
+ The priestess of Crom picks up a mace.
+ Unknown command ' '.
+ Unknown command ' '.
+ Pestilence moves the priestess of Crom out of the way!
+ The Angel of Crom zaps you with a magic missile!
+ The magic missile whizzes by you!
+ The magic missile bounces!
+ The Angel of Set zaps you with a magic missile!
+ The magic missile hits the Angel of Crom.
+ But it reflects from the Angel of Crom's shield!
+ The magic missile misses the Angel of Set.
+ The magic missile misses Pestilence.
+ The magic missile hits the priestess of Crom!
+ The Angel of Crom picks up a robe.
+ The Angel of Crom puts on a robe.
+ There is a high altar to Set (chaotic) here.
+ What do you want to sacrifice? [j or ?*] j
+ You offer the Amulet of Yendor to Set...
+ An invisible choir sings, and you are bathed in radiance...
+ The voice of Set rings out: "Mortal, thou hast done well!"
+ "In return for thy service, I grant thee the gift of Immortality!"
+ You ascend to the status of Demigoddess...
+ Do you want your possessions identified? [ynq] (y) y
+ Do you want to see your attributes? [ynq] (y) y
+ Do you want an account of creatures vanquished? [ynaq] (y) y
+ Do you want a list of species genocided and extinct? [ynq] (y) y
+ Do you want to see your conduct? [ynq] (y) y
+ Do you want to see the dungeon overview? [ynq] (y) y
+
+Inventory:
+ Amulets
+  l - a cursed amulet of magical breathing (being worn)
+ Weapons
+  n - 5 +4 spears (at the ready)
+  P - a rusty +4 spear
+  e - the blessed rustproof +6 Cleaver (weapon in hands)
+ Armor
+  z - an uncursed burnt +0 elven leather helm (being worn)
+  d - an uncursed +0 pair of gauntlets of power (being worn)
+  y - an uncursed thoroughly burnt +0 pair of speed boots (being worn)
+  H - a blessed very burnt +1 cloak of magic resistance named magic (being worn)
+  Y - a blessed +1 silver dragon scale mail (being worn)
+ Comestibles
+  r - an uncursed lizard corpse
+ Rings
+  w - an uncursed ring of conflict
+  M - an uncursed ring of free action (on right hand)
+  m - a blessed ring of levitation
+  B - an uncursed +1 ring of protection
+ Wands
+  i - a wand of cancellation (0:2)
+  G - a wand of death (0:3)
+  X - a wand of death (2:2)
+  u - a wand of digging (0:0)
+  c - a wand of fire (0:6)
+  a - a wand of slow monster (0:4)
+  p - a wand of striking (0:2)
+  v - a wand of teleportation (0:4)
+ Tools
+  D - a blessed bag of holding named holding containing 87 items
+  R - an empty uncursed oilskin sack
+  T - an uncursed blindfold
+  x - an uncursed magic lamp named magic (lit)
+  K - the blessed Master Key of Thievery
+  k - an uncursed skeleton key named poi,col,sho,fir
+  F - a blessed +0 unicorn horn
+ Gems/Stones
+  I - the blessed Heart of Ahriman
+
+Contents of the bag of holding named holding:
+  3209 gold pieces
+  an uncursed amulet of ESP
+  an uncursed amulet of life saving
+  an uncursed +0 pair of jumping boots named jump
+  an uncursed +0 pair of water walking boots named ww
+  an uncursed +0 cloak of invisibility
+  an uncursed +0 robe
+  an uncursed slime mold
+  an uncursed clove of garlic
+  12 uncursed eucalyptus leaves
+  6 uncursed food rations
+  3 uncursed K-rations
+  4 uncursed K-rations
+  an uncursed sprig of wolfsbane
+  3 uncursed scrolls of confuse monster
+  2 cursed scrolls of confuse monster named 100
+  a blessed scroll of create monster
+  2 uncursed scrolls of create monster
+  an uncursed scroll of create monster
+  2 uncursed scrolls of destroy armor
+  an uncursed scroll of enchant armor
+  an uncursed scroll of light
+  6 blessed scrolls of remove curse
+  an uncursed scroll of scare monster
+  an uncursed scroll of scare monster
+  a cursed scroll of teleportation
+  4 uncursed potions of confusion
+  2 blessed potions of full healing
+  an uncursed potion of full healing
+  an uncursed potion of polymorph
+  an uncursed potion of restore ability
+  8 potions of holy water
+  5 uncursed potions of water
+  a potion of unholy water
+  a blessed +5 ring of gain constitution
+  an uncursed +1 ring of increase damage
+  an uncursed ring of invisibility
+  an uncursed ring of levitation
+  an uncursed ring of regeneration named reg
+  an uncursed ring of slow digestion
+  an uncursed ring of teleport control
+  a wand of cold (0:4)
+  a wand of create monster (0:10)
+  a blessed wand of digging (0:3)
+  a wand of digging (0:8)
+  a wand of digging (0:8)
+  a wand of digging (0:5)
+  a wand of fire (0:5)
+  a wand of light (0:14)
+  a wand of lightning (0:5)
+  a wand of lightning (0:1)
+  a wand of make invisible (0:6)
+  a wand of opening (0:4)
+  a wand of polymorph named 200 (0:8)
+  a wand of probing (0:5)
+  a wand of secret door detection (0:15)
+  a wand of secret door detection (0:11)
+  a wand of sleep (0:8)
+  a wand of sleep (0:6)
+  a wand of speed monster (0:7)
+  a wand of speed monster (0:6)
+  a wand of speed monster (0:5)
+  a wand of striking (0:7)
+  a wand of striking (0:7)
+  a wand of striking (0:7)
+  a wand of striking (0:5)
+  a wand of striking (0:4)
+  a wand of teleportation (0:8)
+  a wand of wishing named wish (1:1)
+  a magic flute (0:7)
+  an uncursed magic lamp
+  a blessed magic marker (0:67)
+  a blessed magic marker (0:3)
+  a +0 pick-axe
+  7 uncursed agate stones
+  4 uncursed amethyst stones
+  an uncursed aquamarine stone
+  4 uncursed black opals
+  an uncursed black opal
+  an uncursed chrysoberyl stone
+  an uncursed citrine stone
+  4 uncursed diamonds
+  4 uncursed emeralds
+  4 uncursed obsidian stones
+  7 uncursed rubies
+  2 uncursed turquoise stones
+  an uncursed luckstone
+
+Gently the Barbarian's attributes:
+
+Background:
+ You were a Reaver, a level 21 female human Barbarian.
+ You were chaotic, on a mission for Set
+ who was opposed by Mitra (lawful) and Crom (neutral).
+ You were in the endgame, on the Astral Plane.
+ You entered the dungeon 19734 turns ago.
+ It was nighttime.
+ There was a full moon in effect when your adventure ended.
+ You had 10037500 experience points, 9962500 more were needed for level 22.
+
+Basics:
+ You had 128 out of 243 hit points.
+ You had all 74 energy points (spell power).
+ Your armor class was -7.
+ Your wallet was empty.
+ Autopickup was off.
+
+Final Characteristics:
+ Your strength was 25 (base:18/51, innate limit:18/100).
+ Your dexterity was 18 (limit:18).
+ Your constitution was 18 (limit:18).
+ Your intelligence was 14 (limit:18).
+ Your wisdom was 18 (limit:18).
+ Your charisma was 13 (limit:18).
+
+Final Status:
+ You were unencumbered.
+ You were wielding an axe.
+ You had expert skill with axe.
+
+Final Attributes:
+ You were piously aligned.
+ You were magic-protected.
+ You were fire resistant.
+ You were cold resistant.
+ You were shock resistant.
+ You were poison resistant.
+ You saw invisible.
+ You were telepathic.
+ You were warned.
+ You were stealthy.
+ You had teleport control.
+ You could survive without air.
+ You had a small defense bonus (+5).
+ You were warded.
+ You took half physical damage.
+ You were very fast.
+ You had reflection.
+ You had free action.
+ You were very lucky.
+ You had extra luck.
+ Good luck did not time out for you.
+ You survived.
+
+Vanquished creatures:
+    Asmodeus
+    Orcus
+    Juiblex
+the Wizard of Yendor (6 times)
+    Pestilence
+    Vlad the Impaler
+  a high priest
+    Medusa
+  8 krakens
+ an iron golem
+  3 storm giants
+  4 balrogs
+    Thoth Amon
+  2 purple worms
+  3 silver dragons
+  2 red dragons
+  6 white dragons
+  2 orange dragons
+  4 black dragons
+  6 blue dragons
+  2 yellow dragons
+ 13 minotaurs
+  4 jabberwocks
+  4 baluchitheria
+ 10 Angels
+  3 stone golems
+  6 Olog-hai
+  3 Nazgul
+  4 pit fiends
+  2 hell hounds
+  a titanothere
+  3 trappers
+  5 disenchanters
+ 30 vampire lords
+  5 skeletons
+ 12 aligned priests
+  4 captains
+  6 shades
+  4 liches
+  2 clay golems
+  4 nurses
+ an ice devil
+  4 nalfeshnees
+  4 lurkers above
+  4 ettins
+  2 golden nagas
+  4 black puddings
+ 25 vampires
+  3 lieutenants
+ 44 ghosts
+  a knight
+  3 winged gargoyles
+ 11 giant mimics
+  5 long worms
+  5 zruties
+  5 fire giants
+  2 ogre kings
+  6 ice trolls
+ 32 rock trolls
+ 10 umber hulks
+  4 Elvenkings
+  a doppelganger
+ 11 hezrous
+  7 bone devils
+  9 large mimics
+  4 wumpuses
+  2 fire vortices
+  a couatl
+  4 stalkers
+ 10 air elementals
+  4 fire elementals
+ 13 earth elementals
+ 14 water elementals
+  3 hill giants
+  4 giant mummies
+  a black naga
+  5 xorns
+ 13 giant zombies
+ an elf-lord
+ 18 sergeants
+  a water demon
+  6 barbed devils
+  6 vrocks
+  3 salamanders
+ 18 wargs
+  2 winter wolves
+  8 hell hound pups
+ 14 small mimics
+  4 glass piercers
+  5 warhorses
+  7 steam vortices
+  8 xans
+  5 ettin mummies
+  2 ogre lords
+  9 quantum mechanics
+ 18 trolls
+  a sasquatch
+  a wood golem
+  3 erinyes
+  2 mariliths
+  2 djinn
+  5 sharks
+  2 gelatinous cubes
+  a pyrolisk
+  a freezing sphere
+  5 flaming spheres
+  5 shocking spheres
+  2 large cats
+  4 tigers
+  a gargoyle
+  a tengu
+  4 ochre jellies
+  7 leocrottas
+  5 energy vortices
+  2 mountain centaurs
+  2 stone giants
+ an elf mummy
+  3 human mummies
+  4 red nagas
+  3 green slimes
+  2 pythons
+  2 pit vipers
+  5 cobras
+ 39 wraiths
+  5 carnivorous apes
+ 16 ettin zombies
+  a Grey-elf
+ 46 soldiers
+  6 succubi
+  6 horned devils
+  4 incubi
+  6 chameleons
+  3 crocodiles
+ 35 giant beetles
+  4 quivering blobs
+  7 cockatrices
+ 12 wolves
+  a winter wolf cub
+  2 lynxes
+  6 panthers
+  3 gremlins
+  2 spotted jellies
+  3 leprechauns
+  4 orc-captains
+  2 iron piercers
+  7 giant spiders
+  3 scorpions
+  2 horses
+ an ice vortex
+  2 baby long worms
+  8 black lights
+  7 vampire bats
+  4 forest centaurs
+  5 gnome kings
+  2 orc mummies
+  2 dwarf mummies
+ 51 ogres
+  2 brown puddings
+  4 rust monsters
+  6 owlbears
+  4 yetis
+  a werewolf
+  3 Green-elves
+  3 piranha
+ 21 giant eels
+  4 lizards
+  a chieftain
+  2 chickatrices
+  2 housecats
+  2 jaguars
+  a dwarf lord
+  a blue jelly
+  2 gray unicorns
+  a dust vortex
+ 22 ravens
+  3 plains centaurs
+  4 gnome mummies
+  a snake
+  3 apes
+ 21 human zombies
+  2 rope golems
+  a Woodland-elf
+ 32 soldier ants
+ 20 fire ants
+ 20 bugbears
+  3 lemures
+  a quasit
+  5 wood nymphs
+  2 water nymphs
+  4 mountain nymphs
+  6 Mordor orcs
+  3 Uruk-hai
+  9 orc shamans
+  a rock piercer
+  3 rock moles
+  3 ponies
+  3 fog clouds
+  7 yellow lights
+  3 shriekers
+  5 violet fungi
+ 17 gnome lords
+  6 gnomish wizards
+  3 kobold mummies
+  a red naga hatchling
+  4 golden naga hatchlings
+  a guardian naga hatchling
+  a barrow wight
+ 11 elf zombies
+ 13 ghouls
+  2 paper golems
+  3 jellyfish
+  2 baby crocodiles
+ 39 giant ants
+  4 little dogs
+  3 floating eyes
+  2 kittens
+ 14 dwarves
+  4 kobold lords
+  4 kobold shamans
+ 34 hill orcs
+ 15 rothes
+  a rabid rat
+  3 giant bats
+  3 monkeys
+ 13 orc zombies
+ 20 dwarf zombies
+  a wererat
+  a werejackal
+  4 iguanas
+ 43 killer bees
+ an acid blob
+  5 coyotes
+  2 gas spores
+  5 hobbits
+  4 large kobolds
+ 13 hobgoblins
+ an orc
+  a giant rat
+  2 cave spiders
+  a brown mold
+  a yellow mold
+  2 green molds
+  a red mold
+ 43 gnomes
+ 12 garter snakes
+  8 gnome zombies
+  3 geckos
+  6 jackals
+  3 foxes
+  3 kobolds
+  6 goblins
+  6 sewer rats
+  8 grid bugs
+  5 lichens
+ 15 kobold zombies
+  3 newts
+1660 creatures vanquished.
+
+Genocided or extinct species:
+ hobbits
+ dwarves
+ bugbears
+ dwarf lords
+ dwarf kings
+ mind flayers
+ master mind flayers
+ liches
+ demiliches
+ master liches
+ arch-liches
+ disenchanters
+ erinyes (extinct)
+12 species genocided.
+1 species extinct.
+
+Voluntary challenges:
+ You genocided 12 types of monsters.
+ You used 5 wishes (1 for an artifact).
+
+The Elemental Planes:
+   Astral Plane: <- You are here.
+      A temple to Set.
+   Plane of Water:
+   Plane of Fire:
+   Plane of Air:
+   Plane of Earth:
+The Dungeons of Doom: levels 1 to 29
+   Level 1:
+      One way stairs up to The Elemental Planes.
+   Level 2:
+      A general store.
+   Level 3:
+      A general store, an altar to Set, a fountain.
+      Stairs down to The Gnomish Mines.
+   Level 4:
+      Some fountains.
+   Level 5:
+      A general store, a fountain.
+   Level 6:
+      A throne.
+   Level 7:
+      A general store, some fountains.
+   Level 8:
+   Level 9:
+      Many fountains.
+   Level 10:
+      A fountain.
+      Stairs up to Sokoban, level 9.
+   Level 11:
+      A very big room.
+   Level 12:
+   Level 13:
+      A fountain.
+   Level 14:
+      A throne, some fountains.
+   Level 15:
+      A sink.
+      Portal to The Quest.
+   Level 16:
+      A throne.
+   Level 17:
+      Some fountains, a sink.
+   Level 18:
+      A primitive area.
+   Level 19:
+      A fountain, a sink.
+   Level 20:
+      Some fountains.
+   Level 21:
+      A grave.
+   Level 22:
+   Level 23:
+      A throne, a fountain.
+   Level 24:
+      Some fountains, a grave.
+   Level 25:
+      An altar to Set.
+   Level 26:
+   Level 27:
+      A grave.
+   Level 28:
+      Many trees.
+   Level 29:
+      A throne, a fountain.
+      The castle (play notes "EDCEA" to open or close drawbridge).
+      Connection to Gehennom.
+Gehennom: levels 30 to 51
+   Level 30:
+      A temple, many graves.
+      Valley of the Dead.
+   Level 31:
+   Level 32:
+   Level 33:
+   Level 34:
+   Level 35:
+   Level 36:
+   Level 37:
+   Level 38:
+      Final resting place for
+         zworkjy-Val-Dwa-Fem-Law, turned to slime by a green slime.
+   Level 39:
+      Stairs up to Vlad's Tower, level 38.
+   Level 40:
+   Level 41:
+   Level 42:
+   Level 43:
+      Some shops, an altar, many graves.
+   Level 44:
+   Level 45:
+   Level 46:
+   Level 47:
+   Level 48:
+   Level 49:
+   Level 50:
+   Level 51:
+      A temple, many graves.
+      Moloch's Sanctum.
+The Gnomish Mines: levels 4 to 11
+   Level 4:
+      A grave.
+      Final resting place for
+         Mythos-Wiz-Hum-Mal-Neu, killed by a coyote, while fainted from lack of food.
+   Level 5:
+   Level 6:
+      An altar to Set.
+   Level 7:
+      A grave.
+      Final resting place for
+         Mythos-Wiz-Hum-Mal-Neu, killed by a giant spider.
+   Level 8:
+      Final resting place for
+         NeoPrimrose-Wiz-Elf-Mal-Cha, killed by a blast of disintegration.
+   Level 9:
+   Level 10:
+   Level 11:
+The Quest: levels 1 to 6
+   Level 1:
+      A throne, many trees.
+      Completed quest for Pelias.
+   Level 2:
+   Level 3:
+   Level 4:
+   Level 5:
+   Level 6:
+      An altar.
+Sokoban: levels 9 up to 6
+   Level 6:
+      Solved.
+   Level 7:
+      Solved.
+   Level 8:
+      Solved.
+   Level 9:
+      Solved.
+Vlad's Tower: levels 38 up to 36
+   Level 36:
+      A throne.
+   Level 37:
+   Level 38:
+
+Goodbye Gently the Demigoddess...
+
+You went to your reward with 2275190 points,
+Cleaver (worth 1500 zorkmids and 3750 points)
+The Heart of Ahriman (worth 2500 zorkmids and 6250 points)
+The Master Key of Thievery (worth 3500 zorkmids and 8750 points)
+       7 rubies (worth 24500 zorkmids),
+       7 agate stones (worth 1400 zorkmids),
+       5 black opals (worth 12500 zorkmids),
+       4 diamonds (worth 16000 zorkmids),
+       4 emeralds (worth 10000 zorkmids),
+       4 amethyst stones (worth 2400 zorkmids),
+       4 obsidian stones (worth 800 zorkmids),
+       2 turquoise stones (worth 4000 zorkmids),
+       1 citrine stone (worth 1500 zorkmids),
+       1 aquamarine stone (worth 1500 zorkmids),
+       1 chrysoberyl stone (worth 700 zorkmids),
+       1 amulet of ESP (worth 150 zorkmids),
+       1 amulet of life saving (worth 150 zorkmids),
+       1 amulet of magical breathing (worth 150 zorkmids),
+and 3209 pieces of gold, after 19734 moves.
+You were level 21 with a maximum of 243 hit points when you ascended.
+

@@ -1,0 +1,588 @@
+Unix NetHack Version 3.6.6-0 post-release - last build Wed Mar  2 21:18:52 2022 (68a0ebdf17ebd0808775aac4cd10437b340f7f63,branch:master).
+
+Game began 2023-01-30 04:35:10, ended 2023-03-07 06:48:02.
+
+DiamondRobin, lawful male dwarven Valkyrie
+
+            -----
+             ...|
+     ---------..--   ----
+     |.......|.D.-- --....
+     |.......|A@..---......
+     |...h@..t)..%$-A.......
+     |.......|...%---%...%...
+     |.......|...-- --...)...
+     ---------@.--   ----|---
+            ....|      |.[.-------
+           ------      |..%......|
+                       -------.=.-
+                             |....-
+                             ---...-
+                                ....
+                                 --
+DiamondRob the Warrior      St:25 Dx:18 Co:18 In:10 Wi:16 Ch:13  Lawful
+Astral Plane $:0  HP:49(133) Pw:37(37) AC:-17 Exp:15 T:17474 
+
+Latest messages:
+ The Angel of Loki hits!
+ The Angel of Loki hits!
+ The Angel of Loki casts a spell at you!
+ You are hit by a shower of missiles!
+ The missiles bounce off!
+ The priestess of Odin swings her mace at the red dragon.
+ The priestess of Odin hits the red dragon.
+ The priestess of Odin hits the red dragon.
+ What do you want to remove? [cgQ or ?*] c
+ You were wearing an uncursed ring of conflict (on right hand).
+ The Angel of Loki swings his long sword.
+ The Angel of Loki hits!
+ The Angel of Loki swings his long sword.
+ The Angel of Loki hits!
+ The Angel of Loki hits!
+ The Angel of Loki casts a spell at you!
+ You are hit by a shower of missiles!
+ The missiles bounce off!
+ "Doth pain excite thee?  Wouldst thou prefer the whip?"
+ The priestess of Odin picks up a long sword.
+ The priestess of Tyr casts a spell!
+ You hit the Angel of Loki!
+ The renegade Angel of Tyr picks up a long sword.
+ The Angel of Loki swings his long sword.
+ The Angel of Loki hits!
+ The Angel of Loki swings his long sword.
+ The Angel of Loki hits!
+ The Angel of Loki hits!
+ The air crackles around the Angel of Loki.
+ You hit the Angel of Loki!
+ You hit the Angel of Loki!
+ The renegade Angel of Tyr picks up a large shield.
+ The Angel of Loki picks up a large shield.
+ The Angel of Loki swings his long sword.
+ The Angel of Loki misses!
+ The Angel of Loki swings his long sword.
+ The Angel of Loki hits!
+ The Angel of Loki hits!
+ The Angel of Loki casts a spell at you!
+ You are hit by a shower of missiles!
+ The missiles bounce off!
+ "This time I shall let thee off with a spanking, but let it not happen again."
+ You kill the Angel of Loki!
+ What do you want to sacrifice? [P or ?*] ?
+ You offer the Amulet of Yendor to Tyr...
+ An invisible choir sings, and you are bathed in radiance...
+ The voice of Tyr booms: "Mortal, thou hast done well!"
+ "In return for thy service, I grant thee the gift of Immortality!"
+ You ascend to the status of Demigod...
+ Do you want your possessions identified? [ynq] (y) q
+
+Inventory:
+ Amulets
+  g - an uncursed amulet of life saving (being worn)
+  N - an uncursed amulet of life saving
+ Weapons
+  A - the blessed rustproof +7 Excalibur (weapon in hand)
+ Armor
+  V - a blessed very rusty +2 helm of telepathy named CPSFE 4 prot (being worn)
+  G - an uncursed very rusty +0 pair of gauntlets of power (being worn)
+  X - a blessed fireproof +1 pair of speed boots (being worn)
+  F - a blessed +3 shield of reflection (being worn)
+  H - a blessed thoroughly burnt +4 cloak of protection (being worn)
+  L - a cursed +0 Hawaiian shirt (being worn)
+  i - a blessed +1 gray dragon scale mail (being worn)
+ Comestibles
+  a - 2 uncursed K-rations
+  e - an uncursed lizard corpse named !!!!!!!!!!
+ Rings
+  c - an uncursed ring of conflict
+  Q - a blessed ring of free action (on left hand)
+ Wands
+  W - a cursed wand of death (1:2)
+  v - a wand of digging (0:6)
+  f - a wand of digging (0:5)
+  n - a wand of digging (0:5)
+  r - a wand of light (0:13)
+  w - a wand of striking named -4 (0:3)
+  J - a wand of teleportation (0:4)
+  I - a cursed wand of teleportation (0:2)
+ Tools
+  b - a blessed bag of holding named pray 12400 containing 33 items
+  m - an uncursed bugle named votd 29
+  k - an uncursed blindfold
+  l - an uncursed lock pick
+  u - a magic marker (1:5)
+  o - an uncursed oil lamp (lit)
+  h - the Orb of Fate (0:0)
+  y - a blessed +0 unicorn horn
+
+Contents of the bag of holding named pray 12400:
+  2 uncursed tripe rations
+  an uncursed egg
+  an uncursed egg
+  4 blessed scrolls of blank paper
+  10 uncursed scrolls of blank paper
+  an uncursed scroll of blank paper
+  an uncursed scroll of blank paper
+  an uncursed scroll of blank paper
+  2 uncursed scrolls of blank paper
+  a cursed scroll of blank paper
+  a blessed scroll of charging
+  2 potions of holy water
+  an uncursed potion of water
+  an uncursed potion of water
+  a wand of cold (0:8)
+  a wand of cold (0:6)
+  a wand of create monster (0:11)
+  a wand of create monster (0:11)
+  a wand of fire (0:4)
+  a wand of fire (0:7)
+  a wand of fire named -5 (0:2)
+  a wand of light (0:12)
+  a wand of light (0:11)
+  a wand of light (0:11)
+  a wand of lightning (0:3)
+  a cursed wand of lightning (0:5)
+  a blessed wand of opening (0:7)
+  a blessed wand of polymorph (0:0)
+  a wand of sleep (1:2)
+  a cursed wand of sleep (0:8)
+  a wand of striking (0:7)
+  a wand of striking (0:7)
+  a wand of striking (0:1)
+
+DiamondRobin the Valkyrie's attributes:
+
+Background:
+ You were a Warrior, a level 15 male dwarven Valkyrie.
+ You were lawful, on a mission for Tyr
+ who was opposed by Odin (neutral) and Loki (chaotic).
+ You started out female.
+ You were in the endgame, on the Astral Plane.
+ You entered the dungeon 17474 turns ago.
+ There was a full moon in effect when your adventure ended.
+ You had 286455 experience points, 33545 more were needed to attain level 16.
+
+Basics:
+ You had 49 out of 133 hit points.
+ You had all 37 energy points (spell power).
+ Your armor class was -17.
+ Your wallet was empty.
+ Autopickup was off.
+
+Final Characteristics:
+ Your strength was 25 (base:18/03, innate limit:18/100).
+ Your dexterity was 18 (limit:20).
+ Your constitution was 18 (limit:20).
+ Your intelligence was 10 (limit:16).
+ Your wisdom was 16 (limit:16).
+ Your charisma was 13 (limit:16).
+
+Final Status:
+ You were unencumbered.
+ You were wielding a long sword.
+ You had expert skill with long sword.
+
+Final Attributes:
+ You were piously aligned.
+ You were magic-protected.
+ You were fire resistant.
+ You were cold resistant.
+ You were sleep resistant.
+ You were shock resistant.
+ You were poison resistant.
+ You were level-drain resistant.
+ You were telepathic.
+ You were warned.
+ You had automatic searching.
+ You had infravision.
+ You were stealthy.
+ You could teleport.
+ You had a small defense bonus (+4).
+ You were protected.
+ You took half physical damage.
+ You took half spell damage.
+ You were very fast.
+ You had reflection.
+ You had free action.
+ Your life would have been saved.
+ You were lucky.
+ You had extra luck.
+ Bad luck did not time out for you.
+ Good luck did not time out for you.
+ You survived.
+
+Vanquished creatures:
+    Asmodeus
+    Baalzebub
+    Orcus
+    Juiblex
+the Wizard of Yendor (thrice)
+    Famine
+    Vlad the Impaler
+  a high priest
+  a mastodon
+    Medusa
+ 14 krakens
+  3 iron golems
+  a master lich
+  2 storm giants
+  a balrog
+  a purple worm
+  a silver dragon
+  3 red dragons
+  a white dragon
+  2 orange dragons
+  3 black dragons
+  a green dragon
+  a yellow dragon
+  8 minotaurs
+  a jabberwock
+    Lord Surtur
+  a baluchitherium
+  7 Angels
+  a demilich
+  2 stone golems
+  4 Olog-hai
+  a pit fiend
+  a sandestin
+  7 hell hounds
+  a titanothere
+  3 trappers
+  a guardian naga
+  3 disenchanters
+ 19 vampire lords
+  2 skeletons
+ 10 aligned priests
+  2 captains
+  2 shades
+  2 liches
+  2 nurses
+  3 ice devils
+  5 nalfeshnees
+  a lurker above
+ 12 vampires
+  4 lieutenants
+ 12 ghosts
+  a winged gargoyle
+  a mind flayer
+  4 giant mimics
+  3 long worms
+  2 zruties
+ 23 fire giants
+  2 ogre kings
+  8 rock trolls
+  5 umber hulks
+  2 flesh golems
+ an Elvenking
+  2 doppelgangers
+  4 hezrous
+  a bone devil
+  a large mimic
+  a wumpus
+  2 fire vortices
+  5 stalkers
+  6 air elementals
+  a fire elemental
+  3 earth elementals
+ 21 water elementals
+  2 hill giants
+  a giant mummy
+  5 xorns
+ 11 giant zombies
+  6 elf-lords
+ 10 sergeants
+  8 barbed devils
+  4 vrocks
+ 10 salamanders
+  8 wargs
+  3 winter wolves
+  3 hell hound pups
+  5 small mimics
+  3 warhorses
+  2 steam vortices
+  2 xans
+ an ettin mummy
+  3 ogre lords
+  4 quantum mechanics
+  8 trolls
+  a sasquatch
+ an erinys
+  7 sharks
+  7 electric eels
+  5 gelatinous cubes
+  a large dog
+  2 freezing spheres
+  3 flaming spheres
+  3 shocking spheres
+  3 large cats
+  6 tigers
+  4 gargoyles
+  a dwarf king
+  a tengu
+  3 ochre jellies
+ 10 leocrottas
+  2 energy vortices
+  a mountain centaur
+  2 stone giants
+  2 elf mummies
+  a human mummy
+  2 red nagas
+  a green slime
+  9 pit vipers
+  7 cobras
+ 34 wraiths
+  a carnivorous ape
+  4 ettin zombies
+  a leather golem
+  a Grey-elf
+ 45 soldiers
+  4 horned devils
+  3 incubi
+  4 chameleons
+  2 crocodiles
+  7 giant beetles
+  a quivering blob
+ 16 cockatrices
+  a lynx
+  2 panthers
+ 12 gremlins
+  2 spotted jellies
+  2 leprechauns
+  2 orc-captains
+  a mumak
+  8 giant spiders
+  3 scorpions
+  4 horses
+ an ice vortex
+  2 black lights
+  6 vampire bats
+  2 forest centaurs
+  2 orc mummies
+  a dwarf mummy
+  5 ogres
+  2 brown puddings
+  8 rust monsters
+ 10 owlbears
+  2 yetis
+  a gold golem
+  a Green-elf
+  6 piranha
+ 17 giant eels
+  a lizard
+  a chickatrice
+  a dog
+  3 housecats
+  5 black unicorns
+  2 dust vortices
+  4 ravens
+  2 plains centaurs
+  4 gnome mummies
+  2 snakes
+  5 apes
+  6 human zombies
+  a rope golem
+  4 Woodland-elves
+  7 soldier ants
+ 38 fire ants
+  3 imps
+  2 quasits
+  3 water nymphs
+  a mountain nymph
+  3 Mordor orcs
+  7 Uruk-hai
+  3 rock moles
+  2 ponies
+  2 fog clouds
+  4 yellow lights
+  a shrieker
+  2 violet fungi
+  a gnomish wizard
+  3 kobold mummies
+  a red naga hatchling
+  a golden naga hatchling
+  2 gray oozes
+  7 elf zombies
+  5 ghouls
+  2 straw golems
+  2 paper golems
+  3 jellyfish
+  9 giant ants
+  a little dog
+  2 floating eyes
+  4 kittens
+  3 dwarves
+  a homunculus
+  a kobold lord
+  a kobold shaman
+  9 hill orcs
+  a giant bat
+  3 monkeys
+ 11 orc zombies
+  6 dwarf zombies
+  2 wererats
+  a werejackal
+  2 iguanas
+ 15 killer bees
+ an acid blob
+  a hobbit
+  a large kobold
+  3 hobgoblins
+  a giant rat
+  a brown mold
+  2 yellow molds
+  3 red molds
+  2 gnomes
+ 12 Keystone Kops
+  5 garter snakes
+  6 gnome zombies
+  5 geckos
+ 14 jackals
+  a fox
+  3 kobolds
+  3 goblins
+  a sewer rat
+  4 grid bugs
+  4 bats
+  5 lichens
+  7 kobold zombies
+  3 newts
+979 creatures vanquished.
+
+Genocided species:
+ liches
+ demiliches
+ master liches
+ arch-liches
+4 species genocided.
+
+Voluntary challenges:
+ You genocided 4 types of monsters.
+ You never changed form.
+ You used 6 wishes.
+ You did not wish for any artifacts.
+
+The Elemental Planes:
+   Astral Plane: <- You are here.
+      A temple.
+   Plane of Water:
+   Plane of Fire:
+   Plane of Air:
+   Plane of Earth:
+The Dungeons of Doom: levels 1 to 28
+   Level 1:
+      A grave.
+      One way stairs up to The Elemental Planes.
+   Level 2: "mines south"
+      Stairs down to The Gnomish Mines.
+   Level 3:
+      A scroll shop, some fountains.
+   Level 4:
+   Level 5: "shopkeeper"
+      An armor shop, a grave.
+   Level 6: "nymph"
+      Many fountains.
+      Oracle of Delphi.
+   Level 7: "soko right"
+      A jewelers, a fountain.
+      Stairs up to Sokoban, level 6.
+   Level 8:
+      Many fountains.
+   Level 9:
+      A throne, a fountain.
+   Level 10:
+      A sink.
+   Level 11:
+      A very big room.
+   Level 12:
+   Level 13: "nymphs"
+      Many graves.
+      Portal to The Quest.
+   Level 14:
+   Level 15:
+   Level 16:
+   Level 17:
+   Level 18:
+      A primitive area.
+   Level 19:
+   Level 20:
+      A sink.
+   Level 21:
+   Level 22:
+      A fountain.
+   Level 23:
+   Level 24:
+      A fountain.
+   Level 25:
+      A fountain, a sink.
+   Level 26:
+      A temple.
+   Level 27:
+   Level 28:
+      A fountain.
+      The castle.
+      Connection to Gehennom.
+Gehennom: levels 29 to 50
+   Level 29:
+      A temple, many graves.
+      Valley of the Dead.
+   Level 30:
+   Level 31:
+   Level 32:
+   Level 33:
+   Level 34:
+   Level 35:
+   Level 36:
+   Level 37:
+      Stairs up to Vlad's Tower, level 36.
+   Level 38:
+   Level 39:
+      Some shops, an altar, some graves.
+   Level 40:
+   Level 41:
+   Level 42:
+   Level 43:
+   Level 44:
+   Level 45:
+   Level 46:
+   Level 47:
+   Level 48:
+   Level 49:
+   Level 50:
+      A temple, many graves.
+      Moloch's Sanctum.
+The Gnomish Mines: levels 3 to 7
+   Level 3:
+   Level 4:
+   Level 5:
+   Level 6:
+      Many shops, a temple.
+   Level 7:
+The Quest: levels 1 to 5
+   Level 1:
+      A fountain.
+      Completed quest for the Norn.
+   Level 2:
+   Level 3:
+   Level 4:
+   Level 5:
+Sokoban: levels 6 up to 3
+   Level 3:
+      Solved.
+   Level 4:
+      Solved.
+   Level 5:
+      Solved.
+   Level 6:
+      Solved.
+Vlad's Tower: levels 36 up to 34
+   Level 34:
+   Level 35:
+   Level 36:
+
+Farvel DiamondRobin the Demigod...
+
+You went to your reward with 1262630 points,
+The Orb of Fate (worth 3500 zorkmids and 8750 points)
+Excalibur (worth 4000 zorkmids and 10000 points)
+and 0 pieces of gold, after 17474 moves.
+You were level 15 with a maximum of 133 hit points when you ascended.
+

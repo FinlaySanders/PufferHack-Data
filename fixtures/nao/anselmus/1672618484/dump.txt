@@ -1,0 +1,604 @@
+Unix NetHack Version 3.6.6-0 post-release - last build Wed Mar  2 21:18:52 2022 (68a0ebdf17ebd0808775aac4cd10437b340f7f63,branch:master).
+
+Game began 2023-01-02 00:14:44, ended 2023-01-30 03:14:43.
+
+anselmus, lawful male elven Wizard
+
+                                      4   5
+                                   ---------
+                                 4 |......$|
+            -----                  |.......| 5
+             ...|                  |...@@..|
+     ---------..--    -            |.......|
+     |.......|...-- --..           |...H...|
+     |.....%.|....---.....         ----0----
+     |..._.%.....%.-...%%%.       5 5 54     5
+     |.....%.|....---.......           54
+     |.......|...-- --...%..           |
+     ---------..--   ----)--           5
+             ...|   ----...----       .@.
+            -----  ..%...........    ..... 5
+                  |........=.....-- .......
+                  |.......%.......--..A@...
+                  |......%.......(.----D---
+                  |......%..._......A@.0..%
+                  -------------------------
+Anselmus the Enchanter    St:18 Dx:18 Co:16 In:20 Wi:16 Ch:10  Lawful
+Astral Plane $:0  HP:77(131) Pw:231(231) AC:-22 Exp:17 T:14831 
+
+Latest messages:
+ (For instructions type a '?')
+ Really attack the renegade Angel of Ptah? [yn] (n) n
+ What do you want to use or apply? [bdik-osux-zGINOT-VX-Z or ?*] m
+ Improvise? [ynq] (q) y
+ You start playing your bugle.
+ You extract a loud noise from your bugle.
+ You hear the rattle of battle gear being readied.
+ The magic missile misses the renegade Angel of Ptah.
+ The magic missile hits the priestess of Thoth!
+ You hear some noises.
+ The tourist turns into a gremlin!
+ A nearby voice intones:
+ "Pilgrim, you enter a sacred place!"
+ The priestess of Thoth hits!
+ The priestess of Thoth kicks!
+ The priestess of Thoth casts a spell at you!
+ Wounds appear on your body!
+ It is missed.
+ It misses.
+ What do you want to remove? [cM or ?*] c
+ You were wearing a blessed ring of conflict (on left hand).
+ What do you want to use or apply? [bdik-osux-zGINOT-VX-Z or ?*] y
+ You can see again.
+ There is a high altar to Ptah (lawful) here.
+ What do you want to use or apply? [bdik-osux-zGINOT-VX-Z or ?*] b
+ What do you want to zap? [dnuxGNTUX-Z or ?*] ?
+ You may wish for an object.
+ For what do you wish? blessed fixed +1 helm of opposite alignment
+ L - a crested helmet.
+ What do you want to take off? [etvFS or ?*] ?
+ You finish taking off your hat.
+ What do you want to wear? [LS or ?*] ?
+ It is hit.
+ You finish your dressing maneuver.
+ Your mind oscillates briefly.
+ You are blasted by the Eye of the Aethiopica's power!
+ You are blasted by the Master Key of Thievery's power!
+ The Master Key of Thievery is beyond your control!
+ The crested helmet glows black for a moment.
+ What do you want to use or apply? [bdik-osux-zGINOT-VX-Z or ?*] b
+ What do you want to use or apply? [bdik-osux-zGINOT-VX-Z or ?*] b
+ There is a high altar to Ptah (lawful) here.
+ There is a high altar to Ptah (lawful) here.
+ What do you want to sacrifice? [W or ?*] ?
+ You offer the Amulet of Yendor to Ptah...
+ An invisible choir sings, and you are bathed in radiance...
+ The voice of Ptah booms out: "Mortal, thou hast done well!"
+ "In return for thy service, I grant thee the gift of Immortality!"
+ You ascend to the status of Demigod...
+ Do you want your possessions identified? [ynq] (y) q
+
+Inventory:
+ Amulets
+  g - an uncursed amulet of life saving
+  M - an uncursed amulet of life saving (being worn)
+  J - the blessed Eye of the Aethiopica
+ Weapons
+  a - the rustproof +5 Magicbane
+ Armor
+  S - a blessed fireproof +3 cornuthaum
+  L - a cursed rustproof +1 helm of opposite alignment (being worn)
+  v - a blessed fireproof +3 pair of leather gloves (being worn)
+  e - a blessed fireproof +3 pair of speed boots (being worn)
+  F - a blessed +4 small shield (being worn)
+  t - a blessed fireproof +4 cloak of magic resistance (being worn)
+  f - a blessed +3 silver dragon scale mail (being worn)
+ Comestibles
+  E - 3 uncursed food rations
+  K - a blessed cockatrice corpse (weapon in hand)
+ Scrolls
+  H - 2 blessed scrolls of charging
+ Rings
+  c - a blessed ring of conflict
+ Wands
+  Z - a wand of cancellation named !!!!!!!!!!!! (1:3)
+  U - a wand of death (1:11)
+  n - a wand of death (0:0)
+  Y - a wand of digging (0:7)
+  T - a wand of digging (0:6)
+  X - a wand of digging (0:5)
+  N - a cursed wand of digging (0:1)
+  d - a blessed wand of polymorph (0:0)
+  x - a wand of polymorph (0:0)
+  G - a wand of teleportation (0:2)
+  u - a wand of wishing (1:0)
+ Tools
+  b - a blessed bag of holding containing 38 items
+  m - an uncursed bugle
+  k - an uncursed blindfold
+  I - an expensive camera (0:60)
+  l - an uncursed lock pick named SPCF esp
+  i - a blessed magic marker (1:0)
+  z - a magic marker (0:2)
+  V - a cursed magic marker (1:5)
+  O - the blessed Master Key of Thievery
+  o - an uncursed oil lamp (lit)
+  s - an uncursed stethoscope named pray 6238
+  y - a blessed +0 unicorn horn
+ Gems/Stones
+  B - an uncursed luckstone
+
+Contents of the bag of holding:
+  an uncursed food ration
+  an uncursed lembas wafer
+  5 uncursed tripe rations
+  an uncursed soldier ant egg
+  an uncursed scorpion egg
+  an uncursed egg
+  an uncursed scroll of scare monster named !!!!!!!!!!!!
+  7 blessed scrolls of blank paper
+  an uncursed scroll of teleportation
+  a blessed potion of enlightenment
+  an uncursed potion of enlightenment
+  2 uncursed potions of speed
+  4 potions of holy water
+  a wand of create monster (0:14)
+  a wand of create monster (0:15)
+  a wand of digging (1:6)
+  a wand of digging (0:4)
+  a wand of digging (0:1)
+  a wand of digging (0:0)
+  a wand of digging (0:0)
+  a wand of digging (0:5)
+  a wand of fire (0:0)
+  a blessed wand of light (0:13)
+  a blessed wand of lightning (0:0)
+  a wand of lightning (0:8)
+  a wand of lightning (0:8)
+  a wand of lightning (0:5)
+  a wand of magic missile (0:0)
+  a wand of make invisible (0:8)
+  a wand of probing (0:7)
+  a wand of slow monster (0:8)
+  a wand of striking (0:0)
+  a wand of striking (0:5)
+  a wand of teleportation (2:0)
+  an uncursed brass lantern
+  a magic marker (1:3)
+  an uncursed oil lamp
+  an uncursed oil lamp
+
+Anselmus the Wizard's attributes:
+
+Background:
+ You were an Enchanter, a level 17 male elven Wizard.
+ You were lawful, temporarily on a mission for Ptah
+ who was opposed by Thoth (neutral) and Anhur (chaotic).
+ You were actually chaotic.
+ You were in the endgame, on the Astral Plane.
+ You entered the dungeon 14831 turns ago.
+ It was nighttime.
+ You had 659795 experience points, 620205 more were needed to attain level 18.
+
+Basics:
+ You had 77 out of 131 hit points.
+ You had all 231 energy points (spell power).
+ Your armor class was -22.
+ Your wallet was empty.
+ Autopickup was off.
+
+Final Characteristics:
+ Your strength was 18 (limit:18).
+ Your dexterity was 18 (limit:18).
+ Your constitution was 16 (limit:16).
+ Your intelligence was 20 (limit:20).
+ Your wisdom was 16 (limit:20).
+ Your charisma was 10 (limit:18).
+
+Final Status:
+ You were unencumbered.
+ You were wielding a corpse.
+
+Final Attributes:
+ You were fervently aligned.
+ You were magic-protected.
+ You were fire resistant.
+ You were cold resistant.
+ You were sleep resistant.
+ You were poison resistant.
+ You saw invisible.
+ You were telepathic.
+ You were warned.
+ You had infravision.
+ You aggravated monsters.
+ You could teleport.
+ You had teleport control.
+ You were warded.
+ You took half physical damage.
+ You took half spell damage.
+ You were very fast.
+ You had reflection.
+ Your life would have been saved.
+ You were extremely lucky.
+ You had extra luck.
+ Bad luck did not time out for you.
+ Good luck did not time out for you.
+ You survived.
+
+Vanquished creatures:
+    Orcus
+    Juiblex
+the Wizard of Yendor (4 times)
+    Death (twice)
+    Famine (twice)
+    Vlad the Impaler
+  a high priest
+    Medusa
+ 12 krakens
+  2 iron golems
+  a balrog
+  2 purple worms
+  2 gray dragons
+ 13 silver dragons
+  3 red dragons
+  2 orange dragons
+  2 black dragons
+  a green dragon
+  7 minotaurs
+  a jabberwock
+the Dark One
+  2 baluchitheria
+ 12 Angels
+  2 stone golems
+ an Olog-hai
+  2 pit fiends
+  2 sandestins
+  2 hell hounds
+  a titanothere
+  a disenchanter
+ 18 vampire lords
+  a skeleton
+ 13 aligned priests
+  5 captains
+  4 shades
+  a clay golem
+  5 nurses
+  4 nalfeshnees
+  a lurker above
+ an Aleax
+  2 frost giants
+  4 black puddings
+ 16 vampires
+  5 lieutenants
+ 14 ghosts
+  a healer
+  2 winged gargoyles
+  4 giant mimics
+  2 long worms
+  2 zruties
+  3 fire giants
+ an ice troll
+  a rock troll
+ an umber hulk
+  a flesh golem
+ an Elvenking
+  a doppelganger
+  4 hezrous
+  2 bone devils
+  4 large mimics
+  a couatl
+  7 stalkers
+ an air elemental
+  2 earth elementals
+  a water elemental
+  a hill giant
+  a giant mummy
+  2 black nagas
+  4 xorns
+ 10 giant zombies
+ an elf-lord
+  8 sergeants
+  a water demon
+  2 barbed devils
+  6 vrocks
+  7 salamanders
+  3 wargs
+  2 hell hound pups
+  a small mimic
+  5 warhorses
+  3 steam vortices
+  6 xans
+ an ettin mummy
+  2 ogre lords
+  2 quantum mechanics
+  a troll
+  2 sasquatches
+  a wood golem
+  2 erinyes
+  3 mariliths
+  7 sharks
+  8 electric eels
+  a gelatinous cube
+  3 pyrolisks
+  4 flaming spheres
+  3 shocking spheres
+  2 large cats
+  2 tigers
+  a dwarf king
+  3 tengu
+  2 ochre jellies
+  a leocrotta
+  2 energy vortices
+  3 mountain centaurs
+  4 stone giants
+ an elf mummy
+  a human mummy
+  a red naga
+  2 green slimes
+  2 pythons
+  5 pit vipers
+  2 cobras
+ 30 wraiths
+  4 carnivorous apes
+ 16 ettin zombies
+  2 leather golems
+  a Grey-elf
+ 44 soldiers
+  4 horned devils
+  3 incubi
+  5 chameleons
+  9 giant beetles
+  2 quivering blobs
+ 10 cockatrices
+  4 wolves
+  a winter wolf cub
+  a panther
+ 17 gremlins
+  2 leprechauns
+  6 orc-captains
+  2 mumakil
+  3 giant spiders
+  2 scorpions
+  a horse
+  3 black lights
+  5 vampire bats
+  a forest centaur
+  4 gnome kings
+  3 orc mummies
+  5 ogres
+  5 rust monsters
+  3 owlbears
+  2 yetis
+  a gold golem
+  a werewolf
+  a Green-elf
+  4 piranha
+ 12 giant eels
+  a lizard
+  5 chickatrices
+  a dog
+  2 housecats
+  4 dwarf lords
+  3 white unicorns
+  a dust vortex
+  2 ravens
+  2 gnome mummies
+  6 snakes
+  6 water moccasins
+  4 apes
+ 15 human zombies
+  2 rope golems
+ 10 soldier ants
+  6 fire ants
+  3 bugbears
+ an imp
+  2 wood nymphs
+  2 water nymphs
+  a mountain nymph
+  a Mordor orc
+ 10 Uruk-hai
+  5 orc shamans
+  3 rock moles
+  a pony
+  a fog cloud
+  2 yellow lights
+  3 shriekers
+  a violet fungus
+ 15 gnome lords
+  3 gnomish wizards
+  4 black naga hatchlings
+  a gray ooze
+  2 barrow wights
+ 11 elf zombies
+  7 ghouls
+  2 paper golems
+  4 jellyfish
+ 18 giant ants
+  4 floating eyes
+  a kitten
+ 12 dwarves
+  2 kobold lords
+  a kobold shaman
+ 26 hill orcs
+  7 rothes
+  a centipede
+  2 giant bats
+ 13 orc zombies
+  7 dwarf zombies
+  2 werejackals
+  4 iguanas
+ 28 killer bees
+  3 acid blobs
+  2 coyotes
+  3 gas spores
+  7 hobbits
+  9 manes
+  4 hobgoblins
+  4 giant rats
+  2 cave spiders
+  a brown mold
+  a green mold
+  2 red molds
+ 37 gnomes
+  7 garter snakes
+  9 gnome zombies
+  2 geckos
+  8 jackals
+  5 foxes
+  4 kobolds
+  2 goblins
+  6 sewer rats
+  8 grid bugs
+  2 bats
+  6 lichens
+ 16 kobold zombies
+  5 newts
+1017 creatures vanquished.
+
+Genocided or extinct species:
+ hobbits
+ dwarves
+ bugbears
+ dwarf lords
+ dwarf kings
+ mind flayers
+ master mind flayers
+ liches
+ demiliches
+ master liches
+ arch-liches
+ disenchanters
+ erinyes (extinct)
+ jellyfish
+ piranha
+ sharks
+ giant eels
+ electric eels
+ krakens
+18 species genocided.
+1 species extinct.
+
+Voluntary challenges:
+ You genocided 18 types of monsters.
+ You never changed form.
+ You used 9 wishes (1 for an artifact).
+
+The Elemental Planes:
+   Astral Plane: <- You are here.
+      Some temples.
+   Plane of Water:
+   Plane of Fire:
+   Plane of Air:
+   Plane of Earth:
+The Dungeons of Doom: levels 1 to 26
+   Level 1:
+      A fountain.
+      One way stairs up to The Elemental Planes.
+   Level 2: "mines right"
+      A general store.
+      Stairs down to The Gnomish Mines.
+   Level 3:
+   Level 4:
+   Level 5:
+   Level 6:
+      Oracle of Delphi.
+   Level 7: "soko left"
+      Stairs up to Sokoban, level 6.
+   Level 8:
+   Level 9:
+   Level 10:
+   Level 11:
+   Level 12:
+      A very big room.
+      Summoned by Neferet the Green.
+      Portal to The Quest.
+   Level 13:
+   Level 14:
+   Level 15:
+   Level 16:
+      A primitive area.
+   Level 17:
+   Level 18:
+   Level 19:
+   Level 20:
+   Level 21:
+   Level 22:
+   Level 23:
+      Some fountains, many trees.
+   Level 24:
+   Level 25:
+   Level 26:
+      The castle (play notes "ABGAB" to open or close drawbridge).
+      Connection to Gehennom.
+Gehennom: levels 27 to 49
+   Level 27:
+      A temple, many graves.
+      Valley of the Dead.
+   Level 28:
+   Level 29:
+   Level 30:
+   Level 31:
+   Level 32:
+   Level 33:
+      Some fountains.
+   Level 34:
+   Level 35:
+   Level 36:
+      Stairs up to Vlad's Tower, level 35.
+   Level 37:
+   Level 38:
+   Level 39:
+      Some shops, an altar, many graves.
+   Level 40:
+   Level 41:
+   Level 42:
+   Level 43:
+   Level 44:
+   Level 45:
+   Level 46:
+   Level 47:
+   Level 48:
+   Level 49:
+      A temple, many graves.
+      Moloch's Sanctum.
+The Gnomish Mines: levels 3 to 10
+   Level 3:
+   Level 4:
+   Level 5:
+   Level 6:
+      An altar, a fountain.
+   Level 7:
+   Level 8:
+   Level 9:
+   Level 10:
+The Quest: levels 1 to 5
+   Level 1:
+      Given quest by Neferet the Green.
+   Level 2:
+   Level 3:
+   Level 4:
+   Level 5:
+.
+Sokoban: levels 6 up to 3
+   Level 3:
+      Solved.
+   Level 4:
+      Solved.
+   Level 5:
+      Solved.
+   Level 6:
+      Solved.
+Vlad's Tower: levels 35 up to 33
+   Level 33:
+   Level 34:
+   Level 35:
+
+Goodbye anselmus the Demigod...
+
+You went to your reward with 494088 points,
+Magicbane (worth 3500 zorkmids and 8750 points)
+The Eye of the Aethiopica (worth 4000 zorkmids and 10000 points)
+The Master Key of Thievery (worth 3500 zorkmids and 8750 points)
+and 0 pieces of gold, after 14831 moves.
+You were level 17 with a maximum of 131 hit points when you ascended.
+

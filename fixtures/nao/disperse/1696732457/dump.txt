@@ -1,0 +1,609 @@
+Unix NetHack Version 3.6.7 - last build Fri Feb 17 15:47:41 2023 (3ff9b0f54818f925015e8ed60ae25891f0a884b6).
+
+Game began 2023-10-08 02:34:17, ended 2023-10-14 01:55:21.
+
+disperse, chaotic female dwarven Valkyrie
+
+                                 5          4
+                                   ---------
+                                   |.......|
+                                 24|...@...|                  -----
+                                   |.D.@...|                  |...
+                                 1 |...A...| 4     -------   --..---------
+                                   |..m@A..|      .......-- --...|.......|
+                                   ----.----     .........---....|.......|
+                                   5 ..@.4   5   ......@.@......@-A.._...|
+                                   ...5%....     ......@..---....|.......|
+                                  -----@-----    -.....C.-- --...|.......|
+                                       A         ----.----   --..---------
+                                     4 .1 4    -----...------ |...
+                              ...|   4...     ..............| -----
+                              ...--  .....  --.........@A...|
+                              ....--  ...  --.........A.....|
+                                ...----|----.t..............|
+                                 ..%.(......................|
+                                 ----------------------------
+Disperse the Warrior        St:18/10 Dx:15 Co:20 In:8 Wi:11 Ch:11  Chaotic
+Astral Plane $:0  HP:163(180) Pw:21(21) AC:-7 Xp:15/170109 T:19746 
+
+Latest messages:
+ The magic missile hits the Angel of Odin.
+ The magic missile hits you!
+ But it reflects from your armor!
+ The magic missile hits the Angel of Odin.
+ "Run away!  Live to flee another day!"
+ You hear a chugging sound.
+ "Go play leapfrog with a herd of unicorns!"
+ There is a high altar to Loki (chaotic) here.
+ What do you want to use or apply? [bcehikmtuwCO-QSU-Z or ?*]
+ z - a greased helmet called opp align.
+ What do you want to take off? [jxBK or ?*]
+ The lieutenant zaps a wand of magic missile!
+ The magic missile hits the giant beetle.
+ The magic missile hits the Angel of Odin.
+ The magic missile whizzes by you!
+ The Angel of Moloch zaps a wand of magic missile!
+ The magic missile misses the Angel of Odin.
+ The magic missile hits you!
+ But it reflects from your armor!
+ The magic missile hits the Angel of Odin.
+ You finish taking off your helm.
+ What do you want to wear? [zB or ?*]
+ The lieutenant zaps a wand of magic missile!
+ The magic missile hits the giant beetle!
+ The magic missile hits the Angel of Moloch.
+ The magic missile hits the Angel of Odin.
+ The Angel of Moloch zaps a wand of lightning!
+ The bolt of lightning misses the lieutenant.
+ The giant beetle is killed by the bolt of lightning!
+ The bolt of lightning hits the priestess of Loki.
+ The bolt of lightning hits the Angel of Moloch.
+ The bolt of lightning misses the Angel of Odin.
+ "Verily, thy corpse could not smell worse!"
+ "Run away!  Live to flee another day!"
+ You finish your dressing maneuver.
+ Your mind oscillates briefly.
+ You are blasted by the Orb of Fate's power!
+ The helmet called opp align glows black for a moment.
+ #
+ What do you want to sacrifice? [A or ?*]
+ A - the Amulet of Yendor named REAL.
+ What do you want to sacrifice? [A or ?*]
+ Never mind.
+ #
+ What do you want to sacrifice? [A or ?*]
+ You offer the Amulet of Yendor to Loki...
+ An invisible choir sings, and you are bathed in radiance...
+ The voice of Loki booms: "Mortal, thou hast done well!"
+ "In return for thy service, I grant thee the gift of Immortality!"
+ You ascend to the status of Demigoddess...
+
+Inventory:
+ Amulets  ('"')
+  o - an uncursed amulet of life saving (being worn)
+ Weapons  (')')
+  a - the blessed rustproof +5 Excalibur
+ Armor    ('[')
+  z - a cursed greased +0 helm of opposite alignment (being worn)
+  B - an uncursed thoroughly rusty +0 helmet
+  j - an uncursed very burnt +0 pair of gauntlets of dexterity (being worn)
+  x - a blessed +2 pair of speed boots (being worn)
+  K - an uncursed +1 cloak of displacement (being worn)
+  y - an uncursed +1 Hawaiian shirt (being worn)
+  I - a blessed +1 silver dragon scale mail (being worn)
+ Comestibles  ('%')
+  J - an uncursed partly eaten K-ration
+  G - an uncursed cockatrice corpse (weapon in hand)
+  v - a cursed partly eaten lizard corpse
+ Scrolls  ('?')
+  T - an uncursed scroll of create monster
+  q - 2 uncursed scrolls of light
+ Potions  ('!')
+  H - an uncursed potion of full healing
+  N - an uncursed potion of sickness
+ Rings    ('=')
+  L - a blessed ring of levitation
+  F - a cursed ring of shock resistance (on right hand)
+ Wands    ('/')
+  Z - a blessed wand of death (0:7)
+  C - an uncursed wand of death (0:0)
+  U - an uncursed wand of digging (0:4)
+  P - an uncursed wand of digging (0:1)
+  e - an uncursed wand of digging named empty (0:0)
+  w - a cursed wand of fire (0:8)
+  V - an uncursed wand of speed monster (0:4)
+  Q - an uncursed wand of striking (0:4)
+  W - an uncursed wand of striking (0:3)
+  c - an uncursed wand of teleportation (0:6)
+  Y - an uncursed wand of teleportation (0:2)
+  X - an uncursed wand of teleportation (0:0)
+ Tools    ('(')
+  b - a blessed bag of holding containing 54 items
+  h - an uncursed bugle
+  t - an uncursed blindfold
+  S - the uncursed Candelabrum of Invocation (no candles attached)
+  i - an uncursed magic marker (1:22)
+  m - an uncursed magic marker (0:0)
+  O - the blessed Orb of Fate (0:4)
+  k - a cursed skeleton key
+  u - a blessed +0 unicorn horn
+
+Contents of the bag of holding:
+  an uncursed K-ration
+  4 uncursed K-rations
+  2 uncursed lembas wafers
+  an uncursed sprig of wolfsbane
+  3 uncursed tripe rations
+  an uncursed lizard corpse
+  an uncursed scroll of amnesia
+  an uncursed scroll of amnesia
+  a blessed scroll of charging
+  a blessed scroll of charging
+  3 uncursed scrolls of create monster
+  3 uncursed scrolls of create monster
+  an uncursed scroll of fire
+  an uncursed scroll of magic mapping
+  an uncursed scroll of punishment
+  an uncursed scroll of remove curse
+  a blessed scroll of stinking cloud
+  a blessed scroll of teleportation
+  3 uncursed scrolls of teleportation
+  an uncursed potion of enlightenment
+  a blessed potion of extra healing
+  2 uncursed potions of fruit juice
+  an uncursed diluted potion of fruit juice
+  an uncursed potion of gain ability
+  an uncursed potion of gain ability
+  an uncursed potion of gain energy
+  a cursed diluted potion of hallucination
+  2 uncursed potions of healing
+  a cursed diluted potion of healing
+  2 uncursed potions of invisibility
+  an uncursed potion of monster detection
+  an uncursed potion of object detection
+  an uncursed potion of object detection
+  an uncursed potion of polymorph
+  a blessed potion of restore ability
+  an uncursed potion of restore ability
+  an uncursed diluted potion of restore ability
+  a blessed diluted potion of see invisible
+  a cursed potion of see invisible
+  2 uncursed potions of sickness
+  an uncursed diluted potion of sickness
+  a blessed potion of sleeping
+  an uncursed potion of sleeping
+  3 uncursed potions of sleeping
+  2 uncursed potions of speed
+  a blessed ring of teleport control
+  an uncursed wand of fire (0:7)
+  an uncursed wand of lightning (0:3)
+  an uncursed wand of magic missile (0:2)
+  an uncursed wand of magic missile (0:1)
+  an uncursed wand of magic missile (0:0)
+  an uncursed wand of speed monster (0:3)
+  an uncursed wand of striking (0:5)
+  an uncursed stethoscope
+
+Disperse the Valkyrie's attributes:
+
+Background:
+ You were a Warrior, a level 15 dwarven Valkyrie.
+ You were chaotic, temporarily on a mission for Loki
+ who was opposed by Tyr (lawful) and Odin (neutral).
+ You were actually lawful.
+ You were in the endgame, on the Astral Plane.
+ You entered the dungeon 19746 turns ago.
+ It was nighttime.
+ There was a new moon in effect when your adventure ended.
+ Bad things could have happened on Friday the 13th.
+ You had 170109 experience points, 149891 more were needed to attain level 16.
+
+Basics:
+ You had 163 out of 180 hit points.
+ You had all 21 energy points (spell power).
+ Your armor class was -7.
+ Your wallet was empty.
+ Autopickup was on for '"?!=/' plus thrown, with exceptions.
+
+Final Characteristics:
+ Your strength was 18/10 (limit:18/100).
+ Your dexterity was 15 (limit:20).
+ Your constitution was 20 (limit:20).
+ Your intelligence was 8 (limit:16).
+ Your wisdom was 11 (limit:16).
+ Your charisma was 11 (limit:16).
+
+Final Status:
+ You were unencumbered.
+ You were wielding a corpse.
+
+Final Attributes:
+ You were fervently aligned.
+ You were fire resistant.
+ You were cold resistant.
+ You were sleep resistant.
+ You were shock resistant.
+ You were poison resistant.
+ You saw invisible.
+ You were telepathic.
+ You were warned.
+ You had infravision.
+ You were invisible to others.
+ You were displaced.
+ You were stealthy.
+ You were warded.
+ You took half physical damage.
+ You took half spell damage.
+ You were very fast.
+ You had reflection.
+ Your life would have been saved.
+ You were lucky.
+ You had extra luck.
+ Good luck did not time out for you.
+ You survived after being killed once.
+
+Vanquished creatures:
+    Orcus
+    Juiblex
+the Wizard of Yendor (5 times)
+    Pestilence (twice)
+    Vlad the Impaler
+  2 high priests
+  a mastodon
+  2 iron golems
+  a storm giant
+  2 balrogs
+  a purple worm
+  5 gray dragons
+  3 silver dragons
+  a red dragon
+  2 white dragons
+ an orange dragon
+  3 black dragons
+  a green dragon
+  8 minotaurs
+    Lord Surtur
+  a baluchitherium
+  7 Angels
+  5 stone golems
+  a master mind flayer
+ an Olog-hai
+  4 pit fiends
+  a hell hound
+  2 trappers
+  a disenchanter
+ 15 vampire lords
+  7 aligned priests
+  3 captains
+  a clay golem
+  2 nurses
+  a nalfeshnee
+ an ettin
+  3 black puddings
+ 16 vampires
+  3 lieutenants
+ 11 ghosts
+  a caveman
+  a queen bee
+  a winged gargoyle
+  2 giant mimics
+  4 long worms
+ 21 fire giants
+  5 ogre kings
+  3 ice trolls
+  5 rock trolls
+  2 umber hulks
+  2 flesh golems
+  3 Elvenkings
+  2 doppelgangers
+  2 hezrous
+  2 bone devils
+  2 large mimics
+  4 fire vortices
+  a baby purple worm
+  a couatl
+  5 stalkers
+  2 air elementals
+  2 fire elementals
+ an earth elemental
+  a water elemental
+  2 hill giants
+  a giant mummy
+  3 xorns
+ 10 giant zombies
+  4 elf-lords
+ 10 sergeants
+  3 barbed devils
+  7 vrocks
+  4 salamanders
+ 10 wargs
+  a winter wolf
+  3 hell hound pups
+  5 small mimics
+  3 glass piercers
+  a warhorse
+  3 steam vortices
+  6 xans
+ an ettin mummy
+  7 ogre lords
+  a quantum mechanic
+  a troll
+  a wood golem
+ an erinys
+  3 mariliths
+  a shark
+  a gelatinous cube
+  a large dog
+  a freezing sphere
+  6 flaming spheres
+  2 shocking spheres
+  a tiger
+  3 gargoyles
+  a dwarf king
+ an ochre jelly
+  3 energy vortices
+  3 mountain centaurs
+  2 stone giants
+ an elf mummy
+  2 human mummies
+  2 red nagas
+  a green slime
+  a python
+  4 pit vipers
+  3 cobras
+ 24 wraiths
+  a carnivorous ape
+  7 ettin zombies
+  2 leather golems
+  a Grey-elf
+ 44 soldiers
+  2 succubi
+  a horned devil
+  2 incubi
+  a chameleon
+  a crocodile
+  8 giant beetles
+  3 quivering blobs
+ 13 cockatrices
+  6 wolves
+  3 winter wolf cubs
+  a lynx
+  a panther
+  3 gremlins
+  a spotted jelly
+  2 leprechauns
+ an orc-captain
+  a mumak
+  4 giant spiders
+  3 scorpions
+  a horse
+  2 ice vortices
+  6 black lights
+  6 vampire bats
+  4 forest centaurs
+  2 orc mummies
+  2 dwarf mummies
+ an ogre
+  7 rust monsters
+  2 owlbears
+  2 yetis
+  a gold golem
+  8 Green-elves
+  a giant eel
+  5 lizards
+  2 chickatrices
+  a dingo
+  a dog
+  3 jaguars
+  a dwarf lord
+  a blue jelly
+  4 gray unicorns
+  2 dust vortices
+  3 ravens
+  2 plains centaurs
+  4 gnome mummies
+  2 snakes
+  5 apes
+  6 human zombies
+  9 Woodland-elves
+ 44 soldier ants
+ 41 fire ants
+  9 bugbears
+ an imp
+  3 quasits
+  2 water nymphs
+  a mountain nymph
+  6 Uruk-hai
+ an orc shaman
+  4 rock piercers
+  5 rock moles
+  a pony
+  a fog cloud
+  3 yellow lights
+  a shrieker
+  a violet fungus
+  a kobold mummy
+  2 red naga hatchlings
+  a black naga hatchling
+  a barrow wight
+  6 elf zombies
+  6 ghouls
+  2 straw golems
+  a jellyfish
+  7 giant ants
+  2 little dogs
+  3 floating eyes
+  3 dwarves
+  2 homunculi
+  3 kobold lords
+  4 kobold shamans
+ 11 hill orcs
+  3 rothes
+  3 centipedes
+  5 giant bats
+  8 orc zombies
+ 11 dwarf zombies
+  a werejackal
+ an iguana
+ 24 killer bees
+  2 acid blobs
+  4 coyotes
+  a hobbit
+ 14 manes
+  a large kobold
+  6 hobgoblins
+  4 giant rats
+  4 gnomes
+ 10 gnome zombies
+  6 geckos
+  6 jackals
+  3 foxes
+  3 kobolds
+  7 goblins
+  5 sewer rats
+  3 grid bugs
+  2 lichens
+ 12 kobold zombies
+ 11 newts
+907 creatures vanquished.
+
+Genocided species:
+ mind flayers
+ master mind flayers
+ liches
+ demiliches
+ master liches
+ arch-liches
+6 species genocided.
+
+Voluntary challenges:
+ You genocided 6 types of monsters.
+ You used 7 wishes.
+ You did not wish for any artifacts.
+
+The Elemental Planes:
+   Astral Plane: <- You are here.
+      Some temples.
+   Plane of Water:
+   Plane of Fire:
+   Plane of Air:
+   Plane of Earth:
+The Dungeons of Doom: levels 1 to 29
+   Level 1:
+      One way stairs up to The Elemental Planes.
+   Level 2:
+      A general store.
+      Stairs down to The Gnomish Mines.
+   Level 3:
+      A potion shop.
+   Level 4:
+   Level 5:
+   Level 6:
+      A sink.
+   Level 7:
+      A fountain.
+   Level 8:
+      Many fountains.
+   Level 9:
+      Some fountains.
+      Stairs up to Sokoban, level 8.
+   Level 10:
+      A weapon shop.
+   Level 11:
+      A very big room.
+   Level 12:
+      A temple, a fountain.
+   Level 13:
+   Level 14:
+      Portal to The Quest.
+   Level 15:
+      An altar to Loki.
+   Level 16:
+      A primitive area.
+   Level 17:
+   Level 18:
+      A fountain, a grave.
+   Level 19:
+      A sink.
+   Level 20:
+   Level 21:
+   Level 22:
+      A sink.
+   Level 23:
+      A fountain.
+   Level 24:
+      A fountain.
+   Level 25:
+   Level 26: "medusa <"
+   Level 27:
+   Level 28:
+   Level 29:
+      A fountain.
+      The castle (play notes "CFCEF" to open or close drawbridge).
+      Connection to Gehennom.
+Gehennom: levels 30 to 50
+   Level 30:
+      A temple, many graves.
+      Valley of the Dead.
+   Level 31:
+   Level 32:
+   Level 33:
+   Level 34:
+   Level 35:
+   Level 36:
+   Level 37:
+   Level 38:
+      Stairs up to Vlad's Tower, level 37.
+   Level 39:
+   Level 40:
+   Level 41:
+   Level 42:
+   Level 43:
+   Level 44:
+      An altar, some graves.
+   Level 45:
+   Level 46: "wiz portal"
+   Level 47:
+   Level 48:
+   Level 49:
+   Level 50:
+      A temple, many graves.
+      Moloch's Sanctum.
+The Gnomish Mines: levels 3 to 6
+   Level 3:
+   Level 4:
+   Level 5:
+   Level 6:
+      Many shops, a temple, some fountains.
+The Quest: levels 1 to 5
+   Level 1:
+      A fountain.
+      Completed quest for the Norn.
+   Level 2:
+   Level 3:
+   Level 4:
+   Level 5:
+Sokoban: levels 8 up to 5
+   Level 5:
+      Solved.
+   Level 6:
+      Solved.
+   Level 7:
+      Solved.
+   Level 8:
+      Unsolved.
+Vlad's Tower: levels 37 up to 35
+   Level 35:
+   Level 36:
+   Level 37:
+
+Farvel disperse the Demigoddess...
+
+You went to your reward with 577216 points,
+Excalibur (worth 4000 zorkmids and 10000 points)
+The Orb of Fate (worth 3500 zorkmids and 8750 points)
+The Candelabrum of Invocation (worth 5000 zorkmids and 12500 points)
+       1 amulet of life saving (worth 150 zorkmids),
+and 0 pieces of gold, after 19746 moves.
+You were level 15 with a maximum of 180 hit points when you ascended.
+

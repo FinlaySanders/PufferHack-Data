@@ -114,16 +114,21 @@ def _cap():
     resource.setrlimit(resource.RLIMIT_AS, (MAX_MEM, MAX_MEM))
 
 
+def isolated(args):
+    """python ARGS in its own process under the memory cap -> (its last line of output as JSON, or None and why)"""
+    try:
+        r = subprocess.run([sys.executable, *args], capture_output=True, text=True, preexec_fn=_cap, timeout=MAX_SEC + 120)
+    except subprocess.TimeoutExpired:
+        return None, f'process over {MAX_SEC + 120} s'
+    if r.returncode == 0 and r.stdout.strip():
+        return json.loads(r.stdout.strip().splitlines()[-1]), ''
+    return None, f'process exit {r.returncode}: {r.stderr[-800:]}'
+
+
 def run_one(args):
     d, tv = args
-    try:
-        r = subprocess.run([sys.executable, __file__, '--one', d, tv], capture_output=True, text=True, preexec_fn=_cap,
-                           timeout=MAX_SEC + 120)
-        if r.returncode == 0 and r.stdout.strip():
-            return json.loads(r.stdout.strip().splitlines()[-1])
-        return {'dir': d, 'error': f'process exit {r.returncode}', 'tb': r.stderr[-800:]}
-    except subprocess.TimeoutExpired:
-        return {'dir': d, 'error': f'process over {MAX_SEC + 120} s'}
+    q, why = isolated([os.path.abspath(__file__), '--one', d, tv])
+    return q or {'dir': d, 'error': why[:300], 'tb': why}
 
 
 if __name__ == '__main__':

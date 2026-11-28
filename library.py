@@ -4,13 +4,15 @@
 #     written as a ph_build spec (PufferHack src/ph_build.c) and built there with the trainer's options ->
 #     OUT/manifest{,_train,_heldout}.tsv; one player in ten is held out. N: the first N only (0: all). LEVEL: spec level
 #     lines; the same heroes are put there instead, each on one of them
-#   library.py thin SRC OUT train|tiers [N]: a built library with each kit thinned. Every item of a start has one fixed
-#     uniform draw u; the kit at keep fraction f holds the items with u < f, so kits are nested across fractions and f = 1
-#     is the human's kit. An item inside a bag has its own draw, and goes when its bag goes. The four quest items are never
-#     dropped. XL, HP, stats, intrinsics and divine protection (the full build's, SRC/results.tsv) stay the human's; AC
-#     follows the armour that is left. Every state of a start is made on one map (levelseed = the start's number).
+#   library.py thin SRC OUT train|tiers [N]: the specs of a built library with each kit thinned (built by `ckpts`).
+#     Every item of a start has one fixed uniform draw u; the kit at keep fraction f holds the items with u < f, so kits
+#     are nested across fractions and f = 1 is the human's kit. An item inside a bag has its own draw, and goes when its
+#     bag goes. The four quest items are never dropped. XL, HP, stats, intrinsics and divine protection (the full
+#     build's, SRC/results.tsv) stay the human's; AC follows the armour that is left. Every state of a start is made on
+#     one map (levelseed = the start's number).
 #       train: every start of SRC/manifest_train.tsv once, f its own uniform draw -> OUT/manifest_train.tsv
 #       tiers: the first N starts of SRC/manifest_heldout.tsv at f = 1 0.75 0.5 0.25 0 -> OUT/manifest_fNN.tsv
+#   library.py ckpts OUT: the checkpoints of a thinned library and its manifests, with this PufferHack build
 # Unknown to the tracker and so set to defaults in a spec: base attributes hidden by gauntlets of power; divine protection
 # comes from the AC (engine/build_ckpts.c). What is inside the bags, the spells with the turns each is still known for and
 # the skill levels come from the tracker (take-out menus, the spell menu and study messages, #enhance); the free skill
@@ -376,9 +378,9 @@ def thin_spec(name, spec, f, prot):
 
 
 def thin(src, out, mode, n=0):
+    """the starts of a built library with thinned kits: specs, build_manifest.tsv, meta.json; `ckpts OUT` builds them"""
     src, out, n = src.rstrip('/'), out.rstrip('/'), int(n)
-    for d in ('specs', 'ckpt'):
-        os.makedirs(f'{out}/{d}', exist_ok=True)
+    os.makedirs(f'{out}/specs', exist_ok=True)
     prot = {l.split('\t')[0]: int(re.search(r'\tprot=(\d+)', l).group(1)) for l in open(f'{src}/results.tsv') if '\tprot=' in l}
     rows = [l.rstrip('\n').split('\t') for l in open(f"{src}/manifest_{'train' if mode == 'train' else 'heldout'}.tsv")]
     rows = rows[:n] if n > 0 else rows
@@ -394,6 +396,16 @@ def thin(src, out, mode, n=0):
             jobs.append(f'{new}\t{opts}\t{out}/specs/{new}.spec\n')
     json.dump(meta, open(f'{out}/meta.json', 'w'))
     open(f'{out}/build_manifest.tsv', 'w').writelines(jobs)
+    json.dump({'mode': mode, 'rows': rows}, open(f'{out}/thin.json', 'w'))
+    print(f'{out}: {len(jobs)} specs')
+
+
+def ckpts(out):
+    """the checkpoints and manifests of a thinned library (thin), with the engine of PUFFERHACK and PH_TOOLS"""
+    out = out.rstrip('/')
+    os.makedirs(f'{out}/ckpt', exist_ok=True)
+    t = json.load(open(f'{out}/thin.json'))
+    mode, rows = t['mode'], t['rows']
     res = _run(f'{out}/build_manifest.tsv', out)
     ok = lambda new: res.get(new, {}).get('rc') == '0'  # as the source library: a skipped item is not a failed start
     if mode == 'train':
@@ -409,4 +421,4 @@ def thin(src, out, mode, n=0):
 
 
 if __name__ == '__main__':
-    {'build': build, 'thin': thin}[sys.argv[1]](*sys.argv[2:])
+    {'build': build, 'thin': thin, 'ckpts': ckpts}[sys.argv[1]](*sys.argv[2:])

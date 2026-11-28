@@ -8,7 +8,8 @@
 # Without arguments: the games of fixtures/, and fail if the table in README.md is not the one just measured (CI).
 # --write puts the table into README.md. --full GLOB measures the bundles of GLOB (PHDATA) into accuracy_full.json, the
 # table's second row.
-import os, sys, glob, json, hashlib, collections, multiprocessing as mp
+import os, sys, glob, json, hashlib, collections
+from concurrent.futures import ThreadPoolExecutor
 if os.environ.get('PYTHONHASHSEED') != '0':  # the Python tracker's output depends on set order
     os.execve(sys.executable, [sys.executable] + sys.argv, dict(os.environ, PYTHONHASHSEED='0'))
 import paths, track
@@ -66,9 +67,19 @@ def one(args):
     return r
 
 
+def isolated(args):
+    """one game in its own process under track.py's memory cap: a game that crashes or runs out of memory is an error"""
+    d, same = args
+    r, why = track.isolated([os.path.abspath(__file__), '--one', d, str(int(same))])
+    if r is None:
+        print(d, why[:200], file=sys.stderr)
+        return C(games=1, errors=1)
+    return C(r)
+
+
 def measure(dirs, same):
-    with mp.Pool(min(len(dirs), os.cpu_count() - 4 or 1)) as pool:
-        return dict(sum(pool.imap_unordered(one, [(d, same) for d in dirs]), C()))
+    with ThreadPoolExecutor(min(len(dirs), os.cpu_count() - 4 or 1)) as ex:
+        return dict(sum(ex.map(isolated, [(d, same) for d in dirs]), C()))
 
 
 def row(name, r):
@@ -88,6 +99,9 @@ def table(fix):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--one']:
+        print(json.dumps(one((sys.argv[2], sys.argv[3] == '1'))))
+        sys.exit()
     if '--full' in sys.argv:
         pat = sys.argv[sys.argv.index('--full') + 1]
         dirs = sorted(os.path.dirname(f) for f in glob.glob(pat + '/dump.txt') if os.path.exists(os.path.dirname(f) + '/game.json'))

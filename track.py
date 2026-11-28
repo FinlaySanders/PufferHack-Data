@@ -5,15 +5,18 @@
 #     games(gameid, file, name, id, version, role, race, gender0, align0, death, turns, steps, last_turn, tracker)
 #     marks(gameid, kind, value, step, turn, stale, flags): each profile point's first step; stale = turns since the pack
 #     was last listed in full (null: never), flags = snap.health's reasons to leave the state out, comma-joined
-# A game whose trajectory exists is not tracked again. PH_TRACKER=py tracks with the Python reference (tracker/), the
+# Each game runs in its own process under a memory cap (MAX_MEM), so a game that runs out of memory or crashes is one
+# error line, not a lost worker. A game whose trajectory exists is not tracked again. PH_TRACKER=py tracks with the Python reference (tracker/), the
 # default is its C port (ctrack/).
-import os, sys, bz2, glob, json, time, signal, sqlite3, subprocess, traceback, multiprocessing as mp
+import os, sys, bz2, glob, json, time, signal, sqlite3, resource, subprocess, traceback, multiprocessing as mp
+from concurrent.futures import ThreadPoolExecutor
 import ingest, paths
 from tracker import snap, trajectory
 from tracker.state import hero_from_xlog
 
 MAX_BYTES = 2 << 30  # decompressed bytes per game: bigger games are skipped
 MAX_SEC = 1200       # per-game wall clock
+MAX_MEM = 12 << 30  # per-game address space
 HEAD = ('gameid', 'id', 'source', 'name', 'version', 'role', 'race', 'gender0', 'align0', 'death', 'turns', 'maxlvl', 'deathlev',
         'deathdnum', 'achieve', 'conduct', 'points', 'starttime', 'endtime')
 G = ('gameid', 'file', 'name', 'id', 'version', 'role', 'race', 'gender0', 'align0', 'death', 'turns', 'steps', 'last_turn', 'tracker')
@@ -106,15 +109,36 @@ def index(pool):
     return db.execute('SELECT count(*) FROM games').fetchone()[0], db.execute('SELECT count(*) FROM marks').fetchone()[0]
 
 
+def _cap():
+    os.nice(10)
+    resource.setrlimit(resource.RLIMIT_AS, (MAX_MEM, MAX_MEM))
+
+
+def run_one(args):
+    d, tv = args
+    try:
+        r = subprocess.run([sys.executable, __file__, '--one', d, tv], capture_output=True, text=True, preexec_fn=_cap,
+                           timeout=MAX_SEC + 120)
+        if r.returncode == 0 and r.stdout.strip():
+            return json.loads(r.stdout.strip().splitlines()[-1])
+        return {'dir': d, 'error': f'process exit {r.returncode}', 'tb': r.stderr[-800:]}
+    except subprocess.TimeoutExpired:
+        return {'dir': d, 'error': f'process over {MAX_SEC + 120} s'}
+
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--one']:
+        print(json.dumps(work((sys.argv[2], sys.argv[3])), separators=(',', ':')))
+        sys.exit()
     workers = int(sys.argv[1]) if len(sys.argv) > 1 else 24
     dirs = sorted(os.path.dirname(f) for f in glob.glob((sys.argv[2] if len(sys.argv) > 2 else f'{paths.GAMES}/*/*/*') + '/game.json'))
     os.makedirs(f'{paths.OUT}/traj', exist_ok=True)
     todo = [d for d in dirs if not os.path.exists(f"{paths.OUT}/traj/{json.load(open(d + '/game.json'))['gameid']}.jsonl.gz")]
     tv, n = version(), 0
+    with ThreadPoolExecutor(workers) as ex, open(f'{paths.OUT}/quality.jsonl', 'a') as qf:
+        for q in ex.map(run_one, [(d, tv) for d in todo]):
+            qf.write(json.dumps(q, separators=(',', ':')) + '\n')
+            qf.flush()
+            n += 'error' in q
     with mp.Pool(workers, initializer=os.nice, initargs=(10,)) as pool:
-        with open(f'{paths.OUT}/quality.jsonl', 'a') as qf:
-            for q in pool.imap_unordered(work, [(d, tv) for d in todo]):
-                qf.write(json.dumps(q, separators=(',', ':')) + '\n')
-                n += 'error' in q
         print(f'tracked {len(todo)} of {len(dirs)} bundles with {tv}, {n} errors; index:', index(pool), flush=True)

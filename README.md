@@ -57,7 +57,7 @@ its letter with the right class. `check.py` measures this, and CI fails when the
 <!-- accuracy: check.py --write -->
 | games | recorded to the end | carried items right | bag stacks right | games with every bag stack right | C = Python |
 |---|---|---|---|---|---|
-| `fixtures/` (CI, every push) | 10 of 10 | 389/393 = 99.0% | 516/568 = 90.8% | 1/10 | 10/10 |
+| `fixtures/` (CI, every push) | 10 of 10 | 389/393 = 99.0% | 530/568 = 93.3% | 1/10 | 10/10 |
 | 2,254 NAO games of 2023-24 with a dump, run locally (2026-11-28) | 2167 of 2254 | 76777/77252 = 99.4% | 126103/140942 = 89.5% | 137/2012 | - |
 <!-- /accuracy -->
 

@@ -49,6 +49,8 @@ def track(d, dump=True, py=None):
     else:
         from ctrack.ctk import track as run
     g, fs, dl = ingest.load(d)
+    if not fs:
+        raise ValueError('no recording of this game')
     bufs = [_decode(open(f, 'rb').read()) for f in fs]
     if sum(map(len, bufs)) > MAX_BYTES:
         raise GameTimeout(f'skipped: {sum(map(len, bufs))} decompressed bytes')

@@ -3,7 +3,8 @@
 # counts when its recording runs to its last turn.
 #   carried items  the dump's inventory letters the tracker holds with the right object type (an item it never saw
 #                  identified is right when it has the letter and the class)
-#   bag stacks     the stacks the dump lists inside containers that the tracker lists too, by object type
+#   bag stacks     the stacks the dump lists inside containers that the tracker lists too, by object type; as for carried
+#                  items, a stack the tracker holds unidentified is right when its class matches one the dump has left
 #   C = Python     the C port gives the timeline of the Python reference (tracker/), byte for byte
 # Without arguments: the games of fixtures/, and fail if the table in README.md is not the one just measured (CI).
 # --write puts the table into README.md. --full GLOB measures the bundles of GLOB (PHDATA) into accuracy_full.json, the
@@ -21,6 +22,10 @@ BEGIN, END = '<!-- accuracy: check.py --write -->', '<!-- /accuracy -->'
 def otyp(text):
     d = D.parse(text)
     return D.nle_otyp(D.base_key(d)[0]) if d.get('base') else None
+
+
+def cls(text):
+    return D.classify(D.base_key(D.parse(text))[0])
 
 
 def want(it):
@@ -41,6 +46,8 @@ def digest(tl):
 def one(args):
     d, same = args
     r = C(games=1)
+    if not json.load(open(f'{d}/game.json'))['sessions']:
+        return r
     try:
         g, tl = track.track(d, dump=False, py=False)
         if same:
@@ -59,10 +66,18 @@ def one(args):
         if l and l.isalpha():
             it = inv.get(l)
             r['carried'] += 1
-            r['carried_ok'] += bool(it) and (o is None or want(it) == o or want(it) is None and it.get('cls') == D.classify(D.base_key(D.parse(x['text']))[0]))
-    din = [o for lists in (dl.get('containers') or {}).values() for items in lists for o in map(otyp, items) if o is not None]
-    tin = [want(x) for it in inv.values() for x in flat(it.get('in'))]
-    ok = sum((C(din) & C(tin)).values())
+            r['carried_ok'] += bool(it) and (o is None or want(it) == o or want(it) is None and it.get('cls') == cls(x['text']))
+    din = [(otyp(t), cls(t)) for lists in (dl.get('containers') or {}).values() for items in lists for t in items]
+    din = [(o, c) for o, c in din if o is not None]
+    tin = [(want(x), x.get('cls')) for it in inv.values() for x in flat(it.get('in'))]
+    left = C(o for o, _ in tin)
+    un = C(c for o, c in tin if o is None)
+    ok = 0
+    for o, c in sorted(din, key=lambda x: left[x[0]] <= 0):
+        if left[o] > 0:
+            left[o] -= 1; ok += 1
+        elif un[c] > 0:
+            un[c] -= 1; ok += 1
     r.update(bag=len(din), bag_ok=ok, bag_games=bool(din), bag_exact=bool(din) and ok == len(din) == len(tin))
     return r
 

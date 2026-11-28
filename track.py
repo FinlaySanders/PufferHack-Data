@@ -96,9 +96,9 @@ def _marks(f):
 
 def index(pool):
     out = f'{paths.OUT}/games.sqlite'
-    if os.path.exists(out):
-        os.remove(out)
-    db = sqlite3.connect(out)
+    if os.path.exists(out + '.t'):
+        os.remove(out + '.t')
+    db = sqlite3.connect(out + '.t')
     db.execute(f"CREATE TABLE games ({', '.join(G)}, PRIMARY KEY (gameid))")
     db.execute('CREATE TABLE marks (gameid, kind, value, step, turn, stale, flags)')
     for g, marks in pool.imap_unordered(_marks, sorted(glob.glob(f'{paths.OUT}/traj/*.jsonl.gz')), chunksize=4):
@@ -106,7 +106,10 @@ def index(pool):
         db.executemany('INSERT INTO marks VALUES (?,?,?,?,?,?,?)', marks)
     db.execute('CREATE INDEX marks_point ON marks (kind, value)')
     db.commit()
-    return db.execute('SELECT count(*) FROM games').fetchone()[0], db.execute('SELECT count(*) FROM marks').fetchone()[0]
+    n = db.execute('SELECT count(*) FROM games').fetchone()[0], db.execute('SELECT count(*) FROM marks').fetchone()[0]
+    db.close()
+    os.replace(out + '.t', out)
+    return n
 
 
 def _cap():

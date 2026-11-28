@@ -544,6 +544,10 @@ const char *tk_json(void *h, int64_t *len) {
     }
     bs(b, ",\"luck_obs\":"); lk_json(tr, b);
     bs(b, ",\"end_f\":"); bin(b, tr->end_f);
+    int64_t n0 = k->esig.n;  /* the inventory as it stands, and the order its letters were taken in */
+    bs(b, ",\"end_inv\":"); inv_json(tr, b, &k->esig);
+    k->esig.n = n0;
+    bs(b, ",\"inv_order\":"); bstr(b, (S){tr->inv.order, tr->inv.n});
     qsort(tr->disco_doubt.v, tr->disco_doubt.n, sizeof(S), s_cmp);
     bs(b, ",\"disco_doubt\":[");
     for (int i = 0; i < tr->disco_doubt.n; i++) { if (i) bs(b, ","); bstr(b, tr->disco_doubt.v[i]); }

@@ -542,6 +542,7 @@ static void drop_window_title(TtyMsgs *m, S title) {
     if (!t.n) return;
     if (m->has_page && m->page.snap && same_title(m->page.text, t)) {
         free(m->page.parts.v);
+        m->page.parts.v = NULL; m->page.parts.n = m->page.parts.cap = 0;
         m->has_page = 0;
         return;
     }

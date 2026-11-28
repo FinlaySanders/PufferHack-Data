@@ -59,9 +59,10 @@ class _Props:
 class _Tracker:
     """the end state reconcile reads, from the C tracker's output"""
 
-    def __init__(self, inv, props, conduct):
+    def __init__(self, inv, order, props, conduct):
         from tracker import doname as D
-        self.inv = {x['l']: dict(x, d=D.parse(x['t']) if x.get('t') else None) for x in inv or ()}
+        by = {x['l']: dict(x, d=D.parse(x['t']) if x.get('t') else None) for x in inv or ()}
+        self.inv = {l: by[l] for l in order}
         self.props, self.conduct = _Props((props or {}).get('p') or {}), conduct
 
 
@@ -101,7 +102,7 @@ def track(src, dumplog=None, version=None, hero=None, wizard=False, ll=False, tu
         tl.summary[k] = c[k]
     tl.summary['levels'] = lt.summary()
     tl.summary['sec'] = {'frames': round(t1 - t0, 3), 'state': round(time.time() - t1, 3)}
-    tl.tracker = _Tracker(last.get('inv'), last.get('props'), c['conduct'])
+    tl.tracker = _Tracker(c['end_inv'], c['inv_order'], last.get('props'), c['conduct'])
     if dumplog:
         from tracker import reconcile
         rec = reconcile.reconcile(tl.tracker, tl, dumplog)

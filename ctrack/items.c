@@ -457,7 +457,9 @@ int pick(Tracker *tr, const uint8_t *hits, int n) {
 }
 
 void placeholder(Tracker *tr, int l, int cls, S why) {
-    set_item(tr, mk_item(tr, l, (S){0}, K_PLACEHOLDER, cls, 0, NONE), why);
+    TItem *it = mk_item(tr, l, (S){0}, K_PLACEHOLDER, cls, 0, NONE);
+    it->c = cls;
+    set_item(tr, it, why);
 }
 
 /* ---------------------------------------------------------------- knowledge */

@@ -303,7 +303,11 @@ H(h_put_in) {
     TItem *snap = tr_remove(tr, l, sc("put_in"), quan1(&d));
     if (snap && snap->in && snap->d && !inv_get(tr, l)) {
         CRef k = {2, 0, dn_base_key(&tr->T, snap->d)};
-        if (cont(tr, k, &o)) *o.into = c.kind == 1 ? c.l : -1;  /* a container put inside another: its list goes with it */
+        if (cont(tr, k, &o)) {  /* a container put inside another: its list goes with it (a floor one: a number for its key) */
+            uint32_t h = 2166136261u;
+            if (c.kind == 2) for (int q = 0; q < 3; q++) { S x = q == 0 ? c.k.base : q == 1 ? c.k.called : c.k.named; h = (h ^ (x.p ? 1 : 2)) * 16777619u; for (int i = 0; i < x.n; i++) h = (h ^ x.p[i]) * 16777619u; }
+            *o.into = c.kind == 1 ? c.l : c.kind == 2 ? -1 - (int)(h >> 2) : 0;
+        }
     }
 }
 

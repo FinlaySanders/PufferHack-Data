@@ -8,7 +8,11 @@ sys.path.insert(0, os.path.dirname(__file__))
 import assemble, snap, trajectory
 import paths
 TRACKER = paths.TRACKER
-from tracker.state import track, hero_from_xlog
+from tracker.state import hero_from_xlog
+if os.environ.get('PH_TRACKER') == 'py':  # the reference tracker; the default is its C port (ctrack/)
+    from tracker.state import track
+else:
+    from ctrack.ctk import track
 import bz2, signal
 
 MAX_BYTES = 2 << 30   # decompressed ttyrec bytes per game: bigger games are skipped (recorded, re-run later if needed)

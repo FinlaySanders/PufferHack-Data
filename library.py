@@ -45,7 +45,7 @@ SPECIAL = {'castle': 'castle', 'medusa': 'medusa', 'valley': 'valley', 'sanctum'
            'minetown': 'minetn', 'mines_end': 'minend', 'wizard_tower': 'wizard1', 'fake_wizard': 'fakewiz1', 'juiblex': 'juiblex',
            'orcus': 'orcus', 'asmodeus': 'asmodeus', 'baalzebub': 'baalz', 'knox': 'knox', 'rogue': 'rogue',
            'sokoban_1': 'soko1', 'sokoban_2': 'soko2', 'sokoban_3': 'soko3', 'sokoban_4': 'soko4',
-           'vlad_1': 'tower1', 'vlad_2': 'tower2', 'vlad_3': 'tower3'}
+           'vlad_1': 'tower1', 'vlad_2': 'tower2', 'vlad_3': 'tower3', 'vibrating_square': 'gehennom:last'}
 PLANES = {'earth': 'earth', 'air': 'air', 'fire': 'fire', 'water': 'water', 'astral': 'astral'}
 INTRINSIC_OK = {'fire_res', 'cold_res', 'sleep_res', 'disint_res', 'shock_res', 'poison_res', 'acid_res', 'stone_res', 'drain_res',
                 'sick_res', 'see_invis', 'telepat', 'warning', 'searching', 'infravision', 'stealth', 'teleport', 'teleport_control',

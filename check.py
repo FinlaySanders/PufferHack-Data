@@ -121,7 +121,7 @@ if __name__ == '__main__':
         pat = sys.argv[sys.argv.index('--full') + 1]
         dirs = sorted(os.path.dirname(f) for f in glob.glob(pat + '/dump.txt') if os.path.exists(os.path.dirname(f) + '/game.json'))
         res = measure(dirs, False)
-        json.dump({'what': f'{len(dirs)} NAO games with a dump', 'tracker': track.version(), 'result': res},
+        json.dump({'what': f'{len(dirs):,} NAO games with a dump, run locally', 'tracker': track.version(), 'result': res},
                   open(f'{paths.REPO}/accuracy_full.json', 'w'), indent=1)
         print(row('full', res))
         sys.exit()

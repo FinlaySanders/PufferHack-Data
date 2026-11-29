@@ -51,17 +51,18 @@ the fixture games (`ctrack/asan.sh`), and measures the accuracy table below.
 ## Accuracy
 
 The tracker sees the recordings and never the dump; the dump then says what the hero really held when the game ended.
-Only games recorded to their last turn count. An item the game never identified is right when the tracker has it under
-its letter with the right class. `check.py` measures this, and CI fails when the table is not what it measures.
+Only games recorded to their last turn count. An item the game never identified, carried or in a bag, is right when the
+tracker has it with the right class. `check.py` measures this, and CI fails when the table is not what it measures.
 
 <!-- accuracy: check.py --write -->
 | games | recorded to the end | carried items right | bag stacks right | games with every bag stack right | C = Python |
 |---|---|---|---|---|---|
 | `fixtures/` (CI, every push) | 10 of 10 | 389/393 = 99.0% | 530/568 = 93.3% | 1/10 | 10/10 |
-| 2,254 NAO games of 2023-24 with a dump, run locally (2026-11-28) | 2167 of 2254 | 76777/77252 = 99.4% | 126103/140942 = 89.5% | 137/2012 | - |
+| 7,981 NAO games with a dump, run locally (f8dc32b) | 7793 of 7981 | 282973/284327 = 99.5% | 515491/539718 = 95.5% | 867/7539 | - |
 <!-- /accuracy -->
 
-The fixture games are short and mostly played in the tty interface, so they are easier than the full set. Versions
-3.6.6 and 3.6.7 only; 3.4.3 games are not validated. The checks of Luck, alignment, prayer timeout and genocides
+Most of what the bag column misses is out of the tracker's reach. In a sample of 300 games (20,629 bag stacks), 3.1% were
+in bags the recording never showed in full (one page of a long menu, or a bag never opened on screen), against 1.4% the
+tracker got wrong, mostly in bags whose contents changed after they were last shown. Versions 3.6.6 and 3.6.7 only; 3.4.3 games are not validated. The checks of Luck, alignment, prayer timeout and genocides
 against the dump, the round trip through the engine (spec to built hero to dump), the NLD-NAO route and the tracker's
 first evaluation harness are in the history, last at commit 16777d3.

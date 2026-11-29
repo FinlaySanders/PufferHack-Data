@@ -39,7 +39,8 @@ def _decode(raw):
 
 def version():
     git = lambda *a: subprocess.run(['git', '-C', paths.REPO, *a], capture_output=True, text=True).stdout.strip()
-    return git('rev-parse', '--short', 'HEAD') + ('-dirty' if git('status', '--porcelain', '--untracked-files=no') else '')
+    dirty = git('status', '--porcelain', '--untracked-files=no', '--', '.', ':!README.md', ':!accuracy_full.json')  # the measured outputs
+    return git('rev-parse', '--short', 'HEAD') + ('-dirty' if dirty else '')
 
 
 def track(d, dump=True, py=None):

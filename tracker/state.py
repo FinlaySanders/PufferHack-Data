@@ -2287,7 +2287,7 @@ _reg(None, r'^(?P<mon>.+?) (?:quickly )?(?:stole|steals|snatches) (?P<item>.+?)[
 _reg('As', r'^As you (?:read the scroll, it disappears|(?:pronounce|cogitate) the formula on it, the scroll '
      r'disappears)\.$', h_read_disappears)
 _reg('You', r'^You (?:read the scroll|(?:pronounce|cogitate) the formula on the scroll)\.$', h_read_disappears)
-_reg('You', r'^You are now (?:most|more) skilled in (.+)\.$', h_skill_advanced)
+_reg('You', r'^You are now (?:most|more) skilled in ([a-z][a-z -]*?)\.', h_skill_advanced)
 _reg('The', r'^The spellbook crumbles to dust!$', h_book_gone)
 _reg('You', r'^You accidentally tear the spellbook to pieces\.$', h_book_gone)
 _reg('You', r'^You finish eating (.+)\.$', h_finish_eating)

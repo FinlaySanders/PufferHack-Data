@@ -86,7 +86,7 @@ def item_line(it, pre=()):
         words.append(f"{it['spe']:+d}")
     elif it.get('cls') in ('[', ')', '=', '/') and it.get('otyp') is not None:
         flags.append('noench')
-    base = it.get('base') or ''
+    base = re.sub(r' (?:named|called)$', '', it.get('base') or '')  # a text cut just after the word
     if not base or base.startswith('(') or it.get('k') == 'placeholder' or base.startswith('cheap plastic imitation'):
         return None
     art = ART_LOWER.get(base.lower()) or ART_LOWER.get((it.get('named') or '').lower())

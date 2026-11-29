@@ -21,7 +21,7 @@ _P = [(k, re.compile(rx)) for k, rx in (
     ('hypocrite', r'You feel like a hypocrite\.'),
     ('bad_idea', r'That was (?:probably )?a bad idea\.\.\.'),  # mon.c xkilled: the quest leader, or a guardian
 )]
-_GENO = re.compile(r'\bWiped out all (.+?)\.(?=  |$)')  # read.c do_genocide, do_class_genocide: one line a species
+_GENO = re.compile(r"\bWiped out all ([A-Za-z' -]+?)\.")  # read.c do_genocide, do_class_genocide: one line a species
 _GENO_CLASS = re.compile(r'^What class of monsters do you wish to genocide\?')
 MON = json.load(open(os.path.join(os.path.dirname(__file__), 'mon_class.json')))  # monst.c: name -> [class symbol, G_GENO]
 _SPECIES = {}

@@ -21,6 +21,7 @@
 import os, re, sys, json, hashlib, sqlite3, subprocess
 import paths
 from tracker import trajectory
+from tracker.piety import MON
 
 VERSIONS = ('3.6.6', '3.6.7')
 WINDOW = 1000  # turns since the pack was last listed in full
@@ -227,7 +228,7 @@ def spec(rec, luck=None, align=None, prayer=None):
     for k, name in (('dx', 'Dx'), ('co', 'Co'), ('in', 'In'), ('wi', 'Wi'), ('ch', 'Ch')):
         if isinstance(st.get(k), int):
             out.append(f"attr {name} {min(25, max(3, st[k] - bonus[k]))}")
-    if st.get('st') and not gop and not bonus['st']:
+    if st.get('st') and not gop and not bonus['st'] and re.fullmatch(r'18/(\d\d|\*\*)|[3-9]|1\d|2[0-5]', str(st['st'])):
         out.append(f"attr St {st['st']}")
     props = (rec.get('props') or {}).get('p') or {}
     for p, src in sorted(props.items()):
@@ -239,7 +240,7 @@ def spec(rec, luck=None, align=None, prayer=None):
     if rec.get('anger'):  # the tracker knows that the god is angry, not how angry: 1 is the least
         out.append('anger 1')
     own = RACE_MON.get((rec.get('race') or '').lower()[:3])  # ph_build refuses the hero's own race
-    out += [f'genocide {w}' for w in rec.get('genocided') or () if w != own]
+    out += [f'genocide {w}' for w in rec.get('genocided') or () if w != own and w in MON]
     lines = []
     for it in inv:
         ln = item_line(it)

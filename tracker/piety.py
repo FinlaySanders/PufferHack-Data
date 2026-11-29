@@ -114,7 +114,8 @@ def species(plural):
     if not _SPECIES:
         from .doname import makeplural
         _SPECIES.update({makeplural(n).lower(): n for n in MON})
-    return _SPECIES.get(plural.strip().lower(), plural.strip())
+    plural = plural.strip().rstrip('.!').strip()
+    return _SPECIES.get(plural.lower(), plural)
 
 
 def genocided(obs, upto=None):

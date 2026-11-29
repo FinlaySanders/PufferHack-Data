@@ -294,19 +294,25 @@ U = lambda s: int(hashlib.sha1(s.encode()).hexdigest()[:13], 16) / 16.0 ** 13
 held = lambda player: int(hashlib.sha1(player.encode()).hexdigest(), 16) % 10 == 0
 
 
+def select(pt, pv):
+    """the ascensions of VERSIONS that reach a profile point with the pack listed in full in the last WINDOW turns:
+    [(trajectory file, player, health flags at the point)], by game id"""
+    db = sqlite3.connect(f'file:{paths.OUT}/games.sqlite?mode=ro', uri=True)
+    return db.execute(f"""SELECT g.file, g.name, sum(m.flags != '') FROM marks m JOIN games g USING (gameid)
+                       WHERE m.kind = ? AND m.value IS ? AND g.death LIKE 'ascended%' AND g.version IN ({','.join('?' * len(VERSIONS))})
+                       AND m.stale <= ? GROUP BY g.gameid ORDER BY g.gameid""", (pt, pv, *VERSIONS, WINDOW)).fetchall()
+
+
 def build(out, pt, pv, n=0, *levels):
     for d in ('specs', 'ckpt'):
         os.makedirs(f'{out}/{d}', exist_ok=True)
-    db = sqlite3.connect(f'file:{paths.OUT}/games.sqlite?mode=ro', uri=True)
-    q = db.execute(f"""SELECT g.file, g.name, min(m.step), sum(m.flags != '') FROM marks m JOIN games g USING (gameid)
-                       WHERE m.kind = ? AND m.value IS ? AND g.death LIKE 'ascended%' AND g.version IN ({','.join('?' * len(VERSIONS))})
-                       AND m.stale <= ? GROUP BY g.gameid ORDER BY g.gameid""", (pt, pv, *VERSIONS, WINDOW)).fetchall()
-    flagged = sum(1 for r in q if r[3])
-    recs = [r for r in q if not r[3]]
+    q = select(pt, pv)
+    flagged = sum(1 for r in q if r[2])
+    recs = [r for r in q if not r[2]]
     recs = recs[:int(n)] if int(n) > 0 else recs
     meta, who = {}, {}
     with open(f'{out}/build_manifest.tsv', 'w') as man:
-        for f, player, _, _ in recs:
+        for f, player, _ in recs:
             r = trajectory.at(f'{paths.OUT}/traj/{f}', pt, pv)
             name = f"{pv}_{r['gameid']}"
             who[name] = player

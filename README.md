@@ -20,6 +20,7 @@ python check.py                             # the accuracy table below, measured
 | `track.py` | bundles to trajectories and their index |
 | `library.py` | states at a profile point to PufferHack specs and checkpoints; one player in ten held out |
 | `check.py` | accuracy against the end-of-game dumps |
+| `analysis/` | what the tracked games show: kits by profile point and role, where the key items came from, and how far that inference holds; results in `analysis/results/` |
 | `tracker/` | the tracker in Python, the reference; how it works, its data files and the generators that make them: `tracker/README.md` |
 | `ctrack/` | the same tracker in C, which `track.py` runs; `ctrack/README.md`. `sh ctrack/build.sh` |
 | `engine/` | `build_ckpts.c`, the one file that uses PufferHack's API. `sh engine/build.sh /path/to/PufferHack` |

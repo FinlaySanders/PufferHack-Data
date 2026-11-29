@@ -11,7 +11,8 @@
 #                  Orcrist. An unidentified appearance turning into the item is an identification, and X's own route
 #                  is followed instead; any other change of the letter is a new item
 #   starting kit   held at the first turn (or at the first recorded turn, when the recording starts later)
-#   Sokoban prize, Medusa's island, the quest   found there
+#   Sokoban prize  an amulet of reflection or bag of holding first held on Sokoban's top level
+#   Medusa's island, the quest   found there
 #   found          anything else: the floor, a shop, a monster's drop, bones, a polypile
 # validate_routes.py measures how often the messages bear these out.
 import sys, collections
@@ -59,6 +60,8 @@ def how(steps, want, depth=0):
                 return how(steps[:i], ident(old), depth + 1)
             if (ident(old), want) in MADE:
                 return out(f'made from {ident(old)}')
+        if place == 'sokoban_1' and want not in ('amulet of reflection', 'bag of holding'):
+            return out('found')  # the prize is one of those two
         return out(PLACES.get(place, 'quest' in (place or '') and 'the quest' or 'found'))
     return ('not seen', None, None)
 

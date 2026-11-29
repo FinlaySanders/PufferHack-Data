@@ -57,7 +57,7 @@ def main():
             rows.append([rt, len(seens), f'{round(100 * sum(rt in s for s in seens) / len(seens))}%', ''])
         else:
             missed = collections.Counter(name for s in seens for name in s)
-            rows.append([rt, len(seens), '', ', '.join(f'{a} {round(100 * b / len(seens))}%' for a, b in missed.most_common(3)) or 'none'])
+            rows.append([rt, len(seens), '', ', '.join(f'{a} {round(100 * b / len(seens))}%' for a, b in missed.most_common(3) if b / len(seens) >= 0.005) or 'none'])
     text = [f'# How often the routes at {value} are borne out by the messages', '',
             f'{n} states drawn at random (seed 1), {len(res)} kit items. ' + stamp(False), '',
             f'For each item, the messages of the {WINDOW} turns up to its first appearance (tracker/frames.py over the recordings). '

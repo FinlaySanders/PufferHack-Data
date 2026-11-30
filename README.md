@@ -58,6 +58,7 @@ only in the PufferHack build that made it.
 | `make asan` | the tracker under AddressSanitizer and UndefinedBehaviorSanitizer over every fixture game |
 | `make gen` | regenerate every generated file that needs no NetHack source |
 | `make ci` | all of it, as CI (`.github/workflows/ci.yml`) runs it on every push: `make gen` must change nothing, then the tests, the sanitizers, the accuracy table and the analyses on the fixture games |
+| `make track`, `make results` | track every game under PHDATA, then remake every measured number from them: the accuracy table's second row and `analysis/results/` |
 
 ## Accuracy
 

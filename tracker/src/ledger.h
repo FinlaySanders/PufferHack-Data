@@ -1,7 +1,7 @@
 /* The arithmetic over a game's luck and piety observations (ledger.c): u.uluck, the prayer timeout, the god's anger and the alignment record at given (session,
  * turn) points, and the species genocided by a point. */
-#ifndef CTRACK_LEDGER_H
-#define CTRACK_LEDGER_H
+#ifndef TRACKER_LEDGER_H
+#define TRACKER_LEDGER_H
 #include "jv.h"
 
 typedef struct { int64_t s, turn; } At;

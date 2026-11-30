@@ -5,6 +5,9 @@
 # make gen       every generated file that needs no NetHack source (nethack/README.md has the rest)
 # make ci        what CI runs: gen and no difference, test, asan, check, and the analyses on the fixture games
 # make engine    engine/build_ckpts, against the built PufferHack checkout PUFFERHACK (local.env or the environment)
+# make track     track every game bundle under PHDATA (track.py)
+# make results   every measured number from the tracked games under PHDATA: the README table's second row and
+#                analysis/results/
 -include local.env
 PY ?= python3
 SRC := $(wildcard tracker/src/*.c)
@@ -57,6 +60,18 @@ ci: gen
 	git diff --exit-code
 	$(MAKE) test asan check analyses
 
+track: all
+	$(PY) track.py
+
+results: all
+	$(PY) check.py --full "$(or $(PHDATA),.)/data/games/*/*/*"
+	$(PY) check.py --write
+	$(PY) analysis/kits.py --out analysis/results/kits.md
+	$(PY) analysis/kits.py --per-player --out analysis/results/kits_per_player.md
+	$(PY) analysis/routes.py castle --out analysis/results/routes_castle.md
+	$(PY) analysis/routes.py castle --per-player --out analysis/results/routes_castle_per_player.md
+	$(PY) analysis/validate_routes.py castle 300 --out analysis/results/validation_castle.md
+
 engine: engine/build_ckpts
 
 engine/build_ckpts: engine/build_ckpts.c
@@ -66,4 +81,4 @@ engine/build_ckpts: engine/build_ckpts.c
 clean:
 	rm -rf build
 
-.PHONY: all test check asan gen analyses ci engine clean
+.PHONY: all test check asan gen analyses ci track results engine clean

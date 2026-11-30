@@ -100,8 +100,6 @@ static int box_ok(Scr *s, Box b, int corners) {
     return decis(s, b.t, b.l, 'l') + decis(s, b.t, b.r, 'k') + decis(s, b.b, b.l, 'm') + decis(s, b.b, b.r, 'j') >= corners;
 }
 typedef VEC(Box) Boxes;
-static int inboxes(Boxes *v, Box b) { for (int i = 0; i < v->n; i++) if (beq(v->v[i], b)) return 1; return 0; }
-
 /* bordered boxes whose top-left corner lies in a row of rowmask (NULL: any row), skipping the corners in known */
 static void find_boxes(Scr *s, const uint8_t *rowmask, Boxes *known, Boxes *out) {
     int R = s->rows, C = s->cols;

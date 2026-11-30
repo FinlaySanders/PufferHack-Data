@@ -1,7 +1,7 @@
 /* One tracked game (game.c): a bundle's recordings through the tracker, its levels classified, its timeline (rows and
  * summary) as JSON values for the steps after it (reconcile.c, snap.c). */
-#ifndef CTRACK_GAME_H
-#define CTRACK_GAME_H
+#ifndef TRACKER_GAME_H
+#define TRACKER_GAME_H
 #include "jv.h"
 #include "frames.h"
 

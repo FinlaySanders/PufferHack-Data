@@ -1,7 +1,7 @@
 /* Levels and branches (levels.c): the levels the frame layer told apart (lv_export) labelled with their branch and
  * special level, and each row of a game annotated with its level. docs/tracker.md */
-#ifndef CTRACK_LEVELS_H
-#define CTRACK_LEVELS_H
+#ifndef TRACKER_LEVELS_H
+#define TRACKER_LEVELS_H
 #include "jv.h"
 
 typedef struct { const char *branch, *special; } LvClass;

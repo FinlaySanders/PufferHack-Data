@@ -1,7 +1,7 @@
 /* The state tracker: the structures every rule module shares. One Tracker per game; everything it
  * owns lives in its arena. */
-#ifndef CTRACK_TRACK_H
-#define CTRACK_TRACK_H
+#ifndef TRACKER_TRACK_H
+#define TRACKER_TRACK_H
 #include "doname.h"
 #include "frames.h"
 #include "rx.h"

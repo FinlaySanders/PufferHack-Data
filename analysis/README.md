@@ -26,7 +26,8 @@ the items in use at the point are traced; one wished for earlier and replaced is
 
 ## Results
 
-Made from the local NAO set (`results/`); each report says how many games and which tracker commit.
+Made from the local NAO set (`results/`); each report says how many games and which tracker commit. `make results`
+remakes them all, with the accuracy table's second row (`results/accuracy.json`), from the games tracked under PHDATA:
 
 ```
 python analysis/kits.py --out analysis/results/kits.md

@@ -41,16 +41,6 @@ void jv_setS(Arena *a, Jv *o, S k, Jv *v) {
 }
 void jv_set(Arena *a, Jv *o, const char *k, Jv *v) { jv_setS(a, o, sc(k), v); }
 
-void jv_del(Jv *o, const char *k) {
-    for (int i = 0; i < o->n; i++)
-        if (seqc(o->k[i], k)) {
-            memmove(o->k + i, o->k + i + 1, (o->n - i - 1) * sizeof *o->k);
-            memmove(o->v + i, o->v + i + 1, (o->n - i - 1) * sizeof *o->v);
-            o->n--;
-            return;
-        }
-}
-
 void jv_push(Arena *a, Jv *arr, Jv *v) { grow(a, arr); arr->v[arr->n++] = v; }
 
 Jv *jv_copy(Arena *a, const Jv *v) {

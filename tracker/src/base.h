@@ -1,7 +1,7 @@
 /* Shared by every file of the tracker: arena memory, byte-string slices, growing vectors, the JSON text buffer.
  * A string is screen bytes; a high byte is the CP437 character the Python sees (chars.inc has its classes). */
-#ifndef CTRACK_BASE_H
-#define CTRACK_BASE_H
+#ifndef TRACKER_BASE_H
+#define TRACKER_BASE_H
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

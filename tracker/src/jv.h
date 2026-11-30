@@ -1,8 +1,8 @@
 /* JSON values for the post-processing of a tracked game (the rows and summary of track.c, the dump, the game's
  * fields): parsed from text, built, compared and written the way Python's json.dumps(separators=(',', ':')) does.
  * A string holds screen bytes: a byte >= 128 is its CP437 character (U8). Objects keep their insertion order. */
-#ifndef CTRACK_JV_H
-#define CTRACK_JV_H
+#ifndef TRACKER_JV_H
+#define TRACKER_JV_H
 #include "base.h"
 
 enum { J_NULL, J_FALSE, J_TRUE, J_INT, J_STR, J_ARR, J_OBJ };
@@ -20,7 +20,6 @@ Jv *jv_get(const Jv *o, const char *k);            /* NULL when absent or not an
 Jv *jv_getS(const Jv *o, S k);
 void jv_set(Arena *a, Jv *o, const char *k, Jv *v);  /* replaces in place, else appends */
 void jv_setS(Arena *a, Jv *o, S k, Jv *v);
-void jv_del(Jv *o, const char *k);
 void jv_push(Arena *a, Jv *arr, Jv *v);
 Jv *jv_copy(Arena *a, const Jv *v);                /* a shallow copy of an object or array */
 int jv_eq(const Jv *x, const Jv *y);

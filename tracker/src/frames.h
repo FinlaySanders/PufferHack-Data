@@ -1,7 +1,7 @@
 /* What the frame layer (frames.c) hands the state tracker: the messages, windows, panels, status readings and events of
  * one session. */
-#ifndef CTRACK_FRAMES_H
-#define CTRACK_FRAMES_H
+#ifndef TRACKER_FRAMES_H
+#define TRACKER_FRAMES_H
 #include "base.h"
 
 typedef struct { int t, l, b, r; } Box;

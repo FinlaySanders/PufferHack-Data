@@ -221,8 +221,6 @@ VT *vt_new(int rows, int cols, int utf8) {
 
 void vt_free(VT *v) { if (!v) return; vt_freebufs(v); free(v); }
 
-void vt_set_utf8(VT *v, int on) { v->utf8 = on; v->u8need = 0; }
-
 static void linefeed(VT *v) {
     if (v->r == v->bot) scroll_up(v, v->top, v->bot, 1);
     else if (v->r < v->rows - 1) v->r++;
@@ -695,14 +693,6 @@ int64_t vt_decode(VT *v, const uint8_t *buf, int64_t len, int64_t *off_io, int64
                   int64_t *recidx, uint64_t *evs) {
     return vt_decode2(v, buf, len, off_io, rec_io, mode, gap_us, cap, ch, at, fg, bg, ts, cur, recidx, evs, NULL, NULL, NULL,
                       NULL, NULL);
-}
-
-/* touch planes since the last emitted frame (for the Terminal API) */
-void vt_touch(VT *v, uint16_t *tmin, uint16_t *tmax, uint8_t *tscr, int reset) {
-    if (tmin) memcpy(tmin, v->tmin, v->rows * sizeof(uint16_t));
-    if (tmax) memcpy(tmax, v->tmax, v->rows * sizeof(uint16_t));
-    if (tscr) memcpy(tscr, v->tscr, v->rows);
-    if (reset) { memset(v->tmin, 0xff, v->rows * sizeof(uint16_t)); memset(v->tmax, 0, v->rows * sizeof(uint16_t)); memset(v->tscr, 0, v->rows); }
 }
 
 /* watched rows for eviction capture (the message window), columns [c0, c1), mode (see VT.wmode) */

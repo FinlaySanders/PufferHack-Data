@@ -1,7 +1,7 @@
 /* Python `re` patterns of the tracker, compiled by gen_rx.py and run by a backtracking matcher with the same
  * semantics (leftmost, alternatives and repeats tried in pattern order). */
-#ifndef CTRACK_RX_H
-#define CTRACK_RX_H
+#ifndef TRACKER_RX_H
+#define TRACKER_RX_H
 #include "base.h"
 
 #define RX_MAXG 16

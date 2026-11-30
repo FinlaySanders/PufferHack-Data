@@ -1,6 +1,6 @@
 /* Item-name grammar: the text NetHack prints for an object <-> its parts, and the object table. */
-#ifndef CTRACK_DONAME_H
-#define CTRACK_DONAME_H
+#ifndef TRACKER_DONAME_H
+#define TRACKER_DONAME_H
 #include "base.h"
 
 enum { W_WEAPON, W_SWAPWEAPON, W_QUIVER, W_WORN, W_LEFT_RING, W_RIGHT_RING, W_BALL, W_N };

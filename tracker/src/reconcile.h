@@ -1,8 +1,8 @@
 /* The end of a tracked game against its dump (reconcile.c): the dump's sections that are
  * used, whether the recording reaches the dump's last turn, the status lines, the inventory letter by letter, and the
  * true type of every appearance the hero still carried, written back into the rows. */
-#ifndef CTRACK_RECONCILE_H
-#define CTRACK_RECONCILE_H
+#ifndef TRACKER_RECONCILE_H
+#define TRACKER_RECONCILE_H
 #include "jv.h"
 
 Jv *rc_dump(Arena *a, const char *path);         /* {version, status, inventory [{letter, text}], containers, moves}, NULL unreadable */

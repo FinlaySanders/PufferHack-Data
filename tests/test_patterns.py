@@ -3,6 +3,7 @@ catalogue's, as gen_rx.py compiles them) on every text of tests/data/messages.tx
 of 32 games) and tests/data/names.txt.gz, all group spans."""
 import ctypes
 import gzip
+import multiprocessing as mp
 import os
 import random
 import re
@@ -60,6 +61,30 @@ def examples(rx, rnd):
     return out
 
 
+_RUN = {}  # the texts and patterns of the run, set before the workers fork
+
+
+def check(k):
+    """pattern k in every mode on every text: (differences, matches, whether search matched anything)"""
+    L, (name, rx), ts, buf = lib(), _RUN['pats'][k], _RUN['ts'], _RUN['buf']
+    assert L.rx_name(k).decode() == name and L.rx_ngroups(k) == rx.groups
+    w = 2 * (rx.groups + 1)
+    none = [-1] * w
+    bad, hits, found = [], 0, False
+    for mode, fn in enumerate((rx.match, rx.search, rx.fullmatch)):
+        p = L.rx_test(k, buf, len(buf), mode)
+        got = p[:len(ts) * w]
+        L.rx_free(p)
+        for i, t in enumerate(ts):
+            m = fn(t)
+            want = [x for g in m.regs for x in g] if m else none
+            hits += m is not None
+            found |= m is not None and mode == 1
+            if got[i * w:(i + 1) * w] != want:
+                bad.append((name, ('match', 'search', 'fullmatch')[mode], t, got[i * w:(i + 1) * w], want))
+    return bad, hits, found
+
+
 def test_rx():
     L = lib()
     L.rx_name.restype = ctypes.c_char_p
@@ -67,28 +92,15 @@ def test_rx():
     L.rx_test.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int64, ctypes.c_int]
     L.rx_free.argtypes = [ctypes.c_void_p]
     rnd = random.Random(0)
-    ts = sorted(set(texts()).union(*(examples(rx, rnd) for _, rx in gen_rx.patterns())))
-    ts = [t for t in ts if encode(t) is not None and '\n' not in t]
-    buf = b'\n'.join(encode(t) for t in ts)
     pats = gen_rx.patterns()
+    ts = sorted(set(texts()).union(*(examples(rx, rnd) for _, rx in pats)))
+    ts = [t for t in ts if encode(t) is not None and '\n' not in t]
+    _RUN.update(pats=pats, ts=ts, buf=b'\n'.join(encode(t) for t in ts))
     assert L.rx_count() == len(pats)
-    bad, hits, nohit = [], 0, {n for n, _ in pats}
-    for k, (name, rx) in enumerate(pats):
-        assert L.rx_name(k).decode() == name and L.rx_ngroups(k) == rx.groups
-        w = 2 * (rx.groups + 1)
-        none = [-1] * w
-        for mode, fn in enumerate((rx.match, rx.search, rx.fullmatch)):
-            p = L.rx_test(k, buf, len(buf), mode)
-            got = p[:len(ts) * w]
-            L.rx_free(p)
-            for i, t in enumerate(ts):
-                m = fn(t)
-                want = [x for g in m.regs for x in g] if m else none
-                hits += m is not None
-                if m and mode == 1:
-                    nohit.discard(name)
-                if got[i * w:(i + 1) * w] != want:
-                    bad.append((name, ('match', 'search', 'fullmatch')[mode], t, got[i * w:(i + 1) * w], want))
+    with mp.get_context('fork').Pool(min(8, os.cpu_count() or 1)) as pool:
+        res = pool.map(check, range(len(pats)), chunksize=4)
+    bad = [x for b, _, _ in res for x in b]
     assert not bad, '%d differ, first: %r' % (len(bad), bad[:5])
+    nohit = [name for (name, _), (_, _, found) in zip(pats, res) if not found]
     assert not nohit, nohit
-    assert hits > 100000
+    assert sum(h for _, h, _ in res) > 100000

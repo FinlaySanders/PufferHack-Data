@@ -1,6 +1,6 @@
 # library.py: start states for PufferHack from tracked human games.
 #   library.py build OUT KIND VALUE [N [LEVEL ...]]: every ascension's state at a profile point (track.py's index: first
-#     arrival; versions VERSIONS; the pack listed in full in the last WINDOW turns; no health flag, tracker/snap.health),
+#     arrival; versions VERSIONS; the pack listed in full in the last WINDOW turns; no health flag, the trajectory health, tracker/snap.c),
 #     written as a ph_build spec (PufferHack src/ph_build.c) and built there with the trainer's options ->
 #     OUT/manifest{,_train,_heldout}.tsv; one player in ten is held out. N: the first N only (0: all). LEVEL: spec level
 #     lines; the same heroes are put there instead, each on one of them
@@ -17,12 +17,12 @@
 # comes from the AC (engine/build_ckpts.c). What is inside the bags, the spells with the turns each is still known for and
 # the skill levels come from the tracker (take-out menus, the spell menu and study messages, #enhance); the free skill
 # slots are what the levels gained leave after those advances. Luck, the alignment record, the prayer timeout, the god's
-# anger and the genocided species come from the tracker's ledgers (ctrack/ledger.c).
+# anger and the genocided species come from the tracker's ledgers (tracker/ledger.c).
 import os, re, sys, json, hashlib, sqlite3, subprocess
 import paths
 from tracker import trajectory
 
-MON = json.load(open(f'{paths.REPO}/tracker/mon_class.json'))  # monst.c: name -> [class symbol, genocidable]
+MON = json.load(open(f'{paths.REPO}/nethack/mon_class.json'))  # monst.c: name -> [class symbol, genocidable]
 
 VERSIONS = ('3.6.6', '3.6.7')
 WINDOW = 1000  # turns since the pack was last listed in full
@@ -34,7 +34,7 @@ ARTIFACTS = {'Excalibur', 'Stormbringer', 'Mjollnir', 'Cleaver', 'Grimtooth', 'O
              'The Orb of Fate', 'The Eye of the Aethiopica'}
 ART_LOWER = {a.lower(): a for a in ARTIFACTS} | {a.lower()[4:]: a for a in ARTIFACTS if a.startswith('The ')}
 CANON = {}  # NLE object number -> its class-qualified name ('wand of digging', not 'digging'): the longest one
-for _k, _v in json.load(open(f'{paths.REPO}/tracker/nle_objects.json'))['by_name'].items():
+for _k, _v in json.load(open(f'{paths.REPO}/nethack/nle_objects.json'))['by_name'].items():
     if len(_k) > len(CANON.get(_v, '')):
         CANON[_v] = _k
 RACE = {'Hum': 'human', 'Elf': 'elf', 'Dwa': 'dwarf', 'Gno': 'gnome', 'Orc': 'orc'}
@@ -197,7 +197,7 @@ def spec(rec, luck=None, align=None, prayer=None):
     st = rec.get('stats') or {}
     if luck is None:  # the snapshot's tracked u.uluck; a carried luckstone adds its 3 by itself
         luck = rec['luck'] if isinstance(rec.get('luck'), int) else 0
-    if align is None:  # tracked u.ualign.record: the turn's cap unless something emptied it lately (ctrack/ledger.c)
+    if align is None:  # tracked u.ualign.record: the turn's cap unless something emptied it lately (tracker/ledger.c)
         align = rec['record'] if isinstance(rec.get('record'), int) else 10
     if prayer is None:  # tracked prayer timeout
         prayer = rec['prayer'] if isinstance(rec.get('prayer'), int) else 300

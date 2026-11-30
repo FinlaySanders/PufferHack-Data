@@ -2,9 +2,9 @@
 #   id      SOURCE/PLAYER/STARTTIME, and gameid, an integer handle made from it
 #   bundle  data/games/SOURCE/PLAYER/STARTTIME/: game.json (the xlogfile line + id, gameid, source, sessions), the
 #           recordings under the names the server gave them, dump.txt
-# ingest.py nao YEAR VERSION[,VERSION...] [MAXLVL]: stream NAO's dumplog and ttyrec archives of a year (archive.alt.org)
-# and keep the dumps and recordings of the ascensions, and with MAXLVL of every game that went that deep. A game played
-# over several years needs each of them.
+# ingest.py nao YEAR [MAXLVL]: stream NAO's dumplog and ttyrec archives of a year (archive.alt.org) and keep the dumps and
+# recordings of the 3.6.6 and 3.6.7 ascensions, and with MAXLVL of every game that went that deep. A game played over
+# several years needs each of them.
 # ingest.py sessions: rewrite the session list of every NAO bundle on disk (a recording that began before the player's
 # previous game ended is that game's, and is left out).
 import os, re, sys, json, glob, lzma, bisect, hashlib, tarfile, subprocess, collections, urllib.request
@@ -16,6 +16,7 @@ NAO = 'https://archive.alt.org/archive'
 INTS = {'points', 'deathdnum', 'deathlev', 'maxlvl', 'hp', 'maxhp', 'deaths', 'deathdate', 'birthdate', 'uid', 'turns', 'realtime',
         'starttime', 'endtime'}
 FIVE_MINS = 5 * 60  # a recording may begin this long before its game's start time (as nle.dataset.populate_db)
+VERSIONS = ('3.6.6', '3.6.7')  # the versions the tracker reads: the ones NLE plays
 
 
 def altorg_filename_to_timestamp(fn):
@@ -81,7 +82,7 @@ def sessions(g, prev):
                   key=altorg_filename_to_timestamp)
 
 
-def nao(year, versions, deep=None):
+def nao(year, deep=None, versions=VERSIONS):
     files = re.findall(r'href="(altorg-[^"]+)"', urllib.request.urlopen(f'{NAO}/index.html').read().decode())
     name = lambda kind: next(f for f in files if f.startswith(f'altorg-{kind}-{year}-'))
     os.makedirs(f'{ROOT}/nao', exist_ok=True)
@@ -137,8 +138,10 @@ def nao(year, versions, deep=None):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) < 2 or sys.argv[1] not in ('nao', 'sessions') or (sys.argv[1] == 'nao' and len(sys.argv) < 3):
+        sys.exit('usage: ingest.py nao YEAR [MAXLVL] | ingest.py sessions')
     if sys.argv[1] == 'nao':
-        nao(sys.argv[2], set(sys.argv[3].split(',')), *map(int, sys.argv[4:5]))
+        nao(sys.argv[2], *map(int, sys.argv[3:4]))
     elif sys.argv[1] == 'sessions':
         prev, n = prev_ends(glob.glob(f'{ROOT}/nao/altorg-xlogfile-*')[0]), collections.Counter()
         for f in glob.glob(f'{ROOT}/nao/*/*/game.json'):

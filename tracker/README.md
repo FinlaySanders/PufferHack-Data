@@ -1,55 +1,66 @@
-# tracker: what the tracker knows
+# tracker
 
-The tracker itself is the C in `ctrack/` (how it works: `ctrack/README.md`). This directory holds what it knows about
-NetHack 3.6.6 and 3.6.7, the tools that make that from the NetHack sources, the design notes, and the reader of the
-trajectories it writes.
+A recording (ttyrec) holds what the player's terminal showed, nothing more. The tracker replays it screen by screen
+and keeps a running account of what the hero holds and is, the way a careful spectator would: status-line stats, the
+inventory letter by letter (count, BUC, enchantment, charges, worn slot, what is inside each bag, and how sure it is),
+intrinsics and extrinsics with their source, spells, skills, Luck, alignment, prayer timeout and conduct. With the
+game's end-of-game dump it also checks the final state and learns the true type of every appearance the game
+identified. It reads NetHack 3.6.6 and 3.6.7, the versions NLE plays. How it works, in full: `docs/tracker.md`.
 
-| path | what |
-|---|---|
-| `catalog/*.py`, `catalog.json`, `catalog_meta.json` | the message catalogue: 567 message formats, each with its regex, its effect on the state, the NetHack source line that prints it and whether 3.6.6 and 3.6.7 both have it |
-| `trajectory.py`, `FORMAT.md` | the trajectory file: `read(path)` gives the game's fields, then the state at every step; `at(path, kind, value)` the state at a profile point |
-| `notes/` | design notes: `formats.md` (ttyrec, dump and xlogfile), `frames.md`, `state.md`, `messages.md`, `levels.md`, and the catalogue and property tables as appendices |
-| `tools/` | the generators below, and `view.py FILE FRAME`, which prints the decoded screen at a frame |
-
-## Data files and how they are made
-
-| file | what | made by |
+| layer | files | what it does |
 |---|---|---|
-| `catalog.json`, `catalog_meta.json` | the message catalogue | `tools/build_catalog.py` from `catalog/*.py` and `raw/`; `tools/make_meta.py SRC` |
-| `raw/msgs_3.6.6.json`, `raw/msgs_3.6.7.json`, `raw/msgs_nle.json` | every message format in each source tree, the questions `safe_qbuf` composes included | `tools/extract_msgs.py SRC OUT` |
-| `joins.json` | message formats with an internal two-space break | `tools/build_joins.py` |
-| `objdata.json`, `mon_class.json`, `mon_difficulty.json` | NetHack 3.6.6's objects, properties, artifacts and monsters | `tools/build_objdata.py NETHACK` (a built 3.6.6 tree) |
-| `nle_objects.json` | object name to NLE object number | `tools/build_nle_otyp.py` (needs the `nle` package) |
-| `level_maps.json` | the fixed maps of the special levels | `tools/gen_level_maps.py DAT_DIR` |
-| `kits.json` | starting inventories per role and race | `tools/build_kits.py CORPUS` (911 engine games' first turns, from the first harness) |
-| `ranks.json` | rank titles to role and experience level | `tools/build_ranks.py SRC` |
+| terminal | `vt.c` | replays the ttyrec records through a terminal emulator |
+| frames | `frames.c` | waits for each screen to settle, then reads the messages (with `--More--` chains), the status lines, menus and text windows, the curses side panel, and what the map shows of the level |
+| state | `track.c`, `items.c`, `select.c`, `windows.c`, `rules.c` | a state machine over that stream: each message goes through the rules that change the item list; every full inventory listing resyncs it; the answer to a "what do you want to use?" prompt is not on screen, so the item used is inferred from what follows (a message naming it, its effect, the AC change, the next prompt's letters) |
+| item names | `doname.c` | NetHack's object-name grammar both ways: "a blessed +2 gray dragon scale mail (being worn)" to its parts and back |
+| properties | `props.c`, `ident.c`, `cops.c`, `luck.c` | intrinsics from the level tables and gain and loss messages; identification; the catalogue's inventory operations; what moves or shows Luck, the alignment record and the prayer timeout |
+| levels | `levels.c` | the branch and special level of every level visited: the fixed special-level maps, landmark messages, the stairs graph, the map style |
+| end of game | `reconcile.c` | parses the dump and compares it with the final state; each appearance's true type is written back |
+| ledgers | `ledger.c` | Luck, the prayer timeout, the god's anger and the alignment record at any point, and the species genocided by then |
+| trajectory | `snap.c` | the state at every step with item identities, the profile points (first arrival at each special level and branch) and each one's health (how long since the last full listing, bags not seen), written as `docs/outputs.md` says |
+| accuracy | `check.c` | the end of a game against its dump, counted as `check.py` reports it |
+| driver | `game.c`, `phtrack.c` | a bundle's sessions in order (the longest chain whose first turns never go back), the summary; the command line |
+| support | `base.h`, `jv.c`, `rx.c` | arena allocator, byte slices and JSON values; the matcher for the tracker's regular expressions |
 
-`ctrack/gen_rx.py` and `ctrack/gen_tables.py` turn these into the C tables. `notes/appendix_catalogue.md` and
-`notes/appendix_props.md` are made by `tools/render_appendix.py` and `tools/render_props.py`. CI regenerates
-everything that needs no NetHack source and fails on any difference.
+## Use
 
-## First evaluation (2026-11-09)
+```
+make                                   # build/phtrack and build/libtracker.so (gcc, libbz2, zlib)
+build/phtrack DIR OUT TRACKER          # a bundle (ingest.py) -> its trajectory; how it went on stdout, as JSON
+build/phtrack DIR --check              # the end of the game against its dump
+build/phtrack DIR --messages           # every message, TURN<TAB>TEXT
+build/phtrack DIR --timeline OUT       # the rows and summary as JSON
+```
 
-Before the tracker handled bags, spells and skills, and while it was still in Python, it was measured against exact
-engine ground truth: an engine replayed agent and scenario key logs and wrote the true state at every key. The harness
-is in the history at commit 16777d3.
+`track.py` and `check.py` run `phtrack`. From Python, `binding.py` reaches the same code through `libtracker.so`, for
+the tests and the generator tools, and `trajectory.py` reads the trajectories (`docs/outputs.md`):
 
-| | result |
-|---|---|
-| engine games, tty, inventory never opened (911 games, 572K command rows): letters recall / precision | 99.0 / 98.9 |
-| the same: type known / text exact / quantity / worn | 85.2 / 75.9 / 87.4 / 84.3 |
-| held-out engine games with the inventory paged at every turn (150): text / quantity / letter set / whole inventory exact | 99.7 / 99.8 / 95.9 / 90.4 |
-| held-out human tty games at 859 full listings (35 NAO games): letters recall / precision / text exact | 99.7 / 98.9 / 97.4 |
-| property claims precision | 99.22 |
+```
+from tracker import binding
+tl = binding.bundle('data/games/nao/PLAYER/STARTTIME')             # as phtrack tracks it
+tl = binding.track(['s1.ttyrec.bz2', 's2.ttyrec.bz2'],             # or recordings, in order
+                   dumplog='dump.txt', hero=binding.hero_from_xlog('Val,Dwa,Fem,Law'), version='3.6.6')
+tl.rows[-1]['stats'], tl.summary['final_inv'], tl.summary['reconcile']
+st, tl = binding.states('s1.ttyrec.bz2', [100, 200])               # the tracker after frames 100 and 200
+```
 
-The accuracy of the current tracker on human games, end state against the dump, is in the README at the repository
-root.
+`python tracker/view.py FILE FRAME` prints a recording's decoded screen at a frame.
 
-## Known limits
+## Patterns and tables are data
 
-- A player who never opens the inventory gives few resyncs: items are mostly right letter by letter, but a whole
-  state is rarely exact. The trajectory's health flags such states.
-- Identifications that print no message, and intrinsics gained silently, are missed until the dump.
-- A curses game played without the inventory panel starts with no kit, so the inventory is empty until a listing.
-- Messages the player never saw (ESC at `--More--`, `msgtype=hide`) are lost; their effects show only at the next
-  listing or prompt.
+The tracker matches 423 regular expressions: 229 written by hand in `patterns.txt` (`NAME<TAB>pattern`, Python `re`
+syntax) and the catalogue's (`nethack/catalog.json`). `gen_rx.py` compiles them into programs for `rx.c` and writes
+the rule tables from `rules.json` and the catalogue; `gen_tables.py` writes the character classes, message joins,
+object table, special-level maps and monster table from `nethack/*.json`. Both write into `tables/`, which nothing
+else writes. After changing a pattern, a rule or a data file, run `make gen` and `make`; CI fails if a generated file
+is stale.
+
+## Checks
+
+`make test` (everything in `tests/`), `make check` (accuracy against the end-of-game dumps, the table in the root
+README) and `make asan` (`phtrack` under AddressSanitizer and UndefinedBehaviorSanitizer over every fixture game, in
+every mode). The tracker was first written in Python (at commit dda3e9a) and ported to C; how the two were compared is
+in `docs/validation.md`.
+
+Conventions: strings are screen bytes (`S`, not NUL-terminated; bytes >= 128 are CP437 characters); a missing string
+is `p == NULL`, a missing number is `NONE`; all per-game memory comes from an `Arena`.

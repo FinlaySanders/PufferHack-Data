@@ -1,7 +1,8 @@
-"""Regression tests for the fixes listed in eval/FIXES.md: one or more per fix, on the 9 local NAO recordings and the tty
-samples (data/samples), the engine ground truth (data/corpus, data/var_disclose) and source-true synthetic streams
+"""Regression tests, one or more for each fix the tracker's evaluation found (its fix list, eval/FIXES.md, and the
+reviews REVIEW_0 and REVIEW_1 are in the history at commit 16777d3), on the local NAO recordings (data/human), the
+engine ground truth (data/corpus, data/var_disclose), a fixture game, and source-true synthetic streams
 (tests/test_state.py game(); the expected states follow the cited NetHack 3.6.6 source). Frame numbers are settled
-frames of the frame layer (ctrack/frames.c)."""
+frames of the frame layer (tracker/frames.c)."""
 import gzip
 import json
 import os
@@ -11,7 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fixlib as L  # noqa: E402
 from test_state import game  # noqa: E402
-from ctrack.binding import bundle, doname, track  # noqa: E402
+from tracker.binding import bundle, doname, track  # noqa: E402
 
 PR = L.REC + 'PR-2020-10-24.03:48:31.ttyrec.bz2'
 STELLA = L.REC + 'StellaSchnella-2021-03-10.19:07:40.ttyrec.bz2'
@@ -19,7 +20,7 @@ TOU = L.REC + 'TouGDQ-2021-02-16.20:32:28.ttyrec.bz2'
 VALK15 = L.REC + 'ValkGDQ-2021-01-15.00:56:59.ttyrec.bz2'
 VALK26 = L.REC + 'ValkGDQ-2021-01-26.21:31:34.ttyrec.bz2'
 WIZ = L.REC + 'WizGDQ-2021-01-31.03:40:51.ttyrec.bz2'
-DAVET = L.SAMPLES + 'DaveT-2021-12-17.02:35:48.ttyrec.bz2'
+DAVET = L.REC + 'DaveT-2021-12-17.02:35:48.ttyrec.bz2'
 KYIV = L.FIXTURES + 'KyivKyiv/1699814784/'  # 3.6.7, tty
 KYIV1 = KYIV + '2023-11-12.18:46:20.ttyrec.bz2'  # its first session
 
@@ -150,15 +151,15 @@ def test_k5_wizard_kit_optional_letters():
 
 
 def test_k6_nle_object_numbering():
-    """objdata.json otyp is the MAIL-on numbering; nle_otyp and tracker/nle_objects.json are NLE's"""
-    o = json.load(open(os.path.join(L.ROOT, 'tracker/objdata.json')))['objects']
+    """objdata.json otyp is the MAIL-on numbering; nle_otyp and nethack/nle_objects.json are NLE's"""
+    o = json.load(open(os.path.join(L.ROOT, 'nethack/objdata.json')))['objects']
     assert [x['nle_otyp'] for x in o if x['nle_otyp'] is not None] == list(range(453))
     mail = [x for x in o if x['nle_otyp'] is None]
     assert len(mail) == 1 and mail[0]['name'] == 'mail'
     d = doname('scroll of blank paper')
     assert d['nle'] == 339 and d['obj'] == 340
     assert doname('potion of water')['nle'] == 297 and doname('pink potion')['nle'] is None
-    nm = json.load(open(os.path.join(L.ROOT, 'tracker/nle_objects.json')))
+    nm = json.load(open(os.path.join(L.ROOT, 'nethack/nle_objects.json')))
     assert nm['by_name']['spellbook of dig'] == 340 and nm['num_objects'] == 453
     try:
         from nle import nethack as N
@@ -309,11 +310,10 @@ def test_r11_intrinsics():
     level gains re-grant only the levels gained (attrib.c adjabil)"""
     st, _ = at(WIZ, [10268])
     assert 'fixed_abil' not in st[10268]['props'] and 'antimagic' in st[10268]['props']
-    import probes as PB
-    tl = track(PB.game_xl([(b'You feel cooler.', {}), (b'Welcome to experience level 2.', {'xl': 2})]))
+    tl = track(game([(b'You feel cooler.', {}), (b'Welcome to experience level 2.', {'xl': 2})]))
     assert 'cold_res' not in tl.tracker.props.rows_dict()
-    tl = track(PB.game_xl([(b'Welcome to experience level 7.', {'xl': 7}), (b'You are slowing down.', {'xl': 7}),
-                           (b'You feel limber!', {'xl': 7}), (b'Welcome to experience level 8.', {'xl': 8})]))
+    tl = track(game([(b'Welcome to experience level 7.', {'xl': 7}), (b'You are slowing down.', {'xl': 7}),
+                     (b'You feel limber!', {'xl': 7}), (b'Welcome to experience level 8.', {'xl': 8})]))
     assert 'fast' not in tl.tracker.props.rows_dict()
 
 
@@ -333,7 +333,8 @@ def test_r13_silent_curse_and_amnesia():
 
 
 def test_minor_catalogue_effects():
-    """R14/R15: weld, over-enchantment, forced weapon drop, 'and weapon', 'Your bag is empty.', hallucinated altar"""
+    """R10, R12-R15: a kick's direction is not a throw, weld, over-enchantment, forced weapon drop, 'and weapon', a bag of
+    holding explosion, 'Your bag is empty.', a hallucinated altar, an item picked up blind learns its appearance"""
     cases = [([(b'g - a long sword.', {}), (b'What do you want to wield? [- abg or ?*]', {'turn': 3}),
                (b'The long sword welds itself to your hand!', {'turn': 4})], lambda tr: 'weapon' in tr.inv['g']['w']
               and 'weapon' not in tr.inv['a']['w'] and tr.inv['g']['t'].startswith('cursed')),
@@ -348,6 +349,14 @@ def test_minor_catalogue_effects():
              ([(b'C - a bag.', {}), (b'You put a +0 dagger into your bag.', {}), (b'Your bag is empty.', {})],
               lambda tr: tr.inv['C'].get('in') == []),
              ([(b'f - a cursed pink potion.', {}), (b'There is a puce flash as a cursed pink potion hits the altar.', {})],
+              lambda tr: 'f' not in tr.inv),
+             ([(b'e - 5 +0 daggers (at the ready).', {}), (b'In what direction?', {'turn': 3}), (b'WHAMM!!', {'turn': 4}),
+               (b'The hill orc throws a dagger!', {'turn': 4}), (b'The dagger misses the little dog.', {'turn': 4})],
+              lambda tr: tr.inv['e']['q'] == 5),
+             ([(b'f - a bag of holding.', {}), (b'g - an oak wand.', {}),
+               (b'As you put an oak wand inside, you are blasted by a magical explosion!', {})],
+              lambda tr: 'f' not in tr.inv and 'g' not in tr.inv),
+             ([(b'f - a potion.', {}), (b'You can see again.', {}), (b'You drop a pink potion.', {})],
               lambda tr: 'f' not in tr.inv)]
     for pages, ok in cases:
         assert ok(track(game(pages)).tracker), pages

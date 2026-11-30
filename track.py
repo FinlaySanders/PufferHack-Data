@@ -1,5 +1,5 @@
 # track.py [WORKERS [GLOB]]: track the game bundles (ingest.py) of GLOB, by default every one under PHDATA/data/games, with
-# the C tracker (ctrack/phtrack) into
+# the C tracker (build/phtrack) into
 #   tracked/traj/GAMEID.jsonl.gz  the game's trajectory (tracker/trajectory.py): the hero's state at every step
 #   tracked/quality.jsonl         one line per game: how it went, and the end state against the dump
 #   tracked/games.sqlite          the index, rebuilt from the trajectories:
@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 import paths
 from tracker import trajectory
 
-BIN = f'{paths.REPO}/ctrack/phtrack'
+BIN = f'{paths.REPO}/build/phtrack'
 MAX_SEC = 1200       # per-game wall clock
 MAX_MEM = 12 << 30   # per-game address space
 G = ('gameid', 'file', 'name', 'id', 'version', 'role', 'race', 'gender0', 'align0', 'death', 'turns', 'steps', 'last_turn', 'tracker')
@@ -31,7 +31,7 @@ def _cap():
 
 
 def phtrack(*args):
-    """ctrack/phtrack ARGS under the memory cap -> (its last line of output as JSON, or None and why)"""
+    """build/phtrack ARGS under the memory cap -> (its last line of output as JSON, or None and why)"""
     try:
         r = subprocess.run([BIN, *args], capture_output=True, text=True, preexec_fn=_cap, timeout=MAX_SEC)
     except subprocess.TimeoutExpired:

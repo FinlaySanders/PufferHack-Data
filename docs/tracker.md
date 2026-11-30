@@ -1,0 +1,235 @@
+# How the tracker works
+
+The tracker (`tracker/`) turns the recordings of a game into the hero's state at every turn. It sees only what the
+player's terminal showed (`docs/inputs.md`), never the keys, so anything decided by an unseen key is inferred, and the
+inference is flagged. Line references `file.c:N` are to NetHack 3.6.6.
+
+```
+recording -> vt.c (terminal emulator) -> frames.c (frames, messages, windows, panels, status, levels)
+          -> track.c + rules (the state, one row a turn) -> levels.c, reconcile.c, ledger.c -> snap.c (trajectory)
+```
+
+## 1. Frames (`vt.c`, `frames.c`)
+
+The emulator replays the records; a frame is the screen when it settles (the last record before a gap of at least
+5 ms). Two additions to a plain emulator make the frame layer exact:
+
+- **Touch planes.** For every row, the emulator records the lowest and highest column written or erased, and the lines
+  scrolled through the row, since the previous frame. They decide whether a tty message page is new or the same, and
+  let unchanged regions be skipped: the status, popups and the panel are re-read only when their cells were written.
+- **Eviction capture.** The message cells are watched (tty rows 0-2, or the curses message window), and the emulator
+  snapshots the screen just before text written since the last frame is destroyed. A player typing ahead skips the
+  settled frame of many screens; their messages are recovered from these snapshots. tty snapshots are taken when the
+  row is restarted at column 0 or a fresh cell is overwritten or erased (a per-cell bitmap keeps them consistent:
+  whole old pages, never a half-written new one); curses snapshots only before scrolls, where ncurses' state is
+  consistent.
+
+From the frames, the frame layer reads:
+
+- **Status** (both interfaces): the bottom lines are found by `HP:` with `St:`/`Dx:` one or two rows above (three for
+  `statuslines:3`, wintty.c:3709-3717) and parsed by label, so spacing, hitpointbar brackets and highlighting need no
+  special handling. Conditions, hunger and encumbrance accept the three tty shrink levels (wintty.c:3672-3694) and
+  the curses `+` cuts (cursstat.c:1081-1087). `Home N` is the quest level, kept as `home`, not a depth. A line that
+  reaches the window edge may have been cut there (tty writes at most CO-1 columns, wintty.c:2714): its last token is
+  dropped when it could be partial (`S:83` for `S:8300`). When a menu covers part of the bottom lines, only the text
+  left of the menu is read and the reading is marked partial.
+- **tty message line.** A page is row 0; it continues onto rows 1-3 only when the next word could not have fitted
+  (update_topl breaks at the last space before CO-1, topl.c:283-296) or after a hard wrap. A trailing `--More--`
+  (topl.c:212-221) sets `more`. A page is new when row 0 was written from column 0 since the previous frame, because
+  redotoplin homes the cursor: the only way to see that `This door is locked.` was printed again. Writes past column 0
+  extend the page: a two-space append adds messages (topl.c:257-262); anything else is a getlin edit (typed text,
+  backspace), which ends up as one message marked `typed`.
+- **curses message window.** It keeps old lines, so the new text is what the window gained since the previous frame:
+  the two windows are aligned by the smallest upward scroll that maps every earlier row onto the same text. Bold marks
+  this input's messages (cursmesg.c:140-158; unbolded on every key, cursmisc.c:650-655): an old message never turns
+  bold again, which settles alignments between repeated texts. A trailing unbolded row is the count window (`Count:
+  N`, getpos descriptions), not a message (cursmesg.c:401-460), except the `# command` line (cursdial.c:388-470). `>>`
+  at the end is the More prompt (cursmesg.c:180-240); long messages wrapped at the last space before width-2 are
+  rejoined.
+- **Splitting a page into messages.** Pages are split at two spaces after a non-blank, except when the parts are quoted
+  speech or read-out text (an odd count of `"`), prinv with a prefix (`You steal:  q - a puce potion.`,
+  invent.c:2440-2447), a composed fragment (`!  Lightning strikes`, artifact.c:1217), or one of the source formats
+  with an internal two-space break (`nethack/joins.json`: every such format in the 3.6.6 and 3.6.7 sources, the
+  questions `safe_qbuf` composes included, e.g. allmain.c:49 `You are lucky!  Full moon tonight.`). A tty page ending
+  in a choice list is one prompt.
+- **Windows.** tty: a window is a terminator (`--More--`, `(end)`, `(n of m)`) not attached to message text, spanning
+  rows 0 up to the terminator from the terminator's column (wintty.c:2229-2258), or the full screen; a window from row
+  0 hides the message line. curses: windows are DEC line-drawing boxes, classified as status (holds `HP:`), map (at
+  least 21x79 inside), message window (at least 40 wide, at most 12 high, spanning the map) and perm_invent (at least
+  8 high, beside the map); any other box whose corner was touched this frame and whose inside is text is a popup (map
+  rooms are the same boxes under the curses and DEC symsets). Entries are `x - text` / `x + text` (tty) or `x) text` /
+  `<x> text` (curses), class headers carry their class symbol, and lines reaching the edge are marked `cut`. Each
+  window gets a kind: inventory, pickup, here, contents, take_out, put_in, container, drop, identify, select, spells,
+  discoveries, enhance, attributes, conduct, vanquished, genocided, overview, prevmsg, dialog, pregame, menu or text.
+  A popup of at most 3 lines ending in a choice list is a dialog; its prompt also goes into the message stream.
+- **perm_invent.** The curses panel is read when its interior was written: entries are article-stripped and cut at the
+  panel width (cursinvt.c:96-138); `full` means the panel filled up, so later entries may be missing (cursinvt.c:86-87).
+- **Events**: `new_game` / `restore` from the welcome line (allmain.c:656-690), `layout` (a curses geometry change),
+  `end` (the game left the alternate screen; nothing after it is read).
+- **Levels**: what the map shows of the level at each arrival, for `levels.c` (section 4).
+
+## 2. The state (`track.c`, `items.c`, `select.c`, `windows.c`, `rules.c`)
+
+The frame layer's events are merged by frame (within a frame: events, then messages, windows, panels and the status)
+and go through one state. A row is written each time the turn counter changes.
+
+### 2.1 The inventory
+
+The inventory maps a letter to an item: the description as shown (article stripped), its parse (`doname.c`), class,
+quantity, worn slots, where the description came from (`k`) and flags (`u`: may have changed unseen; `qu`: the count
+is a guess; `cut`). What sets an item, strongest first:
+
+1. **Full listings.** An `i` menu with all its pages: listed letters are set exactly and other letters removed. The
+   curses perm_invent panel: the same, except when the panel is full (cursinvt.c:86-87), where only letters of
+   classes before the last one shown can be removed. A window right after a getobj prompt is that prompt's `?`
+   candidate list, a subset, and only adds or updates. Multi-page windows carry the class header across the page
+   break.
+2. **Partial listings**: pick-up, drop, identify and put-in menus update the rows that belong to the inventory (rows
+   under a class header, never floor or container lists).
+3. **`x - item.` lines** (prinv, invent.c:2440). The count shown depends on the caller (`docs/messages.md` section 2):
+   a pick-up prints the count picked up; wield, quiver, put on and identify print the whole stack. A line is taken as
+   the whole stack when it follows a wield, ready, put on or adjust prompt, comes during identification, carries an
+   #adjust prefix, or pairs with another weapon line. Otherwise, if the letter already holds the same object (same
+   description apart from count and worn suffix: mergable() needs equal knowledge), the count is added; a pick-up
+   merged into the wielded stack prints no suffix (objnam.c:1186 mrg_to_wielded), so the stack keeps its worn state.
+4. **Messages** naming an item: drop (do.c), altar drops, put in (pickup.c), theft, rot-away, offering, wear and take
+   off (do_wear.c off_msg/on_msg and the simple names), erosion, BUC glows from dipping and prayer, wand dust, item and
+   armor destruction (`cops.c`). Names are matched by full description first, by type only for xname texts (eating
+   and missile messages have no BUC or enchantment).
+5. **getobj prompts** (invent.c:1425-1700). The bracket list is every candidate letter, and every listed letter exists
+   (a placeholder is made if needed). For verbs whose caller lists a whole class, the class has exactly those letters:
+   drink (potions), zap (wands), read (scrolls, spellbooks), eat (food, unless polymorphed), wield (weapons), throw
+   (weapons, and gold unless slinging, dothrow.c toss_objs), and drop, adjust, name (everything). Letters of that class
+   missing from the list are removed; a listed letter removed by an ambiguous choice is restored.
+6. **The starting kit** (new games): the role and race template (`nethack/kits.json`, from the first turns of 911
+   engine games, which follow u_init.c ini_inv). Random items stay class-only placeholders; random counts are guesses.
+7. **Gold** follows the status line's `$:`.
+
+### 2.2 Which item was used
+
+The answer to a getobj prompt is not on screen (win/tty/topl.c:526-529 rewrites only the history buffer). A prompt
+opens a selection, settled by, in order: a single candidate; a later message naming the item; a throw candidate that
+is the only non-gold or the only missile; the dip prompt `What do you want to dip X into?`; the `Call a ...:` prompt
+(its appearance); an identifying effect only one candidate's appearance group allows (`ident.c`); the AC change after
+wearing; a thrown object picked back up into its letter. A use-up whose item stays unknown is kept pending with its
+candidates flagged `u`; a later full or class-complete list settles it.
+
+- **Quaff** removes one potion when the prompt is answered (potion.c:585 useup); **read** on "As you read the scroll,
+  it disappears." (read.c:387); **eat** removes one item, and an interrupted meal ("You stop eating") leaves a single
+  item partly eaten or splits a stack, the partly eaten piece taking the letter invent.c:585 assigninvlet gives it
+  (eat.c:341 touchfood).
+- **Throw and fire**: one item leaves the stack per throw; "You throw/shoot N X." gives N (dothrow.c:208). A bare "In
+  what direction?" with a quivered stack is a fire, confirmed by a missile line naming the quiver's item.
+- **Wear**: the next wear or take-off prompt omits or lists worn armor, so the letter that left the list is the one
+  worn or taken off. Worn armor's enchantment becomes visible ("evident because of status line AC",
+  do_wear.c:216/331/450/524/624): the tracker reads it from the AC change, ARM_BONUS = a_ac + spe - min(erosion,
+  a_ac) (do_wear.c:2109 find_ac), when the appearance group shares one a_ac; the same check picks the worn candidate
+  when several fit.
+- **Identification** renames every item with that appearance: engrave-ID (engrave.c:754/777/788), "This is an
+  identify scroll.", spellbook study (spell.c:380-420 makeknown), effect messages (`ident.c`, 54 rules: healing
+  potions, booze, sickness, hallucination, magic mapping, enchant armor or weapon, destroy armor, wand bolts,
+  wishing, speed boots, levitation, the helm of opposite alignment, the cloak of displacement...), and listings that
+  show a new name for the same letter. `Call X: name` gives that appearance the player's name.
+
+### 2.3 Properties, spells and skills (`props.c`, `luck.c`)
+
+- Role and race level intrinsics from the attrib.c tables at the status line's level, the silent level-1 ones
+  included; Knight jumping (u_init.c:709).
+- Gain, loss and proof messages: every catalogue entry with an intrinsic effect, and a few rules the catalogue does
+  not carry (pet eating eat.c:704, cannibalism, sacrificing a pet pray.c:1453, stoning and sliming slowdown).
+- A proof (a resisted ray, a control prompt) or an enlightenment line that no known source explains is recorded as
+  `proof` or `enlight`; if unidentified equipment was worn then, it lapses when the equipment changes.
+- Extrinsics from worn armor and accessories whose type is known (objects.c oc_oprop, and the alchemy smock's acid
+  resistance) and from artifacts wielded or carried (artilist.h).
+- Status-line conditions give blinded, deaf, confusion, stunned, halluc, stoned, slimed, strangled, sick, levitation
+  and flying. While `HD:` shows, the status title names the polymorph form, whose properties (polyself.c:56-98
+  set_uasmon, `nethack/objdata.json forms`) are added with source `form`.
+- Spells from the spell menu and study messages, with the turn each was learned (a spell is known for 20,000 turns,
+  spell.c); skills from #enhance.
+- Luck and alignment: the messages that move or show Luck, the alignment record and the prayer timeout are collected
+  (`luck.c`); `ledger.c` turns them into values at any point (section 5).
+
+## 3. The end of the game (`reconcile.c`)
+
+With a dump, the last state is compared with it: status fields, the inventory letter by letter (presence, type
+relation, quantity, BUC and enchantment where the tracker had them, worn state), the Final Attributes and Final Status
+(only properties enlightenment can report: no energy regeneration line exists, and divine protection shows only as a
+defense bonus, cmd.c:2847-2858), and the wish count. The appearance-to-type pairs found this way are written into
+every row as `id`: shuffled appearances are fixed for the whole game, so this holds for items held earlier too. The
+end-of-game disclosure on screen is kept apart (`final_identified`, `final_attributes`) and never applied to the state.
+
+## 4. Levels and branches (`levels.c`)
+
+The status line shows the depth, the quest (`Home N`), Fort Ludios and the planes, but not the Gnomish Mines, Sokoban,
+Gehennom or Vlad's Tower; they are recovered from the map.
+
+**Identity.** Every change of the status location starts an arrival. The game redraws the remembered map of the level
+arrived on, so the first clean frame (no window over the map) is compared with every level already seen at that
+location: a level whose remembered map is redrawn unchanged (at least 70% of its cells, cells under a monster or
+object left out) is a revisit. Fallbacks: the same stairs from the same level as before with nothing on screen
+contradicting (a forgotten map: amnesia); a level seen as nothing (blind, dark) is reused; a visit too short to tell is
+attached when the same stairs are taken again. A level's map is not overwritten by a frame that does not resemble it
+(the next level's map can reach the screen one frame before the status line).
+
+**Labels**, at the end of the game:
+1. Quest, Ludios and the endgame from the status line.
+2. The fixed special-level maps (`nethack/level_maps.json` from dat/*.des: Sokoban, Minetown 1/5/6, Mines' End 1/2,
+   Medusa, the Castle, the Big Room, the Valley, the demon lairs, the Sanctum, the Wizard's Tower and its fakes,
+   Vlad's Tower): wall and water cells correlated over all placements, contradicting cells (the level's walls on the
+   template's floor, floor on its walls) charged 4 times. Sokoban must cover 70% (it is premapped) and be first
+   entered going up; the Castle and the Big Room 20%; others 35%.
+3. Landmark messages: the Valley arrival, Moloch's Sanctum, Delphi, the Rogue level, the quest leader's call (the
+   portal level), the vibrating square; temples and shops (Minetown). Arrival messages printed before the status line
+   changes go to the level entered.
+4. The Oracle by its four fountains in a diamond.
+5. Gehennom from the Valley (or the Castle + 1) down; the Castle is the level above the Valley; Vlad's Tower by its
+   maps, by stairs from a tower level, or a small (at most 25 columns) second level at a Gehennom depth first entered
+   going up.
+6. Mines or main dungeon at depths 3-13: the share of horizontal wall in runs of at least 5 (rooms about 0.9, caves
+   about 0.15; undecided when little is seen); mazes at 9-14 are the Catacombs (Mines' End 3); then the stairs, in the
+   order they were first taken (below a Mines level is Mines, above a main-dungeon level is main dungeon; a conflict
+   goes to the stronger evidence), one level of each per depth; temple or shop levels at 5-8 (Minetown) get no style
+   vote.
+7. Branch entrances from the transitions (`mines`, `sokoban`, `vlad`, `quest`).
+
+Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
+
+## 5. The ledgers (`ledger.c`)
+
+- **Luck**: every message that changes Luck (prayer and sacrifice outcomes, unicorn gems, killing peacefuls, broken
+  mirrors...) is applied from the game's start, with the base from the moon phase and Friday the 13th of the day it
+  began; Luck times out toward the base every 300 turns as nh_timeout does, unless a carried luckstone holds it, and
+  stays within -10..10. Enlightenment lines and prayer outcomes bound the account. The trajectory's `luck` is the
+  account at each step, `null` where it cannot be settled.
+- **Piety**: the prayer timeout starts at 300 and falls by one a turn; a successful prayer resets it (to 350, more once
+  crowned or after killing the Wizard), a smiting to 299, a wish adds 100 and a conversion 300, and sacrifices change
+  it as pray.c does. The god's anger comes from smitings, rejections and the sacrifice outcomes. The alignment record
+  is taken at its cap (10 + turn / 200) unless an event lowered it in the last 500 turns; `record_known` is false
+  then.
+- **Genocides**: the species genocided by each point, from the genocide prompts and messages.
+
+## 6. The trajectory (`snap.c`)
+
+Each row becomes a step of the trajectory (`docs/outputs.md`): items canonicalised by the item-name grammar, each
+unidentified item given the type it turns out to be (from its own identification at the end, another item with the
+same name, the player's own name for it, or the dump), the ledgers' values, the profile points and each one's health.
+
+## 7. Limits
+
+- **tty without inventory views is the hard case.** A player who never opens the inventory gives few resyncs: items
+  are mostly right letter by letter, but a whole state is rarely exact. With an occasional `i`, or the curses panel,
+  the inventory is close to exact. The trajectory's health flags such states.
+- **Messages the player never saw are not recovered**: Norep, `msgtype=hide`, ESC at `--More--` (WIN_STOP). Their
+  effects show only at the next listing or prompt.
+- **Windows shown and dismissed between two frames** (type-ahead `i` then ESC) are not captured; only message cells
+  are watched.
+- **Silent identifications and gains** (makeknown on wearing a cloak of protection, crowning's resistances, lycanthropy
+  from eating) are missed until a listing or the dump.
+- **Container contents** are tracked from put-in and take-out messages and "Contents of" windows, and are often
+  partial; the dump's container blocks are the end truth.
+- **Before curses borders are drawn**, the welcome line can scroll away: a curses game without the hero from its
+  xlogfile line reads the role from the rank title, but not the race. A curses game played without the inventory
+  panel starts with no kit, so the inventory is empty until a listing.
+- **Not used**: price identification (shop quotes) and engrave hints that narrow a wand to a set of types.
+- **Conduct counters are lower bounds** (counted from what was displayed); the xlogfile's conduct bits are exact.
+- **No turn counter without the `time` option**: rows are then keyed by frame, with `turn: null`.

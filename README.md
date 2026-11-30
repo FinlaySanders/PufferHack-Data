@@ -5,9 +5,11 @@ Recorded human NetHack games, turned into start states for [PufferHack](https://
 A recording (ttyrec) shows what the player saw, not what they held. The tracker reads a game frame by frame and writes
 the hero's state at every step: stats, inventory with what is inside the bags, spells, skills, intrinsics, Luck,
 alignment, prayer timeout. The state at a landmark becomes a start-state spec, which PufferHack builds into a game.
+It reads NetHack 3.6.6 and 3.6.7, the versions NLE plays.
 
 ```
-python ingest.py nao 2023 3.6.6,3.6.7       # a year's ascensions from archive.alt.org -> data/games/nao/PLAYER/STARTTIME/
+make && make test                           # the tracker (build/phtrack) and its tests
+python ingest.py nao 2023                   # a year's ascensions from archive.alt.org -> data/games/nao/PLAYER/STARTTIME/
 python track.py                             # every game -> tracked/traj/GAMEID.jsonl.gz, tracked/games.sqlite
 python library.py build LIB special medusa  # every ascension's state at Medusa -> specs, checkpoints, manifests
 python library.py thin LIB LIB_THIN train   # the same starts with randomly thinned kits
@@ -20,16 +22,17 @@ python check.py                             # the accuracy table below, measured
 | `track.py` | bundles to trajectories and their index |
 | `library.py` | states at a profile point to PufferHack specs and checkpoints; one player in ten held out |
 | `check.py` | accuracy against the end-of-game dumps |
+| `tracker/` | the tracker, in C, with its Python binding and the trajectory reader: `tracker/README.md` |
+| `nethack/` | what the tracker knows about NetHack (the message catalogue, object, monster and level tables) and the tools that make it from the NetHack sources: `nethack/README.md` |
+| `docs/` | how it works: the inputs (`inputs.md`), the tracker (`tracker.md`), its outputs (`outputs.md`), the message catalogue (`messages.md`, `catalogue.md`, `properties.md`), and how right it is (`validation.md`) |
 | `analysis/` | what the tracked games show: kits by profile point and role, where the key items came from, and how far that inference holds; results in `analysis/results/` |
-| `ctrack/` | the tracker, in C: `ctrack/README.md`. `sh ctrack/build.sh` |
-| `tracker/` | what the tracker knows about NetHack (the message catalogue, object and level tables) and the generators that make it from the sources; design notes; the trajectory reader: `tracker/README.md` |
 | `engine/` | `build_ckpts.c`, the one file that uses PufferHack's API. `sh engine/build.sh /path/to/PufferHack` |
-| `fixtures/` | ten whole NAO games (recordings and dumps) for `check.py` |
-| `tests/` | the tracker's tests; `tests/data/` holds the recordings and ground-truth extracts they read |
+| `fixtures/` | ten whole NAO games (recordings and dumps) for `check.py` and CI |
+| `tests/` | the tests; `tests/data/` holds the recordings and ground-truth extracts they read |
 
-A trajectory is one gzipped JSON line per step holding what changed, after a first line with the game's fields, the
-player and the tracker's commit. `tracker.trajectory.at(file, kind, value)` gives the full state at a profile point.
-Trajectories and the index are enough to make start states; the recordings are needed only to track again.
+A trajectory is one gzipped JSON line per step holding what changed, after a first line with the game's fields and
+the tracker's commit (`docs/outputs.md`). `tracker.trajectory.at(file, kind, value)` gives the full state at a profile
+point. Trajectories and the index are enough to make start states; the recordings are needed only to track again.
 
 ## Settings
 
@@ -46,9 +49,13 @@ only in the PufferHack build that made it.
 
 ## Checks
 
-CI (`.github/workflows/ci.yml`) runs on every push: it regenerates every generated file and fails on a difference,
-builds the tracker, runs the tests, runs the tracker under AddressSanitizer and UndefinedBehaviorSanitizer over the
-fixture games (`ctrack/asan.sh`), measures the accuracy table below, and runs the analyses on the fixture games.
+| command | what |
+|---|---|
+| `make test` | the tests: the terminal emulator, the frame layer, the item-name grammar, every pattern against Python `re`, the state rules on synthetic streams and recorded games, the end state against dumps and engine ground truth |
+| `make check` | the accuracy table below, on the fixture games |
+| `make asan` | the tracker under AddressSanitizer and UndefinedBehaviorSanitizer over every fixture game |
+| `make gen` | regenerate every generated file that needs no NetHack source |
+| `make ci` | all of it, as CI (`.github/workflows/ci.yml`) runs it on every push: `make gen` must change nothing, then the tests, the sanitizers, the accuracy table and the analyses on the fixture games |
 
 ## Accuracy
 
@@ -65,7 +72,5 @@ tracker has it with the right class. `check.py` measures this, and CI fails when
 
 Most of what the bag column misses is out of the tracker's reach. In a sample of 300 games (20,629 bag stacks), 3.1% were
 in bags the recording never showed in full (one page of a long menu, or a bag never opened on screen), against 1.4% the
-tracker got wrong, mostly in bags whose contents changed after they were last shown. The tracker reads NetHack 3.6.6
-and 3.6.7, the versions NLE plays. The checks of Luck, alignment, prayer timeout and genocides against the dump, the
-round trip through the engine (spec to built hero to dump), the NLD-NAO route and the tracker's first evaluation
-harness are in the history, last at commit 16777d3.
+tracker got wrong, mostly in bags whose contents changed after they were last shown. More measurements, and the
+earlier ones, are in `docs/validation.md`.

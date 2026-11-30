@@ -9,23 +9,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install numpy pytest
-      - name: generated files are up to date
-        run: |
-          python ctrack/gen_tables.py
-          python ctrack/gen_rx.py
-          python tracker/tools/build_catalog.py
-          python tracker/tools/build_joins.py
-          python tracker/tools/render_appendix.py > tracker/notes/appendix_catalogue.md
-          python tracker/tools/render_props.py > tracker/notes/appendix_props.md
-          git diff --exit-code
-      - run: sh ctrack/build.sh
-      - run: python -m pytest -q tests
-      - run: sh ctrack/asan.sh
-      - run: python check.py
-      - name: analyses run on the fixture games
-        run: |
-          mkdir -p /tmp/ph/data && ln -s $PWD/fixtures /tmp/ph/data/games
-          PHDATA=/tmp/ph python track.py 2
-          PHDATA=/tmp/ph python analysis/kits.py > /dev/null
-          PHDATA=/tmp/ph python analysis/routes.py castle > /dev/null
-          PHDATA=/tmp/ph python analysis/validate_routes.py castle 10 > /dev/null
+      - run: sudo apt-get install -y libbz2-dev zlib1g-dev
+      - run: make ci PY=python

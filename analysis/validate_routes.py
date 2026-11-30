@@ -1,5 +1,5 @@
 # validate_routes.py [POINT] [N] [--out FILE]: how often routes.py's inference is borne out by the messages. For N
-# states drawn at random (seed 1) the game's messages are read off its recordings (ctrack/phtrack --messages), and for each
+# states drawn at random (seed 1) the game's messages are read off its recordings (build/phtrack --messages), and for each
 # kit item the messages of the 5 turns up to its first appearance are searched for the one its route must have printed.
 # An item routed 'found' with such a message nearby is one the inference missed.
 import sys, re, random, sqlite3, collections
@@ -60,7 +60,7 @@ def main():
             rows.append([rt, len(seens), '', ', '.join(f'{a} {round(100 * b / len(seens))}%' for a, b in missed.most_common(3) if b / len(seens) >= 0.005) or 'none'])
     text = [f'# How often the routes at {value} are borne out by the messages', '',
             f'{n} states drawn at random (seed 1), {len(res)} kit items. ' + stamp(False), '',
-            f'For each item, the messages of the {WINDOW} turns up to its first appearance (ctrack/phtrack --messages). '
+            f'For each item, the messages of the {WINDOW} turns up to its first appearance (build/phtrack --messages). '
             'A route with a message of its own is confirmed when that message is there. For the other routes, the last column '
             'is the share with a wish, gift or other route message nearby, that is, items the inference may have missed.', '',
             table(['route', 'items', 'its message found', 'other route messages nearby'], rows)]

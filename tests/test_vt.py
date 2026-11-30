@@ -1,11 +1,11 @@
-"""The terminal emulator (ctrack/vt.c): cursor movement, erasing, scroll regions, character sets, colours, the alternate
+"""The terminal emulator (tracker/vt.c): cursor movement, erasing, scroll regions, character sets, colours, the alternate
 screen, escapes split across writes, UTF-8, and the frame decoding of a recording."""
 import os
 import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from ctrack.binding import ATTR_BOLD, ATTR_DEC, ATTR_REV, COL_DEFAULT, Terminal, decode, process  # noqa: E402
+from tracker.binding import ATTR_BOLD, ATTR_DEC, ATTR_REV, COL_DEFAULT, Terminal, decode, process  # noqa: E402
 
 
 def term(data, rows=6, cols=10, utf8=False):

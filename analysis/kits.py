@@ -1,6 +1,6 @@
 # kits.py [--per-player] [--roles-at POINT ...] [--out FILE]: what ascending heroes have at each profile point, and by
 # role at the points named (default: medusa and castle). Magic resistance and reflection are the properties, from any
-# source (tracker/props.py); items count wherever they are carried, bags included.
+# source (tracker/props.c); items count wherever they are carried, bags included.
 import sys, statistics
 from common import POINTS, OBJ, point, states, ident, flat, at, pmap, weights, share, median, top, table, stamp
 

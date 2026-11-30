@@ -9,7 +9,7 @@ from tracker import trajectory
 POINTS = [('special', 'oracle'), ('special', 'quest_portal'), ('special', 'medusa'), ('special', 'castle'),
           ('special', 'valley'), ('branch', 'vlad'), ('special', 'wizard_tower'), ('special', 'vibrating_square'),
           ('special', 'sanctum'), ('branch', 'endgame')]
-OBJ = {o['name']: o for o in json.load(open(f'{paths.REPO}/tracker/objdata.json'))['objects'] if o.get('name')}
+OBJ = {o['name']: o for o in json.load(open(f'{paths.REPO}/nethack/objdata.json'))['objects'] if o.get('name')}
 
 
 def point(s):

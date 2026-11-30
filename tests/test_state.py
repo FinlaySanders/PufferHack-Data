@@ -1,4 +1,4 @@
-"""State tracker tests (the C tracker, ctrack/): item grammar, prompt letter lists, synthetic tty streams for the
+"""State tracker tests: item grammar, prompt letter lists, synthetic tty streams for the
 message rules, the trajectory writer, and spot checks on the local NAO games and the engine ground-truth corpus."""
 import bz2
 import gzip
@@ -12,13 +12,13 @@ import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from ctrack import binding as c  # noqa: E402
+from tracker import binding as c  # noqa: E402
 from tracker import trajectory  # noqa: E402
 
 REC = os.path.join(ROOT, 'tests/data/human/recordings/')
 DUMP = os.path.join(ROOT, 'tests/data/human/dumplogs/')
 T0 = 1600000000
-OBJ = {x['otyp']: x for x in json.load(open(os.path.join(ROOT, 'tracker/objdata.json')))['objects']}
+OBJ = {x['otyp']: x for x in json.load(open(os.path.join(ROOT, 'nethack/objdata.json')))['objects']}
 
 
 def ttyrec(chunks):
@@ -28,9 +28,9 @@ def ttyrec(chunks):
     return out
 
 
-def status(turn, ac=6, gold=0, hp=14, title=b'Agent the Stripling'):
+def status(turn, ac=6, gold=0, hp=14, xl=1, title=b'Agent the Stripling'):
     return (b'\x1b[23;1H%s            St:16 Dx:12 Co:18 In:9 Wi:10 Ch:7 Lawful\x1b[K'
-            b'\x1b[24;1HDlvl:1 $:%d HP:%d(14) Pw:1(1) AC:%d Xp:1/0 T:%d\x1b[K' % (title, gold, hp, ac, turn))
+            b'\x1b[24;1HDlvl:1 $:%d HP:%d(14) Pw:1(1) AC:%d Xp:%d/%d T:%d\x1b[K' % (title, gold, hp, ac, xl, 20 * (xl - 1), turn))
 
 
 def game(pages, welcome=b'Hello Agent, welcome to NetHack!  You are a lawful female human Valkyrie.', title=b'Agent the Stripling'):
@@ -141,14 +141,14 @@ def test_role_from_status_title():
 
 
 def test_trajectory_roundtrip(tmp_path):
-    """a bundle through ctrack/phtrack and back through tracker/trajectory.py"""
+    """a bundle through build/phtrack and back through tracker/trajectory.py"""
     d = tmp_path / 'g'
     d.mkdir()
     (d / 's.ttyrec.bz2').write_bytes(bz2.compress(game([(b'e - 2 daggers.', {}), (b'You see here a newt corpse.', {}),
                                                         (b'You drop 2 daggers.', {})])))
     (d / 'game.json').write_text(json.dumps({'id': 'test/g', 'version': '3.6.6', 'sessions': ['s.ttyrec.bz2']}))
     out = str(tmp_path / 'g.jsonl.gz')
-    q = json.loads(subprocess.run([os.path.join(ROOT, 'ctrack/phtrack'), str(d), out, 'test'], capture_output=True, text=True,
+    q = json.loads(subprocess.run([os.path.join(ROOT, 'build/phtrack'), str(d), out, 'test'], capture_output=True, text=True,
                                   check=True).stdout)
     assert q['id'] == 'test/g' and q['steps'] > 0
     it = trajectory.read(out)

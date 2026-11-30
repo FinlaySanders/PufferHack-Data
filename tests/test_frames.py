@@ -8,7 +8,7 @@ import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from ctrack.binding import process, split_parts, status  # noqa: E402
+from tracker.binding import process, split_parts, status  # noqa: E402
 
 REC = os.path.join(ROOT, 'tests/data/human/recordings/')
 T0 = 1600000000

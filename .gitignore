@@ -3,8 +3,7 @@ __pycache__/
 *.so
 *.o
 local.env
-src_versions/
+build/
 engine/build_ckpts
-tracker/tools/objdump/dump_objects
-tracker/tools/objdump/dump_monsters
-ctrack/phtrack
+nethack/tools/objdump/dump_objects
+nethack/tools/objdump/dump_monsters

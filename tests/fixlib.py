@@ -7,11 +7,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from ctrack.binding import process, states  # noqa: E402
+from tracker.binding import process, states  # noqa: E402
 
 REC = os.path.join(ROOT, 'tests/data/human/recordings/')
 DUMP = os.path.join(ROOT, 'tests/data/human/dumplogs/')
-SAMPLES = os.path.join(ROOT, 'tests/data/samples/')
 CORPUS = os.path.join(ROOT, 'tests/data/corpus/')
 FIXTURES = os.path.join(ROOT, 'fixtures/nao/')
 

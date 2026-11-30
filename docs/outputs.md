@@ -1,0 +1,154 @@
+# Trajectory and timeline formats
+
+`build/phtrack DIR OUT TRACKER` writes a game's **trajectory**: the hero's state at every step, the file the start-state
+library is built from. `phtrack DIR --timeline OUT` and `tracker/binding.py` give the **timeline** it is made from: one
+row per turn as the tracker saw it, and a summary of the game. Both describe NetHack 3.6.6 and 3.6.7 games, tty or
+curses.
+
+## 1. Trajectory (schema 2)
+
+A gzipped JSON-lines file. `tracker/trajectory.py` reads it: `read(path)` yields the game's fields, then
+`(marks, state)` for every step, each state whole; `at(path, kind, value)` gives the state at one profile point.
+
+**Line 1**: `schema` (2), the game's fields from its xlogfile line (`gameid`, `id`, `source`, `name`, `version`,
+`role`, `race`, `gender0`, `align0`, `death`, `turns`, `maxlvl`, `deathlev`, `deathdnum`, `achieve`, `conduct`,
+`points`, `starttime`, `endtime`) and `tracker`, the tracker's version (`track.py`: its commit).
+
+**Each later line** is one step, a row of the timeline, holding only what changed since the line before: `turn`, `s`
+(the recording session) and `f` (the frame in it) when they change, and each changed part of the state. A part is
+replaced whole, except `stats`, which holds only the stats that changed (`null`: gone).
+
+| part | what |
+|---|---|
+| `stats` | `st st_raw dx co in wi ch align hp hpmax pw pwmax ac xl gold depth dungeon hunger enc conds loc home` from the status lines (below), and `branch`, `special`, `lv` from the level classification (`levels.c`) |
+| `inv` | the inventory, a list of items: `l`, `cls`, `q`, then the description's parts: `base` (the singular name, appearance or type), `otyp` (NLE's object number when the base names one type), `buc`, `spe`, `chg` (charges), `named`, `called`, `pre` (erosion, proofing, grease, poison, dilution words); `worn` (slots); `k`, `u`, `qu`, `cut` as in the timeline; for a container `in` (its contents, each item described the same way), `n_in`, `in_partial`, `in_seen` ([count the game showed, count listed, turn]); for an unidentified item the type it turns out to be: `id`, `id_otyp`, `id_src` (`item`: the end's identification of this item, `key`: of another item with the same name, `label`: the player's own name for it, `end`: the dump), `id_known` (1: the player's name for it already says that type) |
+| `props` | `{p, status, spells, skills}`: properties with their sources (below), the countdowns, the spells known with the turns each is still known for, the skill levels |
+| `conduct` | the conduct counters (below) |
+| `luck` | the Luck the messages account for (`ledger.c`), -10..10; `null` when it cannot be accounted |
+| `unrec` | turns not covered by any recording so far (sessions missing between those kept) |
+| `ll` | the turn of the last full inventory listing |
+| `record`, `record_known`, `prayer`, `anger` | the alignment record, whether it is settled, the prayer timeout and the god's anger (`ledger.c`) |
+| `genocided` | the species genocided by this step |
+
+**Profile points.** A step where the hero first reaches something carries `marks`, a list of `[kind, value]`:
+`maxdepth` (a new deepest level, one mark per level), `level` (`branch:depth`, first arrival), `branch`, `special`
+(a special level, as `levels.c` names it), `xl` (each new experience level), `turn` (1000, 2000, 5000, 10000, 20000,
+30000, 50000, 100000) and `end` (the last step). A marked step also carries `health`, how far to trust its state:
+`stale` (turns since the last full listing, `null` with none), `bag_shown` and `bag_mis` (the containers' item counts
+the game showed, and how far the tracked contents are from them), and `flags`: `no listing`, `bag count` (more than
+20% off), `god angry`, `alignment unsettled`.
+
+## 2. Timeline
+
+**`header`**: `interface` (`tty` or `curses`), `rows` and `cols` (terminal size), `version`, `hero` (`role`, `race`,
+`gender`, `align`, from the welcome message or the caller), `frames` (settled frames), `sessions` (the sessions
+kept, for a game of several).
+
+**`rows`**: a row is written each time the status line's `T:` changes. It describes the state at the end of that
+turn: after every event of every settled frame before the first frame showing the next turn. Several game turns can
+pass between two frames (searching, running), so rows are keyed by the turn values that were shown, not by every
+integer. Games without the `time` option (`T:` never shown) get one row per frame where the inventory or the status
+changed, with `turn: null`.
+
+| key | always | meaning |
+|---|---|---|
+| `type` | yes | `turn` |
+| `turn` | yes | the `T:` value |
+| `s`, `f` | yes | the recording session and its last settled frame of that turn |
+| `t` | yes | that frame's time, microseconds (ttyrec timestamps, server UTC) |
+| `stats` | yes | the bottom lines: `st` (display string), `st_raw` (3..125; 18/xx = 18+xx, 18/** = 118, 19..25 = 119..125), `dx co in wi ch`, `align` (`Lawful`...), `hp hpmax pw pwmax ac`, `xl` and `exp` (with showexp) or `hd` (polymorphed), `score` (showscore; absent while status line 1 is cut at the last column and the digits shown cannot be the whole score, never a stale value), `loc` (`Dlvl:N`, `Home N`, `Fort Ludios`, `Astral Plane`...), `depth` (Dlvl), `home` (quest level), `dungeon` (`main`/`quest`/`ludios`/`endgame`), `gold`, `hunger`, `enc`, `conds` (`Blind`, `Conf`, `Stun`, `Hallu`, `Lev`, `Fly`, `Ride`, `Stone`, `Slime`, `Strngl`, `FoodPois`, `TermIll`, `Deaf`), `title` |
+| `inv` | when the inventory changed | the whole inventory, a list of items (below) |
+| `props` | when the property set changed | `{"p": {prop: [sources]}, "status": {...}, "form": ..., "lycanthropy": true}` (below) |
+| `conduct` | when it changed | counters of conduct-breaking events seen (below) |
+| `disco`, `called` | with `conduct` when knowledge changed | appearance -> identified type learned during play; appearance -> name the player gave it |
+| `ll` | for a bundle | the turn of the last full inventory listing |
+| `log` | when there is one | diagnostics: `use_unknown`, `remove_unmatched`, `partly_eaten` |
+
+### Inventory items
+
+| key | meaning |
+|---|---|
+| `l` | inventory letter (`$` is gold, kept equal to the status line's `$:`) |
+| `t` | the item as the game shows it, without the article: `2 uncursed +0 daggers (alternate weapon; not wielded)`; `null` for a letter known to exist whose description was never seen (`k: placeholder`) |
+| `c` | object class symbol `)[="(%!?+/$*`0_` when known |
+| `q` | quantity |
+| `w` | worn/wielded slots: `weapon`, `swapweapon`, `quiver`, `body`, `cloak`, `helmet`, `gloves`, `boots`, `shield`, `shirt`, `armor` (worn armor of unknown category), `amulet`, `left_ring`, `right_ring`, `blindfold`, `ball` |
+| `k` | how the current description was obtained (`template` also marks a class-only letter that most starting kits of the role and race fill, flagged `u`; it may be absent): `seen` (inventory menu or curses side panel), `seen-cut` (panel row cut at the panel width, completed from the object table and the earlier row), `line` (an `x - item.` message line), `line+` (a pick-up merged into a stack: the count is the sum), `msg` (changed by a message: worn/unworn, erosion, BUC glow, ...), `renamed` (an identification renamed it), `ac-inferred` (armor enchantment from the AC change on wearing, do_wear.c), `inferred` (worn state from the next prompt's candidate list), `template` (role starting kit, `nethack/kits.json`), `placeholder`, `predicted` (a split-off stack whose letter follows invent.c assigninvlet), `restored` (an earlier removal undone by a later candidate list), `status` (gold) |
+| `u` | 1: the item may have changed without a visible message (an unresolved use, a random starting count, ...) |
+| `qu` | 1: the count is a guess (random starting count); it is never taken below 1 |
+| `cut` | 1: the panel row was cut |
+| `id` | the true type, added after the game from the dumplog's identified inventory (`reconcile.c rc_annotate`): an appearance or "called" name maps to the type it had in this game |
+| `in` | container contents seen (put in / take out messages, "Contents of" windows), descriptions without articles |
+| `in_partial` | 1: `in` is known to be incomplete (contents never listed, or the "containing N items" count differs) |
+| `in_seen` | [the count the game last showed ("containing N items"), the count listed then, that turn] |
+
+`binding.doname(t)` gives the item-name grammar's reading of a description (`doname.c`): `parse` (`quan`, `buc`, `spe`,
+`eros1`/`eros2` with their words, `proof`, `greased`, `poisoned`, `partly_eaten`, `diluted`, `empty`, `lock`, `base`
+(xname), `called`, `named`, `contains`, `recharged`/`charges`, `lit`, `price_kind`/`price`, `sfx`, `worn`), its
+rendering, singular and plural, and `types`, the object types the base can be (one for an identified name, the whole
+shuffled group for an appearance, o_init.c).
+
+### Properties
+
+`props.p` maps a property name (prop.h names in lower case: `fire_res`, `see_invis`, `telepat`, `fast`,
+`reflecting`, `antimagic`, `levitation`, `blinded`, ...) to its sources:
+
+| source | meaning |
+|---|---|
+| `exper` / `race` | role or race level table (attrib.c, `catalog_meta.json level_intrinsics`) at the current `xl` |
+| `outside` | a gain message: corpse (eat.c givit), prayer gift, wand of speed monster, crowning, fountain, throne, starting kit (Knight jumping, u_init.c:709)... |
+| `proof` | a message that shows the property is held (a resisted ray, a teleport-control prompt); when unidentified equipment was worn at the time, it lapses at the next equipment change |
+| `enlight` | listed in an enlightenment window, not otherwise explained (same lapse rule) |
+| `item:<l>` | worn armor/accessory `<l>` whose identified type has this property (objects.c oc_oprop) |
+| `artifact:<l>` | artifact `<l>` wielded/worn or carried (artilist.h) |
+| `form` | the polymorph form (status title while `HD:` shows) has it (polyself.c set_uasmon, monst.c flags) |
+| `status` | shown on the status line (`Blind`, `Conf`, `Lev`, `Fly`, ...) |
+| `timed` | a timed effect announced by a message (potion of speed, invisibility) |
+
+`props.status` holds countdowns announced by messages (`stoned`, `slimed`, `strangled`, `sick`, ... with the turn
+they started); `props.form` is the polymorph form while the status line shows `HD:`.
+Extrinsics of unidentified worn items are not listed (the player cannot know them); the end-of-game comparison adds
+them from the true types (`reconcile.props.with_identities`).
+
+### Conduct counters
+
+`wishes` (one per wish prompt run, zap.c makewish), `prayers` ("You begin praying"), `ate` (meals started: eat prompts
+answered, floor meals accepted, tins eaten; a resumed meal is not counted again, eat.c doeat),
+`read`, `polyself`, `genocides`, `engraved_elbereth`, `artifact_wishes` (not filled yet). They count what was seen,
+so they are lower bounds when messages were missed.
+
+**`summary`**
+
+| key | meaning |
+|---|---|
+| `hero`, `turns` (rows), `final_turn`, `final_stats`, `final_inv`, `final_props` | the end of the recordings |
+| `conduct`, `disco`, `called`, `spells` | knowledge at the end (`spells`: spell menu rows and learned spells) |
+| `final_identified`, `final_contents` | the inventory and container listings shown at the end-of-game disclosure, if shown; never applied to the state |
+| `final_attributes` | properties parsed from the end-of-game attributes window, if shown; never applied to the state |
+| `luck_obs` | what the messages showed of Luck and the alignment record, for the ledgers |
+| `end_f` | frame of the first end-of-game message (death, a disclosure question); the state is frozen from there |
+| `disco_doubt` | identifications that an amnesia event (scroll, mind flayer) may have erased |
+| `messages`, `windows`, `panels` | frame-layer counts |
+| `reconcile` | with a dump: the comparison with it (below) |
+
+`reconcile` (`reconcile.c`):
+- `complete`: the recordings reach the dump's move count (otherwise they are part of a longer game and the comparison
+  describes how far the state moved after them);
+- `status`: fields compared and how many are equal;
+- `inventory`: counts of letters in both, `missing`/`extra` letters, `type` (same, appearance, called, partial,
+  mismatch, placeholder), `quan_equal`, `buc_shown`/`buc_equal`, `spe_shown`/`spe_equal`, `worn_equal`, with the
+  disagreements;
+- `identities`: appearance -> true type, from the letters present in both;
+- `true_names`: letter -> identified description at the end;
+- `containers`: the dump's container listings;
+- `props`: the dump's Final Attributes and Final Status properties against the tracker's (only properties
+  enlightenment can report), plain and `with_identities`;
+- `conduct`: the dump's conduct lines, the tracker's counters, and `wishes` as (tracker, dump).
+
+## 3. Object numbers
+
+`nethack/objdata.json` `otyp` is the objects.c index with MAIL defined (stock 3.6.6 unixconf.h): from the scroll of
+mail (otyp 339) on, it is one higher than NLE's (NLE is built without MAIL, 453 objects; blank paper is 339 there).
+Every object also carries `nle_otyp` (None for the scroll of mail), and `nethack/nle_objects.json` maps identified
+names to NLE otyps (`by_name`); the item-name grammar does the lookup for a display base that names one type (the
+trajectory's `otyp`). Start-state synthesis must go through these, by name, never through `otyp` (nethack/tools/build_nle_otyp.py).

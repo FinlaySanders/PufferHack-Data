@@ -1,4 +1,4 @@
-# trajectory.py: a game's trajectory as ctrack/phtrack writes it (schema 2), the hero's state at every step of its
+# trajectory.py: a game's trajectory as build/phtrack writes it (schema 2), the hero's state at every step of its
 # recordings, one gzipped JSON line per step holding only what changed. Line 1: {'schema', the game's fields, 'tracker'}.
 # A step line: 'turn', 's' (recording session) and 'f' (frame in it) when they change, each changed part of the state
 # ('stats' holds the changed stats, null: gone), and at a profile point 'marks' [[kind, value]] and 'health' (how far to

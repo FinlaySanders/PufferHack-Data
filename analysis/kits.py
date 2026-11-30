@@ -3,6 +3,7 @@
 # source (tracker/props.c); items count wherever they are carried, bags included.
 import sys, statistics
 from common import POINTS, OBJ, point, states, ident, flat, at, pmap, weights, share, median, top, table, stamp
+import paths
 
 FLAGS = [('MR', lambda r: 'antimagic' in r['props']), ('reflection', lambda r: 'reflecting' in r['props']),
          ('both', lambda r: {'antimagic', 'reflecting'} <= r['props']), ('speed', lambda r: 'fast' in r['props']),
@@ -30,6 +31,8 @@ def load(kind, value):
 
 
 def main():
+    if paths.want_help():
+        paths.usage(__file__)
     args = sys.argv[1:]
     pp = '--per-player' in args
     out = args[args.index('--out') + 1] if '--out' in args else None

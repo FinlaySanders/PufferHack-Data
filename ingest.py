@@ -138,8 +138,8 @@ def nao(year, deep=None, versions=VERSIONS):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2 or sys.argv[1] not in ('nao', 'sessions') or (sys.argv[1] == 'nao' and len(sys.argv) < 3):
-        sys.exit('usage: ingest.py nao YEAR [MAXLVL] | ingest.py sessions')
+    if paths.want_help() or len(sys.argv) < 2 or sys.argv[1] not in ('nao', 'sessions') or (sys.argv[1] == 'nao' and len(sys.argv) < 3):
+        paths.usage(__file__, 0 if paths.want_help() else 2)
     if sys.argv[1] == 'nao':
         nao(sys.argv[2], *map(int, sys.argv[3:4]))
     elif sys.argv[1] == 'sessions':

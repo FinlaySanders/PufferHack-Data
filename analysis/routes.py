@@ -116,6 +116,8 @@ def route(v):
 
 
 def main():
+    if paths.want_help():
+        paths.usage(__file__)
     args = sys.argv[1:]
     pp = '--per-player' in args
     out = args[args.index('--out') + 1] if '--out' in args else None

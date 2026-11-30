@@ -1,6 +1,6 @@
 # library.py: start states for PufferHack from tracked human games.
 #   library.py build OUT KIND VALUE [N [LEVEL ...]]: every ascension's state at a profile point (track.py's index: first
-#     arrival; versions VERSIONS; the pack listed in full in the last WINDOW turns; no health flag, the trajectory health, tracker/snap.c),
+#     arrival; versions VERSIONS; the pack listed in full in the last WINDOW turns; no health flag (the trajectory's health, tracker/snap.c)),
 #     written as a ph_build spec (PufferHack src/ph_build.c) and built there with the trainer's options ->
 #     OUT/manifest{,_train,_heldout}.tsv; one player in ten is held out. N: the first N only (0: all). LEVEL: spec level
 #     lines; the same heroes are put there instead, each on one of them
@@ -429,4 +429,7 @@ def ckpts(out):
 
 
 if __name__ == '__main__':
-    {'build': build, 'thin': thin, 'ckpts': ckpts}[sys.argv[1]](*sys.argv[2:])
+    cmds = {'build': build, 'thin': thin, 'ckpts': ckpts}
+    if paths.want_help() or len(sys.argv) < 3 or sys.argv[1] not in cmds:
+        paths.usage(__file__, 0 if paths.want_help() else 2)
+    cmds[sys.argv[1]](*sys.argv[2:])

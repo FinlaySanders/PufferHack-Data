@@ -21,7 +21,7 @@ G = ('gameid', 'file', 'name', 'id', 'version', 'role', 'race', 'gender0', 'alig
 
 def version():
     git = lambda *a: subprocess.run(['git', '-C', paths.REPO, *a], capture_output=True, text=True).stdout.strip()
-    dirty = git('status', '--porcelain', '--untracked-files=no', '--', '.', ':!README.md', ':!accuracy_full.json')  # the measured outputs
+    dirty = git('status', '--porcelain', '--untracked-files=no', '--', '.', ':!README.md', ':!analysis/results')  # the measured outputs
     return git('rev-parse', '--short', 'HEAD') + ('-dirty' if dirty else '')
 
 
@@ -80,6 +80,8 @@ def index(pool):
 
 
 if __name__ == '__main__':
+    if paths.want_help() or (len(sys.argv) > 1 and not sys.argv[1].isdigit()):
+        paths.usage(__file__, 0 if paths.want_help() else 2)
     workers = int(sys.argv[1]) if len(sys.argv) > 1 else 24
     dirs = sorted(os.path.dirname(f) for f in glob.glob((sys.argv[2] if len(sys.argv) > 2 else f'{paths.GAMES}/*/*/*') + '/game.json'))
     os.makedirs(f'{paths.OUT}/traj', exist_ok=True)

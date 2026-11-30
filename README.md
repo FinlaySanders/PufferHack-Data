@@ -16,6 +16,8 @@ python library.py thin LIB LIB_THIN train   # the same starts with randomly thin
 python check.py                             # the accuracy table below, measured
 ```
 
+Each script prints its usage with `--help`.
+
 | path | what |
 |---|---|
 | `ingest.py` | sources to game bundles: `game.json` (the xlogfile line, an id `SOURCE/PLAYER/STARTTIME`, the recordings in order), the recordings, `dump.txt` |

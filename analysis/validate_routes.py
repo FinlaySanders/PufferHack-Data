@@ -38,6 +38,8 @@ def one(job):
 
 
 def main():
+    if paths.want_help():
+        paths.usage(__file__)
     args = sys.argv[1:]
     out = args[args.index('--out') + 1] if '--out' in args else None
     pos = [a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] != '--out')]

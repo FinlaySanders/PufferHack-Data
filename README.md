@@ -28,7 +28,7 @@ Each script prints its usage with `--help`.
 | `nethack/` | what the tracker knows about NetHack (the message catalogue, object, monster and level tables) and the tools that make it from the NetHack sources: `nethack/README.md` |
 | `docs/` | how it works: the inputs (`inputs.md`), the tracker (`tracker.md`), its outputs (`outputs.md`), the message catalogue (`messages.md`, `catalogue.md`, `properties.md`), and how right it is (`validation.md`) |
 | `analysis/` | what the tracked games show: kits by profile point and role, where the key items came from, and how far that inference holds; results in `analysis/results/` |
-| `engine/` | `build_ckpts.c`, the one file that uses PufferHack's API. `sh engine/build.sh /path/to/PufferHack` |
+| `engine/` | `build_ckpts.c`, the one file that uses PufferHack's API, which `library.py` runs to build checkpoints. `make engine` |
 | `fixtures/` | ten whole NAO games (recordings and dumps) for `check.py` and CI |
 | `tests/` | the tests; `tests/data/` holds the recordings and ground-truth extracts they read |
 

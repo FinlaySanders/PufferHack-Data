@@ -4,6 +4,8 @@
 # make asan      phtrack under AddressSanitizer and UBSan over every fixture game, in every mode
 # make gen       every generated file that needs no NetHack source (nethack/README.md has the rest)
 # make ci        what CI runs: gen and no difference, test, asan, check, and the analyses on the fixture games
+# make engine    engine/build_ckpts, against the built PufferHack checkout PUFFERHACK (local.env or the environment)
+-include local.env
 PY ?= python3
 SRC := $(wildcard tracker/*.c)
 LIB_SRC := $(filter-out tracker/phtrack.c,$(SRC))
@@ -55,7 +57,13 @@ ci: gen
 	git diff --exit-code
 	$(MAKE) test asan check analyses
 
+engine: engine/build_ckpts
+
+engine/build_ckpts: engine/build_ckpts.c
+	@test -n "$(PUFFERHACK)" || { echo "make engine: set PUFFERHACK (local.env or the environment) to a built PufferHack checkout"; exit 2; }
+	sh engine/build.sh $(PUFFERHACK)
+
 clean:
 	rm -rf build
 
-.PHONY: all test check asan gen analyses ci clean
+.PHONY: all test check asan gen analyses ci engine clean

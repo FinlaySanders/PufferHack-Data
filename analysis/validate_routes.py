@@ -1,8 +1,9 @@
 # validate_routes.py [POINT] [N] [--out FILE]: how often routes.py's inference is borne out by the messages. For N
-# states drawn at random (seed 1) the game's messages are read off its recordings (build/phtrack --messages), and for each
-# kit item the messages of the 5 turns up to its first appearance are searched for the one its route must have printed.
+# states (a fixed draw: the states whose games hash first, so adding games does not reshuffle it) the game's messages
+# are read off its recordings (build/phtrack --messages), and for each kit item the messages of the 5 turns up to its
+# first appearance are searched for the one its route must have printed.
 # An item routed 'found' with such a message nearby is one the inference missed.
-import sys, re, random, sqlite3, collections
+import sys, re, os, hashlib, sqlite3, collections
 from common import point, states, pmap, table, stamp
 import subprocess
 import paths, routes, track
@@ -46,7 +47,7 @@ def main():
     kind, value = point(pos[0] if pos else 'castle')
     n = int(pos[1]) if len(pos) > 1 else 300
     jobs = [(f, p, kind, value) for f, p in states(kind, value)]
-    random.Random(1).shuffle(jobs)
+    jobs.sort(key=lambda j: hashlib.sha256(os.path.basename(j[0]).encode()).hexdigest())
     res = [x for r in pmap(routes_job, jobs[:n]) if r for x in r]
     if not res:
         sys.exit(f'no kit items at {value}')
@@ -61,7 +62,7 @@ def main():
             missed = collections.Counter(name for s in seens for name in s)
             rows.append([rt, len(seens), '', ', '.join(f'{a} {round(100 * b / len(seens))}%' for a, b in missed.most_common(3) if b / len(seens) >= 0.005) or 'none'])
     text = [f'# How often the routes at {value} are borne out by the messages', '',
-            f'{n} states drawn at random (seed 1), {len(res)} kit items. ' + stamp(False), '',
+            f'{n} states (the ones whose game hashes first), {len(res)} kit items. ' + stamp(False), '',
             f'For each item, the messages of the {WINDOW} turns up to its first appearance (build/phtrack --messages). '
             'A route with a message of its own is confirmed when that message is there. For the other routes, the last column '
             'is the share with a wish, gift or other route message nearby, that is, items the inference may have missed.', '',

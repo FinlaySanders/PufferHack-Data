@@ -9,7 +9,7 @@ pack listed in full in the last 1,000 turns, no health flag), and writes a Markd
 |---|---|
 | `kits.py` | at each profile point from the Oracle to the Planes: turn, experience level, HP, AC, magic resistance, reflection, speed, telepathy, free action and five key items; by role at Medusa and the Castle: body armour, cloak, weapon |
 | `routes.py POINT` | where the weapon wielded at the point, and the items giving magic resistance and reflection, came from: wish, altar gift, crowning, fountain dip, dragon scales enchanted, the Sokoban prize, Medusa's island, the quest, the starting kit, or found |
-| `validate_routes.py POINT N` | how often those routes are borne out by the messages, on N states drawn at random |
+| `validate_routes.py POINT N` | how often those routes are borne out by the messages, on N states (a fixed draw by a hash of the game, which adding games does not reshuffle) |
 
 ## How the routes are inferred
 

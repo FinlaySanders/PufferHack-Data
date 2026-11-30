@@ -61,7 +61,7 @@ engine: engine/build_ckpts
 
 engine/build_ckpts: engine/build_ckpts.c
 	@test -n "$(PUFFERHACK)" || { echo "make engine: set PUFFERHACK (local.env or the environment) to a built PufferHack checkout"; exit 2; }
-	sh engine/build.sh $(PUFFERHACK)
+	gcc -O2 engine/build_ckpts.c -I$(PUFFERHACK)/include -L$(PUFFERHACK)/build -lpufferhack -Wl,-rpath,$(PUFFERHACK)/build -o $@
 
 clean:
 	rm -rf build

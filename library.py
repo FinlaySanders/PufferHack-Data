@@ -4,14 +4,17 @@
 #     written as a ph_build spec (PufferHack src/ph_build.c) and built there with the trainer's options ->
 #     OUT/manifest{,_train,_heldout}.tsv; one player in ten is held out. N: the first N only (0: all). LEVEL: spec level
 #     lines; the same heroes are put there instead, each on one of them
-#   library.py thin SRC OUT train|tiers [N]: the specs of a built library with each kit thinned (built by `ckpts`).
+#   library.py thin SRC OUT train|tiers|draws [N]: the specs of a built library with each kit thinned (built by `ckpts`).
 #     Every item of a start has one fixed uniform draw u; the kit at keep fraction f holds the items with u < f, so kits
-#     are nested across fractions and f = 1 is the human's kit. An item inside a bag has its own draw, and goes when its
-#     bag goes. The four quest items are never dropped. XL, HP, stats, intrinsics and divine protection (the full
+#     are nested across fractions and f = 1 is the human's kit. An item inside a bag has its own draw like any other, and
+#     a bag stays while anything in it stays, so every item stays with probability f wherever it is carried. The four
+#     quest items are never dropped. XL, HP, stats, intrinsics and divine protection (the full
 #     build's, SRC/results.tsv) stay the human's; AC follows the armour that is left. Every state of a start is made on
 #     one map (levelseed = the start's number).
 #       train: every start of SRC/manifest_train.tsv once, f its own uniform draw -> OUT/manifest_train.tsv
 #       tiers: the first N starts of SRC/manifest_heldout.tsv at f = 1 0.75 0.5 0.25 0 -> OUT/manifest_fNN.tsv
+#       draws: the first N starts of SRC/manifest_heldout.tsv DRAWS times each, every time with its own draws and f
+#         -> OUT/manifest_draws.tsv (item effects measured within a start)
 #   library.py ckpts OUT: the checkpoints of a thinned library and its manifests, with this PufferHack build
 # Unknown to the tracker and so set to defaults in a spec: base attributes hidden by gauntlets of power; divine protection
 # comes from the AC (engine/build_ckpts.c). What is inside the bags, the spells with the turns each is still known for and
@@ -343,6 +346,7 @@ def build(out, pt, pv, n=0, *levels):
 
 
 TIERS = (1.0, 0.75, 0.5, 0.25, 0.0)
+DRAWS = 8
 QUEST = re.compile(r'Amulet of Yendor|Bell of Opening|Candelabrum of Invocation|Book of the Dead')
 FLAG = re.compile(r'^(?:worn|wield|swap|twoweap|quiver|lring|rring|unid|nobuc|noench|(let|in)=(.))$')
 
@@ -360,23 +364,25 @@ def flags(ln):
 
 
 def thin_spec(name, spec, f, prot):
-    """every item line has its own draw, the ones inside a bag too; a bag that goes takes what it holds with it, and a
-    bag holding a quest item stays"""
+    """every item line has its own draw, the ones inside a bag too, and the quest items always stay; a bag stays while
+    anything in it stays (and the bag holding that bag)"""
     lines = spec.splitlines()
+    items = [ln for ln in lines if ln.startswith('item ')]
     quest = lambda ln: QUEST.search(ln) and 'cheap plastic' not in ln
-    stay, grew = {flags(ln)[1] for ln in lines if ln.startswith('item ') and quest(ln)}, True
-    while grew:  # a container inside a container
-        more = {flags(ln)[1] for ln in lines if ln.startswith('item ') and flags(ln)[0] in stay} - stay
-        grew = bool(more - {None})
-        stay |= more
-    out, kept, i, gone = [], [], 0, set()
+    keep = [U(f'{name}:{i}') < f or bool(quest(ln)) for i, ln in enumerate(items, 1)]
+    at = {flags(ln)[0]: k for k, ln in enumerate(items) if flags(ln)[0]}
+    grew = True
+    while grew:
+        grew = False
+        for k, ln in enumerate(items):
+            box = at.get(flags(ln)[1])
+            if keep[k] and box is not None and not keep[box]:
+                keep[box] = grew = True
+    out, kept, i = [], [], 0
     for ln in lines:
         if ln.startswith('item '):
             i += 1
-            let, box = flags(ln)
-            if box in gone or not (U(f'{name}:{i}') < f or quest(ln) or (let and let in stay)):
-                if let:
-                    gone.add(let)
+            if not keep[i - 1]:
                 continue
             kept.append(ln[5:])
         if ln.startswith('level '):
@@ -396,9 +402,15 @@ def thin(src, out, mode, n=0):
     meta, jobs = {}, []
     for name, opts, _ in rows:
         text0 = open(specf[name]).read()
-        for f in ((U(name + ':f'),) if mode == 'train' else TIERS):
-            new = name if mode == 'train' else f'{name}_f{round(100 * f):02d}'  # the leading number seeds the map: one map per start
-            text, kept, total = thin_spec(name, text0, f, prot[name])
+        # the leading number of a name seeds the map: one map per start
+        if mode == 'train':
+            states = [(name, name, U(name + ':f'))]
+        elif mode == 'draws':
+            states = [(f'{name}_d{k}', f'{name}_d{k}', U(f'{name}_d{k}:f')) for k in range(DRAWS)]
+        else:
+            states = [(f'{name}_f{round(100 * f):02d}', name, f) for f in TIERS]
+        for new, seed, f in states:
+            text, kept, total = thin_spec(seed, text0, f, prot[name])
             open(f'{out}/specs/{new}.spec', 'w').write(text)
             meta[new] = {'src': name, 'f': f, 'items': total, 'kept': kept}
             jobs.append(f'{new}\t{opts}\t{out}/specs/{new}.spec\n')
@@ -416,10 +428,12 @@ def ckpts(out):
     mode, rows = t['mode'], t['rows']
     res = _run(f'{out}/build_manifest.tsv', out)
     ok = lambda new: res.get(new, {}).get('rc') == '0'  # as the source library: a skipped item is not a failed start
-    if mode == 'train':
-        good = [(name, opts) for name, opts, _ in rows if ok(name)]
-        open(f'{out}/manifest_train.tsv', 'w').writelines(f'{n_}\t{o_}\t{out}/ckpt/{n_}.ckpt\n' for n_, o_ in good)
-        print(f'{out}: {len(good)} of {len(rows)} built')
+    if mode in ('train', 'draws'):
+        names = [(name, opts) for name, opts, _ in rows] if mode == 'train' else \
+            [(f'{name}_d{k}', opts) for name, opts, _ in rows for k in range(DRAWS)]
+        good = [(n_, o_) for n_, o_ in names if ok(n_)]
+        open(f'{out}/manifest_{mode}.tsv', 'w').writelines(f'{n_}\t{o_}\t{out}/ckpt/{n_}.ckpt\n' for n_, o_ in good)
+        print(f'{out}: {len(good)} of {len(names)} built')
         return
     tag = lambda f: f'f{round(100 * f):02d}'
     good = [r for r in rows if all(ok(f'{r[0]}_{tag(f)}') for f in TIERS)]  # the same starts, in the same order, in every tier

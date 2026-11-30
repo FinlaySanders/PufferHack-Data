@@ -1,4 +1,4 @@
-"""The terminal emulator (tracker/vt.c): cursor movement, erasing, scroll regions, character sets, colours, the alternate
+"""The terminal emulator (tracker/src/vt.c): cursor movement, erasing, scroll regions, character sets, colours, the alternate
 screen, escapes split across writes, UTF-8, and the frame decoding of a recording."""
 import os
 import struct

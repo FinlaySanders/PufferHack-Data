@@ -7,9 +7,9 @@
 # make engine    engine/build_ckpts, against the built PufferHack checkout PUFFERHACK (local.env or the environment)
 -include local.env
 PY ?= python3
-SRC := $(wildcard tracker/*.c)
-LIB_SRC := $(filter-out tracker/phtrack.c,$(SRC))
-DEPS := $(SRC) $(wildcard tracker/*.h tracker/tables/*)
+SRC := $(wildcard tracker/src/*.c)
+LIB_SRC := $(filter-out tracker/src/phtrack.c,$(SRC))
+DEPS := $(SRC) $(wildcard tracker/src/*.h tracker/tables/*)
 CFLAGS := -O2 -Wall -Wno-unused-function -Itracker/tables
 LIBS := -lbz2 -lz -lm
 

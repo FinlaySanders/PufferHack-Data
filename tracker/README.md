@@ -7,6 +7,8 @@ intrinsics and extrinsics with their source, spells, skills, Luck, alignment, pr
 game's end-of-game dump it also checks the final state and learns the true type of every appearance the game
 identified. It reads NetHack 3.6.6 and 3.6.7, the versions NLE plays. How it works, in full: `docs/tracker.md`.
 
+The C is in `src/`, by layer:
+
 | layer | files | what it does |
 |---|---|---|
 | terminal | `vt.c` | replays the ttyrec records through a terminal emulator |

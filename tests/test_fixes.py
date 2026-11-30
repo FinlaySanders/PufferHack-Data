@@ -2,7 +2,7 @@
 reviews REVIEW_0 and REVIEW_1 are in the history at commit 16777d3), on the local NAO recordings (data/human), the
 engine ground truth (data/corpus, data/var_disclose), a fixture game, and source-true synthetic streams
 (tests/test_state.py game(); the expected states follow the cited NetHack 3.6.6 source). Frame numbers are settled
-frames of the frame layer (tracker/frames.c)."""
+frames of the frame layer (tracker/src/frames.c)."""
 import gzip
 import json
 import os

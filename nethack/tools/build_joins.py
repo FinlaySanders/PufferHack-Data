@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # build_joins.py: nethack/joins.json, the message formats that contain an internal two-space break (e.g. allmain.c:49
 # "You are lucky!  Full moon tonight."), from the raw pline extraction of every version (nethack/raw/msgs_*.json).
-# tracker/frames.c uses it (through gen_tables.py) to rejoin the two-space parts of a tty page / curses line that belong to one message.
+# tracker/src/frames.c uses it (through gen_tables.py) to rejoin the two-space parts of a tty page / curses line that belong to one message.
 import glob, json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

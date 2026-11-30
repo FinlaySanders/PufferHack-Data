@@ -1,4 +1,4 @@
-"""tracker/doname.c, the item-name grammar, on the texts of tests/data/doname.jsonl.gz (the texts the tracker handed to it
+"""tracker/src/doname.c, the item-name grammar, on the texts of tests/data/doname.jsonl.gz (the texts the tracker handed to it
 on 32 games, and every object, appearance and artifact name, singular and plural) against what the Python tracker it
 was ported from (tracker/doname.py at commit dda3e9a) gave for each."""
 import gzip

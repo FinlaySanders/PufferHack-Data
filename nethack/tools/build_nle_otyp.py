@@ -51,7 +51,7 @@ def main():
             names.setdefault(n, x['nle_otyp'])
     out = {'note': 'identified object name (objnam.c xname as the tracker shows it, or the bare objects.c name) -> NLE '
                    'otyp (NetHack 3.6.6 without MAIL, NUM_OBJECTS = %d); appearances are not keys: use the dumplog '
-                   'identities (tracker/reconcile.c rc_annotate) first' % N.NUM_OBJECTS,
+                   'identities (tracker/src/reconcile.c rc_annotate) first' % N.NUM_OBJECTS,
            'num_objects': N.NUM_OBJECTS, 'by_name': names,
            'objects': [{'nle_otyp': x['nle_otyp'], 'name': full_name(x) if x['name'] else None, 'desc': x['desc'],
                         'cls': x['cls']} for x in o['objects'] if x['nle_otyp'] is not None]}

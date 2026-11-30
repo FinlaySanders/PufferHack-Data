@@ -1,6 +1,6 @@
 # check.py [--write] [--full GLOB]: how right the tracker is, measured on recorded games whose end-of-game dump says what
 # the hero really held. The tracker sees the recordings only, never the dump; a game counts when its recording runs to its
-# last turn. Each game is measured by `build/phtrack DIR --check` (tracker/check.c):
+# last turn. Each game is measured by `build/phtrack DIR --check` (tracker/src/check.c):
 #   carried items  the dump's inventory letters the tracker holds with the right object type (an item it never saw
 #                  identified is right when it has the letter and the class)
 #   bag stacks     the stacks the dump lists inside containers that the tracker lists too, by object type; as for carried

@@ -43,7 +43,7 @@ The sequences the recordings use:
 | tty | `CUP ESC[r;cH`, `ESC[H`, `ESC[K`, `ESC[nJ`, `ESC[A`, `ESC[C`, BS, CR, LF; SGR `0 1 7 4 24 30-37`; `?1049h/l`; DEC graphics via `ESC(0`/`ESC(B` (and `ESC)0` with SO/SI); 256-colour `38;5;N`, N < 8, under some terminfo |
 | curses | everything in the tty row, plus `ESC[t;br` (DECSTBM), `ESC[nS`/`ESC[nT` (scroll the region up/down), `ESC M` (RI), `ESC[nX` (ECH), `ESC[nd` (VPA), `ESC[nG` (CHA), `?25l/h`, `?12l`, `?7l/h` (autowrap), `?1h/l`, `ESC=`/`ESC>`, `ESC7/8`, SGR `0;1`, `0;7`, `0;1;7`, `39;49`, `44`/`48;5;4` backgrounds; 256-colour streams use `38;5;N` and OSC `ESC]4;N;rgb:..ESC\` (palette setup) |
 
-`tracker/vt.c` implements all of them; no recording checked used a sequence it does not know.
+`tracker/src/vt.c` implements all of them; no recording checked used a sequence it does not know.
 
 - **Symbols** (`dat/symbols`):
   - ASCII.

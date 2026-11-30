@@ -1,6 +1,6 @@
 """The C tracker from Python, for the tests and the generator tools: build/libtracker.so through ctypes (`make` builds
 it). track() and states() run a game the way build/phtrack does; process() and status() are the frame layer and the
-status parser; doname() the item-name grammar; Terminal and decode() the terminal emulator (tracker/vt.c)."""
+status parser; doname() the item-name grammar; Terminal and decode() the terminal emulator (tracker/src/vt.c)."""
 import bz2
 import ctypes
 import json

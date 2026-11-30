@@ -1,4 +1,4 @@
-"""tracker/rx.c against Python `re`: match, search and fullmatch of every tracker pattern (tracker/patterns.txt and the
+"""tracker/src/rx.c against Python `re`: match, search and fullmatch of every tracker pattern (tracker/patterns.txt and the
 catalogue's, as gen_rx.py compiles them) on every text of tests/data/messages.txt.gz (the messages, window and panel lines
 of 32 games) and tests/data/names.txt.gz, all group spans."""
 import ctypes

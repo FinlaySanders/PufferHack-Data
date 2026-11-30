@@ -526,20 +526,21 @@ static int s_cmp(const void *a, const void *b) {
     return c ? c : x->n - y->n;
 }
 
-/* rows, sessions and what the summary takes from the tracker, as one JSON object */
-const char *tk_json(void *h, int64_t *len) {
+/* rows, sessions and what the summary takes from the tracker, as one JSON object the caller frees; the rows,
+ * sessions and probes are handed over (freed as they are copied), so call it once, last */
+char *tk_json(void *h, int64_t *len) {
     Tk *k = h;
     Tracker *tr = &k->tr;
-    Buf *b = &k->tmp;
-    b->n = 0;
+    Buf out = {0}, *b = &out;
+    #define HAND(x) (bput(b, (x).p, (x).n), free((x).p), (x) = (Buf){0})
     bs(b, "{\"version\":"); bstr(b, tr->version);
     bs(b, ",\"hero\":{");
     S *hv[] = {&tr->hero.role, &tr->hero.race, &tr->hero.gender, &tr->hero.align};
     static const char *const HK[] = {"role", "race", "gender", "align"};
     for (int i = 0, any = 0; i < 4; i++) if (hv[i]->p) { bs(b, any++ ? ",\"" : "\""); bs(b, HK[i]); bs(b, "\":"); bstr(b, *hv[i]); }
-    bs(b, "},\"rows\":["); bput(b, k->rows.p, k->rows.n);
-    bs(b, "],\"sessions\":["); bput(b, k->sessions.p, k->sessions.n);
-    bs(b, "],\"lvmsgs\":["); bput(b, k->lvmsgs.p, k->lvmsgs.n);
+    bs(b, "},\"rows\":["); HAND(k->rows);
+    bs(b, "],\"sessions\":["); HAND(k->sessions);
+    bs(b, "],\"lvmsgs\":["); HAND(k->lvmsgs);
     bs(b, "],\"conduct\":{");
     for (int i = 0; i < 8; i++) { bs(b, i ? ",\"" : "\""); bs(b, CONDUCT[i]); bs(b, "\":"); bi(b, tr->conduct[i]); }
     bs(b, "},\"disco\":{");
@@ -584,7 +585,8 @@ const char *tk_json(void *h, int64_t *len) {
     bs(b, ",\"inv_order\":"); bstr(b, (S){tr->inv.order, tr->inv.n});
     bs(b, ",\"end_props\":"); props_state(tr, b);
     bs(b, ",\"end_pending\":"); bi(b, tr->pending.n);
-    bs(b, ",\"probes\":["); bput(b, k->probes.p, k->probes.n); bs(b, "]");
+    bs(b, ",\"probes\":["); HAND(k->probes); bs(b, "]");
+    #undef HAND
     if (tr->disco_doubt.n) qsort(tr->disco_doubt.v, tr->disco_doubt.n, sizeof(S), s_cmp);
     bs(b, ",\"disco_doubt\":[");
     for (int i = 0; i < tr->disco_doubt.n; i++) { if (i) bs(b, ","); bstr(b, tr->disco_doubt.v[i]); }

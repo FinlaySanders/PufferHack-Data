@@ -223,7 +223,7 @@ void props_skill_advanced(Tracker *tr, S skill);
 /* ---- track.c */
 void *tk_new(const char *version, int wizard, int ll, const char *role, const char *race, const char *gender, const char *align);
 void tk_session(void *h, const uint8_t *buf, int64_t n, Levels *lv, int si, int multi);
-const char *tk_json(void *h, int64_t *len);
+char *tk_json(void *h, int64_t *len);  /* the caller frees it; call once, last */
 void tk_free(void *h);
 void tk_probe(void *h, const int64_t *frames, int n);  /* the state after the events of these frames into tk_json's probes */
 

@@ -103,7 +103,83 @@ static void cp_init(void) {
     }
 }
 
-typedef struct { Arena *a; const uint8_t *p, *e; int bad; } P;
+/* one parse: the text, a scratch string, the children of the containers being read (each container takes its own
+ * exact-size arrays when it closes), and the strings and integers read so far: a value is never changed in place, so
+ * each distinct one is stored once */
+typedef struct { uint64_t h; S s; Jv *str; } SEnt;
+typedef struct { int64_t i; Jv *v; } IEnt;
+typedef struct {
+    Arena *a;
+    const uint8_t *p, *e;
+    int bad;
+    Buf sb;
+    Jv **sv; S *sk; size_t sn, scap;
+    SEnt *st; size_t stn, stcap;
+    IEnt *it; size_t itn, itcap;
+} P;
+
+static uint64_t hbytes(const uint8_t *p, int n) {
+    uint64_t h = 1469598103934665603ull;
+    for (int i = 0; i < n; i++) h = (h ^ p[i]) * 1099511628211ull;
+    return h | 1;  /* 0 marks an empty slot */
+}
+
+static SEnt *sintern(P *q, const uint8_t *p, int n) {
+    if (2 * (q->stn + 1) > q->stcap) {
+        size_t cap = q->stcap ? q->stcap * 2 : 1024;
+        SEnt *t = calloc(cap, sizeof *t);
+        for (size_t i = 0; i < q->stcap; i++)
+            if (q->st[i].h) { size_t j = q->st[i].h & (cap - 1); while (t[j].h) j = (j + 1) & (cap - 1); t[j] = q->st[i]; }
+        free(q->st); q->st = t; q->stcap = cap;
+    }
+    uint64_t h = hbytes(p, n);
+    size_t j = h & (q->stcap - 1);
+    while (q->st[j].h) {
+        if (q->st[j].h == h && q->st[j].s.n == n && (!n || !memcmp(q->st[j].s.p, p, n))) return &q->st[j];
+        j = (j + 1) & (q->stcap - 1);
+    }
+    q->st[j] = (SEnt){h, sdup(q->a, (S){p, n}), NULL};
+    q->stn++;
+    return &q->st[j];
+}
+
+static Jv *iintern(P *q, int64_t v) {
+    if (2 * (q->itn + 1) > q->itcap) {
+        size_t cap = q->itcap ? q->itcap * 2 : 1024;
+        IEnt *t = calloc(cap, sizeof *t);
+        for (size_t i = 0; i < q->itcap; i++)
+            if (q->it[i].v) { size_t j = (uint64_t)q->it[i].i * 11400714819323198485ull >> 20 & (cap - 1); while (t[j].v) j = (j + 1) & (cap - 1); t[j] = q->it[i]; }
+        free(q->it); q->it = t; q->itcap = cap;
+    }
+    size_t j = (uint64_t)v * 11400714819323198485ull >> 20 & (q->itcap - 1);
+    while (q->it[j].v) {
+        if (q->it[j].i == v) return q->it[j].v;
+        j = (j + 1) & (q->itcap - 1);
+    }
+    q->it[j] = (IEnt){v, jv_int(q->a, v)};
+    q->itn++;
+    return q->it[j].v;
+}
+
+static void spush(P *q, S k, Jv *v) {
+    if (q->sn == q->scap) {
+        q->scap = q->scap ? q->scap * 2 : 1024;
+        q->sv = realloc(q->sv, q->scap * sizeof *q->sv);
+        q->sk = realloc(q->sk, q->scap * sizeof *q->sk);
+    }
+    q->sk[q->sn] = k; q->sv[q->sn++] = v;
+}
+
+static void close_container(P *q, Jv *o, size_t base) {  /* the children read since base, into o's own arrays */
+    int n = (int)(q->sn - base);
+    if (n) {
+        o->v = aalloc(q->a, n * sizeof *o->v);
+        memcpy(o->v, q->sv + base, n * sizeof *o->v);
+        if (o->t == J_OBJ) { o->k = aalloc(q->a, n * sizeof *o->k); memcpy(o->k, q->sk + base, n * sizeof *o->k); }
+    }
+    o->n = o->cap = n;
+    q->sn = base;
+}
 
 static void ws(P *q) { while (q->p < q->e && (*q->p == ' ' || *q->p == '\n' || *q->p == '\r' || *q->p == '\t')) q->p++; }
 
@@ -123,8 +199,9 @@ static void put_cp(Buf *b, int cp) {
     bput(b, "?", 1);  /* outside CP437: not a screen character */
 }
 
-static S pstr(P *q) {
-    Buf b = {0};
+static SEnt *pstr(P *q) {
+    Buf b = q->sb;
+    b.n = 0;
     q->p++;
     while (q->p < q->e && *q->p != '"') {
         int c = *q->p++;
@@ -159,9 +236,8 @@ static S pstr(P *q) {
         }
     }
     if (q->p < q->e) q->p++; else q->bad = 1;
-    S s = sdup(q->a, (S){(uint8_t *)b.p, (int)b.n});
-    free(b.p);
-    return s;
+    q->sb = b;
+    return sintern(q, (const uint8_t *)b.p, (int)b.n);
 }
 
 static Jv *pval(P *q) {
@@ -170,39 +246,47 @@ static Jv *pval(P *q) {
     int c = *q->p;
     if (c == '{') {
         Jv *o = jv_obj(q->a);
+        size_t base = q->sn;
         q->p++; ws(q);
         if (q->p < q->e && *q->p == '}') { q->p++; return o; }
         while (!q->bad) {
             ws(q);
             if (q->p >= q->e || *q->p != '"') { q->bad = 1; break; }
-            S k = pstr(q);
+            S k = pstr(q)->s;
             ws(q);
             if (q->p >= q->e || *q->p != ':') { q->bad = 1; break; }
             q->p++;
             Jv *v = pval(q);
-            grow(q->a, o);
-            o->k[o->n] = k; o->v[o->n++] = v;
+            spush(q, k, v);
             ws(q);
             if (q->p < q->e && *q->p == ',') { q->p++; continue; }
             if (q->p < q->e && *q->p == '}') { q->p++; break; }
             q->bad = 1;
         }
+        close_container(q, o, base);
         return o;
     }
     if (c == '[') {
         Jv *a = jv_arr(q->a);
+        size_t base = q->sn;
         q->p++; ws(q);
         if (q->p < q->e && *q->p == ']') { q->p++; return a; }
         while (!q->bad) {
-            jv_push(q->a, a, pval(q));
+            Jv *v = pval(q);
+            spush(q, S0, v);
             ws(q);
             if (q->p < q->e && *q->p == ',') { q->p++; continue; }
             if (q->p < q->e && *q->p == ']') { q->p++; break; }
             q->bad = 1;
         }
+        close_container(q, a, base);
         return a;
     }
-    if (c == '"') { Jv *v = mk(q->a, J_STR); v->s = pstr(q); return v; }
+    if (c == '"') {
+        SEnt *e = pstr(q);
+        if (!e->str) { e->str = mk(q->a, J_STR); e->str->s = e->s; }
+        return e->str;
+    }
     if (c == 't' && q->e - q->p >= 4 && !memcmp(q->p, "true", 4)) { q->p += 4; return jv_bool(1); }
     if (c == 'f' && q->e - q->p >= 5 && !memcmp(q->p, "false", 5)) { q->p += 5; return jv_bool(0); }
     if (c == 'n' && q->e - q->p >= 4 && !memcmp(q->p, "null", 4)) { q->p += 4; return &JNULL; }
@@ -214,7 +298,7 @@ static Jv *pval(P *q) {
         if (q->p < q->e && (*q->p == '.' || *q->p == 'e' || *q->p == 'E')) {  /* a float: kept as its integer part */
             while (q->p < q->e && strchr("0123456789.eE+-", *q->p)) q->p++;
         }
-        return jv_int(q->a, neg ? -v : v);
+        return iintern(q, neg ? -v : v);
     }
     q->bad = 1;
     return &JNULL;
@@ -225,6 +309,7 @@ Jv *jv_parse(Arena *a, const char *p, int64_t n) {
     P q = {a, (const uint8_t *)p, (const uint8_t *)p + n, 0};
     Jv *v = pval(&q);
     ws(&q);
+    free(q.sb.p); free(q.sv); free(q.sk); free(q.st); free(q.it);
     return q.bad || q.p != q.e ? NULL : v;
 }
 

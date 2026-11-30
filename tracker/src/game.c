@@ -160,9 +160,10 @@ int gm_run(Gm *g, uint8_t **bufs, const int64_t *lens, int ns, const GmOpts *o) 
         tk_session(h, bufs[i], lens[i], lv, i, multi);
     }
     int64_t jl;
-    const char *js = tk_json(h, &jl);
-    g->c = jv_parse(A, js, jl);
+    char *js = tk_json(h, &jl);
     tk_free(h);
+    g->c = jv_parse(A, js, jl);
+    free(js);
     if (!g->c) { lv_free(lv); snprintf(g->err, sizeof g->err, "tracker output does not parse"); return -1; }
     const uint8_t *maps;
     int64_t nmaps;

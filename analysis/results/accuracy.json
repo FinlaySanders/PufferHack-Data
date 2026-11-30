@@ -1,6 +1,6 @@
 {
  "what": "7,981 NAO games with a dump, run locally",
- "tracker": "f8dc32b",
+ "tracker": "bcec9c7",
  "result": {
   "games": 7981,
   "complete": 7793,
@@ -10,6 +10,6 @@
   "bag_ok": 515491,
   "bag_games": 7539,
   "bag_exact": 867,
-  "errors": 3
+  "errors": 14
  }
 }

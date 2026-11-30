@@ -70,7 +70,7 @@ tracker has it with the right class. `check.py` measures this, and CI fails when
 | games | recorded to the end | carried items right | bag stacks right | games with every bag stack right |
 |---|---|---|---|---|
 | `fixtures/` (CI, every push) | 10 of 10 | 389/393 = 99.0% | 530/568 = 93.3% | 1/10 |
-| 7,981 NAO games with a dump, run locally (f8dc32b) | 7793 of 7981 | 282973/284327 = 99.5% | 515491/539718 = 95.5% | 867/7539 |
+| 7,981 NAO games with a dump, run locally (bcec9c7) | 7793 of 7981 | 282973/284327 = 99.5% | 515491/539718 = 95.5% | 867/7539 |
 <!-- /accuracy -->
 
 Most of what the bag column misses is out of the tracker's reach. In a sample of 300 games (20,629 bag stacks), 3.1% were

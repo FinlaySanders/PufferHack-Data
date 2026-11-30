@@ -1,4 +1,4 @@
-/* Windows, the curses inventory panel and prompts (tracker/state.py Tracker.on_window .. tin_done). */
+/* Windows, the curses inventory panel and prompts. */
 #include "track.h"
 
 static const struct { const char *name; char cls; } CLASS_HEADERS[] = {
@@ -595,4 +595,17 @@ void tin_done(Tracker *tr, int eaten) {
         for (int i = 0; i < tn.ncands; i++) { TItem *it = inv_get(tr, tn.cands[i]); if (it) it->u = 1; }
         changed(tr);
     }
+}
+
+/* for the tests (ctrack/binding.py): the letters a prompt offers, as JSON [letters, hands too] */
+const char *ct_expand_letters(const uint8_t *text, int n, int64_t *len) {
+    static Buf b;
+    uint8_t out[256];
+    int hands = 0, k = expand_letters((S){text, n}, out, &hands);
+    b.n = 0;
+    bs(&b, "[\"");
+    for (int i = 0; i < k; i++) { char c = (char)out[i]; bput(&b, &c, 1); }
+    bs(&b, hands ? "\",true]" : "\",false]");
+    *len = b.n;
+    return b.p;
 }

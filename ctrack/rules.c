@@ -1,4 +1,4 @@
-/* Message rules (tracker/state.py h_*): what each line the game prints does to the inventory. The table at the end
+/* Message rules: what each line the game prints does to the inventory. The table at the end
  * (rules_tab.h, generated from HANDLERS) maps a message's first word to the patterns tried in order. */
 #include "track.h"
 
@@ -505,7 +505,7 @@ H(h_were_wearing) {
     if (l) unwear(tr, l, 1);
 }
 
-/* 'You finish taking off your <simple name>' (do_wear.c 3.6.3+: suit/cloak/helmet/... simple names) */
+/* 'You finish taking off your <simple name>' (do_wear.c: suit/cloak/helmet/... simple names) */
 H(h_takeoff_done) {
     static const struct { const char *w; int slot; } SIMPLE_SLOT[] = {
         {"boots", S_BOOTS}, {"shoes", S_BOOTS}, {"gloves", S_GLOVES}, {"gauntlets", S_GLOVES}, {"helmet", S_HELMET}, {"hat", S_HELMET},

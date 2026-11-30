@@ -1,0 +1,16 @@
+/* The arithmetic over a game's luck and piety observations (ledger.c): u.uluck, the prayer timeout, the god's anger and the alignment record at given (session,
+ * turn) points, and the species genocided by a point. */
+#ifndef CTRACK_LEDGER_H
+#define CTRACK_LEDGER_H
+#include "jv.h"
+
+typedef struct { int64_t s, turn; } At;
+typedef struct { int ok; int64_t uluck, base; } LuckAt;
+typedef struct { int ok, anger, known; int64_t timeout, record; } PietyAt;
+
+void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const At *at, int n, LuckAt *out);
+void lg_piety(Arena *a, Jv *obs, int chaotic, const At *at, int n, PietyAt *out);
+typedef struct Geno Geno;
+Geno *lg_geno(Arena *a, Jv *obs);                         /* the genocide observations of a game, read once */
+Jv *lg_genocided(Arena *a, const Geno *g, int64_t s, int64_t turn);  /* the species wiped out before (s, turn) */
+#endif

@@ -1,11 +1,11 @@
+"""The terminal emulator (ctrack/vt.c): cursor movement, erasing, scroll regions, character sets, colours, the alternate
+screen, escapes split across writes, UTF-8, and the frame decoding of a recording."""
 import os
 import struct
 import sys
 
-
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from tracker.ttyrec import (ATTR_BOLD, ATTR_DEC, ATTR_REV, COL_DEFAULT, Terminal, ascii_chars, decode,  # noqa: E402
-                            infer_size, nh_colors)
+from ctrack.binding import ATTR_BOLD, ATTR_DEC, ATTR_REV, COL_DEFAULT, Terminal, decode, process  # noqa: E402
 
 
 def term(data, rows=6, cols=10, utf8=False):
@@ -68,7 +68,6 @@ def test_charsets_dec_flag_only_for_graphics_range():
     t.feed(b'\x1b)0\x0ex\x0f')
     ch, at, _, _ = t.snapshot()
     assert not at[0, 7] & ATTR_DEC and ch[0, 8] == ord('x') and at[0, 8] & ATTR_DEC
-    assert ascii_chars(ch, at)[0, :3].tobytes() == b'---'
 
 
 def test_sgr_8_and_256_colours():
@@ -77,8 +76,6 @@ def test_sgr_8_and_256_colours():
     assert list(fg[0, :6]) == [1, COL_DEFAULT, 17, 9, 9, COL_DEFAULT]
     assert at[0, 0] & ATTR_BOLD and not at[0, 1] & ATTR_BOLD and at[0, 4] & ATTR_REV
     assert bg[0, 3] == 4 and bg[0, 5] == COL_DEFAULT
-    assert list(nh_colors(ch, at, fg, '8')[0, :2]) == [9, 7]
-    assert list(nh_colors(ch, at, fg, '256')[0, 2:4]) == [0, 9]
 
 
 def test_osc_and_unknown_sequences_are_swallowed():
@@ -112,10 +109,11 @@ def test_decode_settled_frames_and_size(tmp_path):
     recs = [(100, 0, b'\x1b[?1049h\x1b[1;35r\x1b[1;1Hhello'), (100, 1000, b'\x1b[35;140H!'),
             (101, 0, b'\x1b[2;1Hworld')]
     raw = b''.join(struct.pack('<iiI', s, u, len(d)) + d for s, u, d in recs)
-    rows, cols, _ = infer_size(raw)
+    m = process(raw).meta
+    rows, cols = m['rows'], m['cols']
     assert (rows, cols) == (35, 140)
-    fr = decode(raw)
+    fr = decode(raw, rows, cols)
     assert len(fr) == 2 and list(fr.rec) == [1, 2]
     assert fr.text(1)[1].rstrip() == 'world'
-    fa = decode(raw, mode='all')
+    fa = decode(raw, rows, cols, mode='all')
     assert len(fa) == 3 and fa.t[1] == 100 * 10**6 + 1000

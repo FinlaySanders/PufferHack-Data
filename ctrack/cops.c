@@ -1,4 +1,4 @@
-/* Catalogue entries executed by their effect op (tracker/cops.py): worn armor destroyed or dropped (do_wear.c
+/* Catalogue entries executed by their effect op: worn armor destroyed or dropped (do_wear.c
  * destroy_arm, polyself.c break_armor), item destruction (zap.c destroy_item), slot changes, enchantment changes, shop
  * payment, dilution, BUC uncertainty. Each op acts on the tracked inventory. */
 #include "track.h"

@@ -179,6 +179,9 @@ ENTRIES = [
     E("priest_protection", "stat", "protection", "\"Thy devotion has been rewarded.\"", det="det",
       src=["priest.c:625"], note="Donated 400*XL..600*XL: intrinsic PROTECTION (AC -2..4 first time, "
                                  "then -1); AC on status line.", effect={"op": "intrinsic", "prop": "PROTECTION", "value": True}),
+    E("priest_protection_367", "stat", "protection", "\"Thou hast been rewarded for thy devotion.\"", det="det",
+      src=["3.6.7:priest.c:625"], note="3.6.7's wording of priest_protection.",
+      effect={"op": "intrinsic", "prop": "PROTECTION", "value": True}),
     E("priest_blessing", "stat", "protection", "\"I bestow upon thee a blessing.\"", det="det",
       note="Temporary clairvoyance (200*XL..400*XL donation while poor)."),
     E("priest_selfless", "stat", "luck_align", "\"Thy selfless generosity is deeply appreciated.\"", det="det",

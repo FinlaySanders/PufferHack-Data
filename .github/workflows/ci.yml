@@ -3,8 +3,6 @@ on: [push, pull_request]
 jobs:
   check:
     runs-on: ubuntu-latest
-    env:
-      PYTHONHASHSEED: '0'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

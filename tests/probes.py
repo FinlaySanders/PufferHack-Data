@@ -8,7 +8,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 import test_state as TS  # noqa: E402
-from tracker.state import track  # noqa: E402
+from ctrack.binding import track  # noqa: E402
 
 
 def st(turn, xl=1):

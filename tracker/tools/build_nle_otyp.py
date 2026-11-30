@@ -14,9 +14,9 @@ import warnings
 
 warnings.filterwarnings('ignore')
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, 'ctrack'))
 from nle import nethack as N  # noqa: E402
-from tracker import doname as D  # noqa: E402
+from gen_tables import full_name  # noqa: E402
 
 CLS = {1: ']', 2: ')', 3: '[', 4: '=', 5: '"', 6: '(', 7: '%', 8: '!', 9: '?', 10: '+', 11: '/', 12: '$', 13: '*',
        14: '`', 15: '0', 16: '_', 17: '.'}
@@ -47,13 +47,13 @@ def main():
     for x in o['objects']:
         if x['nle_otyp'] is None or not x['name']:
             continue
-        for n in {D.full_name(x), x['name']}:
+        for n in {full_name(x), x['name']}:
             names.setdefault(n, x['nle_otyp'])
     out = {'note': 'identified object name (objnam.c xname as the tracker shows it, or the bare objects.c name) -> NLE '
                    'otyp (NetHack 3.6.6 without MAIL, NUM_OBJECTS = %d); appearances are not keys: use the dumplog '
-                   'identities (tracker/reconcile.py annotate) first' % N.NUM_OBJECTS,
+                   'identities (ctrack/reconcile.c rc_annotate) first' % N.NUM_OBJECTS,
            'num_objects': N.NUM_OBJECTS, 'by_name': names,
-           'objects': [{'nle_otyp': x['nle_otyp'], 'name': D.full_name(x) if x['name'] else None, 'desc': x['desc'],
+           'objects': [{'nle_otyp': x['nle_otyp'], 'name': full_name(x) if x['name'] else None, 'desc': x['desc'],
                         'cls': x['cls']} for x in o['objects'] if x['nle_otyp'] is not None]}
     json.dump(out, open(os.path.join(ROOT, 'tracker/nle_objects.json'), 'w'), indent=0, sort_keys=True)
     print('objects', len(o['objects']), 'nle', len(nle), 'names', len(names))

@@ -1,5 +1,5 @@
 /* What the frame layer (frames.c) hands the state tracker: the messages, windows, panels, status readings and events of
- * one session, as tracker/frames.py Game has them. */
+ * one session. */
 #ifndef CTRACK_FRAMES_H
 #define CTRACK_FRAMES_H
 #include "base.h"
@@ -54,4 +54,6 @@ typedef struct { int64_t nframes; int64_t *cols; char *json; int64_t json_len; }
 CtOut *ct_process(const uint8_t *buf, int64_t n, int64_t max_frames, int capture, Levels *lv);
 void ct_game(const uint8_t *buf, int64_t n, int64_t max_frames, Levels *lv, GameFn fn, void *ud);
 void ct_free(CtOut *o);
+const char *ct_status(S *lines, int n, const uint8_t *edge, int64_t *len);
+void ct_size(const uint8_t *buf, int64_t n, int *rows, int *cols, int *utf8);  /* the screen a recording needs */
 #endif

@@ -1,11 +1,11 @@
 # validate_routes.py [POINT] [N] [--out FILE]: how often routes.py's inference is borne out by the messages. For N
-# states drawn at random (seed 1) the frame layer (tracker/frames.py) is run over the game's recordings, and for each
+# states drawn at random (seed 1) the game's messages are read off its recordings (ctrack/phtrack --messages), and for each
 # kit item the messages of the 5 turns up to its first appearance are searched for the one its route must have printed.
 # An item routed 'found' with such a message nearby is one the inference missed.
 import sys, re, random, sqlite3, collections
 from common import point, states, pmap, table, stamp
-import ingest, paths, routes
-from tracker import frames
+import subprocess
+import paths, routes, track
 
 EVIDENCE = {'wish': r'For what do you wish\?', 'altar gift': r'An object appears at your feet!|Use my gift wisely',
             'crowning': r'I crown thee\.\.\.|Thou shalt be my Envoy of Balance!|Thou art chosen to .+ for My Glory!',
@@ -21,8 +21,8 @@ def one(job):
         return None
     try:
         gid = sqlite3.connect(f'file:{paths.OUT}/games.sqlite?mode=ro', uri=True).execute('SELECT id FROM games WHERE gameid = ?', (r['game'],)).fetchone()[0]
-        g, fs, dl = ingest.load(f'{paths.GAMES}/{gid}')
-        msgs = [(m.get('turn'), m.get('text') or '') for f in fs for m in frames.process(f).messages]
+        out = subprocess.run([track.BIN, f'{paths.GAMES}/{gid}', '--messages'], capture_output=True, text=True, errors='replace').stdout
+        msgs = [(None if t == '-' else int(t), x) for t, x in (ln.split('\t', 1) for ln in out.splitlines() if '\t' in ln)]
     except Exception:
         return None
     out = []
@@ -60,7 +60,7 @@ def main():
             rows.append([rt, len(seens), '', ', '.join(f'{a} {round(100 * b / len(seens))}%' for a, b in missed.most_common(3) if b / len(seens) >= 0.005) or 'none'])
     text = [f'# How often the routes at {value} are borne out by the messages', '',
             f'{n} states drawn at random (seed 1), {len(res)} kit items. ' + stamp(False), '',
-            f'For each item, the messages of the {WINDOW} turns up to its first appearance (tracker/frames.py over the recordings). '
+            f'For each item, the messages of the {WINDOW} turns up to its first appearance (ctrack/phtrack --messages). '
             'A route with a message of its own is confirmed when that message is there. For the other routes, the last column '
             'is the share with a wish, gift or other route message nearby, that is, items the inference may have missed.', '',
             table(['route', 'items', 'its message found', 'other route messages nearby'], rows)]

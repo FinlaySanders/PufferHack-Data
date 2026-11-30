@@ -1,4 +1,4 @@
-/* Selections (tracker/state.py Tracker._set_sel .. _check_ac): a getobj prompt's answer is not on screen, so what was
+/* Selections: a getobj prompt's answer is not on screen, so what was
  * used is worked out from the prompt's letter list and what follows. */
 #include "track.h"
 
@@ -179,7 +179,6 @@ void bracket_resync(Tracker *tr, S verb, const uint8_t *lets, int n) {
     for (int i = 0; i < n; i++) {
         int l = lets[i];
         TItem *it = inv_get(tr, l);
-        if (l == '$' && tr->v34) continue;
         if (!it) {
             TItem *snap = tr->recent_removed[letord(l)];
             if (snap && (!single || !snap->c || snap->c == single) &&

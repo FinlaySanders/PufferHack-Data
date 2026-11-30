@@ -1,20 +1,19 @@
-"""gen_rx.py: every compiled pattern of the tracker modules -> rx_tab.inc and rx_tab.h for rx.c.
-A pattern held in a module variable NAME of tracker/MOD.py becomes `RX_MOD_NAME`; inside a list, tuple or dict the
-position is appended (`RX_luck_RULES_3_0`). Named groups get `RX_MOD_NAME__group` constants."""
+"""gen_rx.py: the tracker's patterns and rule tables -> rx_tab.inc and rx_tab.h for rx.c, and the tables of the rule
+modules (rules_tab.h, cops_tab.h, ident_tab.h, props_tab.h, luck_tab.h, track_tab.h). The patterns are patterns.txt
+(NAME<TAB>Python re pattern, compiled to RX_NAME) and the message catalogue's (tracker/catalog.json, RX_catalog_ID);
+rules.json holds the tables that name them. Named groups get RX_NAME__group constants."""
+import json
 import os
 import re
 import re._parser as sp
-import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(HERE))
-from tracker import cops, ident, items, luck, piety, props, state  # noqa: E402
-from tracker.ttyrec import _CP437  # noqa: E402
-
-MODULES = (state, props, cops, luck, piety, ident, items)
+DATA = os.path.join(HERE, '..', 'tracker')
+RULES = json.load(open(os.path.join(HERE, 'rules.json')))
+CATALOG = json.load(open(os.path.join(DATA, 'catalog.json')))
 OPS = ('CHAR', 'STR', 'ANY', 'SET', 'SPLIT', 'JMP', 'SAVE', 'BOL', 'EOL', 'EOS', 'WORDB', 'NWORDB', 'LOOK', 'MATCH', 'FAIL')
 CHAR, STR, ANY, SET, SPLIT, JMP, SAVE, BOL, EOL, EOS, WORDB, NWORDB, LOOK, MATCH, FAIL = range(len(OPS))
-CH = [chr(b) if b < 128 else _CP437[b - 128] for b in range(256)]  # the character each screen byte is decoded to
+CH = [chr(b) if b < 128 else bytes([b]).decode('cp437') for b in range(256)]  # the character each screen byte is decoded to
 BYTE = {c: b for b, c in enumerate(CH)}
 AT = {'AT_BEGINNING': BOL, 'AT_BEGINNING_STRING': BOL, 'AT_END': EOL, 'AT_END_STRING': EOS, 'AT_BOUNDARY': WORDB,
       'AT_NON_BOUNDARY': NWORDB}
@@ -201,39 +200,55 @@ def program(rx):
     return code, (first, needed(tree))
 
 
-def walk(name, v, out, seen):
-    if isinstance(v, re.Pattern):
-        if id(v) not in seen:
-            seen.add(id(v))
-            out.append((name, v))
-    elif isinstance(v, (list, tuple)):
-        for i, x in enumerate(v):
-            walk('%s_%d' % (name, i), x, out, seen)
-    elif isinstance(v, dict):
-        for i, x in enumerate(v.values()):
-            walk('%s_%d' % (name, i), x, out, seen)
+def catname(e):
+    return 'catalog_' + re.sub(r'\W', '_', e['id'])
 
 
-def patterns():
-    out, seen = [], set()
-    cops.rules()
-    props.catalog_rules()
-    for m in MODULES:
-        mod = m.__name__.split('.')[-1]
-        for k, v in vars(m).items():
-            if not k.startswith('__') and not isinstance(v, type(re)):
-                walk('%s_%s' % (mod, k.lstrip('_')), v, out, seen)
+def cops_rules():
+    """the catalogue entries cops.c executes"""
+    ids = set(RULES['cops_ids'])
+    return [e for e in CATALOG['entries'] if e['id'] in ids]
+
+
+def props_rules():
+    """the catalogue entries props.c reads: messages and prompts with an intrinsic-relevant effect"""
+    ops = set(RULES['props_ops'])
+    out = []
+    for e in CATALOG['entries']:
+        if e.get('scope') in ('message', 'prompt') and (e.get('effect') or {}).get('op') in ops:
+            try:
+                re.compile(e['regex'])
+            except re.error:
+                continue
+            out.append(e)
     return out
 
 
-def rules_tab(pats):
-    """state.HANDLERS as C: the rules of each first word in order, then the ones any message is tried against"""
-    from tracker import state
-    name = {id(rx): n for n, rx in pats}
+def patterns():
+    """[(name, compiled)]: patterns.txt, then the catalogue's entries and enlightenment patterns"""
+    out, names = [], set()
+    for ln in open(os.path.join(HERE, 'patterns.txt')):
+        if ln.strip() and not ln.startswith('#'):
+            name, rx = ln.rstrip('\n').split('\t', 1)
+            out.append((name, re.compile(rx)))
+    for e in cops_rules() + props_rules():
+        if catname(e) not in names:
+            names.add(catname(e))
+            out.append((catname(e), re.compile(e['regex'])))
+    for i, (p, kind, arg) in enumerate(CATALOG['enlightenment_patterns']):
+        out.append(('catalog_enl_%d' % i, re.compile(p)))
+    assert len({n for n, _ in out}) == len(out), 'a pattern name twice'
+    return out
+
+
+def rules_tab():
+    """the message rules of rules.c: those of each first word in order, then the ones any message is tried against"""
     rules, firsts = [], []
-    for first, lst in list(state.HANDLERS.items()) + [(None, state.HANDLERS_ANY)]:
-        firsts.append((first, len(rules), len(rules) + len(lst)))
-        rules += ['{&RX_%s, %s}' % (name[id(rx)], fn.__name__) for rx, fn in lst]
+    for first, pat, fn in RULES['handlers']:
+        if not firsts or firsts[-1][0] != first:
+            firsts.append([first, len(rules), len(rules)])
+        rules.append('{&RX_%s, %s}' % (pat, fn))
+        firsts[-1][2] = len(rules)
     out = ['/* generated by gen_rx.py */', 'static const Rule RULES[] = {%s};' % ', '.join(rules),
            'static const struct { const char *first; int lo, hi; } RULE_FIRST[] = {%s};' % ', '.join(
                '{%s, %d, %d}' % ('"%s"' % f if f else 'NULL', lo, hi) for f, lo, hi in firsts)]
@@ -249,37 +264,33 @@ def cstr(v):
     return 'NULL' if v is None else '"%s"' % v.replace('\\', '\\\\').replace('"', '\\"')
 
 
-def cops_tab(pats):
-    """the catalogue entries cops.py executes: pattern, effect fields and the indices of the groups the ops read"""
-    name = {id(rx): n for n, rx in pats}
-    rules = cops.rules()
-    ops = sorted({e['effect']['op'] for _, e in rules})
-    targets = sorted({e['effect']['target'] for _, e in rules if e['effect'].get('target')})
+def cops_tab(rx):
+    """the catalogue entries cops.c executes: pattern, effect fields and the indices of the groups the ops read"""
+    rules = cops_rules()
+    ops = sorted({e['effect']['op'] for e in rules})
+    targets = sorted({e['effect']['target'] for e in rules if e['effect'].get('target')})
     out = ['/* generated by gen_rx.py */', 'enum { %s };' % ', '.join('OP_' + o for o in ops),
            'enum { TG_none, %s };' % ', '.join('TG_' + t for t in targets),
            'enum { %s, CG_N };' % ', '.join('CG_' + g for g in COPS_GROUPS), 'static const CRule CRULES[] = {']
-    for rx, e in rules:
+    for e in rules:
         ef = e['effect']
-        sl = cops.SLOT.get(ef.get('slot'))
+        sl = RULES['cops_slot'].get(ef.get('slot'))
         mask = sum(1 << SLOTS.index(x) for x in sl) if sl else 0
         otyps = (ef.get('otyps') or []) + [None]
         assert len(otyps) <= 3 and not set(ef) - {'op', 'slot', 'target', 'otyps', 'buc', 'by', 'scope', 'gold', 'otyp',
                                                   'delta', 'value', 'learn'}, ef
         out.append('    {&RX_%s, %s, OP_%s, 0x%x, %d, %d, TG_%s, %d, %s, {%s}, %d, %d, %s, {%s}},' % (
-            name[id(rx)], cstr(e['id']), ef['op'], mask, ef.get('slot') == 'weapon', ef.get('slot') == 'rings_noncursed',
+            catname(e), cstr(e['id']), ef['op'], mask, ef.get('slot') == 'weapon', ef.get('slot') == 'rings_noncursed',
             ef.get('target') or 'none', bool(ef.get('by')), cstr(ef.get('otyp')), ', '.join(map(cstr, otyps)),
             'delta' in ef, ef.get('delta') or 0, cstr(ef.get('buc')),
-            ', '.join(str(rx.groupindex.get(g, 0)) for g in COPS_GROUPS)))
+            ', '.join(str(rx[catname(e)].groupindex.get(g, 0)) for g in COPS_GROUPS)))
     out.append('};')
     open(os.path.join(HERE, 'cops_tab.h'), 'w').write('\n'.join(out) + '\n')
 
 
-def ident_tab(pats):
-    name = {id(rx): n for n, rx in pats}
+def ident_tab():
     out = ['/* generated by gen_rx.py */', 'static const IRule IRULES[] = {']
-    for verbs, rx, nm, slot in ident.RULES:
-        (verb,) = verbs
-        out.append('    {%s, &RX_%s, %s},' % (cstr(verb), name[id(rx)], cstr(nm)))
+    out += ['    {%s, &RX_%s, %s},' % (cstr(verb), pat, cstr(nm)) for verb, pat, nm in RULES['ident']]
     out.append('};')
     open(os.path.join(HERE, 'ident_tab.h'), 'w').write('\n'.join(out) + '\n')
 
@@ -288,15 +299,13 @@ CONDS = ('Stone', 'Slime', 'Strngl', 'FoodPois', 'TermIll', 'Blind', 'Deaf', 'St
          'Ride')  # frames.c COND_NAMES
 
 
-def props_tab(pats):
-    """the tables of props.py: message rules, level intrinsics, enlightenment lines, polymorph forms"""
-    from tracker import doname
-    name = {id(rx): n for n, rx in pats}
-    rules = props.catalog_rules()
-    ops = sorted({e['effect']['op'] for _, e in rules})
+def props_tab(rx):
+    """the tables of props.c: message rules, level intrinsics, enlightenment lines, polymorph forms"""
+    rules = props_rules()
+    ops = sorted({e['effect']['op'] for e in rules})
     out = ['/* generated by gen_rx.py */', 'enum { %s };' % ', '.join('PO_' + o for o in ops)]
     rows = []
-    for i, (rx, e) in enumerate(rules):
+    for i, e in enumerate(rules):
         ef, lst = e['effect'], None
         op = ef['op']
         if op == 'intrinsic_map':
@@ -308,23 +317,21 @@ def props_tab(pats):
         value = bool(ef.get('value')) if op in ('status', 'lycanthropy') else bool(ef.get('value', True))
         prop = ef.get('prop')
         rows.append('    {&RX_%s, %s, PO_%s, %d, %s, %d, %s, %s},' % (
-            name[id(rx)], cstr(e['id']), op, e['scope'] == 'prompt', cstr(prop.lower() if prop else None), value,
+            catname(e), cstr(e['id']), op, e['scope'] == 'prompt', cstr(prop.lower() if prop else None), value,
             cstr(ef.get('status')), 'PL_%d' % i if lst else 'NULL'))
     out += ['static const PRule PRULES[] = {'] + rows + ['};', 'static const PExtra PEXTRA[] = {']
-    for rx, eff in props.EXTRA_RULES:
-        out.append('    {&RX_%s, {%s}},' % (name[id(rx)], ', '.join('{%s, %d}' % (cstr(p), v) for p, v in eff)))
+    for pat, eff in RULES['props_extra']:
+        out.append('    {&RX_%s, {%s}},' % (pat, ', '.join('{%s, %d}' % (cstr(p), v) for p, v in eff)))
     out += ['};', 'static const PLevel PLEVELS[] = {']
-    m = props.meta()
-    for v34, key in ((0, 'level_intrinsics_3.6.6'), (1, 'level_intrinsics_3.4.3')):
-        for who, lst in m.get(key, {}).items():
-            out += ['    {%d, %s, %s, %d},' % (v34, cstr(who), cstr(e['prop'].lower()), e['level']) for e in lst]
+    m = json.load(open(os.path.join(DATA, 'catalog_meta.json')))
+    for who, lst in m['level_intrinsics'].items():
+        out += ['    {%s, %s, %d},' % (cstr(who), cstr(e['prop'].lower()), e['level']) for e in lst]
     out += ['};', 'static const char *const PROLE_OUT[][2] = {%s};' % ', '.join(
-        '{%s, %s}' % (cstr(r), cstr(p)) for r, ps in props.ROLE_OUTSIDE.items() for p in ps)]
-    out.append('static const char *const COND_PROP[] = {%s};' % ', '.join(cstr(props.COND_PROP.get(c)) for c in CONDS))
-    out.append('static const char *const STATUS_PROPS[] = {%s, NULL};' % ', '.join(map(cstr, sorted(props.STATUS_PROPS))))
+        '{%s, %s}' % (cstr(r), cstr(p)) for r, ps in RULES['props_role_outside'].items() for p in ps)]
+    out.append('static const char *const COND_PROP[] = {%s};' % ', '.join(cstr(RULES['props_cond'].get(c)) for c in CONDS))
+    out.append('static const char *const STATUS_PROPS[] = {%s, NULL};' % ', '.join(map(cstr, RULES['props_status'])))
     out.append('static const char *const STATUS_PHRASES[][2] = {%s};' % ', '.join(
-        '{%s, %s}' % (cstr(k), cstr(v)) for k, v in props.STATUS_PHRASES.items()))
-    enl, epats = props.enl_map()
+        '{%s, %s}' % (cstr(k), cstr(v)) for k, v in RULES['props_status_phrases'].items()))
 
     def phrase(p):
         if p == 'VERY_FAST':
@@ -333,14 +340,20 @@ def props_tab(pats):
             return None
         return 'protection' if p.startswith('PROTECTION(') else p.lower()
     out.append('static const char *const ENL_PHRASE[][2] = {%s};' % ', '.join(
-        '{%s, %s}' % (cstr(k), cstr(phrase(v))) for k, v in enl.items()))
+        '{%s, %s}' % (cstr(k), cstr(phrase(v))) for k, v in CATALOG['enlightenment'].items()))
+    # what a dump's attributes can say, so what an end state is compared on
+    rep = {v.lower() for v in CATALOG['enlightenment'].values() if v.isupper() and '(' not in v}
+    rep |= set(RULES['props_reported'])
+    rep.discard('protection')  # reported only as a defense bonus from rings or divine protection (cmd.c)
+    rep |= set(RULES['props_status_phrases'].values())
+    out.append('static const char *const REPORTED[] = {%s, NULL};' % ', '.join(map(cstr, sorted(rep))))
     out.append('static const EnlPat ENL_PAT[] = {')
-    for rx, kind, arg in epats:
+    for i, (p, kind, arg) in enumerate(CATALOG['enlightenment_patterns']):
+        r = rx['catalog_enl_%d' % i]
         res = arg.lower() if kind == 'prop' and not arg.startswith(('LUCK', 'PROTECTION(', 'INVIS(')) else None
-        out.append('    {&RX_%s, %d, %s, %d},' % (name[id(rx)], kind == 'phrase', cstr(res),
-                                                 rx.groupindex['p'] if kind == 'phrase' else 0))
+        out.append('    {&RX_catalog_enl_%d, %d, %s, %d},' % (i, kind == 'phrase', cstr(res), r.groupindex['p'] if kind == 'phrase' else 0))
     out.append('};')
-    forms = doname.objdata()['forms']
+    forms = json.load(open(os.path.join(DATA, 'objdata.json')))['forms']
     for i, (k, v) in enumerate(forms.items()):
         if v:
             out.append('static const char *const PF_%d[] = {%s, NULL};' % (i, ', '.join(map(cstr, v))))
@@ -349,27 +362,25 @@ def props_tab(pats):
     open(os.path.join(HERE, 'props_tab.h'), 'w').write('\n'.join(out) + '\n')
 
 
-def luck_tab(pats):
-    """the message kinds of luck.py and piety.py"""
-    name = {id(rx): n for n, rx in pats}
+def luck_tab():
+    """the message kinds of luck.c (Luck) and of piety (alignment, prayer, genocides)"""
     out = ['/* generated by gen_rx.py */', 'static const LKind LUCK_P[] = {']
-    out += ['    {%s, &RX_%s, %d, %s},' % (cstr(k), name[id(rx)], k in luck._OUTCOME, cstr(luck._ACCEPT.get(k))) for k, rx in luck._P]
+    out += ['    {%s, &RX_%s, %d, %s},' % (cstr(k), pat, outcome, cstr(accept)) for k, pat, outcome, accept in RULES['luck_kinds']]
     out += ['};', 'static const LKind PIETY_P[] = {']
-    out += ['    {%s, &RX_%s, 0, NULL},' % (cstr(k), name[id(rx)]) for k, rx in piety._P]
+    out += ['    {%s, &RX_%s, 0, NULL},' % (cstr(k), pat) for k, pat in RULES['piety_kinds']]
     out.append('};')
     open(os.path.join(HERE, 'luck_tab.h'), 'w').write('\n'.join(out) + '\n')
 
 
 def track_tab():
-    """the hero tables of state.py: role and race words, rank titles, starting kits"""
-    import json
+    """the hero tables of track.c: role and race words, rank titles, starting kits"""
     pair = lambda d: ', '.join('{%s, %s}' % (cstr(k), cstr(v)) for k, v in d.items())
-    out = ['/* generated by gen_rx.py */', 'static const char *const ROLE_NAMES[][2] = {%s};' % pair(state.ROLE_NAMES),
-           'static const char *const RACE_ADJ[][2] = {%s};' % pair(state.RACE_ADJ)]
-    ranks = json.load(open(os.path.join(HERE, '..', 'tracker', 'ranks.json')))
+    out = ['/* generated by gen_rx.py */', 'static const char *const ROLE_NAMES[][2] = {%s};' % pair(RULES['role_names']),
+           'static const char *const RACE_ADJ[][2] = {%s};' % pair(RULES['race_adj'])]
+    ranks = json.load(open(os.path.join(DATA, 'ranks.json')))
     out.append('static const char *const RANKS[][2] = {%s};' % pair({k: v[0][0] for k, v in ranks.items()}))
     out.append('static const Kit KITS[] = {')
-    for role, k in props.kits().items():
+    for role, k in json.load(open(os.path.join(DATA, 'kits.json'))).items():
         for race, tm in k.items():
             out += ['    {%s, %s, %d, %d, %s, %d, %d, %d},' % (
                 cstr(role), cstr(race), ord(e['l']), ord(e['c']) if e.get('c') else 0, cstr(e.get('text')), bool(e.get('opt')),
@@ -398,11 +409,12 @@ def main():
     note = '/* generated by gen_rx.py */\n'
     open(os.path.join(HERE, 'rx_tab.inc'), 'w').write(note + '\n'.join(top + body) + '\n')
     open(os.path.join(HERE, 'rx_tab.h'), 'w').write(note + '\n'.join(head) + '\n')
-    rules_tab(pats)
-    cops_tab(pats)
-    ident_tab(pats)
-    props_tab(pats)
-    luck_tab(pats)
+    rx = dict(pats)
+    rules_tab()
+    cops_tab(rx)
+    ident_tab()
+    props_tab(rx)
+    luck_tab()
     track_tab()
     print('%d patterns, %d programs, %d sets, %d pool bytes' % (len(pats), len(progs), len(sets), len(pool)))
 

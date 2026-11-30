@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # Build tracker/catalog.json from tracker/catalog/*.py: regexes, verified source
-# locations (3.6.6) and per-version presence (3.4.3, 3.6.0-3.6.6).
+# locations (3.6.6) and per-version presence (3.6.6, 3.6.7: the versions NLE plays).
 import difflib, importlib, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-VERS = ['3.4.3', '3.6.0', '3.6.1', '3.6.2', '3.6.3', '3.6.4', '3.6.5', '3.6.6']
+VERS = ['3.6.6', '3.6.7']
 SPECS = ['inventory', 'identify', 'stats', 'intrinsics', 'sync']
 SPEC = re.compile(r'%(?:%|[-+ #0]*\d*(?:\.\d+)?(?:l|ll|h)?[sdiucxf])')
 WRAP = ['You ', 'Your ', 'You feel ', "You can't ", 'The ', 'There ', 'You hear ', 'You see ']
@@ -122,15 +122,18 @@ def main():
             continue
         if not e['regex'] and not crx.match(sample(e['fmt'])):
             problems.append(f"{e['id']}: auto regex fails own sample")
-        hits, how = locate(e, idx['3.6.6'])
+        # a source given as VERSION:file:line is a message only that version prints; it is located in that version's tree
+        vonly = sorted({x.split(':')[0] for x in e['src'] if re.match(r'^\d\.\d\.\d:', x)})
+        home = vonly[0] if vonly else '3.6.6'
+        hits, how = locate(e, idx[home])
         src = sorted({f"{h['file']}:{h['line']}" for h in hits})
         funcs = sorted({h['func'] for h in hits})
         hinted = []
         for s in e['src']:
-            fn, _, rest = s.partition(':')
+            s = s.split(':', 1)[1] if vonly and re.match(r'^\d\.\d\.\d:', s) else s
             hinted.append(s if s.startswith('src/') else 'src/' + s)
         if hits and hinted:
-            hf = {h.split(':')[0].replace('src/', '').replace('src_versions/', '') for h in hinted}
+            hf = {h.split(':')[0].replace('src/', '') for h in hinted}
             if not any(h['file'].replace('src/', '') in hf for h in hits):
                 hits, how = [], 'hint'
                 src, funcs = [], []
@@ -165,10 +168,9 @@ def main():
                         best, br = (t, rs[0]), ratio
                 if best and br >= 0.72:
                     alt[v] = {'fmt': best[0], 'src': f"{best[1]['file']}:{best[1]['line']}", 'sim': round(br, 2)}
-        vonly = [x.split(':')[0] for x in e['src'] if re.match(r'^\d\.\d\.\d:', x)]
         if vonly:
             pres = {v: (v in vonly) for v in VERS}
-            hinted = ['src_versions/' + x for x in e['src']]
+            src, hinted = [f'{home}:{x}' for x in src], [f'{home}:{x}' for x in hinted]
         rec = {
             'id': e['id'], 'cat': e['cat'], 'event': e['event'], 'scope': e.get('scope', 'message'), 'regex': rx,
             'fields': fields if isinstance(fields, dict) else {n: types.get(n, 'str') for n in names},
@@ -203,7 +205,7 @@ def main():
         for v in VERS:
             cand = [t for t in texts[v] if key in t] if key else texts[v]
             rp[v] = any(crx.match(t) for t in cand)
-        r['versions_regex'] = rp if rp['3.6.6'] else None
+        r['versions_regex'] = rp if any(rp.values()) else None
     allfmt = {r['fmt'] for r in out}
     for r in out:
         vv = r.get('version_variants')

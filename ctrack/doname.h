@@ -1,4 +1,4 @@
-/* Item-name grammar (tracker/doname.py): the text NetHack prints for an object <-> its parts, and the object table. */
+/* Item-name grammar: the text NetHack prints for an object <-> its parts, and the object table. */
 #ifndef CTRACK_DONAME_H
 #define CTRACK_DONAME_H
 #include "base.h"
@@ -54,6 +54,8 @@ const Obj *dn_by_name(S name);
 int dn_nle_otyp(Arena *a, S base);                             /* NONE without one */
 
 int dn_is_desc(S s);                                           /* an unidentified xname of the object table */
+int dn_desc_types(S s);                                        /* how many types that appearance can be */
+const Obj *dn_by_index(int i);                                 /* the object table in order, NULL past its end */
 int dn_suffix_worn(S x, uint8_t *out);                         /* the worn slots one parenthesised suffix gives */
 Name *dn_copy(Arena *a, const Name *d);
 S dn_complete_cut(Arena *a, S text, const Name *old, int *sfx_ok);

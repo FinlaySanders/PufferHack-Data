@@ -76,7 +76,7 @@ def trace(job):
     f, player, kind, value = job
     try:
         steps = []
-        it = trajectory.read(f'{paths.OUT}/traj/{f}', health=False)
+        it = trajectory.read(f'{paths.OUT}/traj/{f}')
         head = next(it)
         for marks, st in it:
             steps.append((marks, st))

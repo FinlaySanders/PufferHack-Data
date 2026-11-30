@@ -1,5 +1,5 @@
-/* Luck and alignment observations (tracker/luck.py, tracker/piety.py): what the messages and the attributes windows
- * say that moves or shows Luck, the alignment record and the prayer timeout. The accounting stays in Python. */
+/* Luck and alignment observations: what the messages and the attributes windows say that moves or shows Luck, the
+ * alignment record and the prayer timeout. The accounting is in ledger.c. */
 #include "track.h"
 
 typedef struct { const char *k; const Rx *rx; int outcome; const char *accept; } LKind;

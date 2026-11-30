@@ -4,7 +4,7 @@ import collections, glob, gzip, json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
-from tracker import doname as D
+from ctrack import binding
 
 SYM = {'weapon': ')', 'armor': '[', 'ring': '=', 'amulet': '"', 'tool': '(', 'food': '%', 'potion': '!', 'scroll': '?',
        'spellbook': '+', 'wand': '/', 'coin': '$', 'gem': '*', 'rock': '`', 'ball': '0', 'chain': '_', 'venom': '.'}
@@ -36,8 +36,9 @@ def main():
                     tmpl.append({'l': l, 'c': c if k >= 0.8 * len(its) else None, 'n': n,
                                  'opt': round(len(its) / n, 3)})
                 continue
-            texts = collections.Counter(D.strip_article(i['text']) for i in its)
-            bases = collections.Counter(D.singular(D.parse(i['text'])['base']) for i in its)
+            names = binding.doname([i['text'] for i in its])
+            texts = collections.Counter(x['strip'] for x in names)
+            bases = collections.Counter(x['singular'] for x in names)
             t, tk = texts.most_common(1)[0]
             b, bk = bases.most_common(1)[0]
             e = {'l': l, 'c': c, 'n': n}

@@ -7,38 +7,23 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from tracker import frames as F  # noqa: E402
-from tracker.state import track  # noqa: E402
+from ctrack.binding import process, states  # noqa: E402
 
 REC = os.path.join(ROOT, 'tests/data/human/recordings/')
 DUMP = os.path.join(ROOT, 'tests/data/human/dumplogs/')
 SAMPLES = os.path.join(ROOT, 'tests/data/samples/')
 CORPUS = os.path.join(ROOT, 'tests/data/corpus/')
+FIXTURES = os.path.join(ROOT, 'fixtures/nao/')
+
+
 _GAMES = {}
 
 
 def game(path):
+    """the frame layer's output for a recording (cached)"""
     if path not in _GAMES:
-        _GAMES[path] = F.process(path)
+        _GAMES[path] = process(path)
     return _GAMES[path]
-
-
-def states(path, frames, **kw):
-    """{frame: snapshot} of the tracker after every event of that frame; the snapshot keeps inv (letter -> (text,
-    quan, worn, k, u)), props, conduct, disco, sel and pending count; also returns the Timeline"""
-    want = sorted(set(frames))
-    out = {}
-
-    def on_frame(f0, f1, tr):
-        for f in want:
-            if f0 <= f <= f1 and f not in out:
-                out[f] = {'inv': {l: (it.get('t'), it.get('q'), tuple(it.get('w') or ()), it.get('k'), it.get('u'))
-                                  for l, it in tr.inv.items()},
-                          'props': {p: list(v) for p, v in tr.props.rows_dict().items()},
-                          'timed': dict(tr.props.timed), 'conduct': dict(tr.conduct), 'disco': dict(tr.disco),
-                          'stats': dict(tr.stats), 'pending': len(tr.pending)}
-    tl = track(game(path), on_frame=on_frame, **kw)
-    return out, tl
 
 
 def truth_at(name, tier, frames):

@@ -380,12 +380,6 @@ ENTRIES = [
                                    "it stays on the floor."),
     E("artifact_evades", "inventory", "inv_nochange", "%s %s your grasp!", fields=["obj", "verb"], det="det",
       src=["artifact.c:708"], regex=r"^(?P<obj>.+?) (?:evades|evade) your grasp!$"),
-    E("gold_pickup_343", "inventory", "gold_gain", "%s %ld gold piece%s.", fields=["load", "n", "plural"], det="det",
-      src=["3.4.3:pickup.c:1291"],
-      regex=r"^(?P<load>You have a little trouble lifting|You have much trouble lifting) (?P<n>\d+) gold pieces?\.$",
-      note="3.4.3 only (no GOLDOBJ): burdened gold pickup prints no '$ - '. 3.6.x uses the "
-           "inv_line prefix form ('You have a little trouble lifting $ - 50 gold pieces.').",
-      versions_note="3.4.3 pickup.c:1283,1291"),
 
     E("rub_djinni", "inventory", "inv_transform", "In a cloud of smoke, %s emerges!", fields=["djinni"], det="ctx",
       src=["potion.c:2333"], note="Rubbing a magic lamp (apply.c:1482-1495): the wielded magic lamp becomes an "

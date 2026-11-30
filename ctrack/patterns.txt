@@ -1,0 +1,231 @@
+# NAME<TAB>pattern: the Python re patterns of the tracker, compiled by gen_rx.py into rx_tab.inc as RX_NAME (rx.c). The
+# message catalogue's own patterns (tracker/catalog.json) are added by gen_rx.py.
+state_WELCOME	welcome to NetHack!  You are an? (?P<rest>.+)\.$
+state_WELCOME_BACK	, the(?P<rest>.*?), welcome back to NetHack!
+state_CANCEL	^(?:Never mind\.|You don't have that object\.|That is a silly thing to .+\.|You mime .+\.|You cannot .+ that!|Not carrying anything\.|You don't have anything (?:else )?to .+\.)$
+state_GETOBJ	^What do you want to (?P<verb>.+?)\? \[(?P<list>[^\]]*)\](?: (?P<ans>[a-zA-Z$#\-]))?$
+state_PRINV	^(?:(?P<prefix>You have a little trouble lifting|You have much trouble lifting|You have a little trouble removing|You have much trouble removing|You find old loot:|You ready:|Moving:|Splitting:|Merging:|Swapping:|Splitting and merging:|Collecting|Endgame prerequisite:|You catch:|You steal: ) )?(?P<letter>[a-zA-Z$#]) - (?P<item>.+)\.$
+state_DO_WHAT	^Do what with (.+)\?$
+state_EMPTY_DO_WHAT	^(.+?) is (?:now )?empty\.\s+Do what with it\?$
+state_CONTENTS_OF	^Contents of (.+?):?$
+state_DISCO_LINE	^\s*\*?\s*(.+?) \((.+)\)$
+state_DIP_VERB	^dip (.+) into$
+state_FLOOR_OFFER	^There (?:is|are) (.+) here; (eat|quaff|drink) (?:it|them|one)\?
+state_END_Q	^Do you want (?:your possessions identified|to see what you had when you (?:died|quit)|to see your attributes|an account of creatures vanquished|to see your conduct|to see the dungeon overview)\?
+state_END_MSG	^You (?:die|turn to stone)\.\.\.$|^You die(?: from .+)?\.$|^\"In return for thy service, I grant thee the gift of Immortality!\"$|^You ascend to the status of Demigod(?:dess)?\.\.\.$
+state_END_UNDO	^(?:But wait\.\.\.|OK, so you don\'t die\.|You survived that attempt on your life\.)
+state_NEW_COMMAND	^(?:# \S|You begin praying to |Are you sure you want to pray\?)
+state_TIN_START	^(?:It is not so easy to open this tin\.|Using .+ you try to open the tin\.|You easily open the tin\.|The tin opens like magic!|The tin seems easy to open\.|You bite right into the metal tin|You succeed in opening the tin\.|You cannot handle the tin properly)
+state_EAT_START	^(?:This .+ (?:is|tastes|smells|was) |This (?:satiates|food really hits|tastes just like|tripe ration)|My, this is an? |You (?:finish|stop) |Blecch!|Ulch|Yak - dog food|Mmm|Ecch - that must have been poisonous|You have a very bad case of stomach acid|You feel (?:very )?sick\.|You feel guilty|You cannibal|You're having a hard time|That .+ was |Your .+ is getting|You seem unaffected by the poison|Oops!  The food is cursed|Cannibalism|You feel that eating|You bite into|The world spins|You feel deathly sick|You feel rather (?:light headed|trippy)|Everything suddenly goes dark|You now have a lesser case of|You don't feel very well|You peck the eyeball|Delicious!|A little goes a long way|Ugh\.  Rotten egg|Core dumped|.+ -- core dumped|Eating that is instantly fatal|\(It must have died too long ago|It doesn't seem at all sickening|You turn to stone|You fall asleep|You hear sinister laughter|The corpse rots away completely)
+state_MISSILE	\b(?:dagger|dart|shuriken|throwing star|boomerang|spear|javelin|arrow|bolt|ya|knife|stiletto|athame|scalpel|flint stone|rock|luckstone|loadstone|touchstone|gem|stone|throwing spear|crude dagger|runed dagger|bamboo arrow|crude arrow|runed arrow|dwarvish spear|stout spear|crude spear|runed spear)s?\b
+state_WEPSFX	\((?:weapon in |wielded|alternate weapon|tethered weapon|at the ready|in quiver)
+state_MON_MISSILE	^(?!You )(?:The |An? )?.+ (?:throws|shoots|fires|hurls|slings|spits|breathes) 
+state_HANDLERS_0_0_0	^(?P<prefix>)(?P<letter>[a-zA-Z$#]) - (?P<item>.+)\.$
+state_HANDLERS_54_1_0	^You drop (?P<item>.+?)(?: into .+| down the drain)?\.$
+state_HANDLERS_54_2_0	^You put (?P<item>.+) into (?P<cont>.+)\.$
+state_HANDLERS_54_3_0	^You (?:carefully )?open (.+)\.\.\.$
+state_HANDLERS_54_4_0	^You (?:read the scroll|(?:pronounce|cogitate) the formula on the scroll)\.$
+state_HANDLERS_54_5_0	^You are now (?:most|more) skilled in ([a-z][a-z -]*?)\.
+state_HANDLERS_54_6_0	^You accidentally tear the spellbook to pieces\.$
+state_HANDLERS_54_7_0	^You finish eating (.+)\.$
+state_HANDLERS_54_8_0	^You stop eating(?: .+)?\.$
+state_HANDLERS_54_9_0	^You can see again\.$
+state_HANDLERS_54_10_0	^You resume (?:the last bite of )?your meal\.$
+state_HANDLERS_54_11_0	^You now wield (.+?)(?: in your bare \w+)?\.$
+state_HANDLERS_54_12_0	^You are now wearing (.+)\.$
+state_HANDLERS_54_13_0	^You finish your dressing maneuver\.$
+state_HANDLERS_54_14_0	^You were (?:wearing|wielding) (.+)\.$
+state_HANDLERS_54_15_0	^You finish taking off (?:your )?(.+)\.$
+state_HANDLERS_54_16_0	^You are (?:now )?empty handed\.$
+state_HANDLERS_54_17_0	^You (throw|shoot|fire|hurl|sling) (\d+) (.+)\.$
+state_HANDLERS_54_18_0	^You feel like you need some help\.$
+state_HANDLERS_54_19_0	^You begin praying to .+\.$
+state_HANDLERS_54_20_0	^You write in the dust with (.+)\.$
+state_HANDLERS_54_21_0	^You (?:engrave|burn|melt|scrawl|write) (?:in|into|on) the .+ with (.+)\.$
+state_HANDLERS_54_22_0	^You identify this as an identify scroll\.$
+state_HANDLERS_54_23_0	^You (?:add|learn) (?:the )?"(.+?)"(?: spell)?(?: to your repertoire)?\.$
+state_HANDLERS_54_24_0	^You know (?:the )?"(.+?)"(?: spell)? quite well already\.$
+state_HANDLERS_54_25_0	^You (?:turn into|feel like a new) .+!$
+state_HANDLERS_54_26_0	^You offer (?:the )?(.+?) to .+\.$
+state_HANDLERS_62_0_0	^There is an? .+? flash as (?P<item>.+?) hits? the altar\.$
+state_HANDLERS_63_0_0	^Do what with (.+)\?
+state_HANDLERS_64_0_0	^As you (?:read the scroll, it disappears|(?:pronounce|cogitate) the formula on it, the scroll disappears)\.$
+state_HANDLERS_65_0_0	^The spellbook crumbles to dust!$
+state_HANDLERS_65_1_0	^The world spins and .+\.$
+state_HANDLERS_65_2_0	^The (.+?) (?:hits|misses|hit|miss|barely misses|just misses) .+[.!]$
+state_HANDLERS_66_0_0	^What do you want to name (?:this|these|the) (.+?)\? ?(.*)$
+state_HANDLERS_66_1_0	^What would you like to identify
+state_HANDLERS_66_2_0	^What do you want to (?:write|engrave|burn|scrawl|melt) (?:in|into|on) .+ here\? (.*)$
+state_HANDLERS_67_0_0	^Your (.+?) rots? away\.$
+state_HANDLERS_67_1_0	^Your (.+?) (rusts?|burns?|smoulders?|corrodes?|rots?)( further| completely)?!$
+state_HANDLERS_67_2_0	^Your (.+?) (?:dilutes?(?: further)?|fades?)\.$
+state_HANDLERS_67_3_0	^Your knowledge of (?:the )?"(.+?)"(?: spell)? is (?:keener|restored)\.$
+state_HANDLERS_68_0_0	^This (.+?) (?:is|tastes|smells|was) .+[.!]$
+state_HANDLERS_68_1_0	^This is an identify scroll\.$
+state_HANDLERS_68_2_0	^This is a charging scroll\.$
+state_HANDLERS_68_3_0	^This scroll seems to be blank\.$
+state_HANDLERS_68_4_0	^This (.+) is a (wand of (?:digging|fire|lightning))[.!]$
+state_HANDLERS_69_0_0	^Call (?:an? |the )?(.+?):(.*)$
+state_HANDLERS_70_0_0	^For what do you wish\?
+state_HANDLERS_71_0_0	^Wiped out (?:all|some) .+\.$
+state_HANDLERS_ANY_0_0	^(?P<item>.+) lands? on the altar\.$
+state_HANDLERS_ANY_1_0	^(.+?) is (?:now )?empty\.$
+state_HANDLERS_ANY_2_0	^(?P<mon>.+?) (?:quickly )?(?:stole|steals|snatches) (?P<item>.+?)[.!]$
+state_HANDLERS_ANY_3_0	^.+ grabs your backpack!$
+state_HANDLERS_ANY_4_0	^(?:The|Your) (.+) turns? to dust\.$
+state_HANDLERS_ANY_5_0	^Your (.+?) (?:softly )?glows? (amber|brown)\.$
+state_HANDLERS_ANY_6_0	^(?:You consume .+\.|This makes you feel like .+!|You discard the open tin\.|It turns out to be empty\.|KABOOM!!  The tin was booby-trapped!|You give up your attempt to open the tin\.|The tin slips from your .+\.)$
+state_HANDLERS_ANY_7_0	^(?:You feel as if you need some help\.|An? black glow surrounds you\.|You notice a black glow surrounding you\.)$
+state_HANDLERS_ANY_8_0	^(?:Who was that Maud person anyway\?|Thinking of Maud you forget everything else\.|As your mind turns inward on itself, you forget everything else\.|Your mind releases itself from mundane concerns\.|Your brain is eaten!)$
+state_HANDLERS_ANY_9_0	^(?:Water gets into your .+!|Some water slides right off your .+\.)$
+state_HANDLERS_ANY_10_0	^(?:Nothing seems to happen\.|The towel soaks it up!|.+ forms? a coating on .+\.|A coating wears off .+\.|.+ gleams? with an oily sheen\.|.+ (?:are|feel) less (?:corroded and rusty|rusty|corroded)\.|You fill .+ with oil\.|The potion spills and covers your .+ with oil\.)$
+state_HANDLERS_ANY_11_0	^(?:(\d+) of the|The) (.+?) mix(?:es)? with (?:one of )?(.+?)\.\.\.$
+state_HANDLERS_ANY_12_0	^(?:(?:BOOM!  )?They explode!|The mixture (?:glows brightly and )?evaporates\.|The mixture looks .+\.|The mixture bubbles(?:, then clears)?\.)$
+state_HANDLERS_ANY_13_0	^Your (.+?) glows? with an? (light blue|black) aura\.$
+props_EXTRA_RULES_0_0	^You feel that eating the .+ was a bad idea\.$
+props_EXTRA_RULES_1_0	^Ulch - that .+ was tainted, you cannibal!
+props_EXTRA_RULES_2_0	^So this is how you repay loyalty\?$
+props_EXTRA_RULES_3_0	^You feel very self-conscious\.$
+props_EXTRA_RULES_4_0	^You feel hidden!$
+props_EXTRA_RULES_5_0	^You are slowing down\.$
+props_EXTRA_RULES_6_0	^Your limbs are getting oozy\.$
+props_SPELL_ROW	^(.+?)\s{2,}(\d+)\s+(\w+)\s+(\d+)%\s*(\S.*)?$
+props_SKILL_ROW	^\s*[*#]?\s*([a-z][a-z -]*?)\s+\[(Unskilled|Basic|Skilled|Expert|Master|Grand Master|Restricted)\]
+luck_P_0_1	 gratefully accepts your gift\.
+luck_P_1_1	 hesitatingly accepts your gift\.
+luck_P_2_1	You (?:glimpse a four-leaf clover at your |think something brushed your |see crabgrass at your )
+luck_P_3_1	You have a hopeful feeling\.|You realize that the gods are not like you and I\.
+luck_P_4_1	You have a feeling of reconciliation\.|Overall, there is a smell of fried onions\.
+luck_P_5_1	 seems (?:slightly mollified|groovy)\.
+luck_P_6_1	 seems (?:mollified|cosmic \(not a new fact\))\.
+luck_P_7_1	You'll regret this infamous offense!
+luck_P_8_1	The blood covers the altar!
+luck_P_9_1	You feel the power of .+ increase\.
+luck_P_10_1	Unluckily, you feel the power of .+ decrease\.
+luck_P_11_1	 accepts your allegiance\.
+luck_P_12_1	 rejects your sacrifice!
+luck_P_13_1	You realize you have made a (?:mistake|boo-boo)\.
+luck_P_14_1	You murderer!
+luck_P_15_1	You feel guilty\.\.\.
+luck_P_16_1	You hear the (?:rumble of distant thunder\.\.\.|studio audience applaud!)
+luck_P_17_1	You cannibal!
+luck_P_18_1	That's bad luck!
+luck_P_19_1	You feel your luck is changing\.
+luck_P_20_1	A curse upon thee for sitting upon this most holy throne!
+luck_P_21_1	 graciously accepts your gift\.
+luck_P_22_1	 is not interested in your junk\.
+luck_P_23_1	You have a feeling of inadequacy\.|The gods seem tall\.
+luck_P_24_1	You feel partially absolved\.
+luck_P_25_1	(?:An object appears|Something lands) (?:at|beneath) your |Use my gift wisely!
+luck_P_26_1	You sense a conflict between 
+luck_P_27_1	You have a strong feeling that .+ is angry\.\.\.
+luck_P_28_1	You are lucky!  Full moon tonight\.
+luck_P_29_1	Watch out!  Bad things can happen on Friday the 13th\.
+luck_P_30_1	You begin praying to 
+luck_P_31_1	Since you are in Gehennom, 
+luck_P_32_1	You feel (?:that .+ is (?:well-pleased|pleased|satisfied|pleased as punch|ticklish|full)\.|a hopeful feeling\.)
+luck_P_33_1	You feel that .+ is (?:displeased|bummed)\.|Thou must relearn thy lessons!|Thou hast angered me\.|Thou durst call upon me\?
+luck_CATCH	^(?:(.+) |)(It|\S+) catches (?!and drops )(?:the |an? )?(.+?)\.(?:  |$)
+luck_CONSUMED	Your sacrifice (?:is consumed in a (?:flash of light|burst of flame)!|disappears!|sprouts wings and a propeller and roars away!|puffs up, swelling bigger and bigger, and pops!|collapses into a cloud of dancing particles and fades away!)
+luck_SAC	^There (?:is|are) (.+?) here; sacrifice (?:it|one)\?
+luck_CORPSE	^(?:(?:an?|the|\d+) )?(?:(?:blessed|uncursed|cursed|partly eaten) )*(.+?)(?:'s?)? corpses?\b
+luck_ENL_0_1	^You (?:are|were) (extremely |very )?(un)?lucky\b
+luck_ENL_1_1	^You (?:have|had) (extra|reduced) luck\b
+luck_ENL_2_1	^Good luck (?:does|did) not time out for you\b
+luck_ENL_3_1	^Bad luck (?:does|did) not time out for you\b
+luck_MAGIC	^\s*(?:Current|Final) Attributes:
+luck_NOT_GEM	\b(?:gray stones?|stones? called|luckstones?|touchstones?|loadstones?|flint|rocks?|worthless|gold pieces?|boulders?)\b|\(.*(?:weapon|wielded|in hand).*\)
+luck_VALUABLE	^(?:\d+ )?(?:dilithium crystal|diamond|rub(?:y|ie)|sapphire|black opal|emerald|opal|(?:jacinth|turquoise|citrine|aquamarine|amber|topaz|jet|chrysoberyl|garnet|amethyst|jasper|fluorite|obsidian|agate|jade) stone)s?\b
+luck_LUCKY	\b(?:luckstones?|Heart of Ahriman|Orb of Fate|Tsurugi of Muramasa)\b
+luck_TYPED	\b(?:flint stones?|touchstones?|loadstones?)\b
+luck_UNTYPED	\b(?:gray stones?|stones? called (.+?))(?: named (.+?))?(?: \(.*\))?$
+piety_P_0_1	You feel that .+ is (?:well-pleased|pleased as punch)\.
+piety_P_1_1	You feel that .+ is (?:pleased|ticklish)\.
+piety_P_2_1	You feel that .+ is (?:satisfied|full)\.
+piety_P_3_1	Your mind oscillates (?:briefly|wildly)\.
+piety_P_4_1	Your mind is (?:back in sync with your body|much of a muchness)\.
+piety_P_5_1	You have a (?:sudden )?sense of a new direction\.
+piety_P_6_1	I crown thee\.\.\.|Thou shalt be my Envoy of Balance!|Thou art chosen to .+ for My Glory!
+piety_P_7_1	\b[Kk]ill(?:ed)? the Wizard of Yendor\b|\bWizard of Yendor is (?:killed|destroyed)\b|You feel vaguely nervous\.|So thou thought thou couldst \w+ me, fool\.
+piety_P_8_1	 gets angry!
+piety_P_9_1	You caitiff!
+piety_P_10_1	You dishonorably 
+piety_P_11_1	You feel like a hypocrite\.
+piety_P_12_1	That was (?:probably )?a bad idea\.\.\.
+piety_GENO	\bWiped out all ([A-Za-z' -]+?)\.
+piety_GENO_CLASS	^What class of monsters do you wish to genocide\?
+piety_ENL_0_1	^You (?:are|were) (piously |devoutly |fervently |stridently |haltingly |nominally |)aligned\b
+piety_ENL_1_1	^You have (strayed|sinned|transgressed)\b
+piety_ENL_2_1	^You can (not )?safely pray\b
+piety_ENL_3_1	^.+ (?:is|was) (extremely |very |)angry with you\b
+piety_ENL_4_1	^You (?:are|were) the (?:Hand of Elbereth|Envoy of Balance|Glory of Arioch)\b
+ident_RULES_0_1	^You feel better\.$
+ident_RULES_1_1	^You feel much better\.$
+ident_RULES_2_1	^You feel completely healed\.$
+ident_RULES_3_1	^Ooph!  This tastes like liquid fire!
+ident_RULES_4_1	^Yecch!  This stuff tastes like poison\.
+ident_RULES_5_1	^Huh, What\?  Where am I\?$
+ident_RULES_6_1	^Oh wow!  Everything (?:looks|seems) so cosmic!$
+ident_RULES_7_1	^(?:Wow!  This makes you feel (?:great|good)!|Ulch!  This makes you feel mediocre!)$
+ident_RULES_8_1	^A cloud of darkness falls upon you\.$
+ident_RULES_9_1	^Gee!  All of a sudden, you can't see yourself\.$
+ident_RULES_10_1	^You are suddenly moving (?:much )?faster\.$
+ident_RULES_11_1	^You start to float in the air!$
+ident_RULES_12_1	^(?:Magical energies course through your body\.|You feel lackluster\.)$
+ident_RULES_13_1	^You feel self-knowledgeable\.\.\.$
+ident_RULES_14_1	^You fall asleep\.$
+ident_RULES_15_1	^Your feet are frozen to the .+!$
+ident_RULES_16_1	^This burns!$
+ident_RULES_17_1	^You rise up, through the ceiling!$
+ident_RULES_18_1	^A map coalesces in your mind!$
+ident_RULES_19_1	^You are being punished for your misbehavior!$
+ident_RULES_20_1	^Your .+ glows silver for (?:a moment|a while)\.$
+ident_RULES_21_1	^Your .+ is covered by a (?:shimmering golden|mottled black) (?:shield|glow)!$
+ident_RULES_22_1	^Your .+ glows blue for (?:a moment|a while)\.$
+ident_RULES_23_1	^Your .+ (?:crumbles and turns to dust|turns to dust and (?:falls to the|is blown away)|vanish(?:es)?|disintegrate|crumbles away|crumbles into tiny threads and falls apart)!?
+ident_RULES_24_1	^The scroll erupts in a tower of flame!$
+ident_RULES_25_1	^What monster do you want to genocide\?
+ident_RULES_26_1	^Your hands begin to glow 
+ident_RULES_27_1	^You hear (?:maniacal laughter|sad wailing) 
+ident_RULES_28_1	^A lit field surrounds you!$
+ident_RULES_29_1	^(?:Who was that Maud person anyway\?|Thinking of Maud you forget everything else\.|As your mind turns inward on itself, you forget everything else\.|Your mind releases itself from mundane concerns\.)$
+ident_RULES_30_1	^The ceiling rumbles (?:above|around) you!$
+ident_RULES_31_1	^Where do you want to center the cloud\?
+ident_RULES_32_1	^You feel charged up!$
+ident_RULES_36_1	^The bolt of fire 
+ident_RULES_37_1	^The bolt of cold 
+ident_RULES_38_1	^The bolt of lightning 
+ident_RULES_39_1	^The sleep ray 
+ident_RULES_40_1	^The death ray 
+ident_RULES_41_1	^The magic missile 
+ident_RULES_42_1	^You (?:dig a pit in the|dig through|pierce|loosen a rock from)
+ident_RULES_43_1	^Boing!$
+ident_RULES_44_1	^You feel yourself speed up
+ident_RULES_45_1	^You (?:walk very quietly|float imperceptibly)\.$
+ident_RULES_47_1	^Your mind oscillates 
+ident_RULES_48_1	^You feel that monsters have difficulty pinpointing your location\.$
+ident_RULES_49_1	^Suddenly you can(?:'t| no longer) see yourself\.$
+ident_RULES_52_1	^It constricts your throat!$
+ident_RULES_53_1	^You are suddenly very (?:feminine|masculine)!$
+ident_MZAP	^(?:You hear a (?:nearby )?zap\.|(?!You ).+ zaps (?:a|an|the|her|his|its) .+!)$
+levels_MSG_valley	You arrive at the Valley of the Dead
+levels_MSG_gehennom_entry	It is hot here\.  You smell smoke
+levels_MSG_sanctum	you have entered Moloch's Sanctum|Moloch's Sanctum
+levels_MSG_oracle	welcome to Delphi|You're in Delphi
+levels_MSG_rogue	older, more primitive world
+levels_MSG_quest_portal	You receive a faint telepathic message from
+levels_MSG_vibrating	You feel a strange vibration
+levels_MSG_temple	Pilgrim, you enter a sacred place|forbidding feeling|sense of peace
+levels_MSG_shop	Welcome to [^!]*'s [^!]*!|Welcome again to [^!]*'s
+luck_CALLED_NAMED	 (?:called|named) 
+luck_GEM_TAIL	\b(?:gems?|stones?)$
+luck_CATCH_JUNK	\bworthless\b|\bglass\b|^(?:\d+ )?(?:gray |flint |luck|touch|load)?stones?\b|^(?:\d+ )?rocks?\b|^gold$
+luck_UNICORN	\b(white|gray|black) unicorn
+luck_LIZARD	\b(?:lizard|lichen)\b
+luck_NOT_LUCK	\b(?:not?|non)[ -]?luck
+luck_NEG_WORD	\b(?:not?|non)[ -]?\w+|!\w+
+luck_FTL	flint|touch|load
+luck_AMULET	\bAmulet of Yendor\b
+luck_CURSED	\bcursed\b
+luck_BLESSED	\bblessed\b
+snap_HEDGE	[?/]|\b(?:not?|non|or|maybe)\b|!\w

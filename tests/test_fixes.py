@@ -1,7 +1,7 @@
 """Regression tests for the fixes listed in eval/FIXES.md: one or more per fix, on the 9 local NAO recordings and the tty
 samples (data/samples), the engine ground truth (data/corpus, data/var_disclose) and source-true synthetic streams
 (tests/test_state.py game(); the expected states follow the cited NetHack 3.6.6 source). Frame numbers are settled
-frames of tracker.frames.process."""
+frames of the frame layer (ctrack/frames.c)."""
 import gzip
 import json
 import os
@@ -11,8 +11,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fixlib as L  # noqa: E402
 from test_state import game  # noqa: E402
-from tracker import doname as D  # noqa: E402
-from tracker.state import track  # noqa: E402
+from ctrack.binding import bundle, doname, track  # noqa: E402
 
 PR = L.REC + 'PR-2020-10-24.03:48:31.ttyrec.bz2'
 STELLA = L.REC + 'StellaSchnella-2021-03-10.19:07:40.ttyrec.bz2'
@@ -21,8 +20,8 @@ VALK15 = L.REC + 'ValkGDQ-2021-01-15.00:56:59.ttyrec.bz2'
 VALK26 = L.REC + 'ValkGDQ-2021-01-26.21:31:34.ttyrec.bz2'
 WIZ = L.REC + 'WizGDQ-2021-01-31.03:40:51.ttyrec.bz2'
 DAVET = L.SAMPLES + 'DaveT-2021-12-17.02:35:48.ttyrec.bz2'
-CAYMAN = L.SAMPLES + 'caymanjim-2020-02-20.18:52:50.ttyrec.bz2'
-SPIRI = L.SAMPLES + 'spiridion-2018-10-31.22:29:22.ttyrec.bz2'
+KYIV = L.FIXTURES + 'KyivKyiv/1699814784/'  # 3.6.7, tty
+KYIV1 = KYIV + '2023-11-12.18:46:20.ttyrec.bz2'  # its first session
 
 
 def _need(p):
@@ -46,7 +45,7 @@ def gt(tier, name, frames):
     p = _need(L.CORPUS + tier + '/' + name + '.nao.ttyrec.bz2')
     st, tl = at(p, frames, wizard=(tier == 'late'))
     tru = L.truth_at(name, tier, frames)
-    return st, tl, {f: {i['let']: (D.strip_article(i['text']), i['quan']) for i in tru[f]['inv']} for f in frames}, tru
+    return st, tl, {f: {i['let']: (doname(i['text'])['strip'], i['quan']) for i in tru[f]['inv']} for f in frames}, tru
 
 
 def text(st, f, l):
@@ -63,7 +62,7 @@ def quan(st, f, l):
 
 def test_k1_dip_candidate_list_is_a_subset():
     """'What do you want to dip X into? [fkG or ?*]' then '?': the 3-potion list must not remove the other 40+ letters
-    (state.py _candidate_list; was 44 letters dropped)"""
+    (windows.c candidate_list; was 44 letters dropped)"""
     st, _ = at(PR, [2938, 2939])
     assert len(st[2939]['inv']) == len(st[2938]['inv']) >= 40
     assert text(st, 2939, 'e') == 'pick-axe' and 'Magicbane' in text(st, 2939, 'a')
@@ -152,12 +151,13 @@ def test_k5_wizard_kit_optional_letters():
 
 def test_k6_nle_object_numbering():
     """objdata.json otyp is the MAIL-on numbering; nle_otyp and tracker/nle_objects.json are NLE's"""
-    o = D.objdata()['objects']
+    o = json.load(open(os.path.join(L.ROOT, 'tracker/objdata.json')))['objects']
     assert [x['nle_otyp'] for x in o if x['nle_otyp'] is not None] == list(range(453))
     mail = [x for x in o if x['nle_otyp'] is None]
     assert len(mail) == 1 and mail[0]['name'] == 'mail'
-    assert D.nle_otyp('scroll of blank paper') == 339 and D.obj_lookup('scroll of blank paper')['otyp'] == 340
-    assert D.nle_otyp('potion of water') == 297 and D.nle_otyp('pink potion') is None
+    d = doname('scroll of blank paper')
+    assert d['nle'] == 339 and d['obj'] == 340
+    assert doname('potion of water')['nle'] == 297 and doname('pink potion')['nle'] is None
     nm = json.load(open(os.path.join(L.ROOT, 'tracker/nle_objects.json')))
     assert nm['by_name']['spellbook of dig'] == 340 and nm['num_objects'] == 453
     try:
@@ -187,9 +187,9 @@ def test_r2_wield_keeps_weapon_tools():
     """wield lists weapon-tools (wield.c wield_objs; invent.c:1531): pick-axes and unicorn horns are not wiped"""
     st, _ = at(PR, [1074])
     assert text(st, 1074, 'e') == 'pick-axe'
-    st, _ = at(SPIRI, [420, 422])
-    assert text(st, 420, 'z') == '+0 pick-axe (weapon in hand)'
-    assert text(st, 422, 'z') == '+0 pick-axe (alternate weapon; not wielded)'
+    st, _ = at(KYIV1, [4557, 4558])
+    assert text(st, 4557, 'x') == '+0 pick-axe (weapon in hand)'
+    assert text(st, 4558, 'x') == '+0 pick-axe (alternate weapon; not wielded)'
     st, _ = at(VALK15, [5565])
     assert text(st, 5565, 'g') == 'pick-axe (weapon in hand)'
     tl = track(game([(b'f - a unicorn horn.', {}), (b'g - a pick-axe.', {}),
@@ -198,11 +198,11 @@ def test_r2_wield_keeps_weapon_tools():
 
 
 def test_r3_adjust():
-    """#adjust (invent.c doorganize): Swapping moves the displaced stack to the source letter (caymanjim F1063), Moving
+    """#adjust (invent.c doorganize): Swapping moves the displaced stack to the source letter (KyivKyiv F2191 Q to k), Moving
     frees it, Splitting keeps the rest, Merging removes the merged stacks; no identity is learned"""
-    st, _ = at(CAYMAN, [1062, 1063])
-    assert text(st, 1062, 'w') == text(st, 1063, 'W') == 'potion called sinv/booze/sick/juice4'
-    assert text(st, 1063, 'w') == 'dagger named S'
+    st, _ = at(KYIV1, [2190, 2191])
+    assert text(st, 2190, 'Q') == text(st, 2191, 'k') == 'lock pick'
+    assert text(st, 2190, 'k') == text(st, 2191, 'Q') == 'lamp (lit)'
     cases = [([b'f - a pink potion.', b'g - a dagger.', b'What do you want to adjust? [a-dfg or ?*]',
                b'Swapping: f - a dagger.'], {'f': 'dagger', 'g': 'pink potion'}),
              ([b'f - a pink potion.', b'What do you want to adjust? [a-df or ?*]', b'Moving: z - a pink potion.'],
@@ -275,7 +275,7 @@ def test_r8_identification_rules():
     for tier, n, ap in (('early', 'bo_g000525', 'cyan potion'), ('mid', 'ch_g000265', 'purple-red potion'),
                         ('mid', 'ch_g000220', 'golden potion')):
         tl = track(_need(L.CORPUS + tier + '/' + n + '.nao.ttyrec.bz2'))
-        assert tl.tracker.disco.get(ap, (None,))[0] != 'potion of extra healing', n
+        assert tl.tracker.disco.get(ap) != 'potion of extra healing', n
     tl = track(game([(b'f - a pink potion.', {}), (b'What do you want to drink? [f or ?*]', {'turn': 4}),
                      (b'This tastes like water.', {'turn': 5}), (b'You begin praying to Tyr.', {'turn': 6}),
                      (b'You finish your prayer.', {'turn': 9}), (b'You feel much better.', {'turn': 9})]))
@@ -356,26 +356,14 @@ def test_minor_catalogue_effects():
 # ------------------------------------------------------------------ REVIEW_1 findings 1-2 (end of game)
 
 def test_end_disclosure_is_not_the_state():
-    """caymanjim: 'Do you want to see what you had when you died?' then the identified list; the scored end state is
-    the tracker's own (22 same, 8 appearance, 4 called), the list is kept apart as final_identified"""
-    tl = track(_need(CAYMAN), dumplog=_need(L.SAMPLES + 'caymanjim-1582224770.nh364.txt'))
+    """KyivKyiv: 'Do you want your possessions identified?' then the identified list; the scored end state is the
+    tracker's own (46 same, 1 appearance: the ornamental cope, never identified in play), the list is kept apart as
+    final_identified"""
+    tl = bundle(_need(KYIV))
     inv_ = tl.summary['reconcile']['inventory']
-    assert inv_['both'] == inv_['dumplog_items'] == inv_['tracker_items'] == 34
-    assert inv_['type'] == {'same': 22, 'appearance': 8, 'called': 4}
-    assert len(tl.summary['final_identified']) == 34 and tl.summary['end_f'] is not None
-
-
-def test_end_echoed_disclosure_answer():
-    """3.4.3 and 3.6.0 echo the answer ('... [ynq] (n) n', a typed message that never reached the prompt rule): the
-    end is taken from 'You die...' and nothing changes after it (tmrykr f=1927, MonMon f=2100)"""
-    for n in ('tmrykr-2011-01-01.11:40:05', 'MonMon-2018-05-31.12:19:02'):
-        seen = []
-
-        def on_frame(f0, f1, tr):
-            if tr.end_f is not None:
-                seen.append(json.dumps(tr.inv_rows()) + json.dumps(tr.props.rows_dict(), sort_keys=True))
-        tl = track(L.game(_need(L.SAMPLES + n + '.ttyrec.bz2')), on_frame=on_frame)
-        assert tl.summary['end_f'] is not None and len(set(seen)) == 1, n
+    assert inv_['both'] == inv_['dumplog_items'] == inv_['tracker_items'] == 47
+    assert inv_['type'] == {'same': 46, 'appearance': 1}
+    assert len(tl.summary['final_identified']) == 47 and tl.summary['end_f'] is not None
 
 
 def test_end_disclosure_ground_truth_variant():
@@ -393,12 +381,8 @@ def test_end_disclosure_ground_truth_variant():
 def test_end_attributes_are_not_properties():
     """StellaSchnella: the final attributes window (2 pages) is kept as final_attributes; properties stop changing at
     the first end message"""
-    seen = []
-    p = _need(STELLA)
-
-    def on_frame(f0, f1, tr):
-        if tr.end_f is not None:
-            seen.append(json.dumps(tr.props.rows_dict(), sort_keys=True))
-    tl = track(L.game(p), on_frame=on_frame)
-    assert tl.summary['end_f'] is not None and tl.summary['final_attributes']
-    assert len(set(seen)) == 1
+    tl = track(_need(STELLA))
+    end = tl.summary['end_f']
+    assert end is not None and tl.summary['final_attributes']
+    st, _ = L.states(STELLA, range(end, tl.header['frames']))
+    assert len({json.dumps(s['props'], sort_keys=True) for s in st.values()}) == 1

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # build_joins.py: tracker/joins.json, the message formats that contain an internal two-space break (e.g. allmain.c:49
 # "You are lucky!  Full moon tonight."), from the raw pline extraction of every version (tracker/raw/msgs_*.json).
-# tracker/frames.py uses it to rejoin the two-space parts of a tty page / curses line that belong to one message.
+# ctrack/frames.c uses it (through gen_tables.py) to rejoin the two-space parts of a tty page / curses line that belong to one message.
 import glob, json, os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FAMILY = {'pline', 'You', 'Your', 'You_feel', 'You_hear', 'You_see', 'pline_The', 'There', 'Norep', 'verbalize', 'You_cant',
-          'custompline', 'yn', 'ynq', 'yn_function', 'getlin', 'You_buf', 'urgent_pline', 'nhUse'}
+          'custompline', 'yn', 'ynq', 'yn_function', 'getlin', 'You_buf', 'urgent_pline', 'nhUse', 'safe_qbuf'}
 SPEC = re.compile(r'%[-+ #0]*(\d+|\*)?(?:\.\d+)?(l|ll|h)?([sdcuixXf%])')
 
 

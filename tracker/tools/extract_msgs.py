@@ -101,9 +101,10 @@ def scan_file(path, rel):
             funcs.append((i + 1, m.group(1)))
     fl = [f[0] for f in funcs]
     recs = []
+    bufs = {}  # (function, buffer) -> the formats the last Sprintf/Strcpy into that buffer wrote
     for m in IDENT.finditer(src):
         name = m.group(1)
-        if name not in CALLS:
+        if name not in CALLS and name != 'safe_qbuf':
             continue
         lp = m.end() - 1
         args, end = args_span(src, lp)
@@ -112,6 +113,23 @@ def scan_file(path, rel):
         line = bisect.bisect_right(starts, m.start())
         k = bisect.bisect_right(fl, line) - 1
         func = funcs[k][1] if k >= 0 else ''
+        if name == 'safe_qbuf':
+            # objnam.c safe_qbuf(qbuf, prefix, suffix, obj, ...): the question is prefix + the object's name + suffix,
+            # each piece a literal, nothing, or a buffer written earlier in the function
+            if len(args) < 4:
+                continue
+            def piece(a):
+                a = a.strip()
+                if STR.search(a):
+                    return literal_groups(a)
+                if a in ('0', 'NULL', '(char *) 0', '(const char *) 0'):
+                    return ['']
+                return bufs.get((func, a), [''])
+            for p in piece(args[1]):
+                for q in piece(args[2]):
+                    recs.append({'file': rel, 'line': line, 'func': func, 'call': name, 'prefix': '', 'fmt': p + '%s' + q,
+                                 'nargs': 1, 'arg0': (args[1].strip() + ' + ' + args[2].strip())[:200]})
+            continue
         # which arg is the format
         ai = 0
         if name in ('custompline', 'Sprintf', 'Strcpy', 'Strcat', 'putstr', 'enl_msg'):
@@ -123,6 +141,8 @@ def scan_file(path, rel):
         if ai >= len(args):
             continue
         groups = literal_groups(args[ai])
+        if name in ('Sprintf', 'Strcpy') and groups:
+            bufs[(func, args[0].strip())] = groups
         if name == 'enl_msg':
             groups = literal_groups(','.join(args[:4]))
         alltxt = literal_groups(','.join(args))

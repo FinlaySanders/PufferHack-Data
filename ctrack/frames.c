@@ -1,7 +1,7 @@
-/* Frame layer of the tracker in C: a port of tracker/frames.py, status.py, items.py and the per-frame half of levels.py.
- * One recording -> per-frame arrays, status changes, messages, windows, panels and events, the same values the Python
- * produces (tests/test_cframes.py compares them). Strings are screen bytes (DEC cells folded to ASCII); a high byte is
- * the CP437 character Python sees, which matters only for whitespace, word characters and the text written out. */
+/* The frame layer: one recording through the terminal emulator (vt.c) -> per-frame arrays, status changes, messages,
+ * windows, panels and events, and what each frame shows of the level. Strings are screen bytes (DEC cells folded to
+ * ASCII); a high byte is a CP437 character, which matters only for whitespace, word characters and the text written
+ * out. */
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -172,7 +172,7 @@ static int welcome(S s) {
     return 0;
 }
 
-/* ---------------------------------------------------------------- items and windows (items.py) */
+/* ---------------------------------------------------------------- items and windows */
 
 typedef struct { int top, col, bottom, right, page, npages, nlines, width; const char *term; S *lines; } RawWin;
 
@@ -785,7 +785,7 @@ static void cur_update(CurMsgs *m, int64_t fi, int64_t t, int64_t turn, Scr *s, 
     m->prev = np_; m->prevbuf = nb; m->nprev = h; m->has_prev = 1;
 }
 
-/* ---------------------------------------------------------------- status lines (status.py) */
+/* ---------------------------------------------------------------- status lines */
 
 #define NSK 17  /* the first NSK are the per-frame columns */
 
@@ -1202,6 +1202,19 @@ static void status_json(Buf *b, const Status *o) {
 #undef KEY
 }
 
+/* a few status lines (the last two of a dump, reconcile.c) parsed, as JSON; the text stays until the next call */
+const char *ct_status(S *lines, int n, const uint8_t *edge, int64_t *len) {
+    static Arena A;
+    static Buf b;
+    Status st;
+    areset(&A);
+    b.n = 0;
+    status_parse(&A, lines, n, edge, &st);
+    status_json(&b, &st);
+    *len = b.n;
+    return b.p;
+}
+
 /* ---------------------------------------------------------------- curses layout */
 
 static int lay_valid(Layout *l) { return isbox(l->map) && isbox(l->status); }
@@ -1291,7 +1304,7 @@ static int box_clean(Scr *s, Box b) {
     return 1;
 }
 
-/* ---------------------------------------------------------------- levels (levels.py LevelTracker.frame) */
+/* ---------------------------------------------------------------- what each frame shows of the level */
 
 static uint8_t STRUCT[256];
 typedef struct { int h, w, ref, ns; uint8_t p[]; } Map;
@@ -1475,7 +1488,7 @@ const char *lv_export(Levels *l, const uint8_t **maps, int64_t *nmaps) {
     return b->p;
 }
 
-/* ---------------------------------------------------------------- frame parser (frames.py FrameParser) */
+/* ---------------------------------------------------------------- frame parser */
 
 int64_t vt_decode(VT *v, const uint8_t *buf, int64_t len, int64_t *off_io, int64_t *rec_io, int mode, int64_t gap_us,
                   int64_t cap, uint8_t *ch, uint8_t *at, uint8_t *fg, uint8_t *bg, int64_t *ts, int32_t *cur, int64_t *recidx,
@@ -2017,7 +2030,7 @@ static void fp_free(FP *p) {
     afree(&p->A); afree(&p->T);
 }
 
-/* ---------------------------------------------------------------- driver (frames.py process, ttyrec.py iter_frames) */
+/* ---------------------------------------------------------------- driver */
 
 
 static int detect_utf8(const uint8_t *buf, int64_t n) {
@@ -2037,10 +2050,10 @@ static int detect_utf8(const uint8_t *buf, int64_t n) {
 
 void ct_free(CtOut *o) { if (o) { free(o->cols); free(o->json); free(o); } }
 
-static CtOut *process(const uint8_t *buf, int64_t n, int64_t max_frames, int capture, Levels *lv, GameFn fn, void *ud) {
-    enum { CHUNK = 256 };
-    luts();
-    CtOut *o = calloc(1, sizeof(CtOut));
+/* the screen a recording needs, from one oversized pass: cursor addressing, full-screen scroll regions, and cells
+ * written on the alternate screen (text before the game, such as linker warnings, wraps on the real terminal, so the
+ * main screen's extent counts only when the game never switches to the alternate screen) */
+void ct_size(const uint8_t *buf, int64_t n, int *rows_out, int *cols_out, int *utf8_out) {
     int utf8 = detect_utf8(buf, n);
     int64_t off = 0, rec = 0, e[11];
     static __thread uint64_t ekey;  /* the size pass of the buffer seen last (first_turn, then the full pass) */
@@ -2048,10 +2061,9 @@ static CtOut *process(const uint8_t *buf, int64_t n, int64_t max_frames, int cap
     uint64_t h = 1469598103934665603ull ^ (uint64_t)n;
     for (int64_t i = 0; i < n && i < 4096; i++) h = (h ^ buf[i]) * 1099511628211ull;
     for (int64_t i = n > 4096 ? n - 4096 : 0; i < n; i++) h = (h ^ buf[i]) * 1099511628211ull;
-    VT *v;
     if (h == ekey && n) memcpy(e, ecache, sizeof e);
     else {
-        v = vt_new(120, 400, utf8);
+        VT *v = vt_new(120, 400, utf8);
         vt_decode(v, buf, n, &off, &rec, 2, 0, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
         vt_extent(v, e);
         vt_free(v);
@@ -2064,8 +2076,17 @@ static CtOut *process(const uint8_t *buf, int64_t n, int64_t max_frames, int cap
     if (e[3] + 1 > cols) cols = e[3] + 1;
     if (wc + 1 > cols) cols = wc + 1;
     if (cols > 400) cols = 400;
-    int R = rows, C = cols;
-    v = vt_new(R, C, utf8);
+    *rows_out = (int)rows; *cols_out = (int)cols; *utf8_out = utf8;
+}
+
+static CtOut *process(const uint8_t *buf, int64_t n, int64_t max_frames, int capture, Levels *lv, GameFn fn, void *ud) {
+    enum { CHUNK = 256 };
+    luts();
+    CtOut *o = calloc(1, sizeof(CtOut));
+    int64_t off = 0, rec = 0;
+    int R, C, utf8;
+    ct_size(buf, n, &R, &C, &utf8);
+    VT *v = vt_new(R, C, utf8);
     size_t cell = (size_t)R * C;
     uint8_t *ch = malloc(CHUNK * cell), *at = malloc(CHUNK * cell), *tscr = malloc(CHUNK * R), *fb = malloc(cell + 1), *fb2 = malloc(cell + 1);
     int16_t *rn = malloc(R * 2), *rn2 = malloc(R * 2);
@@ -2156,4 +2177,19 @@ CtOut *ct_process(const uint8_t *buf, int64_t n, int64_t max_frames, int capture
 }
 void ct_game(const uint8_t *buf, int64_t n, int64_t max_frames, Levels *lv, GameFn fn, void *ud) {
     ct_free(process(buf, n, max_frames, 1, lv, fn, ud));
+}
+
+/* for the tests (ctrack/binding.py): one message line split into the messages it joins (split_parts), as a JSON list */
+const char *ct_split_parts(const uint8_t *text, int n, int64_t *len) {
+    static Arena A;
+    static Buf b;
+    areset(&A);
+    b.n = 0;
+    Strs ps = {0};
+    split_parts(&A, (S){text, n}, &ps);
+    bs(&b, "[");
+    for (int i = 0; i < ps.n; i++) { if (i) bs(&b, ","); bstr(&b, ps.v[i]); }
+    bs(&b, "]");
+    *len = b.n;
+    return b.p;
 }

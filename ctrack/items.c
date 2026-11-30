@@ -1,4 +1,4 @@
-/* Inventory primitives and type knowledge (tracker/state.py Tracker, up to call_type). */
+/* Inventory primitives and type knowledge. */
 #include "track.h"
 
 const char *const SLOT_NAME[S_N] = {"weapon", "swapweapon", "quiver", "worn", "left_ring", "right_ring", "ball", "amulet",

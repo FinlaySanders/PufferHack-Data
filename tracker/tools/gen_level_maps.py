@@ -1,5 +1,5 @@
 """Fixed special-level maps from NetHack 3.6 dat/*.des -> tracker/level_maps.json ({level: [[map row, ...], ...]}), for
-tracker/levels.py template matching. Usage: python tracker/tools/gen_level_maps.py DAT_DIR"""
+ctrack/levels.c template matching (through gen_tables.py). Usage: python tracker/tools/gen_level_maps.py DAT_DIR"""
 import os, re, sys, json
 
 FILES = ('sokoban', 'mines', 'castle', 'medusa', 'gehennom', 'tower', 'yendor', 'bigroom', 'knox')

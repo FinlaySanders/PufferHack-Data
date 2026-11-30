@@ -1,4 +1,4 @@
-/* Messages that identify the object type the player just used (tracker/ident.py: makeknown after an obvious effect). A
+/* Messages that identify the object type the player just used (makeknown after an obvious effect). A
  * rule fires when the message follows a prompt for its verb; the selected item's appearance then names that type. When
  * the selection is not yet known, the candidates whose appearance group cannot hold the type are ruled out, which can
  * settle the selection. Sources: potion.c peffects, read.c seffects, zap.c (zapnodir, buzz), do_wear.c (*_on). */

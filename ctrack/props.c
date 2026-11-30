@@ -1,11 +1,11 @@
-/* Intrinsics and extrinsics (tracker/props.py): role and race level tables (attrib.c), gain, loss and proof messages
+/* Intrinsics and extrinsics: role and race level tables (attrib.c), gain, loss and proof messages
  * (the catalogue), enlightenment windows, status-line conditions, and worn, wielded and carried items (objects.c
- * oc_oprop, artilist.h); spells and skills. The evidence list of props.py is not kept: nothing reads it. */
+ * oc_oprop, artilist.h); spells and skills. */
 #include "track.h"
 
 typedef struct { const Rx *rx; const char *id; int op, prompt; const char *prop; int value; const char *status; const char *const *list; } PRule;
 typedef struct { const Rx *rx; struct { const char *p; int v; } e[3]; } PExtra;
-typedef struct { int v34; const char *who, *prop; int level; } PLevel;
+typedef struct { const char *who, *prop; int level; } PLevel;
 typedef struct { const Rx *rx; int phrase; const char *res; int g; } EnlPat;
 typedef struct { const char *name; const char *const *props; } PForm;
 #include "props_tab.h"
@@ -95,14 +95,13 @@ void props_level(Tracker *tr, int64_t xl, int force) {
     if (old != NONE && xl < old && (P->skills.n || P->skill_adv.n)) P->skills_lost += old - xl;
     P->xl = xl;
     if (P->xl_max == NONE || xl > P->xl_max) P->xl_max = xl;
-    int v34 = tr->version.p && startsc(tr->version, "3.4");
     for (int pass = 0; pass < 2; pass++) {
         S who = pass ? tr->hero.race : tr->hero.role;
         int src = pass ? SRC_RACE : SRC_EXPER;
         if (!who.p) continue;
         for (int k = 0; k < LEN(PLEVELS); k++) {
             const PLevel *e = &PLEVELS[k];
-            if (e->v34 != v34 || !seqc(who, e->who)) continue;
+            if (!seqc(who, e->who)) continue;
             int gain = old == NONE ? e->level <= xl : old < e->level && e->level <= xl;
             int lose = old == NONE ? e->level > xl : xl < e->level && e->level <= old;
             int i = intr_at(P, sc(e->prop));
@@ -392,7 +391,7 @@ void props_spells_window(Tracker *tr, Win *w) {
         s->retention = sdup(&tr->A, ret); s->has_ret = 1; s->f = tr->f;
     }
     if (n && (w->npages == NONE || !w->npages)) {
-        /* the whole list: a spell not in it is gone (3.4.3 losespells drops spells from the end of the list) */
+        /* the whole list: a spell not in it is gone */
         for (int i = P->spells.n - 1; i >= 0; i--) {
             int k;
             for (k = 0; k < n; k++) if (seq(shown[k], P->spells.v[i].name)) break;
@@ -403,7 +402,7 @@ void props_spells_window(Tracker *tr, Win *w) {
 }
 
 /* spell.c study_book: a new spell or a refreshed one is known for KEEN turns from now; 'quite well already' leaves
- * the count alone (more than a tenth of KEEN left, 1000 turns in 3.4.3) */
+ * the count alone (more than a tenth of KEEN left) */
 void props_spell_learned(Tracker *tr, S name, int study) {
     Spell *s = spell(tr, name);
     s->learned_f = tr->f;
@@ -506,8 +505,8 @@ static void kv_json(Tracker *tr, Buf *b, void *vec, int words) {
     bs(b, "}");
 }
 
-/* the props part of a row as JSON, when it differs from the last one given; 0 when it does not */
-int props_rows(Tracker *tr, Buf *out) {
+/* the props as JSON into P->cur (proofs no longer worn are dropped first) */
+static void props_build(Tracker *tr) {
     struct Props *P = tr->props;
     if (P->proof_worn.n) {
         S sig = worn_sig(tr, &tr->T);
@@ -577,10 +576,33 @@ int props_rows(Tracker *tr, Buf *out) {
     if (P->skill_adv.n) { bs(b, ",\"skill_adv\":"); kv_json(tr, b, &P->skill_adv, 0); }
     if (P->skills_lost) { bs(b, ",\"skills_lost\":"); bi(b, P->skills_lost); }
     bs(b, "}");
+}
+
+/* the props part of a row as JSON, when it differs from the last one given; 0 when it does not */
+int props_rows(Tracker *tr, Buf *out) {
+    struct Props *P = tr->props;
+    props_build(tr);
+    Buf *b = &P->cur;
     if (P->has_last && P->last.n == b->n && !memcmp(P->last.p, b->p, b->n)) return 0;
     P->last.n = 0;
     bput(&P->last, b->p, b->n);
     P->has_last = 1;
     bput(out, b->p, b->n);
     return 1;
+}
+
+/* the props as they stand, for a probe (track.c tk_probe): {rows: what a row would show, timed: prop -> msg | status} */
+void props_state(Tracker *tr, Buf *out) {
+    struct Props *P = tr->props;
+    props_build(tr);
+    bs(out, "{\"rows\":"); bput(out, P->cur.p, P->cur.n);
+    bs(out, ",\"timed\":{");
+    for (int i = 0; i < P->timed.n; i++) { if (i) bs(out, ","); bstr(out, P->timed.v[i].p); bs(out, P->timed.v[i].msg ? ":\"msg\"" : ":\"status\""); }
+    bs(out, "}}");
+}
+
+/* a property an end-of-game dump can report */
+int props_reported(S p) {
+    for (int i = 0; REPORTED[i]; i++) if (seqc(p, REPORTED[i])) return 1;
+    return 0;
 }

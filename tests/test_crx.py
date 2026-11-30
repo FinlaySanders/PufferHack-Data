@@ -1,5 +1,6 @@
-"""ctrack/rx.c against Python `re`: match, search and fullmatch of every tracker pattern on every text of
-tests/messages.txt.gz (the messages, window and panel lines of 32 games) and tests/names.txt.gz, all group spans."""
+"""ctrack/rx.c against Python `re`: match, search and fullmatch of every tracker pattern (ctrack/patterns.txt and the
+catalogue's, as gen_rx.py compiles them) on every text of tests/messages.txt.gz (the messages, window and panel lines of 32
+games) and tests/names.txt.gz, all group spans."""
 import ctypes
 import gzip
 import os
@@ -9,11 +10,10 @@ import re._parser as sp
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'ctrack'))
+sys.path.insert(0, ROOT)
 import gen_rx  # noqa: E402
-from ctrack import cfront  # noqa: E402
-from test_cdoname import encode  # noqa: E402
+from ctrack.binding import encode, lib  # noqa: E402
 
 
 def texts():
@@ -61,7 +61,7 @@ def examples(rx, rnd):
 
 
 def test_rx():
-    L = cfront.lib()
+    L = lib()
     L.rx_name.restype = ctypes.c_char_p
     L.rx_test.restype = ctypes.POINTER(ctypes.c_int32)
     L.rx_test.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int64, ctypes.c_int]

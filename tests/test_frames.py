@@ -8,8 +8,7 @@ import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from tracker import status as S  # noqa: E402
-from tracker.frames import process, split_parts  # noqa: E402
+from ctrack.binding import process, split_parts, status  # noqa: E402
 
 REC = os.path.join(ROOT, 'tests/data/human/recordings/')
 T0 = 1600000000
@@ -45,26 +44,26 @@ def msgs(g):
 # ---------------------------------------------------------------- status
 
 def test_status_tty_curses_and_polymorph():
-    d = S.parse(['[ValkGDQ the Fighter           ] St:18/03 Dx:12 Co:18 In:9 Wi:10 Ch:7 Lawful 112',
+    d = status(['[ValkGDQ the Fighter           ] St:18/03 Dx:12 Co:18 In:9 Wi:10 Ch:7 Lawful 112',
                  'Dlvl:5  $:276  HP:81(81)  Pw:13(13)  AC:1  Xp:8/1523  T:6285  Satiated Blin+'])
     assert (d['title'], d['st_raw'], d['score'], d['depth'], d['gold'], d['xl'], d['exp'], d['turn']) == \
         ('ValkGDQ the Fighter', 21, 112, 5, 276, 8, 1523, 6285)
     assert d['hunger'] == 'Satiated' and d['conds'] == ['Blind'] and d['cond_more']
-    d = S.parse(['PR the Master Mind Flayer  St:25 Dx:13 Co:14 In:19 Wi:9 Ch:12  Chaotic',
+    d = status(['PR the Master Mind Flayer  St:25 Dx:13 Co:14 In:19 Wi:9 Ch:12  Chaotic',
                  'Astral Plane $:260 HP:55(56) Pw:126(126) AC:-40 HD:13 T:9666  Satiated Fly'])
     assert (d['st_raw'], d['hd'], d['ac'], d['dungeon'], d['conds']) == (125, 13, -40, 'endgame', ['Fly'])
-    d = S.parse(['Agent the Rhizotomist St:9 Dx:17 Co:9 In:9 Wi:8 Ch:12', 'Neutral $:1889 HP:13(13) Pw:4(4) AC:8 Xp:1/0 Hungry Brd',
+    d = status(['Agent the Rhizotomist St:9 Dx:17 Co:9 In:9 Wi:8 Ch:12', 'Neutral $:1889 HP:13(13) Pw:4(4) AC:8 Xp:1/0 Hungry Brd',
                  'Dl:1 T:1 Stun Cf'])
     assert (d['align'], d['depth'], d['turn'], d['enc'], d['conds']) == ('Neutral', 1, 1, 'Burdened', ['Stun', 'Conf'])
-    d = S.parse(['Agent the Rhizotomist St:9 Dx:17 Co:9 In:9 Wi:8 Ch:12 Neutral', 'Home 3 $:0 HP:13(13) Pw:4(4) AC:8 Exp:1'])
+    d = status(['Agent the Rhizotomist St:9 Dx:17 Co:9 In:9 Wi:8 Ch:12 Neutral', 'Home 3 $:0 HP:13(13) Pw:4(4) AC:8 Exp:1'])
     assert d['home'] == 3 and 'depth' not in d and d['xl'] == 1 and 'exp' not in d
 
 
 def test_status_edge_cut_drops_partial_last_token():
     l1 = '[Wizard the Medica ossium      ] St:9 Dx:8 Co:12 In:14 Wi:15 Ch:17 Neutral S:83'
-    d = S.parse([l1, 'Dlvl:1 $:0 HP:96(96) Pw:131(131) AC:8 Xp:15/160000 T:1'], edge=[True, False])
+    d = status([l1, 'Dlvl:1 $:0 HP:96(96) Pw:131(131) AC:8 Xp:15/160000 T:1'], edge=[True, False])
     assert 'score' not in d and d['align'] == 'Neutral' and d['edge_cut']
-    d = S.parse(['[Wizard the Candidate          ] St:18/01 Dx:11 Co:14 In:11 Wi:12 Ch:11 Neutral', 'Dlvl:1 $:0 HP:9(9) Pw:1(1) AC:9 Xp:1/0 T:1'],
+    d = status(['[Wizard the Candidate          ] St:18/01 Dx:11 Co:14 In:11 Wi:12 Ch:11 Neutral', 'Dlvl:1 $:0 HP:9(9) Pw:1(1) AC:9 Xp:1/0 T:1'],
                 edge=[True, False])
     assert d['align'] == 'Neutral'
 
@@ -96,7 +95,7 @@ def test_tty_pages_appends_repeats_and_more():
         (5.0, b'\x1b[HYou descend the stairs.--More--'),
         (6.0, b'\x1b[H\x1b[K'),
     ])
-    g = process(data, rows=24, cols=80)
+    g = process(data)
     assert msgs(g) == ['You kill the newt!', 'You see here a newt corpse.', 'This door is locked.', 'This door is locked.',
                        'You descend the stairs.']
     assert g.messages[-1]['more'] and not g.messages[0]['more']
@@ -111,22 +110,21 @@ def test_tty_getlin_answer_is_one_message():
         ch.append((1.0 + 0.5 * (k + 1), b'\x1b[1;%dH' % col + key))
         col += -1 if key.startswith(b'\x08') else 1
     ch += [(4.0, b'\x1b[H\x1b[K' + (STATUS % 2)), (5.0, b'\x1b[24;79H')]
-    g = process(ttyrec(ch), rows=24, cols=80)
+    g = process(ttyrec(ch))
     assert msgs(g) == ['Call a scroll labeled FOO: ix'] and g.messages[0].get('typed')
 
 
 def test_tty_eviction_capture_keeps_type_ahead_pages():
     # two pages replace each other inside one burst (no 5 ms gap): only the emulator's eviction snapshot sees the first
     data = tty_game([(1.0, b'\x1b[HThe gnu bites!--More--'), (1.0001, b'\x1b[HYou die...\x1b[K'), (2.0, b'\x1b[H\x1b[K')])
-    assert msgs(process(data, rows=24, cols=80)) == ['The gnu bites!', 'You die...']
-    assert msgs(process(data, rows=24, cols=80, capture=False)) == ['You die...']
+    assert msgs(process(data)) == ['The gnu bites!', 'You die...']
+    assert msgs(process(data, capture=False)) == ['You die...']
 
 
 def test_tty_menu_window_hides_message_line():
     menu = (b'\x1b[1;60H Pick up what?\x1b[K\x1b[2;60H\x1b[K\x1b[3;60H Weapons\x1b[K\x1b[4;60H a - a crude dagger\x1b[K'
             b'\x1b[5;60H b - 2 arrows\x1b[K\x1b[6;61H(end)\x1b[K')
-    g = process(tty_game([(1.0, b'\x1b[HThere are several objects here.\x1b[K'), (2.0, menu), (3.0, b'\x1b[2J')]),
-                rows=24, cols=80)
+    g = process(tty_game([(1.0, b'\x1b[HThere are several objects here.\x1b[K'), (2.0, menu), (3.0, b'\x1b[2J')]))
     w = [x for x in g.windows if x['kind'] == 'pickup'][0]
     assert [(i['letter'], i['text'], i['cls']) for i in w['items'] if 'letter' in i] == \
         [('a', 'a crude dagger', ')'), ('b', '2 arrows', ')')]

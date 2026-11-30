@@ -561,7 +561,7 @@
 "yellow dragon scales": 99,
 "yumi": 68
 },
-"note": "identified object name (objnam.c xname as the tracker shows it, or the bare objects.c name) -> NLE otyp (NetHack 3.6.6 without MAIL, NUM_OBJECTS = 453); appearances are not keys: use the dumplog identities (tracker/reconcile.py annotate) first",
+"note": "identified object name (objnam.c xname as the tracker shows it, or the bare objects.c name) -> NLE otyp (NetHack 3.6.6 without MAIL, NUM_OBJECTS = 453); appearances are not keys: use the dumplog identities (ctrack/reconcile.c rc_annotate) first",
 "num_objects": 453,
 "objects": [
 {

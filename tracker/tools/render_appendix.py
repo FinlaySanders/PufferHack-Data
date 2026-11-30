@@ -3,14 +3,12 @@
 import json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-VERS = ['3.4.3', '3.6.0', '3.6.1', '3.6.2', '3.6.3', '3.6.4', '3.6.5', '3.6.6']
-
 
 def vstr(e):
     v = e['versions']
     if all(x is None for x in v.values()):
         return 'n/a'
-    miss = [k for k in VERS if v.get(k) is False]
+    miss = [k for k, x in sorted(v.items()) if x is False]
     return 'all' if not miss else 'not ' + ','.join(miss)
 
 

@@ -17,11 +17,12 @@
 # comes from the AC (engine/build_ckpts.c). What is inside the bags, the spells with the turns each is still known for and
 # the skill levels come from the tracker (take-out menus, the spell menu and study messages, #enhance); the free skill
 # slots are what the levels gained leave after those advances. Luck, the alignment record, the prayer timeout, the god's
-# anger and the genocided species come from the tracker's ledgers (luck.py, piety.py).
+# anger and the genocided species come from the tracker's ledgers (ctrack/ledger.c).
 import os, re, sys, json, hashlib, sqlite3, subprocess
 import paths
 from tracker import trajectory
-from tracker.piety import MON
+
+MON = json.load(open(f'{paths.REPO}/tracker/mon_class.json'))  # monst.c: name -> [class symbol, genocidable]
 
 VERSIONS = ('3.6.6', '3.6.7')
 WINDOW = 1000  # turns since the pack was last listed in full
@@ -80,8 +81,8 @@ def item_line(it, pre=()):
         words.append(it['buc'])
     else:
         flags.append('nobuc')
-    if it.get('pre'):  # 3.7 words the 3.6 wish parser does not know: tempered is its 'fixed', cracked has no 3.6 form
-        words += [w for w in it['pre'].replace('tempered', 'fixed').split() if w != 'cracked']
+    if it.get('pre'):
+        words += it['pre'].split()
     if it.get('spe') is not None:
         words.append(f"{it['spe']:+d}")
     elif it.get('cls') in ('[', ')', '=', '/') and it.get('otyp') is not None:
@@ -196,7 +197,7 @@ def spec(rec, luck=None, align=None, prayer=None):
     st = rec.get('stats') or {}
     if luck is None:  # the snapshot's tracked u.uluck; a carried luckstone adds its 3 by itself
         luck = rec['luck'] if isinstance(rec.get('luck'), int) else 0
-    if align is None:  # tracked u.ualign.record: the turn's cap unless something emptied it lately (tracker piety.py)
+    if align is None:  # tracked u.ualign.record: the turn's cap unless something emptied it lately (ctrack/ledger.c)
         align = rec['record'] if isinstance(rec.get('record'), int) else 10
     if prayer is None:  # tracked prayer timeout
         prayer = rec['prayer'] if isinstance(rec.get('prayer'), int) else 300

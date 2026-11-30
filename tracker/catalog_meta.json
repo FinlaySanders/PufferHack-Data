@@ -1,7 +1,7 @@
 {
- "title": "NetHack 3.6.x message catalogue for frame-to-state tracking",
+ "title": "NetHack 3.6.6 and 3.6.7 message catalogue for frame-to-state tracking",
  "generated_by": "tracker/tools/build_catalog.py + tracker/tools/make_meta.py",
- "source_tree": "NetHack 3.6.6 game code; versions checked: 3.4.3, 3.6.0-3.6.6",
+ "source_tree": "NetHack 3.6.6 game code; versions checked: 3.6.6, 3.6.7",
  "entry_schema": {
   "id": "unique key",
   "cat": "inventory|identify|shop|stat|attribute|intrinsic|sync",
@@ -9,7 +9,7 @@
   "regex": "Python re, anchored, named groups",
   "fields": "group name -> type (str|int|doname|letter)",
   "fmt": "printf format as in source",
-  "src": "3.6.6 file:line of the call(s) (or hint)",
+  "src": "3.6.6 file:line of the call(s), or VERSION:file:line for a message only that version prints",
   "located": "exact|literal|chunk|hint",
   "det": "det = effect fixed by the message; ctx = needs tracker context (selected letter, previous slot state); amb = effect not fully determined",
   "silent": "cases where the same state change happens with no message",
@@ -100,7 +100,7 @@
    "called": " called ",
    "named": " named "
   },
-  "note": "Ring hand is body_part(HAND) so polymorphed forms say paw/claw/etc. \"(weapon in hands)\" for two-handed. 3.6.0 lacks some suffixes (see versions in item_tokens_versions)."
+  "note": "Ring hand is body_part(HAND) so polymorphed forms say paw/claw/etc. \"(weapon in hands)\" for two-handed."
  },
  "status_tokens": {
   "hunger": [
@@ -205,8 +205,7 @@
     "Rd"
    ]
   },
-  "src": "botl.c:160-200 (classic), win/tty/wintty.c:3670-3692 (3.6.2+ statusnew, abbreviations)",
-  "versions": "3.4.3/3.6.0/3.6.1 classic botl: conditions Stone Slime Strngl FoodPois TermIll (3.6.0+), Blind Stun Conf Hallu Lev Fly Ride; 3.4.3 shows only Blind Stun Conf Hallu FoodPois Ill Slime. Deaf appears from 3.6.0. Abbreviations only in 3.6.2+ tty."
+  "src": "botl.c:160-200 (classic), win/tty/wintty.c:3670-3692 (statusnew, abbreviations)"
  },
  "getobj_verbs": {
   "eat": "eat",
@@ -450,7 +449,7 @@
    null
   ]
  ],
- "level_intrinsics_3.6.6": {
+ "level_intrinsics": {
   "Archeologist": [
    {
     "level": 1,
@@ -750,278 +749,6 @@
    }
   ],
   "human": []
- },
- "level_intrinsics_3.4.3": {
-  "Archeologist": [
-   {
-    "level": 1,
-    "prop": "STEALTH",
-    "gain_msg": "",
-    "lose_msg": ""
-   },
-   {
-    "level": 1,
-    "prop": "FAST",
-    "gain_msg": "",
-    "lose_msg": ""
-   },
-   {
-    "level": 10,
-    "prop": "SEARCHING",
-    "gain_msg": "You feel perceptive!",
-    "lose_msg": "You feel less perceptive!"
-   }
-  ],
-  "Barbarian": [
-   {
-    "level": 1,
-    "prop": "POISON_RES",
-    "gain_msg": "",
-    "lose_msg": ""
-   },
-   {
-    "level": 7,
-    "prop": "FAST",
-    "gain_msg": "You feel quick!",
-    "lose_msg": "You feel slow!"
-   },
-   {
-    "level": 15,
-    "prop": "STEALTH",
-    "gain_msg": "You feel stealthy!",
-    "lose_msg": "You feel less stealthy!"
-   }
-  ],
-  "Caveman": [
-   {
-    "level": 7,
-    "prop": "FAST",
-    "gain_msg": "You feel quick!",
-    "lose_msg": "You feel slow!"
-   },
-   {
-    "level": 15,
-    "prop": "WARNING",
-    "gain_msg": "You feel sensitive!",
-    "lose_msg": "You feel less sensitive!"
-   }
-  ],
-  "Healer": [
-   {
-    "level": 1,
-    "prop": "POISON_RES",
-    "gain_msg": "",
-    "lose_msg": ""
-   },
-   {
-    "level": 15,
-    "prop": "WARNING",
-    "gain_msg": "You feel sensitive!",
-    "lose_msg": "You feel less sensitive!"
-   }
-  ],
-  "Knight": [
-   {
-    "level": 7,
-    "prop": "FAST",
-    "gain_msg": "You feel quick!",
-    "lose_msg": "You feel slow!"
-   }
-  ],
-  "Monk": [
-   {
-    "level": 1,
-    "prop": "FAST",
-    "gain_msg": "",
-    "lose_msg": ""
-   },
-   {
-    "level": 1,
-    "prop": "SLEEP_RES",
-    "gain_msg": "",
-    "lose_msg": ""
-   },
-   {
-    "level": 1,
-    "prop": "SEE_INVIS",
-    "gain_msg": "",
-    "lose_msg": ""
-   },
-   {
-    "level": 3,
-    "prop": "POISON_RES",
-    "gain_msg": "You feel healthy!",
-    "lose_msg": "You feel less healthy!"
-   },
-   {
-    "level": 5,
-    "prop": "STEALTH",
-    "gain_msg": "You feel stealthy!",
-    "lose_msg": "You feel less stealthy!"
-   },
-   {
-    "level": 7,
-    "prop": "WARNING",
-    "gain_msg": "You feel sensitive!",
-    "lose_msg": "You feel less sensitive!"
-   },
-   {
-    "level": 9,
-    "prop": "SEARCHING",
-    "gain_msg": "You feel perceptive!",
-    "lose_msg": "You feel unaware!"
-   },
-   {
-    "level": 11,
-    "prop": "FIRE_RES",
-    "gain_msg": "You feel cool!",
-    "lose_msg": "You feel warmer!"
-   },
-   {
-    "level": 13,
-    "prop": "COLD_RES",
-    "gain_msg": "You feel warm!",
-    "lose_msg": "You feel cooler!"
-   },
-   {
-    "level": 15,
-    "prop": "SHOCK_RES",
-    "gain_msg": "You feel insulated!",
-    "lose_msg": "You feel conductive!"
-   },
-   {
-    "level": 17,
-    "prop": "TELEPORT_CONTROL",
-    "gain_msg": "You feel controlled!",
-    "lose_msg": "You feel uncontrolled!"
-   }
-  ],
-  "Priest": [
-   {
-    "level": 15,
-    "prop": "WARNING",
-    "gain_msg": "You feel sensitive!",
-    "lose_msg": "You feel less sensitive!"
-   },
-   {
-    "level": 20,
-    "prop": "FIRE_RES",
-    "gain_msg": "You feel cool!",
-    "lose_msg": "You feel warmer!"
-   }
-  ],
-  "Ranger": [
-   {
-    "level": 1,
-    "prop": "SEARCHING",
-    "gain_msg": "",
-    "lose_msg": ""
-   },
-   {
-    "level": 7,
-    "prop": "STEALTH",
-    "gain_msg": "You feel stealthy!",
-    "lose_msg": "You feel less stealthy!"
-   },
-   {
-    "level": 15,
-    "prop": "SEE_INVIS",
-    "gain_msg": "",
-    "lose_msg": ""
-   }
-  ],
-  "Rogue": [
-   {
-    "level": 1,
-    "prop": "STEALTH",
-    "gain_msg": "",
-    "lose_msg": ""
-   },
-   {
-    "level": 10,
-    "prop": "SEARCHING",
-    "gain_msg": "You feel perceptive!",
-    "lose_msg": "You feel less perceptive!"
-   }
-  ],
-  "Samurai": [
-   {
-    "level": 1,
-    "prop": "FAST",
-    "gain_msg": "",
-    "lose_msg": ""
-   },
-   {
-    "level": 15,
-    "prop": "STEALTH",
-    "gain_msg": "You feel stealthy!",
-    "lose_msg": "You feel less stealthy!"
-   }
-  ],
-  "Tourist": [
-   {
-    "level": 10,
-    "prop": "SEARCHING",
-    "gain_msg": "You feel perceptive!",
-    "lose_msg": "You feel less perceptive!"
-   },
-   {
-    "level": 20,
-    "prop": "POISON_RES",
-    "gain_msg": "You feel hardy!",
-    "lose_msg": "You feel less hardy!"
-   }
-  ],
-  "Valkyrie": [
-   {
-    "level": 1,
-    "prop": "COLD_RES",
-    "gain_msg": "",
-    "lose_msg": ""
-   },
-   {
-    "level": 1,
-    "prop": "STEALTH",
-    "gain_msg": "",
-    "lose_msg": ""
-   },
-   {
-    "level": 7,
-    "prop": "FAST",
-    "gain_msg": "You feel quick!",
-    "lose_msg": "You feel slow!"
-   }
-  ],
-  "Wizard": [
-   {
-    "level": 15,
-    "prop": "WARNING",
-    "gain_msg": "You feel sensitive!",
-    "lose_msg": "You feel less sensitive!"
-   },
-   {
-    "level": 17,
-    "prop": "TELEPORT_CONTROL",
-    "gain_msg": "You feel controlled!",
-    "lose_msg": "You feel uncontrolled!"
-   }
-  ],
-  "elf": [
-   {
-    "level": 4,
-    "prop": "SLEEP_RES",
-    "gain_msg": "You feel awake!",
-    "lose_msg": "You feel tired!"
-   }
-  ],
-  "orc": [
-   {
-    "level": 1,
-    "prop": "POISON_RES",
-    "gain_msg": "",
-    "lose_msg": ""
-   }
-  ]
  },
  "tty_notes": [
   "Top line holds one message; long or multiple messages end with --More-- (wintty.c more()) and the next frame continues; the tracker joins top-line text across frames up to --More--.",

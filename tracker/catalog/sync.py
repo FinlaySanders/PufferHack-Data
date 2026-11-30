@@ -96,8 +96,8 @@ ENTRIES = [
       regex=r"^\[?(?P<name>.+?) the (?P<title>.+?)\s*\]?\s+St:(?P<St>\d+(?:/(?:\d\d|\*\*))?)\s+Dx:(?P<Dx>\d+)\s+Co:(?P<Co>\d+)\s+In:(?P<In>\d+)\s+Wi:(?P<Wi>\d+)\s+Ch:(?P<Ch>\d+)\s+(?P<align>Lawful|Neutral|Chaotic|Unaligned)(?:\s+(?:S:)?(?P<score>\d+))?\s*$",
       note="Bottom-2 row (tty) or first row of the curses status box ('[Name the Title   ]  St:..', "
            "borders stripped). St 18/xx and 18/** are exceptional strength (19+ shown plainly). Title "
-           "is the rank title, or the capitalised monster name while polymorphed. 3.6.2+ tty may "
-           "squeeze spaces when the line is too long.",
+           "is the rank title, or the capitalised monster name while polymorphed. tty may squeeze "
+           "spaces when the line is too long.",
       effect={"op": "status1"}),
     E("botl2", "sync", "status_line2", "Dlvl:%-2d $:%-2ld HP:%d(%d) Pw:%d(%d) AC:%-2d Xp:%d/%-1ld T:%ld",
       fields=["dlvl"], det="det", src=["botl.c:136", "botl.c:143", "botl.c:403"],
@@ -107,7 +107,7 @@ ENTRIES = [
            "while polymorphed; curses separates fields by two spaces; T: with the time option. conds = hunger "
            "(Satiated/Hungry/Weak/Fainting/Fainted), encumbrance (Burdened..Overloaded or "
            "abbreviations) and conditions (Stone Slime Strngl FoodPois TermIll Blind Deaf Stun "
-           "Conf Hallu Lev Fly Ride, with 3.6.2+ abbreviations, see catalog_meta.status_tokens).",
+           "Conf Hallu Lev Fly Ride, and their abbreviations, see catalog_meta.status_tokens).",
       effect={"op": "status2"}),
 
     # ---------------- enlightenment / ^X / dumplog -----------------------------
@@ -138,7 +138,7 @@ ENTRIES = [
     E("spell_menu_header", "sync", "spells", "%-20s     Level %-12s Fail Retention", fields=["name", "cat"],
       det="det", src=["spell.c:1655"],
       regex=r"^\s*Name\s+Level\s+Category\s+Fail(?:\s+Retention)?\s*$",
-      note="'+' menu header (Retention column 3.6.0+; 3.4.3 has 'Name Level Category Fail')."),
+      note="'+' menu header."),
     E("spell_menu_row", "sync", "spells", "%-20s  %2d   %-12s %3d%% %9s",
       fields=["name", "level", "school", "fail", "retention"], det="det", src=["spell.c:1657"],
       regex=r"^(?P<letter>[a-zA-Z]) - (?P<name>.+?)\s+(?P<level>\d+)\s+(?P<school>attack|healing|divination|enchantment|clerical|escape|matter)\s+(?P<fail>\d+)%(?:\s+(?P<retention>\d+%(?:-\d+%)?|\(gone\)))?\s*$",

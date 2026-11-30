@@ -1,4 +1,4 @@
-/* The tracker's driver (tracker/state.py track, _track_session, row): the events of each session in frame order
+/* The tracker's driver: the events of each session in frame order
  * through the rules, one row a game turn. tk_new, tk_session a session, tk_json, tk_free. */
 #include <ctype.h>
 #include "track.h"
@@ -10,7 +10,10 @@ typedef struct { const char *role, *race; uint8_t l, c; const char *text; int op
 
 typedef struct {
     Tracker tr;
-    Buf rows, sessions, lvmsgs, einv, tmp, sig, esig;
+    Buf rows, sessions, lvmsgs, einv, tmp, sig, esig, probes, pscratch;
+    int64_t *probe;
+    uint8_t *probe_done;
+    int nprobe, nprobes;
     int nrows, nsessions, nlv, kit_seeded, has_einv, has_ekn, has_sig, si, multi;
     int64_t ekn[10], sig_ver, messages, windows, panels;
     Game *g;
@@ -70,7 +73,7 @@ static const char *role_from_title(S title) {
     return one;
 }
 
-/* the kit the role and race start with (tools/build_kits.py), until a listing shows the real one */
+/* the kit the role and race start with (tracker/kits.json), until a listing shows the real one */
 static void seed_kit(Tracker *tr) {
     if (!tr->hero.role.p) return;
     const char *race = NULL;
@@ -144,9 +147,8 @@ static void on_status(Tracker *tr, const Status *st) {
     k->hunger = st->hunger; k->enc = st->enc;
     k->nconds = st->nconds;
     memcpy(k->conds, st->conds, sizeof k->conds);
-    /* after death the gold goes to the Magic Memory Vault (end.c): the end state keeps it; 3.4.3 gold is not an
-     * inventory object */
-    if (HAS(st, K_GOLD) && tr->ended == NONE && !tr->v34) {
+    /* after death the gold goes to the Magic Memory Vault (end.c): the end state keeps it */
+    if (HAS(st, K_GOLD) && tr->ended == NONE) {
         int64_t g = st->v[K_GOLD];
         TItem *it = inv_get(tr, '$');
         if (g > 0 && (!it || it->q != g)) {
@@ -372,6 +374,37 @@ static void emit_untimed(Tk *k, int64_t f) {
 
 /* ---------------------------------------------------------------- a session */
 
+/* fixlib.states: the tracker after the events of frame f0, which it is for every frame up to f1 */
+static void probe_range(Tk *k, int64_t f0, int64_t f1) {
+    Tracker *tr = &k->tr;
+    for (int i = 0; i < k->nprobe; i++) {
+        if (k->probe_done[i] || k->probe[i] < f0 || k->probe[i] > f1) continue;
+        k->probe_done[i] = 1;
+        Buf *b = &k->probes;
+        if (k->nprobes++) bs(b, ",");
+        bs(b, "{\"f\":"); bi(b, k->probe[i]); bs(b, ",\"s\":"); bi(b, k->si);
+        k->pscratch.n = 0;
+        bs(b, ",\"inv\":"); inv_json(tr, b, &k->pscratch);
+        bs(b, ",\"props\":"); props_state(tr, b);
+        bs(b, ",\"conduct\":{");
+        for (int c = 0; c < 8; c++) { bs(b, c ? ",\"" : "\""); bs(b, CONDUCT[c]); bs(b, "\":"); bi(b, tr->conduct[c]); }
+        bs(b, "},\"disco\":{");
+        for (int d = 0; d < tr->disco.n; d++) { if (d) bs(b, ","); bstr(b, tr->disco.v[d].k); bs(b, ":"); nstr(b, tr->disco.v[d].name); }
+        bs(b, "},\"pending\":"); bi(b, tr->pending.n);
+        bs(b, ",\"end_f\":"); bin(b, tr->end_f);
+        bs(b, "}");
+    }
+}
+
+void tk_probe(void *h, const int64_t *frames, int n) {
+    Tk *k = h;
+    k->probe = realloc(k->probe, (n + 1) * sizeof *k->probe);
+    k->probe_done = realloc(k->probe_done, n + 1);
+    memcpy(k->probe, frames, n * sizeof *frames);
+    memset(k->probe_done, 0, n + 1);
+    k->nprobe = n;
+}
+
 typedef struct { int64_t f; int order, i; } Ev;
 static int ev_cmp(const void *a, const void *b) {
     const Ev *x = a, *y = b;
@@ -430,6 +463,7 @@ static void session(void *ud, Game *g) {
         Ev e = ev[ei++];
         int64_t f = e.f;
         if (no_clock && f != last_f && last_f >= 0 && tr->stats.any) emit_untimed(k, last_f);
+        if (k->nprobe && f != last_f && last_f >= 0) probe_range(k, last_f, f - 1);
         last_f = f;
         tr->f = f;
         if (f < nfr) tr->turn = g->turn[f];
@@ -451,6 +485,7 @@ static void session(void *ud, Game *g) {
         case 3: on_status(tr, g->status[e.i].st); break;
         }
     }
+    if (k->nprobe && last_f >= 0) probe_range(k, last_f, nfr - 1 > last_f ? nfr - 1 : last_f);
     if (has_cur && cur_turn >= 0 && nfr) emit(k, nfr - 1, cur_turn);
     else if (no_clock && last_f >= 0 && tr->stats.any) emit_untimed(k, last_f);
     free(ev);
@@ -465,7 +500,6 @@ void *tk_new(const char *version, int wizard, int ll, const char *role, const ch
     Tracker *tr = &k->tr;
     #define OPT(s) ((s) && *(s) ? sdup(&tr->A, sc(s)) : (S){0})
     tr->version = version && *version ? sdup(&tr->A, sc(version)) : sc("3.6.6");
-    tr->v34 = startsc(tr->version, "3.4");
     tr->wizard = wizard; tr->emit_ll = ll;
     tr->hero = (Hero){OPT(role), OPT(race), OPT(gender), OPT(align)};
     #undef OPT
@@ -548,6 +582,9 @@ const char *tk_json(void *h, int64_t *len) {
     bs(b, ",\"end_inv\":"); inv_json(tr, b, &k->esig);
     k->esig.n = n0;
     bs(b, ",\"inv_order\":"); bstr(b, (S){tr->inv.order, tr->inv.n});
+    bs(b, ",\"end_props\":"); props_state(tr, b);
+    bs(b, ",\"end_pending\":"); bi(b, tr->pending.n);
+    bs(b, ",\"probes\":["); bput(b, k->probes.p, k->probes.n); bs(b, "]");
     if (tr->disco_doubt.n) qsort(tr->disco_doubt.v, tr->disco_doubt.n, sizeof(S), s_cmp);
     bs(b, ",\"disco_doubt\":[");
     for (int i = 0; i < tr->disco_doubt.n; i++) { if (i) bs(b, ","); bstr(b, tr->disco_doubt.v[i]); }
@@ -561,6 +598,7 @@ void tk_free(void *h) {
     Tk *k = h;
     Tracker *tr = &k->tr;
     props_free(tr); lk_free(tr);
+    free(k->probe); free(k->probe_done); free(k->probes.p); free(k->pscratch.p);
     for (int i = 0; i < k->keep.n; i++) afree(&k->keep.v[i]);
     free(k->keep.v);
     free(tr->stash.v); free(tr->pending.v); free(tr->log.v); free(tr->disco.v); free(tr->called.v); free(tr->disco_doubt.v);

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-# make_meta.py SRC366 SRC343: tracker/catalog_meta.json: schema, wrappers, item grammar, status tokens, getobj verbs,
-# enlightenment phrase map, role/race intrinsic tables (parsed from attrib.c in the src/ of NetHack 3.6.6 and 3.4.3).
+# make_meta.py SRC: tracker/catalog_meta.json: schema, wrappers, item grammar, status tokens, getobj verbs,
+# enlightenment phrase map, role/race intrinsic tables (parsed from attrib.c in SRC, the src/ of NetHack 3.6.6; 3.6.7's is
+# the same).
 import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -123,7 +124,7 @@ ITEM_GRAMMAR = {
     'containers': r' containing (?P<n>\d+) items?',
     'names': {'called': ' called ', 'named': ' named '},
     'note': 'Ring hand is body_part(HAND) so polymorphed forms say paw/claw/etc. "(weapon in hands)" '
-            'for two-handed. 3.6.0 lacks some suffixes (see versions in item_tokens_versions).',
+            'for two-handed.',
 }
 
 STATUS_TOKENS = {
@@ -136,10 +137,7 @@ STATUS_TOKENS = {
                    'Deaf': ['Deaf', 'Def', 'Df'], 'Stun': ['Stun', 'Stun', 'St'],
                    'Conf': ['Conf', 'Cnf', 'Cf'], 'Hallu': ['Hallu', 'Hal', 'Hl'],
                    'Lev': ['Lev', 'Lev', 'Lv'], 'Fly': ['Fly', 'Fly', 'Fl'], 'Ride': ['Ride', 'Rid', 'Rd']},
-    'src': 'botl.c:160-200 (classic), win/tty/wintty.c:3670-3692 (3.6.2+ statusnew, abbreviations)',
-    'versions': '3.4.3/3.6.0/3.6.1 classic botl: conditions Stone Slime Strngl FoodPois TermIll (3.6.0+), '
-                'Blind Stun Conf Hallu Lev Fly Ride; 3.4.3 shows only Blind Stun Conf Hallu FoodPois Ill Slime. '
-                'Deaf appears from 3.6.0. Abbreviations only in 3.6.2+ tty.',
+    'src': 'botl.c:160-200 (classic), win/tty/wintty.c:3670-3692 (statusnew, abbreviations)',
 }
 
 WRAPPERS = {
@@ -168,14 +166,14 @@ TTY_NOTES = [
 
 def main():
     meta = {
-        'title': 'NetHack 3.6.x message catalogue for frame-to-state tracking',
+        'title': 'NetHack 3.6.6 and 3.6.7 message catalogue for frame-to-state tracking',
         'generated_by': 'tracker/tools/build_catalog.py + tracker/tools/make_meta.py',
-        'source_tree': 'NetHack 3.6.6 game code; versions checked: 3.4.3, 3.6.0-3.6.6',
+        'source_tree': 'NetHack 3.6.6 game code; versions checked: 3.6.6, 3.6.7',
         'entry_schema': {
             'id': 'unique key', 'cat': 'inventory|identify|shop|stat|attribute|intrinsic|sync',
             'event': 'event type (see notes/messages.md)', 'regex': 'Python re, anchored, named groups',
             'fields': 'group name -> type (str|int|doname|letter)', 'fmt': 'printf format as in source',
-            'src': '3.6.6 file:line of the call(s) (or hint)', 'located': 'exact|literal|chunk|hint',
+            'src': '3.6.6 file:line of the call(s), or VERSION:file:line for a message only that version prints', 'located': 'exact|literal|chunk|hint',
             'det': 'det = effect fixed by the message; ctx = needs tracker context (selected letter, '
                    'previous slot state); amb = effect not fully determined',
             'silent': 'cases where the same state change happens with no message',
@@ -188,12 +186,11 @@ def main():
         'getobj_verbs': GETOBJ_VERBS,
         'enlightenment': ENL,
         'enlightenment_patterns': ENL_PATTERNS,
-        'level_intrinsics_3.6.6': abil_tables(os.path.join(sys.argv[1], 'attrib.c')),
-        'level_intrinsics_3.4.3': abil_tables(os.path.join(sys.argv[2], 'attrib.c')),
+        'level_intrinsics': abil_tables(os.path.join(sys.argv[1], 'attrib.c')),
         'tty_notes': TTY_NOTES,
     }
     json.dump(meta, open(os.path.join(ROOT, 'tracker', 'catalog_meta.json'), 'w'), indent=1)
-    print('meta ok', {k: len(v) for k, v in meta['level_intrinsics_3.6.6'].items()})
+    print('meta ok', {k: len(v) for k, v in meta['level_intrinsics'].items()})
 
 
 if __name__ == '__main__':

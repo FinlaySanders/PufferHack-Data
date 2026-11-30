@@ -1,4 +1,4 @@
-/* The state tracker (tracker/state.py): the structures every rule module shares. One Tracker per game; everything it
+/* The state tracker: the structures every rule module shares. One Tracker per game; everything it
  * owns lives in its arena. */
 #ifndef CTRACK_TRACK_H
 #define CTRACK_TRACK_H
@@ -79,7 +79,7 @@ struct Luck;
 typedef struct Tracker {
     Arena A, T;  /* T: scratch, emptied before each event */
     int64_t inv_ver, turn, f, last_full, lastinvnr;
-    int inv_changed, v34, wizard, curses, emit_ll;
+    int inv_changed, wizard, curses, emit_ll;
     S version;
     Hero hero;
     struct Props *props;
@@ -197,11 +197,13 @@ void props_seed(Tracker *tr);
 void props_level(Tracker *tr, int64_t xl, int force);
 void props_conditions(Tracker *tr, const Status *st);
 int props_rows(Tracker *tr, Buf *out);  /* the props of a row when they changed: 1 and the JSON */
+void props_state(Tracker *tr, Buf *out); /* the props as they stand, and the timed ones */
 void props_spells_json(Tracker *tr, Buf *b);
 void props_enlightenment(Tracker *tr, Win *w);
 void props_spells_window(Tracker *tr, Win *w);
 void props_enhance_window(Tracker *tr, Win *w);
-S props_enl_line(Tracker *tr, S ln);  /* the property an enlightenment line states; p == NULL none */
+S props_enl_line(Tracker *tr, S ln);  /* the property an enlightenment line states; p == NULL none (tr unused) */
+int props_reported(S p);              /* a property a dump can report */
 void lk_new(Tracker *tr);
 void lk_free(Tracker *tr);
 void lk_session(Tracker *tr, int si);
@@ -223,6 +225,7 @@ void *tk_new(const char *version, int wizard, int ll, const char *role, const ch
 void tk_session(void *h, const uint8_t *buf, int64_t n, Levels *lv, int si, int multi);
 const char *tk_json(void *h, int64_t *len);
 void tk_free(void *h);
+void tk_probe(void *h, const int64_t *frames, int n);  /* the state after the events of these frames into tk_json's probes */
 
 /* ---- rules.c */
 void wear(Tracker *tr, int l, int live);

@@ -1,5 +1,5 @@
-/* Item-name grammar: a port of tracker/doname.py, function for function. tests/test_cdoname.py compares the two on
- * every item text of the fixture games. */
+/* Item-name grammar (objnam.c): parsing what NetHack prints for an object, rendering it back, singular and plural,
+ * and the object table. tests/test_cdoname.py checks it on every item text of the test games. */
 #include "doname.h"
 
 typedef struct { const char *k; int16_t i; } NameIx;
@@ -43,6 +43,8 @@ static const DescIx *find_desc(S s) {
     return NULL;
 }
 int dn_is_desc(S s) { return find_desc(s) != NULL; }
+int dn_desc_types(S s) { const DescIx *d = find_desc(s); return d ? d->n : 0; }
+const Obj *dn_by_index(int i) { return i >= 0 && i < LEN(OBJ) ? &OBJ[i] : NULL; }
 const Obj *dn_by_name(S name) { int i = find_name(BY_NAME, LEN(BY_NAME), name); return i < 0 ? NULL : &OBJ[i]; }
 const Art *dn_artifact(S name) { int i = find_name(ARTI, LEN(ARTI), name); return i < 0 ? NULL : &ART[i]; }
 
@@ -50,9 +52,9 @@ const Art *dn_artifact(S name) { int i = find_name(ARTI, LEN(ARTI), name); retur
 
 static const char *const BUC[] = {"cursed", "blessed", "uncursed"};
 static const char *const LOCK[] = {"broken", "locked", "unlocked"};
-static const char *const EROS1[] = {"rusty", "burnt", "cracked"};
+static const char *const EROS1[] = {"rusty", "burnt"};
 static const char *const EROS2[] = {"corroded", "rotted"};
-static const char *const PROOF[] = {"rustproof", "fireproof", "corrodeproof", "fixed", "tempered", "rotproof"};
+static const char *const PROOF[] = {"rustproof", "fireproof", "corrodeproof", "fixed", "rotproof"};
 static const char *const HANDS[] = {"hand", "paw", "claw", "pincer", "tentacle", "forehoof", "foreclaw", "front leg", "fin",
                                     "appendage", "arm", "limb"};
 
@@ -636,4 +638,17 @@ S dn_complete_cut(Arena *a, S text, const Name *old, int *sfx_ok) {
     if (n != 1) return t;
     d.base = d.quan != 1 ? dn_plural(a, one) : one;
     return dn_render(a, &d, 1);
+}
+
+/* for the tests (ctrack/binding.py): a cut panel row completed, as JSON [text, suffix known] */
+const char *ct_complete_cut(const uint8_t *text, int n, int64_t *len) {
+    static Arena A;
+    static Buf b;
+    areset(&A);
+    b.n = 0;
+    int ok = 0;
+    S r = dn_complete_cut(&A, (S){text, n}, NULL, &ok);
+    bs(&b, "["); bstr(&b, r); bs(&b, ok ? ",true]" : ",false]");
+    *len = b.n;
+    return b.p;
 }

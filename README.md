@@ -21,8 +21,8 @@ python check.py                             # the accuracy table below, measured
 | `library.py` | states at a profile point to PufferHack specs and checkpoints; one player in ten held out |
 | `check.py` | accuracy against the end-of-game dumps |
 | `analysis/` | what the tracked games show: kits by profile point and role, where the key items came from, and how far that inference holds; results in `analysis/results/` |
-| `tracker/` | the tracker in Python, the reference; how it works, its data files and the generators that make them: `tracker/README.md` |
-| `ctrack/` | the same tracker in C, which `track.py` runs; `ctrack/README.md`. `sh ctrack/build.sh` |
+| `ctrack/` | the tracker, in C: `ctrack/README.md`. `sh ctrack/build.sh` |
+| `tracker/` | what the tracker knows about NetHack (the message catalogue, object and level tables) and the generators that make it from the sources; design notes; the trajectory reader: `tracker/README.md` |
 | `engine/` | `build_ckpts.c`, the one file that uses PufferHack's API. `sh engine/build.sh /path/to/PufferHack` |
 | `fixtures/` | ten whole NAO games (recordings and dumps) for `check.py` |
 | `tests/` | the tracker's tests; `tests/data/` holds the recordings and ground-truth extracts they read |
@@ -41,13 +41,14 @@ Trajectories and the index are enough to make start states; the recordings are n
 | `PUFFERHACK` | a built PufferHack checkout | |
 | `PH_TOOLS` | where the built `build_ckpts` is | `engine/` |
 
-The tracker needs Python, numpy and gcc. A checkpoint is valid only in the PufferHack build that made it.
+The tracker needs gcc, libbz2 and zlib; the scripts need Python, and the tests numpy and pytest. A checkpoint is valid
+only in the PufferHack build that made it.
 
 ## Checks
 
 CI (`.github/workflows/ci.yml`) runs on every push: it regenerates every generated file and fails on a difference,
-builds the C tracker, runs the tests, runs the C tracker under AddressSanitizer and UndefinedBehaviorSanitizer over
-the fixture games (`ctrack/asan.sh`), and measures the accuracy table below.
+builds the tracker, runs the tests, runs the tracker under AddressSanitizer and UndefinedBehaviorSanitizer over the
+fixture games (`ctrack/asan.sh`), measures the accuracy table below, and runs the analyses on the fixture games.
 
 ## Accuracy
 
@@ -56,14 +57,15 @@ Only games recorded to their last turn count. An item the game never identified,
 tracker has it with the right class. `check.py` measures this, and CI fails when the table is not what it measures.
 
 <!-- accuracy: check.py --write -->
-| games | recorded to the end | carried items right | bag stacks right | games with every bag stack right | C = Python |
-|---|---|---|---|---|---|
-| `fixtures/` (CI, every push) | 10 of 10 | 389/393 = 99.0% | 530/568 = 93.3% | 1/10 | 10/10 |
-| 7,981 NAO games with a dump, run locally (f8dc32b) | 7793 of 7981 | 282973/284327 = 99.5% | 515491/539718 = 95.5% | 867/7539 | - |
+| games | recorded to the end | carried items right | bag stacks right | games with every bag stack right |
+|---|---|---|---|---|
+| `fixtures/` (CI, every push) | 10 of 10 | 389/393 = 99.0% | 530/568 = 93.3% | 1/10 |
+| 7,981 NAO games with a dump, run locally (f8dc32b) | 7793 of 7981 | 282973/284327 = 99.5% | 515491/539718 = 95.5% | 867/7539 |
 <!-- /accuracy -->
 
 Most of what the bag column misses is out of the tracker's reach. In a sample of 300 games (20,629 bag stacks), 3.1% were
 in bags the recording never showed in full (one page of a long menu, or a bag never opened on screen), against 1.4% the
-tracker got wrong, mostly in bags whose contents changed after they were last shown. Versions 3.6.6 and 3.6.7 only; 3.4.3 games are not validated. The checks of Luck, alignment, prayer timeout and genocides
-against the dump, the round trip through the engine (spec to built hero to dump), the NLD-NAO route and the tracker's
-first evaluation harness are in the history, last at commit 16777d3.
+tracker got wrong, mostly in bags whose contents changed after they were last shown. The tracker reads NetHack 3.6.6
+and 3.6.7, the versions NLE plays. The checks of Luck, alignment, prayer timeout and genocides against the dump, the
+round trip through the engine (spec to built hero to dump), the NLD-NAO route and the tracker's first evaluation
+harness are in the history, last at commit 16777d3.

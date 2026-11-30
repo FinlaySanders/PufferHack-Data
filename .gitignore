@@ -7,3 +7,4 @@ src_versions/
 engine/build_ckpts
 tracker/tools/objdump/dump_objects
 tracker/tools/objdump/dump_monsters
+ctrack/phtrack

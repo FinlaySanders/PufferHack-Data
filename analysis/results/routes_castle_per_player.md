@@ -1,6 +1,6 @@
 # Where the kit at castle came from
 
-4,704 states. 8,090 tracked games, tracker bcec9c7; each player counts once (shares and medians weighted by 1 / that player's states).
+4,705 states. 8,091 tracked games, tracker 1f91399; each player counts once (shares and medians weighted by 1 / that player's states).
 
 How each item was obtained is inferred from the hero's state at the step it first appears (routes.py); validation.md measures it against the messages.
 
@@ -22,7 +22,7 @@ How each item was obtained is inferred from the hero's state at the step it firs
 
 | item | route | % | median turn obtained |
 |---|---|---|---|
-| Excalibur | fountain dip | 24 | 4979 |
+| Excalibur | fountain dip | 24 | 4964 |
 | Magicbane | altar gift | 18 | 10748 |
 | pick-axe | found | 7 | 3268 |
 | Mjollnir | altar gift | 6 | 11952 |
@@ -41,7 +41,7 @@ How each item was obtained is inferred from the hero's state at the step it firs
 |---|---|
 | wish | 27 |
 | none yet | 22 |
-| found | 18 |
+| found | 17 |
 | starting kit | 10 |
 | altar gift | 9 |
 | the quest | 7 |
@@ -101,8 +101,8 @@ How each item was obtained is inferred from the hero's state at the step it firs
 |---|---|---|---|---|
 | Wiz | 892 | Magicbane (altar gift) 69%, pick-axe (found) 8% | cloak of magic resistance (starting kit) 46%, Magicbane (altar gift) 30% | silver dragon scale mail (wish) 45%, amulet of reflection (Sokoban prize) 15% |
 | Val | 719 | Excalibur (fountain dip) 64%, Mjollnir (altar gift) 19% | none yet 34%, gray dragon scale mail (wish) 33% | amulet of reflection (Sokoban prize) 27%, none yet 23% |
+| Tou | 344 | Magicbane (altar gift) 15%, Vorpal Blade (altar gift) 10% | The Platinum Yendorian Express Card (the quest) 23%, gray dragon scale mail (wish) 20% | silver dragon scale mail (wish) 25%, amulet of reflection (Sokoban prize) 19% |
 | Bar | 343 | Cleaver (altar gift) 34%, pick-axe (found) 8% | none yet 33%, gray dragon scale mail (wish) 29% | amulet of reflection (Sokoban prize) 26%, amulet of reflection (found) 20% |
-| Tou | 343 | Magicbane (altar gift) 15%, Vorpal Blade (altar gift) 10% | The Platinum Yendorian Express Card (the quest) 23%, gray dragon scale mail (wish) 19% | silver dragon scale mail (wish) 25%, amulet of reflection (Sokoban prize) 19% |
 | Pri | 331 | Stormbringer (altar gift) 11%, Excalibur (fountain dip) 11% | gray dragon scale mail (wish) 29%, none yet 21% | amulet of reflection (Sokoban prize) 28%, amulet of reflection (found) 19% |
 | Sam | 295 | Excalibur (fountain dip) 59%, Snickersnee (altar gift) 10% | none yet 33%, gray dragon scale mail (wish) 28% | amulet of reflection (Sokoban prize) 24%, amulet of reflection (found) 20% |
 | Arc | 295 | Grayswandir (altar gift) 18%, Excalibur (fountain dip) 17% | gray dragon scale mail (wish) 22%, cloak of magic resistance (found) 22% | amulet of reflection (found) 20%, silver dragon scale mail (wish) 19% |

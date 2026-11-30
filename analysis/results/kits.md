@@ -1,19 +1,19 @@
 # Kits of ascending heroes by profile point
 
-8,090 tracked games, tracker bcec9c7; every state counts once.
+8,091 tracked games, tracker 1f91399; every state counts once.
 
 Medians of turn, experience level, maximum HP and AC; the rest are the shares of states (%).
 
 | point | states | players | turn | XL | max HP | AC | MR | reflection | both | speed | telepathy | free action | bag of holding | unicorn horn | magic marker | wand of wishing | amulet of life saving |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| oracle | 4854 | 913 | 5490 | 7 | 58 | -2 | 30 | 14 | 7 | 59 | 54 | 2 | 19 | 31 | 18 | 4 | 5 |
-| quest_portal | 4007 | 818 | 17326 | 11 | 93 | -9 | 53 | 57 | 34 | 90 | 88 | 12 | 68 | 90 | 30 | 7 | 13 |
-| medusa | 3560 | 779 | 25824 | 13 | 118 | -16 | 72 | 78 | 59 | 96 | 94 | 24 | 81 | 97 | 40 | 10 | 25 |
-| castle | 4704 | 884 | 29321 | 14 | 130 | -18 | 78 | 84 | 67 | 96 | 95 | 29 | 84 | 98 | 44 | 9 | 31 |
-| valley | 5062 | 915 | 33459 | 15 | 147 | -23 | 89 | 94 | 83 | 98 | 95 | 35 | 92 | 99 | 57 | 77 | 39 |
+| oracle | 4855 | 913 | 5493 | 7 | 58 | -2 | 30 | 14 | 7 | 59 | 54 | 2 | 19 | 31 | 18 | 4 | 5 |
+| quest_portal | 4008 | 818 | 17326 | 11 | 93 | -9 | 53 | 57 | 34 | 90 | 88 | 12 | 68 | 90 | 30 | 7 | 13 |
+| medusa | 3561 | 779 | 25828 | 13 | 118 | -16 | 72 | 78 | 59 | 96 | 94 | 24 | 81 | 97 | 40 | 10 | 25 |
+| castle | 4705 | 884 | 29327 | 14 | 130 | -18 | 78 | 84 | 67 | 96 | 95 | 29 | 84 | 98 | 44 | 9 | 31 |
+| valley | 5063 | 915 | 33460 | 15 | 147 | -23 | 89 | 94 | 83 | 98 | 95 | 35 | 92 | 99 | 57 | 77 | 39 |
 | vlad | 4216 | 818 | 40295 | 18 | 201 | -31 | 97 | 97 | 94 | 99 | 96 | 52 | 98 | 100 | 70 | 78 | 60 |
-| wizard_tower | 4417 | 860 | 40424 | 18 | 203 | -32 | 97 | 97 | 94 | 98 | 96 | 54 | 98 | 100 | 71 | 78 | 77 |
-| vibrating_square | 4296 | 820 | 42681 | 19 | 215 | -33 | 97 | 97 | 94 | 98 | 96 | 55 | 98 | 100 | 72 | 77 | 86 |
+| wizard_tower | 4418 | 860 | 40424 | 18 | 203 | -32 | 97 | 97 | 94 | 98 | 96 | 54 | 98 | 100 | 71 | 78 | 77 |
+| vibrating_square | 4297 | 820 | 42684 | 19 | 215 | -33 | 97 | 97 | 94 | 98 | 96 | 55 | 98 | 100 | 72 | 77 | 86 |
 | sanctum | 5054 | 910 | 47449 | 21 | 263 | -37 | 98 | 98 | 96 | 99 | 97 | 57 | 99 | 100 | 75 | 73 | 91 |
 | endgame | 5306 | 932 | 50348 | 22 | 297 | -38 | 99 | 98 | 97 | 99 | 96 | 59 | 99 | 100 | 81 | 73 | 92 |
 
@@ -23,7 +23,7 @@ Medians of turn, experience level, maximum HP and AC; the rest are the shares of
 |---|---|---|---|---|---|---|---|---|---|
 | Wiz | 692 | 27836 | 13 | -15 | 97 | 87 | silver dragon scale mail 57%, studded leather armor 12% | cloak of magic resistance 68%, robe 10% | Magicbane 66%, dagger 7% |
 | Val | 537 | 22287 | 12 | -14 | 58 | 72 | gray dragon scale mail 33%, silver dragon scale mail 22% | cloak of magic resistance 28%, cloak of protection 15% | Excalibur 74%, Mjollnir 15% |
-| Tou | 269 | 29925 | 13 | -17 | 81 | 83 | silver dragon scale mail 36%, gray dragon scale mail 28% | cloak of magic resistance 22%, cloak of protection 20% | Magicbane 21%, Grayswandir 13% |
+| Tou | 270 | 29925 | 13 | -17 | 81 | 83 | silver dragon scale mail 36%, gray dragon scale mail 28% | cloak of magic resistance 22%, cloak of protection 20% | Magicbane 21%, Grayswandir 13% |
 | Bar | 267 | 25408 | 13 | -14 | 63 | 80 | gray dragon scale mail 31%, silver dragon scale mail 27% | cloak of magic resistance 40%, cloak of protection 15% | Cleaver 39%, Stormbringer 14% |
 | Pri | 231 | 26869 | 13 | -18 | 75 | 79 | gray dragon scale mail 43%, silver dragon scale mail 24% | robe 50%, cloak of magic resistance 26% | Excalibur 16%, Stormbringer 14% |
 | Sam | 227 | 24297 | 13 | -14 | 60 | 82 | gray dragon scale mail 29%, silver dragon scale mail 26% | cloak of magic resistance 38%, elven cloak 16% | Excalibur 72%, Snickersnee 8% |
@@ -41,8 +41,8 @@ Medians of turn, experience level, maximum HP and AC; the rest are the shares of
 |---|---|---|---|---|---|---|---|---|---|
 | Wiz | 892 | 31502 | 14 | -18 | 98 | 90 | silver dragon scale mail 61%, gray dragon scale mail 8% | cloak of magic resistance 65%, robe 12% | Magicbane 67%, pick-axe 9% |
 | Val | 719 | 25642 | 13 | -16 | 64 | 78 | gray dragon scale mail 37%, silver dragon scale mail 24% | cloak of magic resistance 31%, cloak of protection 15% | Excalibur 71%, Mjollnir 13% |
+| Tou | 344 | 34055 | 15 | -21 | 90 | 87 | silver dragon scale mail 39%, gray dragon scale mail 31% | cloak of magic resistance 27%, cloak of protection 22% | Magicbane 20%, Grayswandir 12% |
 | Bar | 343 | 29233 | 14 | -17 | 66 | 86 | gray dragon scale mail 36%, silver dragon scale mail 29% | cloak of magic resistance 36%, cloak of protection 20% | Cleaver 31%, Stormbringer 17% |
-| Tou | 343 | 34055 | 15 | -21 | 90 | 87 | silver dragon scale mail 39%, gray dragon scale mail 31% | cloak of magic resistance 27%, cloak of protection 22% | Magicbane 20%, Grayswandir 13% |
 | Pri | 331 | 30633 | 15 | -22 | 79 | 86 | gray dragon scale mail 45%, silver dragon scale mail 26% | robe 53%, cloak of magic resistance 26% | Excalibur 17%, Stormbringer 13% |
 | Sam | 295 | 27380 | 14 | -16 | 66 | 84 | gray dragon scale mail 33%, silver dragon scale mail 27% | cloak of magic resistance 41%, elven cloak 15% | Excalibur 67%, Snickersnee 10% |
 | Arc | 295 | 30176 | 14 | -20 | 80 | 81 | silver dragon scale mail 31%, gray dragon scale mail 31% | cloak of magic resistance 33%, cloak of protection 18% | Grayswandir 31%, Excalibur 19% |

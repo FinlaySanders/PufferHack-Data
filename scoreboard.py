@@ -482,8 +482,10 @@ def hero_diff(sc, gid, t, b):
         tv, bv = t['prop'].get(name), b['prop'].get(name)
         if held(tv) or held(bv):
             sc.add('property held', held(tv), held(bv), gid, name)
+        if (tv and tv['timeout']) or (bv and bv['timeout']):  # the time left is drawn (library.py status_lines): that it runs is the check
+            sc.add('property timed', bool(tv and tv['timeout']), bool(bv and bv['timeout']), gid, name)
         if tv and tv['timeout']:
-            sc.add('property timeout', tv['timeout'], bv['timeout'] if bv else None, gid, name)
+            sc.add('property timeout (drawn)', tv['timeout'], bv['timeout'] if bv else None, gid, name)
     for name in sorted(set(t['spell']) | set(b['spell'])):
         sc.add('spell known', name in t['spell'], name in b['spell'], gid, name)
         if name in t['spell'] and name in b['spell']:

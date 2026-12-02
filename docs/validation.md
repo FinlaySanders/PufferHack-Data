@@ -29,7 +29,9 @@ The engine tier is the complete check: it covers fields no dump shows, and a gap
 The baseline before the fixes (2026-12-02, tracker f40edd2) is in `PHDATA/scoreboard/engine_diff_baseline.json`.
 Sources and checks stay apart: the tracker's identification rules are learned from other engine replays (logs 60-459,
 `PHDATA/groundtruth_rules`, `nethack/tools/build_discovery.py`) and from the engine using each type
-(`identify_corpus.c`), never from the 60 games the tier measures.
+(`identify_corpus.c`), never from the 60 games the tier measures. The same replays give the odds a start state draws
+from where the game shows a fact but not its number: the time left on a timed condition (`nethack/timeouts.json`,
+`build_timeouts.py`; the row `property timed` checks that the condition runs, `property timeout (drawn)` is the draw).
 
 ## 2. The end state against the dump
 

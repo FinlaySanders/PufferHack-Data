@@ -57,6 +57,11 @@ SPECIAL = {'castle': 'castle', 'medusa': 'medusa', 'valley': 'valley', 'sanctum'
            'sokoban_1': 'soko1', 'sokoban_2': 'soko2', 'sokoban_3': 'soko3', 'sokoban_4': 'soko4',
            'vlad_1': 'tower1', 'vlad_2': 'tower2', 'vlad_3': 'tower3', 'vibrating_square': 'gehennom:last'}
 PLANES = {'earth': 'earth', 'air': 'air', 'fire': 'fire', 'water': 'water', 'astral': 'astral'}
+# the timed conditions ph_build's `status NAME N` sets, by the tracker's property name; the engine's distribution of the time
+# left on each (nethack/timeouts.json, build_timeouts.py) gives N: the game shows that the condition holds, never for how long
+TIMED = {'blinded', 'confusion', 'stunned', 'halluc', 'vomiting', 'deaf', 'sick', 'slimed', 'stoned', 'wounded_legs', 'levitation',
+         'see_invis', 'fast', 'invis', 'strangled', 'glib', 'sleepy', 'fumbling'}
+TIMEOUTS = json.load(open(f'{paths.REPO}/nethack/timeouts.json'))['percentiles']
 INTRINSIC_OK = {'fire_res', 'cold_res', 'sleep_res', 'disint_res', 'shock_res', 'poison_res', 'acid_res', 'stone_res', 'drain_res',
                 'sick_res', 'see_invis', 'telepat', 'warning', 'searching', 'infravision', 'stealth', 'teleport', 'teleport_control',
                 'polymorph_control', 'regeneration', 'energy_regeneration', 'protection', 'slow_digestion', 'fast', 'free_action',
@@ -191,6 +196,21 @@ def at_known(path, kind, value):
         known |= known_types([], st.get('disco'))
         if (kind, value) in marks:
             return {**game, 'pt': kind, 'pv': value, **st, 'known': sorted(known)}
+
+
+def status_lines(rec, props):
+    """`status NAME N` for each timed condition the hero is under that no carried item gives (the status line's Blind, Conf,
+    Stun, Deaf, FoodPois, Ill, Hallu, Lev..., the tracker's 'status' and 'timed' sources): N drawn by the game's own odds of the
+    time left (nethack/timeouts.json), seeded by the game and the turn so a start is one state"""
+    out, conds = [], set((rec.get('stats') or {}).get('conds') or ())
+    for p, src in sorted(props.items()):
+        if p not in TIMED or not src or not all(s in ('status', 'timed') for s in src):
+            continue
+        name = p if p != 'sick' else ('foodpois' if 'FoodPois' in conds else 'ill')
+        q = TIMEOUTS.get(p) or TIMEOUTS.get('blinded')
+        seed = hashlib.sha1(f"{rec.get('gameid')}|{rec.get('turn')}|{p}".encode()).hexdigest()
+        out.append(f'status {name} {max(1, q[random.Random(seed).randrange(len(q))])}')
+    return out
 
 
 def item_line(it, pre=()):
@@ -378,6 +398,7 @@ def spec(rec, luck=None, align=None, prayer=None):
     for p, src in sorted(props.items()):
         if p in INTRINSIC_OK and 'outside' in src:
             out.append(f'intrinsic {p}')
+    out += status_lines(rec, props)
     if isinstance(rec.get('turn'), int) and rec['turn'] > 1:
         out.append(f"turn {rec['turn']}")
     out += [f'luck {luck}', f'align {align}', f'prayer {prayer}']

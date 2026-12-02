@@ -315,6 +315,7 @@ def _score_game(d, out):
     more = -3 if any('luckstone' in (x.get('base') or '') and x.get('buc') == 'cursed' for x in inv) else more
     sc.add('Luck (band)', band, luck_band(None if luck is None else max(-13, min(13, luck + more))), gid, f'luck={luck} more={more}')
     sc.add('extra luck', 'You had extra luck.' in lines, more > 0, gid)
+    sc.add('god angry', any(x.endswith('was angry with you.') for x in lines), bool(st.get('anger')), gid)
     status = sec.get('Final Status', ())
     hung = next((HUNGER[w] for w in HUNGER for x in status if x.startswith(f'You were {w}')), None)
     sc.add('hunger status', hung or 'Not hungry', s.get('hunger') or 'Not hungry', gid)
@@ -436,8 +437,9 @@ def item_diff(sc, gid, x, y, disco, where):
     sc.add(f'{where}: erosion', (x['eroded'], x['eroded2']), (y['eroded'], y['eroded2']), gid, note)
     sc.add(f'{where}: erodeproof' + kn(x['rknown']), x['proof'], y['proof'], gid, note)
     sc.add(f'{where}: greased', x['greased'], y['greased'], gid, note)
-    sc.add(f'{where}: what the hero knows of it', (x['bknown'], x['known'], x['dknown'], x['rknown']),
-           (y['bknown'], y['known'], y['dknown'], y['rknown']), gid, note)
+    for k, what in (('bknown', 'knows blessed/cursed'), ('known', 'knows enchantment/charges/contents'), ('dknown', 'has seen'),
+                    ('rknown', 'knows proofing')):
+        sc.add(f'{where}: hero {what}', x[k], y[k], gid, note)
     if where == 'item':
         sc.add('item: worn/wielded', x['worn'], y['worn'], gid, note)
 
@@ -512,7 +514,8 @@ def score_engine(d, out):
         inv = st.get('inv')
         if inv is not None and inv is not last:
             last = inv
-            known.update(x['otyp'] for x in library._walk(inv) if x.get('otyp') is not None)
+            known |= library.known_types(inv)
+        known |= library.known_types([], st.get('disco'))
         T = st.get('turn')
         if T in tr and T % STEP == 0:
             if rows and rows[-1][0] == T:

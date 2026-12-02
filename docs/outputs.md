@@ -20,10 +20,11 @@ replaced whole, except `stats`, which holds only the stats that changed (`null`:
 
 | part | what |
 |---|---|
-| `stats` | `st st_raw dx co in wi ch align hp hpmax pw pwmax ac xl gold depth dungeon hunger enc conds loc home` from the status lines (below), and `branch`, `special`, `lv` from the level classification (`levels.c`) |
+| `stats` | `st st_raw dx co in wi ch align hp hpmax pw pwmax ac xl exp gold depth dungeon hunger enc conds loc home` from the status lines (below), and `branch`, `special`, `lv` from the level classification (`levels.c`) |
 | `inv` | the inventory, a list of items: `l`, `cls`, `q`, then the description's parts: `base` (the singular name, appearance or type), `otyp` (NLE's object number when the base names one type), `buc`, `spe`, `chg` (charges), `named`, `called`, `pre` (erosion, proofing, grease, poison, dilution words); `worn` (slots); `k`, `u`, `qu`, `cut` as in the timeline; for a container `in` (its contents, each item described the same way), `n_in`, `in_partial`, `in_seen` ([count the game showed, count listed, turn]); for an unidentified item the type it turns out to be: `id`, `id_otyp`, `id_src` (`item`: the end's identification of this item, `key`: of another item with the same name, `label`: the player's own name for it, `end`: the dump), `id_known` (1: the player's name for it already says that type) |
 | `props` | `{p, status, spells, skills}`: properties with their sources (below), the countdowns, the spells known with the turns each is still known for, the skill levels |
 | `conduct` | the conduct counters (below) |
+| `disco` | appearance -> identified type, the identifications learned in play so far |
 | `luck` | the Luck the messages account for (`ledger.c`), -10..10; `null` when it cannot be accounted |
 | `unrec` | turns not covered by any recording so far (sessions missing between those kept) |
 | `ll` | the turn of the last full inventory listing |

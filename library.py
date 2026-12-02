@@ -74,6 +74,9 @@ def options(rec):
 
 
 KEEN = 20000  # spell.c: turns a spell is known for after its book is read
+NUTRITION = {'Satiated': 1200, 'Hungry': 100, 'Weak': 25, 'Fainting': -10, 'Fainted': -10}  # eat.c newuhs bands; else Not hungry 150..1000
+CONDUCT = {'wishes': 'wishes', 'artifact_wishes': 'wisharti', 'ate': 'food', 'read': 'literate', 'polyself': 'polyselfs', 'prayers': 'gnostic'}
+PLANE_LEVELS = ('earth', 'air', 'fire', 'water', 'astral')
 LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 HOLDING = re.compile(r'\b(hold\w*|boh)\b', re.I)
 BAG_FULL = 10  # stacks inside: unidentified bags at game end, 47 of 57 with this many are bags of holding, 3 of 12 below
@@ -155,6 +158,25 @@ def draw_unknown(rec):
             it['drawn'] = t
 
 
+BY_NAME = {k.lower(): v for k, v in json.load(open(f'{paths.REPO}/nethack/nle_objects.json'))['by_name'].items()}
+
+
+def known_types(inv, disco=None):
+    """the types whose own name the hero has seen on a carried item (not an appearance that happens to be one type, like a
+    crude dagger), and the identifications learned in play (the tracker's disco: appearance -> type); a type with no
+    appearance needs no discovering"""
+    out = set()
+    for x in _walk(inv):
+        o = BY_NLE.get(x.get('otyp'))
+        if o and o['desc'] and o['name'].lower() in (x.get('base') or '').lower():
+            out.add(x['otyp'])
+    for name in (disco or {}).values():
+        t = BY_NAME.get(str(name).lower())
+        if t is not None and BY_NLE.get(t, {}).get('desc'):
+            out.add(t)
+    return out
+
+
 def at_known(path, kind, value):
     """trajectory.at, plus 'known': every type the hero had shown identified, carried or in a bag, before the profile point
     (their discoveries, as far as the recordings show them)"""
@@ -164,7 +186,8 @@ def at_known(path, kind, value):
         inv = st.get('inv')
         if inv is not None and inv is not last:
             last = inv
-            known.update(x['otyp'] for x in _walk(inv) if x.get('otyp') is not None)
+            known |= known_types(inv)
+        known |= known_types([], st.get('disco'))
         if (kind, value) in marks:
             return {**game, 'pt': kind, 'pv': value, **st, 'known': sorted(known)}
 
@@ -191,6 +214,9 @@ def item_line(it, pre=()):
         name = art  # an artifact by its name
     elif it.get('otyp') is not None:
         name = CANON.get(it['otyp'], base)  # the type's own name, not its appearance or the shown singular
+        o = BY_NLE.get(it['otyp'])
+        if o and o['desc'] and o['name'].lower() not in base.lower():
+            flags.append('unid')  # an appearance that is one type (a crude dagger): the hero still has not seen the name
     elif it.get('id_known'):
         name = CANON.get(it.get('id_otyp'), it['id'])  # the hero's own label names the type: knowledge the agent cannot read
     elif it.get('drawn') is not None:
@@ -282,7 +308,20 @@ PAST_MEDUSA = re.compile(r'level (castle|valley|sanctum|wizard\d|fakewiz\d|juibl
 
 def _finish(out, rec, level_line):
     # a hero below Medusa's level has passed her: one made later would otherwise wait alive one staircase up
-    return '\n'.join(out + ['killed Medusa'] * bool(PAST_MEDUSA.match(level_line)) + [level_line]) + '\n'
+    extra = ['killed Medusa'] * bool(PAST_MEDUSA.match(level_line))
+    where = level_line.split()[1]
+    if where in PLANE_LEVELS or where in ('valley', 'sanctum', 'gehennom', 'vlad', 'juiblex', 'orcus', 'asmodeus', 'baalz') or where.startswith(('wizard', 'fakewiz', 'tower', 'gehennom')):
+        extra += ['event gehennom_entered 1', 'achieve enter_gehennom']  # Gehennom is entered through the Valley
+    if where in PLANE_LEVELS:
+        # the planes are reached only by the invocation, which needs the Bell (the quest nemesis killed) and the Book (the
+        # Wizard killed, so his harassment is on) and the vibrating square
+        extra += ['event udemigod 1', 'event invoked 1', 'event uvibrated 1', 'quest got_quest 1', 'quest killed_nemesis 1',
+                  'achieve amulet']
+    text = '\n'.join(out)
+    for item, ach in (('Bell of Opening', 'bell'), ('Book of the Dead', 'book'), ('Candelabrum of Invocation', 'menorah')):
+        if item in text:
+            extra.append(f'achieve {ach}')
+    return '\n'.join(out + extra + [level_line]) + '\n'
 
 
 RACE_MON = {'hum': 'human', 'elf': 'elf', 'dwa': 'dwarf', 'gno': 'gnome', 'orc': 'orc'}
@@ -305,6 +344,13 @@ def spec(rec, luck=None, align=None, prayer=None):
         out.append(f"hp {st['hp']} {max(st['hp'], st['hpmax'])}")
     if isinstance(st.get('pw'), int) and isinstance(st.get('pwmax'), int):
         out.append(f"pw {st['pw']} {max(st['pw'], st['pwmax'])}")
+    if isinstance(st.get('exp'), int):
+        out.append(f"exp {st['exp']}")
+    # the hunger status is on the status line, the count behind it is not (yet): the middle of the status's range
+    out.append(f"nutrition {NUTRITION.get(st.get('hunger'), 575)}")
+    for k, name in CONDUCT.items():  # the tracker's counts of what it saw: lower bounds
+        if (rec.get('conduct') or {}).get(k):
+            out.append(f"conduct {name} {rec['conduct'][k]}")
     inv = rec.get('inv') or []
     worn = {s: it for it in inv for s in it.get('worn') or []}
     bonus = {'in': 0, 'wi': 0, 'dx': 0, 'co': 0, 'ch': 0, 'st': 0}

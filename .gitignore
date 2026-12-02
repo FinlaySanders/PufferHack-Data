@@ -7,3 +7,4 @@ build/
 engine/build_ckpts
 nethack/tools/objdump/dump_objects
 nethack/tools/objdump/dump_monsters
+groundtruth/keys/

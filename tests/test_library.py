@@ -50,3 +50,53 @@ def test_rate():
     for item in ('let=a blessed +2 long sword', 'in=b potion of full healing', 'in=c wand of death'):
         rate = sum(item in kept(f'castle_{i}', 0.5) for i in range(n)) / n
         assert 0.47 < rate < 0.53, (item, rate)
+
+
+def _rec(gameid, known=()):
+    """a hero with two unidentified wands of one appearance, one of another, a called scroll and a red gem"""
+    return {'gameid': gameid, 'known': list(known), 'inv': [
+        {'l': 'a', 'cls': '/', 'q': 1, 'base': 'crystal wand'},
+        {'l': 'b', 'cls': '/', 'q': 1, 'base': 'crystal wand'},
+        {'l': 'c', 'cls': '/', 'q': 1, 'base': 'oak wand'},
+        {'l': 'd', 'cls': '?', 'q': 1, 'base': 'scroll', 'called': 'foo'},
+        {'l': 'e', 'cls': '*', 'q': 1, 'base': 'red gem'}]}
+
+
+def _drawn(rec):
+    library.draw_unknown(rec)
+    return [it.get('drawn') for it in rec['inv']]
+
+
+def test_unknown_draw():
+    wands = next(g for g in library.GROUPS if library.BY_NLE[g[0]]['cls'] == '/')
+    named = [t for t in wands if library.BY_NLE[t]['name']]
+    a, b, c, d, e = _drawn(_rec(1))
+    assert a == b and a != c and a in named and c in named  # one appearance one type, two appearances two types
+    assert library.BY_NLE[d]['cls'] == '?' and library.BY_NLE[e]['desc'] == 'red'
+    assert _drawn(_rec(1)) == [a, b, c, d, e]  # seeded by the game
+    # a type the hero has identified is never drawn: with every wand but one known, both appearances cannot get it
+    only = _drawn(_rec(1, [t for t in named if t != named[0]]))
+    assert only[0] == named[0] and only[2] is None
+    # NetHack's odds: over many games the common wand beats the rare one by about their oc_prob ratio
+    n = {}
+    for g in range(4000):
+        t = _drawn(_rec(g))[2]
+        n[t] = n.get(t, 0) + 1
+    by = {library.BY_NLE[t]['name']: k for t, k in n.items()}
+    assert by.get('striking', 0) > 8 * by.get('wishing', 0)  # oc_prob 75 against 5
+
+
+def test_unknown_draw_leaves_the_amulet():
+    rec = {'gameid': 7, 'known': [], 'inv': [{'l': 'm', 'cls': '"', 'q': 1, 'base': 'Amulet of Yendor'},
+                                            {'l': 'n', 'cls': '"', 'q': 1, 'base': 'amulet', 'called': 'x'}]}
+    library.draw_unknown(rec)
+    assert 'drawn' not in rec['inv'][0]  # the builder's wish parser makes the real one
+    assert library.BY_NLE[rec['inv'][1]['drawn']]['cls'] == '"'  # a called amulet: any of the group
+
+
+def test_later_evidence_unused():
+    """what the recording or the dump showed of an item after the start is not used: the type is drawn"""
+    rec = {'gameid': 3, 'known': [], 'inv': [{'l': 'a', 'cls': '/', 'q': 1, 'base': 'oak wand', 'id': 'wand of wishing', 'id_otyp': 396, 'id_src': 'end'}]}
+    library.draw_unknown(rec)
+    line = library.item_line(rec['inv'][0])
+    assert 'unid' in line and library.CANON.get(rec['inv'][0]['drawn']) in line

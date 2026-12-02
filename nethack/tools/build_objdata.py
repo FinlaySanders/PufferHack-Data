@@ -31,11 +31,11 @@ def objects(pnames):
     for ln in subprocess.check_output([exe], text=True).splitlines():
         f = ln.split('\t')
         i, name, desc = int(f[0]), f[1], f[2] or None
-        cls, prop, armcat, known, magic, charged, uk, mat, skill, merge, uniq, oc1, cost, wt = map(int, f[3:])
+        cls, prop, armcat, known, magic, charged, uk, mat, skill, merge, uniq, oc1, cost, wt, prob = map(int, f[3:])
         out.append({'otyp': i, 'name': name, 'desc': desc, 'cls': CLS[cls], 'prop': pnames.get(prop),
                     'armcat': ARMCAT.get(armcat) if cls == 3 else None, 'known': known, 'magic': magic,
                     'charged': charged, 'uses_known': uk, 'merge': merge, 'unique': uniq, 'skill': skill,
-                    'ac': oc1 if cls == 3 else None, 'cost': cost, 'wt': wt, 'mat': mat})
+                    'ac': oc1 if cls == 3 else None, 'cost': cost, 'wt': wt, 'mat': mat, 'prob': prob})
     return out
 
 

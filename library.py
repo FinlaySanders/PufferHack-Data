@@ -20,8 +20,11 @@
 # comes from the AC (engine/build_ckpts.c). What is inside the bags, the spells with the turns each is still known for and
 # the skill levels come from the tracker (take-out menus, the spell menu and study messages, #enhance); the free skill
 # slots are what the levels gained leave after those advances. Luck, the alignment record, the prayer timeout, the god's
-# anger and the genocided species come from the tracker's ledgers (tracker/src/ledger.c).
-import os, re, sys, json, hashlib, sqlite3, subprocess
+# anger and the genocided species come from the tracker's ledgers (tracker/src/ledger.c). The hero knows every type they had
+# shown identified before the point (know lines), and an item whose own label names its type. Every other item the hero
+# had not identified gets a type drawn by NetHack's own odds among the types its appearance can hide and the hero has not
+# identified (draw_unknown): one rule, whatever the recording or the dump showed of it later (the tracker's `id`).
+import os, re, sys, json, random, hashlib, sqlite3, subprocess
 import paths
 from tracker import trajectory
 
@@ -75,6 +78,96 @@ LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 HOLDING = re.compile(r'\b(hold\w*|boh)\b', re.I)
 BAG_FULL = 10  # stacks inside: unidentified bags at game end, 47 of 57 with this many are bags of holding, 3 of 12 below
 
+OBJS = [o for o in json.load(open(f'{paths.REPO}/nethack/objdata.json'))['objects'] if o.get('nle_otyp') is not None]
+BY_NLE = {o['nle_otyp']: o for o in OBJS}
+
+
+def _shuffle_groups():
+    """o_init.c obj_shuffle_range: the types that share their appearances in a game (NLE otyps)"""
+    by = {}
+    for o in OBJS:
+        by.setdefault(o['cls'], []).append(o)
+    out = []
+    for c in '"?+':  # amulets, scrolls, spellbooks: from the first, up to the first non-magic or unique type
+        out.append([])
+        for o in by[c]:
+            if o['unique'] or not o['magic']:
+                break
+            out[-1].append(o)
+    out += [[o for o in by['!'] if o['name'] != 'water'], by['='], by['/']]
+    arm = [o['name'] for o in by['[']]
+    for a, b in (('helmet', 'helm of telepathy'), ('leather gloves', 'gauntlets of dexterity'),
+                 ('cloak of protection', 'cloak of displacement'), ('speed boots', 'levitation boots')):
+        out.append(by['['][arm.index(a):arm.index(b) + 1])
+    return [[o['nle_otyp'] for o in g] for g in out]
+
+
+GROUPS = _shuffle_groups()
+APPEAR = {'/': r'(.+) wand', '=': r'(.+) ring', '"': r'(.+) amulet', '!': r'(.+) potion', '+': r'(.+) spellbook',
+          '*': r'(.+) (?:gem|stone)', '?': r'scroll labeled (.+)'}  # the appearance word in an unidentified item's name
+BARE = {'/': ('wand',), '=': ('ring',), '"': ('amulet',), '!': ('potion',), '+': ('spellbook',), '?': ('scroll',)}  # called: no appearance
+
+
+def _candidates(it):
+    """the types an unidentified item's appearance can hide: its shuffle group, or the types with that description (gems of
+    one colour, candles); a name that shows no appearance (a called item) is its class's group. None: the name fixes the type"""
+    c, base = it.get('cls'), re.sub(r'^pair of ', '', it.get('base') or '')
+    if base in BARE.get(c, ()):
+        return next((g for g in GROUPS if BY_NLE[g[0]]['cls'] == c), None)
+    m = re.fullmatch(APPEAR[c], base) if c in APPEAR else None
+    desc = m.group(1) if m else base
+    same = [o['nle_otyp'] for o in OBJS if o['cls'] == c and o['desc'] == desc]
+    return next((g for g in GROUPS if same and same[0] in g), None) or (same if len(same) > 1 else None)
+
+
+def _walk(inv):
+    for it in inv:
+        yield it
+        yield from _walk(it.get('in') or [])
+
+
+def draw_unknown(rec):
+    """gives each item the hero had not identified (no identified name shown, no label of their own naming the type) a type
+    drawn by NetHack's own odds (objects.c oc_prob; equal where the class has none, as o_init.c makes them for rings) among
+    the types its appearance can hide, leaving out every type the hero had identified (rec['known']) and the types the
+    kit's other appearances drew: one draw per appearance, seeded by the game, so the same appearance is one type. The
+    hero still does not know it (item_line's unidentified path). A carried gray stone and a bag keep item_line's own
+    rules. What the recording or the dump showed of the item later (the tracker's `id`) is never used."""
+    used = set(rec.get('known') or ())
+    keys = {}
+    for it in _walk(rec.get('inv') or []):
+        if it.get('otyp') is not None or it.get('id_known') or it.get('k') == 'placeholder' or it.get('base') in ('gray stone', 'bag', 'Amulet of Yendor'):
+            continue
+        if ART_LOWER.get((it.get('base') or '').lower()) or ART_LOWER.get((it.get('named') or '').lower()):
+            continue
+        cand = _candidates(it)
+        if cand:
+            keys.setdefault((it['cls'], it.get('base') or '', it.get('called') or ''), []).append((it, cand))
+    for key in sorted(keys):
+        cand = [t for t in keys[key][0][1] if t not in used and BY_NLE[t]['name']]  # not objects.c's spare appearances
+        if not cand:
+            continue
+        w = [BY_NLE[t]['prob'] for t in cand]
+        seed = hashlib.sha1(f"{rec.get('gameid')}|{'|'.join(key)}".encode()).hexdigest()
+        t = random.Random(seed).choices(cand, weights=w if sum(w) else None)[0]
+        used.add(t)
+        for it, _ in keys[key]:
+            it['drawn'] = t
+
+
+def at_known(path, kind, value):
+    """trajectory.at, plus 'known': every type the hero had shown identified, carried or in a bag, before the profile point
+    (their discoveries, as far as the recordings show them)"""
+    it = trajectory.read(path)
+    game, known, last = next(it), set(), None
+    for marks, st in it:
+        inv = st.get('inv')
+        if inv is not None and inv is not last:
+            last = inv
+            known.update(x['otyp'] for x in _walk(inv) if x.get('otyp') is not None)
+        if (kind, value) in marks:
+            return {**game, 'pt': kind, 'pv': value, **st, 'known': sorted(known)}
+
 
 def item_line(it, pre=()):
     flags, words = list(pre), []
@@ -98,12 +191,11 @@ def item_line(it, pre=()):
         name = art  # an artifact by its name
     elif it.get('otyp') is not None:
         name = CANON.get(it['otyp'], base)  # the type's own name, not its appearance or the shown singular
-    elif it.get('id'):
-        # the type it turned out to be (snap.identities). The hero does not know it yet, unless their own call label says
-        # that type: a label is knowledge the agent cannot read, so such an item is given identified
-        if not it.get('id_known'):
-            flags.append('unid')
-        name = CANON.get(it.get('id_otyp'), it['id'])
+    elif it.get('id_known'):
+        name = CANON.get(it.get('id_otyp'), it['id'])  # the hero's own label names the type: knowledge the agent cannot read
+    elif it.get('drawn') is not None:
+        flags.append('unid')
+        name = CANON.get(it['drawn'], BY_NLE[it['drawn']]['name'])  # draw_unknown's type; the hero does not know it
     else:
         flags.append('unid')
         m = re.match(r'^(\w+) (gem|stone)$', base)
@@ -245,6 +337,9 @@ def spec(rec, luck=None, align=None, prayer=None):
         out.append('anger 1')
     own = RACE_MON.get((rec.get('race') or '').lower()[:3])  # ph_build refuses the hero's own race
     out += [f'genocide {w}' for w in rec.get('genocided') or () if w != own and w in MON]
+    # the types the hero had identified (at_known), the ones a fresh game does not already name
+    out += [f'know {CANON[t]}' for t in rec.get('known') or () if t in CANON and t in BY_NLE and not BY_NLE[t]['known']]
+    draw_unknown(rec)
     lines = []
     for it in inv:
         ln = item_line(it)
@@ -317,7 +412,7 @@ def build(out, pt, pv, n=0, *levels):
     meta, who = {}, {}
     with open(f'{out}/build_manifest.tsv', 'w') as man:
         for f, player, _ in recs:
-            r = trajectory.at(f'{paths.OUT}/traj/{f}', pt, pv)
+            r = at_known(f'{paths.OUT}/traj/{f}', pt, pv)
             name = f"{pv}_{r['gameid']}"
             who[name] = player
             text = spec(r)

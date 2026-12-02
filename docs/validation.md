@@ -5,7 +5,30 @@ while the tracker was written, in Python, against engine ground truth and the lo
 (`validation/`, `eval/`, `gt/`, `gtmsg/`, `check/levels_dumplog.py`) are in the history at commit 16777d3; the tracker
 has been extended since, so they describe the parts they measured, not today's whole tracker.
 
-## 1. The end state against the dump (current)
+## 1. The scoreboard (current)
+
+`scoreboard.py` measures every field a start state is made of, in two ways, and prints one table (right / no value / wrong
+per field; every disagreement is kept in `PHDATA/scoreboard/TIER.json`, `--show FIELD` lists them):
+
+- **Human games, against the dump** (`sample`: 515 local games in 3 minutes; `full`: all of them): the tracker's end
+  state against every section of the end-of-game dump: items and bag stacks (type, count, blessed/cursed, enchantment,
+  charges, erosion, worn), HP, energy, AC, gold, level, attributes and their bases, hunger, encumbrance, Luck and
+  alignment bands, properties, genocides, wishes.
+- **Engine games, against exact truth** (`engine`: 60 games in a minute). `groundtruth/replay.c` plays recorded
+  trained-agent games again on PufferHack, with an inventory or spell-menu view every 25 keys as human players look at
+  their pack, and writes the recording (NAO's format) and the hero's true state at the end of every turn
+  (`ph_hero_dump`: every object's true fields, nutrition, timeouts, base attributes, Luck, alignment, prayer, flags,
+  conduct, pets, discoveries). The tracker reads only the recording. Every 50 turns a start is built from its state
+  exactly as `library.py` builds one, and the engine's description of the built hero is diffed against the real
+  hero's: every line of the export, nothing picked by hand (a line kind the comparison does not know is reported as
+  `unparsed`). Item fields the hero may not know are split by whether they knew; what they did not know, the start
+  draws by a rule, and those rows are expected to differ.
+
+The engine tier is the complete check: it covers fields no dump shows, and a gap anywhere in the pipeline (tracker,
+`library.py`, `ph_build`) shows as a wrong field. The human tier shows the same tracker on real terminals and real play.
+The baseline before the fixes (2026-12-02, tracker f40edd2) is in `PHDATA/scoreboard/engine_diff_baseline.json`.
+
+## 2. The end state against the dump
 
 `check.py` tracks every game that has a dump and compares the tracker's end state with it: carried items and bag
 stacks, letter by letter. An item the game never identified is right when the tracker has it with the right class.

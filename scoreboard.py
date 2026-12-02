@@ -1,0 +1,571 @@
+# scoreboard.py [TIER] [--show FIELD [N]]: how right the tracker is, field by field. Each game is tracked afresh
+# (build/phtrack DIR TRAJ TRACKER SUMMARY) into PHDATA/scoreboard/TIER/.
+#   TIER  fixtures (default, seconds): fixtures/; sample (minutes): the local games whose id hashes to 0 mod 16;
+#         full (half an hour): every local game with a dump. The end of each trajectory, the state the start-state
+#         library reads, against the game's dump; a game counts when its recording runs to its last turn.
+#         engine (minutes): PufferHack replays of trained-policy games (groundtruth/corpus.py). Every 50 turns a start is
+#         built from the tracker's state as library.py builds one, and the engine's full description of the built hero
+#         (ph_hero_dump) is diffed against the real hero's at that turn: every field the export holds, nothing picked by
+#         hand; what the hero could not know is reported apart (the start draws it by a rule)
+# For each field: how many values the dump gives, and of those how many the tracker has right, has no value for (the
+# start-state library then fills them by a rule), and has wrong. Every disagreement goes to PHDATA/scoreboard/TIER.json;
+# --show FIELD [N] prints N of one field from there without measuring again.
+import os, re, sys, glob, json, hashlib, subprocess, collections
+from concurrent.futures import ThreadPoolExecutor
+import paths, track, library
+from tracker import trajectory, binding
+
+TIERS = ('fixtures', 'sample', 'full', 'engine')
+MON = json.load(open(f'{paths.REPO}/nethack/mon_class.json'))
+ARMOUR = {'body', 'cloak', 'helmet', 'gloves', 'boots', 'shield', 'shirt', 'amulet', 'blindfold', 'armor'}
+ATTRS = (('st', 'strength'), ('dx', 'dexterity'), ('co', 'constitution'), ('in', 'intelligence'), ('wi', 'wisdom'),
+         ('ch', 'charisma'))
+HUNGER = {'satiated': 'Satiated', 'hungry': 'Hungry', 'weak from severe hunger': 'Weak', 'fainting': 'Fainting'}
+ENC = ('burdened', 'stressed', 'strained', 'overtaxed', 'overloaded')
+LUCK_ITEMS = ('luckstone', 'Heart of Ahriman', 'Master Key of Thievery', 'Orb of Fate', 'Tsurugi of Muramasa')
+
+
+def games(tier):
+    if tier == 'engine':
+        return sorted(os.path.dirname(f) for f in glob.glob(f'{paths.DATA}/groundtruth/*/truth.txt.gz'))
+    if tier == 'fixtures':
+        return sorted(glob.glob(f'{paths.REPO}/fixtures/*/*/*'))
+    dirs = sorted(os.path.dirname(f) for f in glob.glob(f'{paths.GAMES}/*/*/*/dump.txt'))
+    if tier == 'sample':
+        dirs = [d for d in dirs if int(hashlib.sha1(d.split('/data/games/')[1].encode()).hexdigest(), 16) % 16 == 0]
+    return [d for d in dirs if os.path.exists(d + '/game.json')]
+
+
+def run(d, out):
+    gid = json.load(open(d + '/game.json'))['gameid']
+    traj, summ = f'{out}/{gid}.jsonl.gz', f'{out}/{gid}.summary.json'
+    if os.path.exists(summ) and os.path.getmtime(summ) > os.path.getmtime(track.BIN):  # tracked by this build already
+        return traj, summ
+    q, why = track.phtrack(d, traj, track.version(), summ)
+    return (traj, summ) if q and not q.get('error') else (None, why or q.get('error'))
+
+
+def end_state(traj):
+    last = None
+    it = trajectory.read(traj)
+    next(it)
+    for _, st in it:
+        last = st
+    return last or {}
+
+
+def dump_sections(path):
+    """the dump's sections: name -> its lines (stripped); items as (letter, text); containers as [(name, [text])]"""
+    sec, cur, items, conts = {}, None, [], []
+    for raw in open(path, errors='replace').read().splitlines():
+        line = raw.rstrip()
+        if line and not line[0].isspace() and line.endswith(':'):
+            cur = line[:-1]
+            if cur.startswith('Contents of '):
+                conts.append((cur[len('Contents of '):], []))
+            sec.setdefault(cur, [])
+            continue
+        if not line.strip():
+            if cur and not cur.startswith('Contents of ') and cur != 'Inventory':
+                cur = None
+            continue
+        if cur is None:
+            continue
+        s = line.strip()
+        if cur == 'Inventory':
+            m = re.match(r'^([A-Za-z$]) - (.*)$', s)
+            if m:
+                items.append((m.group(1), m.group(2)))
+        elif cur.startswith('Contents of '):
+            conts[-1][1].append(s)
+        else:
+            sec[cur].append(s)
+    return sec, items, conts
+
+
+class Score:
+    def __init__(self):
+        self.n = collections.defaultdict(lambda: [0, 0, 0])  # compared, right, unknown
+        self.bad = collections.defaultdict(list)
+        self.none = collections.defaultdict(list)  # a few values per field and game the tracker had none for
+
+    def add(self, field, truth, mine, gid, note=''):
+        """one value: right when equal, unknown when the tracker has none"""
+        c = self.n[field]
+        c[0] += 1
+        if mine is None:
+            c[2] += 1
+            if len(self.none[field]) < 20:
+                self.none[field].append((gid, note, truth))
+        elif mine == truth:
+            c[1] += 1
+        else:
+            self.bad[field].append((gid, note, truth, mine))
+
+    def merge(self, o):
+        for k, v in o.n.items():
+            for i in range(3):
+                self.n[k][i] += v[i]
+        for k, v in o.bad.items():
+            self.bad[k] += v
+        for k, v in o.none.items():
+            self.none[k] += v
+
+
+def parse(text):
+    if not text.strip():
+        return {}, {}
+    d = binding.doname(text)
+    return d.get('parse') or {}, d
+
+
+def erosion(p):
+    return (p.get('eros1') or 0, p.get('eros2') or 0, bool(p.get('proof')))
+
+
+def worn_slots(slots):
+    return sorted('worn' if s in ARMOUR else s for s in slots or ())
+
+
+def item_fields(sc, gid, l, truth_text, it):
+    tp, td = parse(truth_text)
+    sc.add('item: present', True, True if it else False, gid, l)
+    if not it:
+        return
+    note = f'{l} {truth_text}'
+    sc.add('item: type', td.get('nle'), it.get('otyp'), gid, note)
+    sc.add('item: quantity', tp.get('quan') or 1, it.get('q') or 1, gid, note)
+    sc.add('item: blessed/cursed', tp.get('buc') or 'uncursed', it.get('buc'), gid, note)
+    if tp.get('spe') is not None:
+        sc.add('item: enchantment', tp['spe'], it.get('spe'), gid, note)
+    if tp.get('charges') is not None:
+        sc.add('item: charges', tp['charges'], it.get('chg'), gid, note)
+    mp, _ = parse(f"{it.get('pre') or ''} {it.get('base') or ''}".strip())
+    sc.add('item: erosion/proofing', erosion(tp), erosion(mp), gid, note)
+    sc.add('item: worn/wielded', worn_slots(tp.get('worn')), worn_slots(it.get('worn')), gid, note)
+
+
+def bag_fields(sc, gid, conts, inv):
+    truth = [parse(t) + (t,) for _, lst in conts for t in lst]
+    mine = []
+    stack = list(inv)
+    while stack:
+        it = stack.pop()
+        for x in it.get('in') or ():
+            mine.append(x)
+            stack.append(x)
+    left = collections.defaultdict(list)
+    for x in mine:
+        left[x.get('otyp')].append(x)
+    for tp, td, t in truth:  # within a type, the tracked stack with the same count and blessed/cursed first
+        o = td.get('nle')
+        same = [y for y in left.get(o) or () if (y.get('q') or 1) == (tp.get('quan') or 1) and y.get('buc') == (tp.get('buc') or 'uncursed')]
+        x = (same or left.get(o) or [None])[0]
+        if x is not None:
+            left[o].remove(x)
+        if x is None and left.get(None):
+            x = next((y for y in left[None] if y.get('cls') == td.get('cls')), None)
+            if x is not None:
+                left[None].remove(x)
+        sc.add('bag stack: present', True, True if x is not None else False, gid, t)
+        if x is None:
+            continue
+        sc.add('bag stack: type', o, x.get('otyp'), gid, t)
+        sc.add('bag stack: quantity', tp.get('quan') or 1, x.get('q') or 1, gid, t)
+        sc.add('bag stack: blessed/cursed', tp.get('buc') or 'uncursed', x.get('buc'), gid, t)
+
+
+def num(s):
+    m = re.search(r'-?\d+', s)
+    return int(m.group(0)) if m else None
+
+
+def attr_value(s, strength=False):
+    """strength on the tracker's st_raw scale: 3..18, 18/xx = 18 + xx, 18/** = 118, 19..25 = 119..125"""
+    m = re.match(r'^(\d+)(?:/(\d\d|\*\*))?$', s or '')
+    if not m:
+        return None
+    v = int(m.group(1))
+    if m.group(2):
+        return v + (100 if m.group(2) == '**' else int(m.group(2)))
+    return v + 100 if strength and v > 18 else v
+
+
+def piety(record):
+    if record is None:
+        return None
+    for lo, word in ((20, 'piously'), (14, 'devoutly'), (9, 'fervently'), (4, 'stridently')):
+        if record >= lo:
+            return word
+    return {3: 'aligned', 0: 'nominally'}.get(record) or ('haltingly' if record > 0 else 'strayed' if record >= -3
+                                                        else 'sinned' if record >= -8 else 'transgressed')
+
+
+def luck_band(luck):
+    if luck is None:
+        return None
+    a = abs(luck)
+    return 'none' if not luck else ('extremely ' if a >= 10 else 'very ' if a >= 5 else '') + ('un' if luck < 0 else '') + 'lucky'
+
+
+def plural(name):
+    """makeplural (objnam.c) for monster names: the first word of a compound, -ex to -ices, the common endings"""
+    for sep in (' above', ' of '):
+        if sep in name:
+            i = name.index(sep)
+            return plural(name[:i]) + name[i:]
+    if name.endswith('vortex'):
+        return name[:-2] + 'ices'
+    for a, b in (('man', 'men'), ('y', 'ies'), ('f', 'ves'), ('ch', 'ches'), ('sh', 'shes'), ('x', 'xes'), ('s', 'ses')):
+        if name.endswith(a) and not (a == 'y' and name[-2:-1] in 'aeiou'):
+            return name[:-len(a)] + b
+    return name + 's'
+
+
+SINGULAR = {plural(m): m for m in MON} | {m: m for m in MON}
+
+
+def score_game(d, out):
+    try:
+        return _score_game(d, out)
+    except Exception as e:
+        sc = Score()
+        sc.add('games: scored', True, False, d, f'{type(e).__name__}: {e}')
+        return sc
+
+
+def _score_game(d, out):
+    traj, summ = run(d, out)
+    gid = d.split('/data/games/')[-1] if '/data/games/' in d else d.split('/fixtures/')[-1]
+    sc = Score()
+    if traj is None:
+        sc.add('games: tracked', True, False, gid, summ)
+        return sc
+    sm = json.load(open(summ))
+    rec = sm.get('reconcile') or {}
+    sc.add('games: tracked', True, True, gid)
+    sc.add('games: recorded to the end', True, bool(rec.get('complete')), gid)
+    if not rec.get('complete'):
+        return sc
+    st = end_state(traj)
+    sec, items, conts = dump_sections(d + '/dump.txt')
+    inv = st.get('inv') or []
+    by = {x.get('l'): x for x in inv}
+    for l, t in items:
+        if l != '$':
+            item_fields(sc, gid, l, t, by.get(l))
+    bag_fields(sc, gid, conts, inv)
+    s = st.get('stats') or {}
+    for line in sec.get('Basics', ()):
+        for what, cur, mx in (('hit points', 'hp', 'hpmax'), ('energy points', 'pw', 'pwmax')):
+            m = re.match(rf'^You had (?:all (\d+)|(\d+) out of (\d+)) {what}?', line)
+            if m:
+                a, b = (int(m.group(1)),) * 2 if m.group(1) else (int(m.group(2)), int(m.group(3)))
+                sc.add(what, a, s.get(cur), gid)
+                sc.add(f'max {what}', b, s.get(mx), gid)
+        m = re.match(r'^Your armor class was (-?\d+)\.$', line)
+        if m:
+            sc.add('armour class', int(m.group(1)), s.get('ac'), gid)
+        if line.startswith('Your wallet'):
+            sc.add('gold', 0 if 'empty' in line else num(line), s.get('gold'), gid)
+    for line in sec.get('Background', ()):
+        m = re.search(r'\ba level (\d+) ', line)
+        if m:
+            sc.add('experience level', int(m.group(1)), s.get('xl'), gid)
+        m = re.match(r'^You had (\d+) experience points?', line)
+        if m:
+            sc.add('experience points', int(m.group(1)), s.get('exp'), gid)
+    worn_bonus = {k: 0 for k, _ in ATTRS}
+    gop = False
+    for x in inv:
+        if not x.get('worn'):
+            continue
+        b, sp = x.get('base') or '', x.get('spe') or 0
+        if 'helm of brilliance' in b:
+            worn_bonus['in'] += sp; worn_bonus['wi'] += sp
+        elif 'gauntlets of dexterity' in b:
+            worn_bonus['dx'] += sp
+        elif 'ring of gain constitution' in b:
+            worn_bonus['co'] += sp
+        elif 'ring of adornment' in b:
+            worn_bonus['ch'] += sp
+        elif 'ring of gain strength' in b:
+            worn_bonus['st'] += sp
+        gop |= 'gauntlets of power' in b
+    for k, word in ATTRS:
+        for line in sec.get('Final Characteristics', ()):
+            m = re.match(rf'^Your {word} was (\S+?)(?: \((?:base:(\S+?), )?(?:innate )?limit:\S+?\))?\.$', line)
+            if not m:
+                continue
+            cur = attr_value(m.group(1), k == 'st')
+            mine = s.get('st_raw') if k == 'st' else s.get(k)
+            sc.add('attribute shown', cur, mine, gid, word)
+            base = attr_value(m.group(2), k == 'st') if m.group(2) else cur
+            guess = None if mine is None or (k == 'st' and gop) else mine - worn_bonus[k] if k != 'st' or mine <= 18 else mine
+            sc.add('attribute base', base, guess, gid, f'{word} gop={gop}')
+    lines = sec.get('Final Attributes', ())
+    pio = next((m.group(1) or 'aligned' for m in (re.match(r'^You were (?:(\w+) )?aligned\.$', x) for x in lines) if m), None)
+    pio = pio or next((w for w in ('strayed', 'sinned', 'transgressed') if f'You have {w}.' in lines or f'You had {w}.' in lines), None)
+    if pio:
+        sc.add('alignment record (band)', pio, piety(st.get('record')), gid, str(st.get('record')))
+    band = next((m.group(1) for m in (re.match(r'^You were ((?:extremely |very )?(?:un)?lucky)\.$', x) for x in lines) if m), 'none')
+    luck = st.get('luck')
+    more = 3 if any(any(n in (x.get('base') or '') for n in LUCK_ITEMS) and x.get('buc') != 'cursed' for x in inv) else 0
+    more = -3 if any('luckstone' in (x.get('base') or '') and x.get('buc') == 'cursed' for x in inv) else more
+    sc.add('Luck (band)', band, luck_band(None if luck is None else max(-13, min(13, luck + more))), gid, f'luck={luck} more={more}')
+    sc.add('extra luck', 'You had extra luck.' in lines, more > 0, gid)
+    status = sec.get('Final Status', ())
+    hung = next((HUNGER[w] for w in HUNGER for x in status if x.startswith(f'You were {w}')), None)
+    sc.add('hunger status', hung or 'Not hungry', s.get('hunger') or 'Not hungry', gid)
+    enc = next((w.capitalize() for w in ENC for x in status if x.startswith(f'You were {w}')), None)
+    sc.add('encumbrance', enc or 'Unencumbered', s.get('enc') or 'Unencumbered', gid)
+    pr = rec.get('props') or {}
+    for p in pr.get('both') or ():
+        sc.add('properties', True, True, gid, p)
+    for p in pr.get('missed') or ():
+        sc.add('properties', True, False, gid, f'missed {p}')
+    for p in pr.get('extra') or ():
+        sc.add('properties', False, True, gid, f'extra {p}')
+    gen = [x for k, v in sec.items() if k in ('Genocided or extinct species', 'Genocided species') for x in v]
+    truth = {SINGULAR.get(x, x) for x in gen if '(extinct)' not in x and not re.match(r'^\d+ species', x)}
+    mine = set(st.get('genocided') or ())
+    for m in truth | mine:
+        sc.add('genocided species', m in truth, m in mine, gid, m)
+    w = (rec.get('conduct') or {}).get('wishes')
+    if isinstance(w, list) and len(w) == 2 and w[1] is not None:
+        sc.add('wishes made', w[1], w[0], gid)
+    return sc
+
+
+OBJ = {o['nle_otyp']: o for o in json.load(open(f'{paths.REPO}/nethack/objdata.json'))['objects'] if o.get('nle_otyp') is not None}
+PROPS = json.load(open(f'{paths.REPO}/nethack/objdata.json'))['props']
+SCALARS = ('slots', 'luck', 'align', 'prayer', 'anger', 'turn', 'xl', 'exp', 'nutrition', 'hunger', 'moreluck', 'protection',
+           'spellprot', 'gold', 'moon', 'friday13')
+ATTR_NAMES = ('strength', 'intelligence', 'wisdom', 'dexterity', 'constitution', 'charisma')
+STEP = 50  # the engine tier builds a start every STEP turns of each game
+BUILD = f'{paths.REPO}/engine/build_ckpts'
+
+
+def parse_dump(lines):
+    """nle_hero_dump's lines -> the hero as fields. A line kind this parser does not know is counted under 'unparsed', so a
+    field added to the export shows up in the table until it is compared"""
+    f = {'items': {}, 'bags': [], 'attr': {}, 'prop': {}, 'spell': {}, 'skill': {}, 'event': {}, 'achieve': set(), 'killed': set(),
+         'pet': [], 'gen': set(), 'disco': set(), 'called': {}, 'conduct': {}, 'unparsed': collections.Counter()}
+    last = None
+    for ln in lines:
+        ln = ln.rstrip('\n')
+        k, rest = (ln.split(' ', 1) + [''])[:2]
+        if k in ('inv', 'in'):
+            text, otyp = rest[2:].rsplit('\t', 1)
+            last = {'l': rest[0], 'text': text, 'otyp': int(otyp)}
+            (f['items'].__setitem__(rest[0], last) if k == 'inv' else f['bags'].append(last))
+        elif k == 'obj' and last is not None:
+            last.update({a: int(v, 16) if a == 'worn' else int(v) for a, v in (x.split('=') for x in rest.split())})
+        elif k == 'attr':
+            i, _, b, _, m, _, c = rest.split()
+            f['attr'][int(i)] = (int(b), int(m), int(c))
+        elif k == 'prop':
+            i, *kv = rest.split()
+            f['prop'][PROPS[int(i) - 1]] = {a: int(v, 16) if a != 'timeout' else int(v) for a, v in (x.split('=') for x in kv)}
+        elif k in ('spell', 'skill'):
+            name, v = rest.rsplit(' ', 1)
+            f[k][name] = int(v)
+        elif k == 'event':
+            name, v = rest.split()
+            f['event'][name] = int(v)
+        elif k in ('achieve', 'killed', 'genocided'):
+            f[{'genocided': 'gen'}.get(k, k)].add(rest)
+        elif k == 'pet':
+            f['pet'].append(rest.split(' tame=')[0])
+        elif k == 'disco':
+            f['disco'].add(int(rest.split()[0]))
+        elif k == 'called':
+            o, t = rest.split(' ', 1)
+            f['called'][int(o)] = t
+        elif k in ('hp', 'pw'):
+            f[k], f[k + 'max'] = map(int, rest.split())
+        elif k == 'conduct':
+            v = rest.split()
+            f['conduct'] = dict(zip(v[::2], map(int, v[1::2])))
+        elif k == 'hero':
+            f['hero'] = rest
+        elif k in SCALARS:
+            f[k] = int(rest)
+        elif k:
+            f['unparsed'][k] += 1
+    return f
+
+
+def truths(path):
+    """truth.txt.gz (groundtruth/replay.c) -> {turn: the hero at the end of that turn}"""
+    import gzip
+    out, cur = {}, None
+    for ln in gzip.open(path, 'rt', errors='replace'):
+        if ln.startswith('K '):
+            cur = out[int(ln.split()[2])] = []
+        elif ln.startswith('E '):
+            cur = None
+        elif cur is not None:
+            cur.append(ln)
+    return {t: parse_dump(v) for t, v in out.items()}
+
+
+def known_type(x, disco):
+    o = OBJ.get(x['otyp'])
+    return o is not None and (not o.get('desc') or x['otyp'] in disco or bool(o.get('known')))
+
+
+def item_diff(sc, gid, x, y, disco, where):
+    """one object of the real hero (x) against the built one (y): every field the export holds, the ones the hero may not
+    know split by whether they knew (what they did not know, the start draws by a rule)"""
+    kn = lambda flag: ' (hero knows)' if flag else ' (hero does not know)'
+    note = f"{x['l']} {x['text']}"
+    sc.add(f'{where}: present', True, y is not None, gid, note)
+    if y is None:
+        return
+    sc.add(f'{where}: type' + kn(known_type(x, disco)), x['otyp'], y['otyp'], gid, note)
+    sc.add(f'{where}: quantity', x['quan'], y['quan'], gid, note)
+    sc.add(f'{where}: blessed/cursed' + kn(x['bknown']), x['buc'], y['buc'], gid, note)
+    cls = OBJ.get(x['otyp'], {}).get('cls')
+    if cls in ('[', ')', '='):
+        sc.add(f'{where}: enchantment' + kn(x['known']), x['spe'], y['spe'], gid, note)
+    elif cls == '/' or (cls == '(' and OBJ.get(x['otyp'], {}).get('charged')):
+        sc.add(f'{where}: charges' + kn(x['known']), x['spe'], y['spe'], gid, note)
+        sc.add(f'{where}: recharged' + kn(x['known']), x['recharged'], y['recharged'], gid, note)
+    sc.add(f'{where}: erosion', (x['eroded'], x['eroded2']), (y['eroded'], y['eroded2']), gid, note)
+    sc.add(f'{where}: erodeproof' + kn(x['rknown']), x['proof'], y['proof'], gid, note)
+    sc.add(f'{where}: greased', x['greased'], y['greased'], gid, note)
+    sc.add(f'{where}: what the hero knows of it', (x['bknown'], x['known'], x['dknown'], x['rknown']),
+           (y['bknown'], y['known'], y['dknown'], y['rknown']), gid, note)
+    if where == 'item':
+        sc.add('item: worn/wielded', x['worn'], y['worn'], gid, note)
+
+
+def hero_diff(sc, gid, t, b):
+    """the built hero b against the real hero t, every field of the export"""
+    for l, x in t['items'].items():
+        if l != '$':
+            item_diff(sc, gid, x, b['items'].get(l), t['disco'], 'item')
+    for l, y in b['items'].items():
+        if l != '$' and l not in t['items']:
+            sc.add('item: extra', False, True, gid, f"{l} {y['text']}")
+    mine = list(b['bags'])
+    for x in t['bags']:
+        y = next((y for y in mine if y['otyp'] == x['otyp']), None)
+        y = y or next((y for y in mine if OBJ.get(y['otyp'], {}).get('cls') == OBJ.get(x['otyp'], {}).get('cls')), None)
+        if y is not None:
+            mine.remove(y)
+        item_diff(sc, gid, x, y, t['disco'], 'bag stack')
+    for y in mine:
+        sc.add('bag stack: extra', False, True, gid, y['text'])
+    own = lambda f: f.get('luck', 0) - (f.get('moon') == 4) + f.get('friday13', 0)  # Luck less the day's base
+    sc.add('Luck', own(t), own(b), gid)
+    for k in SCALARS + ('hp', 'hpmax', 'pw', 'pwmax', 'hero'):
+        if k not in ('luck', 'moon', 'friday13'):
+            sc.add(k, t.get(k), b.get(k), gid)
+    for i, name in enumerate(ATTR_NAMES):
+        if i in t['attr'] and i in b['attr']:
+            sc.add('attribute base', t['attr'][i][0], b['attr'][i][0], gid, name)
+            sc.add('attribute shown', t['attr'][i][2], b['attr'][i][2], gid, name)
+    held = lambda v: bool(v and (v['intrinsic'] or v['extrinsic']))
+    for name in sorted(set(t['prop']) | set(b['prop'])):
+        tv, bv = t['prop'].get(name), b['prop'].get(name)
+        if held(tv) or held(bv):
+            sc.add('property held', held(tv), held(bv), gid, name)
+        if tv and tv['timeout']:
+            sc.add('property timeout', tv['timeout'], bv['timeout'] if bv else None, gid, name)
+    for name in sorted(set(t['spell']) | set(b['spell'])):
+        sc.add('spell known', name in t['spell'], name in b['spell'], gid, name)
+        if name in t['spell'] and name in b['spell']:
+            sc.add('spell retention', t['spell'][name], b['spell'][name], gid, name)
+    for name in sorted(set(t['skill']) | set(b['skill'])):
+        sc.add('skill level', t['skill'].get(name), b['skill'].get(name), gid, name)
+    for what, tk, bk in (('progress flag', t['event'], b['event']), ('conduct', t['conduct'], b['conduct'])):
+        for name in sorted(set(tk) | set(bk)):
+            sc.add(what, tk.get(name, 0), bk.get(name, 0), gid, name)
+    for what, ts, bs in (('achievement', t['achieve'], b['achieve']), ('unique killed', t['killed'], b['killed']),
+                         ('genocided species', t['gen'], b['gen']), ('discovery', t['disco'], b['disco'])):
+        for name in sorted(ts | bs, key=str):
+            sc.add(what, name in ts, name in bs, gid, OBJ.get(name, {}).get('name', name) if what == 'discovery' else name)
+    for o in sorted(set(t['called']) | set(b['called'])):
+        sc.add('called type', t['called'].get(o), b['called'].get(o), gid, OBJ.get(o, {}).get('name', o))
+    sc.add('pets', sorted(t['pet']), sorted(b['pet']), gid)
+    for k, n in t['unparsed'].items():
+        sc.add(f'unparsed export line: {k}', n, None, gid)
+
+
+def score_engine(d, out):
+    """a ground-truth game: the tracker on its recording, a start built from the tracker's state every STEP turns, and
+    each built hero against the real one at that turn (hero_diff)"""
+    traj, summ = run(d, out)
+    gid = d.rsplit('/', 1)[-1]
+    sc = Score()
+    sc.add('games: tracked', True, traj is not None, gid, '' if traj else summ)
+    if traj is None:
+        return sc
+    tr = truths(d + '/truth.txt.gz')
+    it = trajectory.read(traj)
+    head = next(it)
+    known, last, rows = set(), None, []  # rows: (turn, the tracker's state at the end of that turn)
+    for _, st in it:
+        inv = st.get('inv')
+        if inv is not None and inv is not last:
+            last = inv
+            known.update(x['otyp'] for x in library._walk(inv) if x.get('otyp') is not None)
+        T = st.get('turn')
+        if T in tr and T % STEP == 0:
+            if rows and rows[-1][0] == T:
+                rows.pop()
+            rows.append((T, {**head, **st, 'known': sorted(known)}))
+    os.makedirs(f'{out}/{gid}', exist_ok=True)
+    with open(f'{out}/{gid}/manifest.tsv', 'w') as man:
+        for T, rec in rows:
+            name = f'{gid}_t{T}'
+            open(f'{out}/{gid}/{name}.spec', 'w').write(library.spec(rec))
+            man.write(f"{name}\t{library.options(rec)}\t{out}/{gid}/{name}.spec\t{(rec.get('stats') or {}).get('ac')}\n")
+    res = subprocess.run([BUILD, f'{paths.PH}/build/dat', f'{out}/{gid}/manifest.tsv', f'{out}/{gid}'], capture_output=True,
+                         text=True, env={**os.environ, 'BUILD_DUMP': f'{out}/{gid}'}).stdout
+    built = {l.split('\t')[0]: l for l in res.splitlines()}
+    for T, rec in rows:
+        name = f'{gid}_t{T}'
+        ok = os.path.exists(f'{out}/{gid}/{name}.truth') and '\trc=0\t' in built.get(name, '')
+        sc.add('starts: built', True, ok, gid, built.get(name, 'no result')[-200:])
+        if ok:
+            hero_diff(sc, f'{gid} t{T}', tr[T], parse_dump(open(f'{out}/{gid}/{name}.truth', errors='replace')))
+    return sc
+
+
+def table(sc):
+    rows = ['| field | compared | right | no value | wrong |', '|---|---|---|---|---|']
+    for f in sorted(sc.n, key=lambda k: (k.split(':')[0] != 'games', k)):
+        n, ok, un = sc.n[f]
+        pct = lambda x: f'{100 * x / n:.1f}%' if n else '-'
+        rows.append(f'| {f} | {n:,} | {pct(ok)} | {pct(un)} | {pct(n - ok - un)} |')
+    return '\n'.join(rows)
+
+
+if __name__ == '__main__':
+    args = sys.argv[1:]
+    if paths.want_help():
+        paths.usage(__file__, 0)
+    tier = args[0] if args and args[0] in TIERS else 'fixtures'
+    out = f'{paths.DATA}/scoreboard/{tier}'
+    if tier == 'engine':
+        subprocess.check_call(['make', '-s', '-C', paths.REPO, 'engine'])
+    if '--show' in args:
+        f = args[args.index('--show') + 1]
+        k = int(args[args.index('--show') + 2]) if len(args) > args.index('--show') + 2 else 20
+        for row in json.load(open(f'{out}.json'))['bad'].get(f, [])[:k]:
+            print(row)
+        sys.exit()
+    os.makedirs(out, exist_ok=True)
+    dirs = games(tier)
+    total = Score()
+    fn = score_engine if tier == 'engine' else score_game
+    with ThreadPoolExecutor(min(len(dirs), (os.cpu_count() or 8) - 4)) as ex:
+        for s in ex.map(lambda d: fn(d, out), dirs):
+            total.merge(s)
+    print(f'{tier}: {len(dirs)} games, tracker {track.version()}')
+    print(table(total))
+    json.dump({'tracker': track.version(), 'games': len(dirs), 'fields': total.n, 'bad': total.bad, 'none': total.none},
+              open(f'{out}.json', 'w'))

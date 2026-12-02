@@ -14,6 +14,8 @@ python track.py                             # every game -> tracked/traj/GAMEID.
 python library.py build LIB special medusa  # every ascension's state at Medusa -> specs, checkpoints, manifests
 python library.py thin LIB LIB_THIN train   # the same starts with randomly thinned kits
 python check.py                             # the accuracy table below, measured
+python scoreboard.py sample                 # how right the tracker is, field by field, on 500 human games (docs/validation.md)
+python groundtruth/corpus.py && python scoreboard.py engine   # the same against exact engine truth, as a built start
 ```
 
 Each script prints its usage with `--help`.
@@ -24,6 +26,8 @@ Each script prints its usage with `--help`.
 | `track.py` | bundles to trajectories and their index |
 | `library.py` | states at a profile point to PufferHack specs and checkpoints; one player in ten held out |
 | `check.py` | accuracy against the end-of-game dumps |
+| `scoreboard.py` | accuracy field by field: the tracker's end state against the dumps (human games), and a start built from the tracker's state against the real hero's exact state (engine games): `docs/validation.md` section 1 |
+| `groundtruth/` | games with exact truth: `replay.c` plays a PufferHack key log again and writes the recording and the hero's true state every turn; `corpus.py` makes the bundles |
 | `tracker/` | the tracker, in C, with its Python binding and the trajectory reader: `tracker/README.md` |
 | `nethack/` | what the tracker knows about NetHack (the message catalogue, object, monster and level tables) and the tools that make it from the NetHack sources: `nethack/README.md` |
 | `docs/` | how it works: the inputs (`inputs.md`), the tracker (`tracker.md`), its outputs (`outputs.md`), the message catalogue (`messages.md`, `catalogue.md`, `properties.md`), and how right it is (`validation.md`) |
@@ -45,6 +49,7 @@ point. Trajectories and the index are enough to make start states; the recording
 | `PHDATA` | the data root: `data/games/`, `tracked/` | this checkout |
 | `PUFFERHACK` | a built PufferHack checkout | |
 | `PH_TOOLS` | where the built `build_ckpts` is | `engine/` |
+| `PH_CORPORA` | PufferHack's key-log corpora (`pufferhack-corpus-*.tar.gz`), for `groundtruth/` | |
 
 The tracker needs gcc, libbz2 and zlib; the scripts need Python, and the tests numpy and pytest. A checkpoint is valid
 only in the PufferHack build that made it.

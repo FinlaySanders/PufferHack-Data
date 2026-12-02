@@ -62,7 +62,7 @@ static int messages(const char *dir) {
 }
 
 int main(int argc, char **argv) {
-    if (argc < 3) { fprintf(stderr, "usage: phtrack DIR OUT TRACKER | phtrack DIR --timeline OUT\n"); return 2; }
+    if (argc < 3) { fprintf(stderr, "usage: phtrack DIR OUT TRACKER [SUMMARY] | phtrack DIR --timeline OUT\n"); return 2; }
     if (!strcmp(argv[2], "--messages")) return messages(argv[1]);
     struct timespec t0, t1;
     clock_gettime(CLOCK_MONOTONIC, &t0);
@@ -122,6 +122,15 @@ int main(int argc, char **argv) {
         return 1;
     }
     jv_set(A, q, "steps", jv_int(A, n));
+    if (argc > 4) { /* SUMMARY: the timeline's summary (the end-of-game comparison with the dump among it), for scoreboard.py */
+        Buf sb = {0};
+        jv_dump(&sb, g.summary);
+        FILE *f = fopen(argv[4], "w");
+        if (!f || fwrite(sb.p, 1, sb.n, f) != (size_t)sb.n)
+            jv_set(A, q, "error", jv_strc(A, "OSError: cannot write the summary"));
+        if (f) fclose(f);
+        free(sb.p);
+    }
     clock_gettime(CLOCK_MONOTONIC, &t1);
     jv_set(A, q, "ms", jv_int(A, (int64_t)((t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000)));
     print(q);

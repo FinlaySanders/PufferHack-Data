@@ -1,6 +1,7 @@
 /* build_ckpts DATADIR MANIFEST OUTDIR: one PufferHack start state per manifest line (NAME TAB OPTIONS TAB SPECFILE TAB
    HUMAN_AC): a fresh game with those options, ph_build with the spec; when the built AC is above the human's, built again
-   with the difference as divine protection; the checkpoint to OUTDIR/NAME.ckpt; one result line per state on stdout. */
+   with the difference as divine protection; the checkpoint to OUTDIR/NAME.ckpt; one result line per state on stdout.
+   BUILD_DUMP=DIR: also the built hero's truth (ph_hero_dump) to DIR/NAME.truth, for scoreboard.py's diff with the real hero. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -95,6 +96,21 @@ main(int argc, char **argv)
                bl[PH_BL_XP], bl[PH_BL_HP], bl[PH_BL_HPMAX], bl[PH_BL_ENE], bl[PH_BL_ENEMAX], bl[PH_BL_AC], bl[PH_BL_DEPTH],
                bl[PH_BL_DNUM], bl[PH_BL_DLEVEL], ninv, prot, err);
         fflush(stdout);
+        if (g && rc == 0 && getenv("BUILD_DUMP")) {
+            static char *dump;
+            static int cap = 1 << 22;
+            char path[1024];
+
+            if (!dump)
+                dump = malloc(cap);
+            int n = ph_hero_dump(g, dump, cap);
+            snprintf(path, sizeof path, "%s/%s.truth", getenv("BUILD_DUMP"), name);
+            FILE *o = fopen(path, "w");
+            if (o) {
+                fwrite(dump, 1, n < cap ? n : cap - 1, o);
+                fclose(o);
+            }
+        }
         if (g && rc == 0) {
             size_t len = 0;
             void *ck = ph_ckpt_save(g, &len);

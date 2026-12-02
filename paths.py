@@ -3,6 +3,7 @@
 #   PHDATA      the data root, nothing under it is in git: data/games/ (ingest.py), tracked/ (track.py) (default: this checkout)
 #   PUFFERHACK  a built PufferHack checkout (build/dat), for library.py
 #   PH_TOOLS    where the built engine tool build_ckpts is (default: engine/)
+#   PH_CORPORA  where PufferHack's key-log corpora are (pufferhack-corpus-*.tar.gz, verify/corpora/fetch.sh), for groundtruth/
 import os, sys
 REPO = os.path.dirname(os.path.abspath(__file__))
 _f = f'{REPO}/local.env'
@@ -18,6 +19,7 @@ GAMES = f'{DATA}/data/games'
 OUT = f'{DATA}/tracked'
 PH = _get('PUFFERHACK')
 TOOLS = _get('PH_TOOLS', f'{REPO}/engine')
+CORPORA = _get('PH_CORPORA')
 
 
 def usage(script, code=0):

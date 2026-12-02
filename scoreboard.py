@@ -39,7 +39,8 @@ def games(tier):
 def run(d, out):
     gid = json.load(open(d + '/game.json'))['gameid']
     traj, summ = f'{out}/{gid}.jsonl.gz', f'{out}/{gid}.summary.json'
-    if os.path.exists(summ) and os.path.getmtime(summ) > os.path.getmtime(track.BIN):  # tracked by this build already
+    newest = max([os.path.getmtime(track.BIN)] + [os.path.getmtime(f'{d}/{x}') for x in os.listdir(d)])
+    if os.path.exists(summ) and os.path.getmtime(summ) > newest:  # tracked by this build from these recordings already
         return traj, summ
     q, why = track.phtrack(d, traj, track.version(), summ)
     return (traj, summ) if q and not q.get('error') else (None, why or q.get('error'))

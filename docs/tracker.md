@@ -203,16 +203,37 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   account at each step, `null` where it cannot be settled.
 - **Piety**: the prayer timeout starts at 300 and falls by one a turn; a successful prayer resets it (to 350, more once
   crowned or after killing the Wizard), a smiting to 299, a wish adds 100 and a conversion 300, and sacrifices change
-  it as pray.c does. The god's anger comes from smitings, rejections and the sacrifice outcomes. The alignment record
-  is taken at its cap (10 + turn / 200) unless an event lowered it in the last 500 turns; `record_known` is false
-  then.
+  it as pray.c does. The god's anger comes from smitings, rejections and the sacrifice outcomes.
+- **The alignment record** is counted from its 10 at the start by attrib.c adjalign's rule: a gain never takes it past
+  ALIGNLIM (10 + turn / 200), a loss is plain. Each kill ("You kill the X!") is worth what makemon.c set_malign gave the
+  monster when it was made: its alignment against the hero's, always-hostile and always-peaceful species, Moloch's;
+  the quest leader, nemesis and guardians as mon.c xkilled has them. A monster the hero attacked while it was peaceful
+  is known from the "Really attack?" prompt, from "gets angry!" and from the growl sounds.c prints (hiss, growl, roar,
+  buzz, squeal, screech, neigh, wail), each worth the -1 of setmangry; a pet killed -15; a Knight's "You caitiff!" and
+  a Samurai's dishonour -1; attacking from an engraved Elbereth -5 (or less when the record is low); an alignment
+  change resets it to 0. The god's answers to prayer (well-pleased, pleased, satisfied) and the enlightenment bands
+  anchor it. Unseen kills ("You kill it!") and silent peacefuls killed without the prompt are the residue.
+- **Nutrition** (u.uhunger) is counted as eat.c gethungry spends it: one a turn unless slow digestion; on odd turns one
+  more for regeneration not from an artifact and one for a load of Stressed or worse; on even turns one for the Hunger
+  property, one for conflict not from an artifact, and every 20 turns one each for a left ring, an amulet, a right ring
+  and the Amulet (rings only when charged or uncharged by nature); every melee attack spends a turn's worth again
+  (hack.c overexertion). Meals give it back bite by bite as eat.c bite does: from the first bite's message
+  (fprefx's texts, a corpse's taste, a tin consumed, spinach, rotten food halved), nutrition / eating time a turn, the
+  rest at "You finish eating"; a stopped meal keeps what it was credited and finishing it later credits the rest; a
+  race's lembas and cram modifiers. A prayer that fixes hunger ("Your stomach feels content.", or Weak to Not hungry
+  within a few turns of praying with no meal) sets 900. The hunger status on the status line is the anchor: whenever
+  the count leaves the status's range (newuhs: Satiated above 1000, Not hungry 151..1000, Hungry 51..150, Weak 1..50,
+  Fainting at 0 and below) it is pulled back to the edge it crossed, so it is exact at every change of status.
 - **Genocides**: the species genocided by each point, from the genocide prompts and messages.
 
 ## 6. The trajectory (`snap.c`)
 
-Each row becomes a step of the trajectory (`docs/outputs.md`): items canonicalised by the item-name grammar, each
-unidentified item given the type it turns out to be (from its own identification at the end, another item with the
-same name, the player's own name for it, or the dump), the ledgers' values, the profile points and each one's health.
+Each row becomes a step of the trajectory (`docs/outputs.md`): items canonicalised by the item-name grammar (the BUC a
+listing implies when it shows none: "uncursed" is left out of a charged item whose enchantment or charges show, except
+armour and rings; holy water blessed), each unidentified item annotated with the type it turns out to be (from its own
+identification later, another item with the same name, the player's own name for it, or the dump; the start-state
+library does not use it), the identifications learned so far, the ledgers' values, the profile points and each one's
+health.
 
 ## 7. Limits
 
@@ -231,5 +252,10 @@ same name, the player's own name for it, or the dump), the ledgers' values, the 
   xlogfile line reads the role from the rank title, but not the race. A curses game played without the inventory
   panel starts with no kit, so the inventory is empty until a listing.
 - **Not used**: price identification (shop quotes) and engrave hints that narrow a wand to a set of types.
+- **Random and never shown**, so a rule in the start-state library rather than a count: the prayer timeout after a
+  prayer (rnz), whether a bad prayer angered the god, the hidden fields of items never identified, the remaining
+  duration of a timed effect.
+- **Agents' recordings** (groundtruth/) hide messages with ESC at `--More--`; players read on. The engine tier of the
+  scoreboard is therefore a floor for message-dependent fields.
 - **Conduct counters are lower bounds** (counted from what was displayed); the xlogfile's conduct bits are exact.
 - **No turn counter without the `time` option**: rows are then keyed by frame, with `turn: null`.

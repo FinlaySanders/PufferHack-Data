@@ -140,6 +140,30 @@ void lk_observe(Tracker *tr, S t) {
             || ((startsc(t, "You kill ") || startsc(t, "You destroy ")) && !(L->ranged_turn && tr->turn - L->ranged_turn <= 1)))
             lk_obs(tr, "attack");
     }
+    /* the alignment ledger: a kill names its victim (mon.c xkilled adjusts the record by the monster's worth); the prompt before
+       attacking a peaceful names one that was peaceful */
+    if ((startsc(t, "You kill ") || startsc(t, "You destroy ")) && t.n > 12 && t.p[t.n - 1] == '!') {
+        S what = sub(t, startsc(t, "You kill ") ? 9 : 12, t.n - 1);
+        int i = add(tr, "kill");
+        L->obs.v[i].has_what = 1; L->obs.v[i].what = what;
+    } else if (startsc(t, "Really attack ") && t.n > 15) {
+        int e = t.n;
+        while (e > 14 && t.p[e - 1] != '?') e--;
+        int i = add(tr, "peace_attack");
+        L->obs.v[i].has_what = 1; L->obs.v[i].what = sub(t, 14, e > 14 ? e - 1 : t.n);
+    } else if (startsc(t, "You hear the rumble of distant thunder")) add(tr, "pet_killed");
+    else if (t.n > 12 && endsc(t, " gets angry!")) { /* mon.c setmangry: a peaceful the hero attacked (humanoids, shopkeepers, guards) */
+        int i = add(tr, "peace_attack");
+        L->obs.v[i].has_what = 1; L->obs.v[i].what = sub(t, startsc(t, "The ") ? 4 : 0, t.n - 12);
+    } else if (startsc(t, "The ") && t.n > 8 && t.p[t.n - 1] == '!') { /* or an animal's growl (sounds.c growl_sound) */
+        static const char *const V[] = {" hisses!", " growls!", " roars!", " buzzes!", " squeals!", " screeches!", " neighs!", " wails!", NULL};
+        for (int v = 0; V[v]; v++)
+            if (endsc(t, V[v]) && t.n > 4 + (int) strlen(V[v])) {
+                int i = add(tr, "growl");
+                L->obs.v[i].has_what = 1; L->obs.v[i].what = sub(t, 4, t.n - (int) strlen(V[v]));
+                break;
+            }
+    }
     Cap cs, cc, cn, c;
     int sac = rx_match(&RX_luck_SAC, t, 0, &cs), catch = rx_search(&RX_luck_CATCH, t, 0, &cc), cons = rx_search(&RX_luck_CONSUMED, t, 0, &cn);
     S rest = cons ? sub(t, cn.v[1], t.n) : t;

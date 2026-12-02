@@ -710,7 +710,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         Arena L = {0};
         if (has_obs) {
             lg_luck(&L, obs, rows, al, at, nat, luck);
-            lg_piety(&L, obs, al && !strcmp(al, "Cha"), at, nat, pi);
+            lg_piety(&L, obs, al, at, nat, pi);
         }
         S rc = jv_s(jv_get(head, "race"));
         char race[8] = "";

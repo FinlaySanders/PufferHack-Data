@@ -382,28 +382,93 @@ static int out_has(Jv *outs, const char *k) {
     return 0;
 }
 
-void lg_piety(Arena *a, Jv *obs, int chaotic, const At *at, int n, PietyAt *out) {
+static S species(Arena *a, S plural);
+
+/* the species a kill message names: "You kill the invisible newt!" -> newt */
+static S kill_species(Arena *a, S what) {
+    static const char *const SKIP[] = {"the ", "a ", "an ", "your ", "poor ", "invisible ", "saddled ", "little ", NULL};
+    for (int again = 1; again;) {
+        again = 0;
+        for (int i = 0; SKIP[i]; i++)
+            if (startsc(what, SKIP[i]) && what.n > (int) strlen(SKIP[i])) { what = sub(what, (int) strlen(SKIP[i]), what.n); again = 1; }
+    }
+    return species(a, what);
+}
+
+/* what killing a monster is worth to the record (makemon.c set_malign, as set when it was made): its alignment against the
+   hero's (ASGN: lawful 1, neutral 0, chaotic -1), always-hostile and always-peaceful species, and whether it was peaceful */
+static int malign_of(const MonDiff *d, int asgn, int peaceful) {
+    int mal = d->align, absmal = mal < 0 ? -mal : mal, co = (mal > 0) - (mal < 0) == asgn;
+    if (mal == -128) return peaceful ? 0 : 20;                                    /* A_NONE: Moloch's */
+    if (d->peaceful) return peaceful ? -3 * (absmal > 5 ? absmal : 5) : 3 * (absmal > 5 ? absmal : 5);
+    if (d->hostile) return co ? 0 : (absmal > 5 ? absmal : 5);
+    if (co) return peaceful ? -3 * (absmal > 3 ? absmal : 3) : (absmal > 3 ? absmal : 3);
+    return absmal;
+}
+
+/* u.ualign.record, from its 10 at the start by attrib.c adjalign: a gain never takes it past ALIGNLIM (10 + turn / 200), a
+   loss is plain. Kills (mon.c xkilled: the monster's worth, the quest leader, nemesis and guardians), angering a peaceful
+   (mon.c setmangry -1, seen as the "Really attack?" prompt or "gets angry!"), a pet killed (-15), a Knight's "You
+   caitiff!" and a Samurai's dishonour (-1), attacking from an engraved Elbereth (-5, or -1..-5 when low). Alignment
+   changes reset it to 0. The god's answers to prayer and the enlightenment bands anchor it. The prayer timeout, the god's
+   anger and crowning as before. */
+void lg_piety(Arena *a, Jv *obs, const char *al, const At *at, int n, PietyAt *out) {
     memset(out, 0, n * sizeof *out);
     if (!obs || obs->t != J_ARR) return;
+    int chaotic = al && !strcmp(al, "Cha"), asgn = al ? (!strcmp(al, "Law") ? 1 : chaotic ? -1 : 0) : 0;
     Jv *rd = readings(a, obs);
     int m = 0;
     Ev *ev = aalloc(a, (rd->n + n + 1) * sizeof *ev);
     for (int i = 0; i < rd->n; i++) ev[m++] = (Ev){ev_s(rd->v[i]), ev_turn(rd->v[i]), 1, i, rd->v[i]};
     for (int i = 0; i < n; i++) ev[m++] = (Ev){at[i].s, at[i].turn, 0, i, NULL};
     qsort(ev, m, sizeof *ev, cmp_ev);
-    int64_t T = 300, tt = 1, rec = 0, since = 0, gifts = 0, pray_t = NONE, pray_T = NONE;
-    int anger = 0, crowned = 0, demigod = 0, free_ = 1, has_pray = 0;
-    #define RECORD(t) (free_ ? cap(t) : imin(rec, cap(t)))
-    #define LOW(t, r) (free_ = 0, rec = (r), since = (t))
-    #define GOOD() (anger = 0, (!free_ && rec < 0) ? (rec = 0) : 0)
+    int64_t T = 300, tt = 1, rec = 10, gifts = 0, pray_t = NONE, pray_T = NONE, peace_t = NONE, turn = 1;
+    int anger = 0, crowned = 0, demigod = 0, has_pray = 0, npeace = 0;
+    struct { S name; int64_t turn; int owed; } peace[8]; /* species seen to be peaceful: the prompt, "gets angry", a growl (owed: the
+                                                          setmangry -1 still to apply, when a kill confirms the growl was an attack) */
+    #define ADJ(n_) do { int64_t nn_ = rec + (n_); if ((n_) < 0) { if (nn_ < rec) rec = nn_; } \
+                         else if (nn_ > rec) { rec = nn_; if (rec > cap(turn)) rec = cap(turn); } } while (0)
+    #define CLAMP(lo_, hi_) do { if (rec < (lo_)) rec = (lo_); if (rec > (hi_)) rec = (hi_); } while (0)
+    #define GOOD() (anger = 0, rec < 0 ? (rec = 0) : 0)
     for (int e = 0; e < m; e++) {
-        int64_t turn = ev[e].turn;
+        turn = ev[e].turn;
         Jv *o = ev[e].o;
         if (turn > tt) { T = imax(0, T - (turn - tt)); tt = turn; }
-        if (!free_ && turn - since >= RECOVER) free_ = 1;
-        if (!o) { out[ev[e].i] = (PietyAt){1, anger, free_, T, RECORD(turn)}; continue; }
+        if (!o) { out[ev[e].i] = (PietyAt){1, anger, 1, T, rec}; continue; }
         S k = get_s(o, "k");
-        if (seqc(k, "pray")) { has_pray = 1; pray_t = turn; pray_T = T; }
+        if (seqc(k, "kill")) {
+            S name = kill_species(a, get_s(o, "what"));
+            const MonDiff *d = name.p && name.n ? diff_of(name) : NULL;
+            if (d) {
+                int peaceful = d->peaceful;
+                for (int q = 0; q < npeace; q++)
+                    if (seq(peace[q].name, name) && turn - peace[q].turn <= 50) {
+                        peaceful = 1;
+                        if (peace[q].owed) { ADJ(-1); peace[q].owed = 0; }
+                    }
+                if (d->sound == 31) { ADJ(-(rec + cap(turn) / 2)); ADJ(-20); }   /* MS_LEADER: the quest leader */
+                else {
+                    if (d->sound == 32) ADJ(cap(turn) / 4);                       /* MS_NEMESIS */
+                    else if (d->sound == 33) ADJ(-(cap(turn) / 8));              /* MS_GUARDIAN */
+                    ADJ(malign_of(d, asgn, peaceful));
+                }
+            }
+        }
+        else if (seqc(k, "peace_attack") || seqc(k, "growl")) {
+            S name = kill_species(a, get_s(o, "what"));
+            int growl = seqc(k, "growl");
+            if (name.p && name.n) {
+                if (npeace == 8) { memmove(peace, peace + 1, 7 * sizeof *peace); npeace = 7; }
+                peace[npeace].name = name; peace[npeace].turn = turn; peace[npeace].owed = growl; npeace++;
+            }
+            if (!growl && peace_t != turn) ADJ(-1); /* setmangry, once for the attack */
+            if (!growl) peace_t = turn;
+        }
+        else if (seqc(k, "gets_angry")) { if (peace_t != turn) ADJ(-1); peace_t = turn; }
+        else if (seqc(k, "pet_killed")) ADJ(-15);
+        else if (seqc(k, "caitiff") || seqc(k, "dishonor")) ADJ(-1);
+        else if (seqc(k, "hypocrite")) ADJ(rec > 5 ? -5 : -3);
+        else if (seqc(k, "pray")) { has_pray = 1; pray_t = turn; pray_T = T; }
         else if (seqc(k, "pray_ok")) { GOOD(); T = PRAY_OK[crowned + demigod]; has_pray = 1; pray_t = turn; pray_T = NONE; }
         else if (seqc(k, "crowned")) { crowned = 1; if (has_pray && turn - pray_t <= 5) T = PRAY_OK[crowned + demigod]; }
         else if (seqc(k, "wiz_dead")) demigod = 1;
@@ -413,7 +478,7 @@ void lg_piety(Arena *a, Jv *obs, int chaotic, const At *at, int n, PietyAt *out)
         }
         else if (seqc(k, "reject") || seqc(k, "own_race")) anger = 1;
         else if (seqc(k, "wish")) T += WISH;
-        else if (seqc(k, "convert")) T += 300;
+        else if (seqc(k, "convert")) { T += 300; rec = 0; }
         else if (seqc(k, "sac")) {
             Jv *outs = jv_get(o, "out");
             int any = jv_truth(outs);
@@ -431,14 +496,13 @@ void lg_piety(Arena *a, Jv *obs, int chaotic, const At *at, int n, PietyAt *out)
             else if (out_has(outs, "absolved")) {
                 int v = worth(get_s(o, "what"), chaotic, &ok);
                 if (!ok || !v) v = 1;
-                LOW(turn, imin(0, (free_ || rec >= 0 ? -1 : rec) + v));
+                if (rec < 0) rec = imin(0, rec + v); /* pray.c: a negative record moves toward 0 by the sacrifice's value */
             }
         }
-        if (seqc(k, "helm_on") || seqc(k, "helm_off") || (seqc(k, "new_dir") && jv_truth(jv_get(o, "sudden")))) LOW(turn, 0);
-        else if (seqc(k, "bad_idea") && !jv_truth(jv_get(o, "prob"))) LOW(turn, -(cap(turn) / 2) - 20);
-        else if (seqc(k, "god_well")) free_ = 1;
-        else if (seqc(k, "god_pleased")) { if (cap(turn) > 13 && (free_ || !(4 <= rec && rec <= 13))) LOW(turn, 4); }
-        else if (seqc(k, "god_sat")) { if (free_ || !(0 <= rec && rec <= 3)) LOW(turn, 0); }
+        if (seqc(k, "helm_on") || seqc(k, "helm_off") || (seqc(k, "new_dir") && jv_truth(jv_get(o, "sudden")))) rec = 0;
+        else if (seqc(k, "god_well")) { if (rec < 14) rec = 14; }       /* "well-pleased": DEVOUT or more */
+        else if (seqc(k, "god_pleased")) CLAMP(4, 13);                 /* "pleased": STRIDENT .. FERVENT */
+        else if (seqc(k, "god_sat")) CLAMP(0, 3);                      /* "satisfied": 0 .. 3 */
         else if (seqc(k, "enl")) {
             if (jv_truth(jv_get(o, "final"))) continue;
             if (jv_truth(jv_get(o, "crowned"))) crowned = 1;
@@ -446,20 +510,19 @@ void lg_piety(Arena *a, Jv *obs, int chaotic, const At *at, int n, PietyAt *out)
             if (jv_truth(jv_get(o, "anger"))) anger = 1;
             else if (pr && pr->t != J_NULL) anger = 0;
             if (pr && pr->t == J_INT && pr->i == 1 && T > 200) T = 0;
-            Jv *al = jv_get(o, "al");
-            if (al && al->t == J_STR) {
+            Jv *alv = jv_get(o, "al");
+            if (alv && alv->t == J_STR) {
                 int bi = -1;
-                for (int b = 0; b < 10; b++) if (seqc(al->s, BANDS[b])) bi = b;
+                for (int b = 0; b < 10; b++) if (seqc(alv->s, BANDS[b])) bi = b;
                 if (bi >= 0) {
-                    int64_t lo = bi == 0 ? NONE : LO[bi], hi = bi == 9 ? NONE : LO[bi + 1] - 1;
-                    if (bi == 9) free_ = 1;
-                    else if (hi != NONE && cap(turn) > hi && (free_ || !((lo == NONE || rec >= lo) && rec <= hi))) LOW(turn, lo != NONE ? lo : hi);
+                    int64_t lo = bi == 0 ? -999 : LO[bi], hi = bi == 9 ? 999999 : LO[bi + 1] - 1;
+                    CLAMP(lo, hi);
                 }
             }
         }
     }
-    #undef RECORD
-    #undef LOW
+    #undef ADJ
+    #undef CLAMP
     #undef GOOD
 }
 

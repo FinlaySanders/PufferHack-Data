@@ -14,7 +14,8 @@ typedef struct {
     int has_what, has_cands, ncands, nout, sudden, prob;  /* ncands -1: null */
     int enl, final, magic;
     int64_t band, more, good_stays, bad_stays, pray, anger, crowned, page, npages;
-    int meal, done; int64_t t0;  /* meal: a meal observation, done 1 finished 0 stopped, t0 the turn it began (NONE unknown) */
+    int meal, done, let, partial; int64_t t0;  /* meal: a meal observation, done 1 finished 0 stopped, t0 the turn it began (NONE
+                                                   unknown); let the item's letter ('@' the floor, 0 unknown); partial: partly eaten */
 } LObs;
 
 struct Luck {
@@ -23,6 +24,8 @@ struct Luck {
     S sac;
     int has_sac, offer, gem;  /* offer, gem: indices in obs, -1 none */
     int64_t ranged_turn;      /* the turn of the last throw, fire, zap or cast prompt or missile/ray landing: a kill within a turn of it was not melee */
+    int64_t eat_prompt;       /* the turn of the last prompt that began a meal (the frame before the meal's own) */
+    int eat_floor, eat_partial; /* that prompt offered a floor item; it was partly eaten */
 };
 
 void lk_new(Tracker *tr) {
@@ -43,10 +46,27 @@ static int add(Tracker *tr, const char *k) {
 void lk_obs(Tracker *tr, const char *k) { add(tr, k); }
 
 /* the hunger ledger: a meal's end, WHAT was eaten as the messages name it, finished or stopped; and its first bite */
+/* the item a meal is of: its letter when the eat prompt's choice is known, '@' for a floor item; partly eaten from the
+   item's text or the floor prompt */
+static void meal_item(Tracker *tr, LObs *o, S what) {
+    struct Luck *L = tr->luck;
+    Sel *s = tr->sel;
+    int recent = L->eat_prompt && tr->turn - L->eat_prompt <= 60;
+    if (recent && L->eat_floor) { o->let = '@'; o->partial = L->eat_partial; }
+    else if (s && seqc(s->verb, "eat") && s->letter) {
+        TItem *it = inv_get(tr, s->letter);
+        o->let = s->letter;
+        o->partial = it && it->d && it->d->partly_eaten;
+    }
+    if (what.p && has(what, "partly eaten")) o->partial = 1;
+}
 void lk_meal(Tracker *tr, S what, int done, int64_t t0) {
+    struct Luck *L = tr->luck;
     int i = add(tr, "meal");
-    LObs *o = &tr->luck->obs.v[i];
+    LObs *o = &L->obs.v[i];
+    if (L->eat_prompt && tr->turn - L->eat_prompt <= 60 && (t0 == NONE || L->eat_prompt > t0)) t0 = L->eat_prompt;
     o->meal = 1; o->done = done; o->t0 = t0; o->has_what = 1; o->what = what;
+    meal_item(tr, o, what);
 }
 
 /* the item an eat prompt chose, when the tracker can tell (the letter, or a single candidate) */
@@ -56,10 +76,19 @@ static S eat_sel_text(Tracker *tr) {
     TItem *it = s->letter ? inv_get(tr, s->letter) : s->ncands == 1 ? inv_get(tr, s->cands[0]) : NULL;
     return it ? it->t : (S){0};
 }
+/* the item an eat prompt turns out to have chosen (select.c resolve_sel_letter, often from a later listing): its text, at the
+   prompt's turn, so the ledger knows whether that sitting was of a partly eaten item */
+void lk_mealitem(Tracker *tr, S text, int let, int64_t turn) {
+    int i = add(tr, "mealitem");
+    LObs *o = &tr->luck->obs.v[i];
+    o->has_what = 1; o->what = text; o->let = let; o->partial = text.p && has(text, "partly eaten");
+    if (turn != NONE) o->turn = turn;
+}
 void lk_bite(Tracker *tr, S what) {
     int i = add(tr, "bite");
     LObs *o = &tr->luck->obs.v[i];
     o->has_what = 1; o->what = what;
+    meal_item(tr, o, what);
 }
 
 static int verb_in(S v, const char *a, const char *b) { return seqc(v, a) || (b && seqc(v, b)); }
@@ -121,20 +150,26 @@ void lk_observe(Tracker *tr, S t) {
     /* the hunger ledger: the first bite of a meal, by the messages eat.c fprefx prints for it (the "This X is delicious"
        family is a rule, h_eat_name); rotten food halves the meal (eat.c: consume_oeaten(otmp, 1) after "Blecch!") */
     if (startsc(t, "Your stomach feels content")) lk_obs(tr, "stomach"); /* a prayer fixed hunger: pray.c fix_worst_trouble, 900 */
+    if (startsc(t, "You're having a hard time getting all of it down")) lk_obs(tr, "hardtime"); /* eat.c: u.uhunger >= 1500 */
+    if (startsc(t, "What do you want to eat")) { L->eat_prompt = tr->turn; L->eat_floor = 0; L->eat_partial = 0; }
+    else if ((startsc(t, "There is ") || startsc(t, "There are ")) && (has(t, "; eat it?") || has(t, "; eat one?"))) {
+        L->eat_prompt = tr->turn; L->eat_floor = 1; L->eat_partial = has(t, "partly eaten"); /* the meal that follows began here */
+    }
+    if (startsc(t, "You fail to cast the spell correctly")) lk_obs(tr, "castfail"); /* spell.c: half the power, the whole hunger */
+    if (has(t, "draining your energy") || startsc(t, "You feel drained")) lk_obs(tr, "endrain"); /* power lost, no spell cast */
     if (startsc(t, "You resume the last bite")) lk_obs(tr, "lastbite"); /* the rest of a stopped meal, in one bite */
     else if (startsc(t, "You resume your meal")) lk_bite(tr, (S){0});
     else if (startsc(t, "This food really hits the spot") || startsc(t, "This satiates your ")) lk_bite(tr, sc("food ration"));
     else if (startsc(t, "Mmm, tripe") || startsc(t, "Yak - dog food")) lk_bite(tr, sc("tripe ration"));
     else if (startsc(t, "A little goes a long way") || startsc(t, "!#?&* elf kibble")) lk_bite(tr, sc("lembas wafer"));
     else if (startsc(t, "My, this is a ")) lk_bite(tr, sc("slime mold"));
-    else if (startsc(t, "Blecch!  Rotten food!") || startsc(t, "Blecch! Rotten food!")) { lk_obs(tr, "rotten"); lk_bite(tr, eat_sel_text(tr)); }
+    else if (startsc(t, "Blecch!  Rotten food!") || startsc(t, "Blecch! Rotten food!")) lk_obs(tr, "rotten"); /* the meal's end names it */
     /* the hunger ledger: each melee attack spends a turn's nutrition again (hack.c overexertion, called by attack()). A kill
-       prints only "You kill": it was a melee attack unless a missile, ray or kick ("The dagger hits", "You kick") came first */
+       prints only "You kill": it was a melee attack unless a missile, ray or kick ("The dagger hits", "You kick") landed just
+       before (within a turn: a --More-- can put the two messages on frames whose status lines differ by one) */
     {
         if ((startsc(t, "The ") && (has(t, " hits ") || has(t, " hit ") || has(t, " misses ") || has(t, " miss ")))
-            || startsc(t, "You kick ") || startsc(t, "You throw ") || startsc(t, "You shoot ") || startsc(t, "What do you want to throw")
-            || startsc(t, "What do you want to fire") || startsc(t, "What do you want to zap") || startsc(t, "In what direction")
-            || startsc(t, "Choose which spell") || startsc(t, "You fire "))
+            || startsc(t, "You kick "))
             L->ranged_turn = tr->turn;
         if (startsc(t, "You hit ") || startsc(t, "You miss ") || startsc(t, "You just miss") || startsc(t, "You smite ")
             || ((startsc(t, "You kill ") || startsc(t, "You destroy ")) && !(L->ranged_turn && tr->turn - L->ranged_turn <= 1)))
@@ -290,6 +325,8 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->how) STR("how", sc(o->how));
         if (o->sudden) bs(b, ",\"sudden\":1");
         if (o->meal) { bs(b, ",\"done\":"); bi(b, o->done); NUM("t0", o->t0); }
+        if (o->let) { bs(b, ",\"let\":"); bi(b, o->let); }
+        if (o->partial) bs(b, ",\"partial\":1");
         if (o->prob) bs(b, ",\"prob\":1");
         if (o->enl) {
             NUM("band", o->band); NUM("more", o->more); NUM("good_stays", o->good_stays); NUM("bad_stays", o->bad_stays);

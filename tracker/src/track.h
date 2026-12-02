@@ -214,6 +214,7 @@ void lk_window(Tracker *tr, Win *w, int final);
 void lk_obs(Tracker *tr, const char *k);
 void lk_meal(Tracker *tr, S what, int done, int64_t t0);
 void lk_bite(Tracker *tr, S what);
+void lk_mealitem(Tracker *tr, S text, int let, int64_t turn);
 const char *cops_apply(Tracker *tr, S t);  /* a catalogue entry with an inventory effect: its id, or NULL */
 int armed(Tracker *tr, Sel *s, int n);
 const char *ident_check(Tracker *tr, S text);

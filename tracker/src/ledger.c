@@ -538,8 +538,11 @@ void lg_piety(Arena *a, Jv *obs, const char *al, const At *at, int n, PietyAt *o
    newuhs: Satiated above 1000, Not hungry 151..1000, Hungry 51..150, Weak 1..50, Fainting at 0 and below) it is pulled
    back to the edge it crossed, so the count is exact at every change of status and drifts at most a range between. A
    prayer that fixes hunger says "Your stomach feels content." and sets it to 900 (pray.c fix_worst_trouble,
-   init_uhunger). Every melee attack spends a
-   turn's worth again (hack.c overexertion, from attack()): the "You hit / miss / kill" messages count them. */
+   init_uhunger). Every melee attack spends a turn's worth again (hack.c overexertion, from attack()): the "You hit / miss
+   / kill" messages count them. A spell cast spends twice its power (spell.c: a Wizard with Int 17 or more none, 16 a quarter,
+   15 a half; never below 3 left), read from the power drop on the status line (a failed cast drops half the power but
+   spends the whole hunger). Eating runs by hero moves, so a stopped meal was bitten (turns since the prompt that began
+   it) x the hero's moves a turn (1, Fast 4/3, Very fast 5/3). */
 static const struct { const char *txt; int nutrit; } TINS[] = {
     {"rotten", -50}, {"homemade", 50}, {"soup made from", 20}, {"french fried", 40}, {"pickled", 40}, {"boiled", 50},
     {"smoked", 50}, {"dried", 55}, {"deep fried", 60}, {"szechuan", 70}, {"broiled", 80}, {"stir fried", 80},
@@ -573,8 +576,12 @@ static int meal_value(Arena *a, S what, const char *race, int *reqtime) {
     return nut;
 }
 
-/* a meal under way or stopped before its end: what it is, its full nutrition and eating time, how much was credited */
-typedef struct { S base; int credited, full, req; } Partial;
+/* a meal under way or stopped before its end: the item (its letter, '@' the floor, 0 unknown) and what it is, its full
+   nutrition and eating time, how much was credited */
+typedef struct { S base; int let, credited, full, req; } Partial;
+static int same_item(const Partial *p, S base, int let) {
+    return seq(p->base, base) && (!let || !p->let || p->let == let);
+}
 static S meal_base(Arena *a, S what) {
     Name d;
     dn_parse(a, what, &d);
@@ -625,6 +632,24 @@ static Spend spend_of(Arena *a, Jv *row) {
     return sp;
 }
 
+/* allmain.c: a Fast hero moves 4/3 a turn on average, a Very fast one (speed from an item or a potion) 5/3 */
+static int moves_x3(Jv *row) {
+    Jv *props = jv_get(row, "props"), *p = props ? jv_get(props, "p") : NULL, *v = p ? jv_get(p, "fast") : NULL;
+    if (!v || v->t != J_ARR || !v->n) return 3;
+    for (int i = 0; i < v->n; i++) { S s = jv_s(v->v[i]); if (startsc(s, "item") || startsc(s, "timed")) return 5; }
+    return 4;
+}
+
+/* spell.c: the hunger a cast costs, from its power (energy) and the hero's role and Int */
+static int64_t cast_hunger(int64_t energy, const char *role, int64_t intel, int64_t h) {
+    int64_t hungr = energy * 2;
+    if (role && !strncmp(role, "Wiz", 3)) {
+        if (intel >= 17) hungr = 0; else if (intel == 16) hungr /= 4; else if (intel == 15) hungr /= 2;
+    }
+    if (hungr > h - 3) hungr = h - 3;
+    return hungr > 0 ? hungr : 0;
+}
+
 /* eat.c gethungry() for turn M under the spending SP */
 static int64_t spend_turn(int64_t h, int64_t m, const Spend *sp) {
     if (!sp->slow) h--;
@@ -652,7 +677,7 @@ static void hunger_range(S word, int64_t *lo, int64_t *hi) {
     else if (seqc(word, "Fainting") || seqc(word, "Fainted")) *lo = -1000, *hi = 0;
 }
 
-void lg_hunger(Arena *a, Jv *obs, Jv *rows, const char *race, const At *at, int n, HungerAt *out) {
+void lg_hunger(Arena *a, Jv *obs, Jv *rows, const char *race, const char *role, const At *at, int n, HungerAt *out) {
     memset(out, 0, n * sizeof *out);
     if (!rows || rows->t != J_ARR || !rows->n) return;
     /* meals and prayers in order; the rows in order; a row is the end of its turn */
@@ -661,15 +686,16 @@ void lg_hunger(Arena *a, Jv *obs, Jv *rows, const char *race, const At *at, int 
     for (int i = 0; obs && obs->t == J_ARR && i < obs->n; i++) {
         S k = get_s(obs->v[i], "k");
         if (seqc(k, "meal") || seqc(k, "bite") || seqc(k, "lastbite") || seqc(k, "stomach") || seqc(k, "attack") || seqc(k, "rotten")
-            || seqc(k, "pray"))
+            || seqc(k, "pray") || seqc(k, "castfail") || seqc(k, "endrain") || seqc(k, "hardtime") || seqc(k, "mealitem"))
             ev[nm++] = obs->v[i];
     }
     Ev *evs = aalloc(a, (nm + 1) * sizeof *evs);  /* in (session, turn) order, as observed within a turn */
     for (int i = 0; i < nm; i++) evs[i] = (Ev){ev_s(ev[i]), ev_turn(ev[i]), 0, i, ev[i]};
     qsort(evs, nm, sizeof *evs, cmp_ev);
     for (int i = 0; i < nm; i++) ev[i] = evs[i].o;
-    int64_t h = 900, turn = 1, prayed = NONE, stomach = NONE, last_meal = NONE;
-    int e = 0, npart = 0, eating = 0, rotten = 0;
+    int64_t h = 900, turn = 1, prayed = NONE, stomach = NONE, last_meal = NONE, pw_prev = NONE, int_prev = 10;
+    int e = 0, npart = 0, eating = 0, rotten = 0, mx3 = 3, sit_credit = 0; /* sit_credit: credited before the sitting began */
+    struct { S base; int let, partial; int64_t turn; } sit = {{0}, 0, 0, NONE}; /* the item the sitting under way turned out to be */
     Partial part[8], meal = {0};
     Spend sp = {0};
     S word = {0};
@@ -689,11 +715,33 @@ void lg_hunger(Arena *a, Jv *obs, Jv *rows, const char *race, const At *at, int 
             h = spend_turn(h, m, &sp);
         }
         turn = T > turn ? T : turn;
+        /* spells cast this turn: the power drop, unless the power was drained; a failed cast dropped half */
+        Jv *st0 = jv_get(row, "stats");
+        int64_t pw = st0 ? jv_i(jv_get(st0, "pw"), NONE) : NONE, failed = 0, drained = 0;
+        for (int q = e; q < nm && ev_s(ev[q]) == s && ev_turn(ev[q]) <= T; q++) {
+            S kq = get_s(ev[q], "k");
+            failed += seqc(kq, "castfail"); drained += seqc(kq, "endrain");
+        }
+        if (pw != NONE && pw_prev != NONE && pw_prev - pw >= 2 && !drained) {
+            int64_t drop = pw_prev - pw, energy = failed ? drop * 2 : drop;
+            energy = ((energy + 2) / 5) * 5;             /* 5 a spell level, give or take a turn's regeneration */
+            if (energy >= 5) h -= cast_hunger(energy, role, int_prev, h);
+        }
+        if (pw != NONE) pw_prev = pw;
+        if (st0 && jv_isint(jv_get(st0, "in"))) int_prev = jv_i(jv_get(st0, "in"), 10);
         /* the meals and prayers of this turn */
         for (; e < nm && (ev_s(ev[e]) < s || (ev_s(ev[e]) == s && ev_turn(ev[e]) <= T)); e++) {
             Jv *o = ev[e];
             if (seqc(get_s(o, "k"), "attack")) { h = spend_turn(h, T, &sp); continue; } /* overexertion: a turn's worth again */
             if (seqc(get_s(o, "k"), "rotten")) { rotten = 1; continue; }
+            if (seqc(get_s(o, "k"), "castfail") || seqc(get_s(o, "k"), "endrain")) continue;
+            if (seqc(get_s(o, "k"), "hardtime")) { if (h < 1500) h = 1500; continue; }
+            if (seqc(get_s(o, "k"), "mealitem")) {
+                S w = get_s(o, "what");
+                sit.base = w.p && w.n ? meal_base(a, w) : (S){0}; sit.let = (int) jv_i(jv_get(o, "let"), 0);
+                sit.partial = jv_truth(jv_get(o, "partial")); sit.turn = T;
+                continue;
+            }
             if (seqc(get_s(o, "k"), "lastbite")) { /* the rest of the meal stopped last, in one bite; "You finish eating" follows
                                                       and must credit nothing more */
                 if (npart) {
@@ -706,18 +754,26 @@ void lg_hunger(Arena *a, Jv *obs, Jv *rows, const char *race, const At *at, int 
             if (seqc(get_s(o, "k"), "stomach")) { h = 900; stomach = T; continue; } /* "Your stomach feels content.": the prayer fixed hunger */
             if (seqc(get_s(o, "k"), "pray")) { prayed = T; continue; }
             S what = get_s(o, "what"), base = what.p && what.n ? meal_base(a, what) : (S){0};
-            int pi = -1;
-            for (int q = 0; q < npart; q++) if (base.p && seq(part[q].base, base)) pi = q;
+            int let = (int) jv_i(jv_get(o, "let"), 0), partial = jv_truth(jv_get(o, "partial")), pi = -1;
+            if (sit.base.p && base.p && seq(sit.base, base) && T - sit.turn <= 60) { /* what the pack later showed this sitting took */
+                if (!let) let = sit.let;
+                if (!partial) partial = sit.partial;
+            }
+            for (int q = 0; q < npart; q++) if (base.p && same_item(&part[q], base, let)) pi = q;
             if (seqc(get_s(o, "k"), "bite")) { /* the meal begins (or begins again): the first bite now, one a turn after */
                 if (!base.p) { if (eating || !npart) continue; meal = part[npart - 1]; eating = 1; }  /* "You resume your meal." */
-                else if (pi >= 0) { meal = part[pi]; eating = 1; }
+                else if (pi >= 0 && (partial || !part[pi].let || part[pi].let == let)) {
+                    meal = part[pi]; eating = 1;
+                    if (rotten) meal.full = meal.credited + (meal.full - meal.credited) / (corpse(what, &(S){0}) ? 4 : 2), rotten = 0;
+                }
                 else {
                     int req = 1, full = meal_value(a, what, race, &req);
-                    if (has_sub(what, "partly eaten")) full /= 2;
-                    if (rotten) full /= 2, rotten = 0;
+                    if (partial) full /= 2;                                /* found partly eaten: the rest is unknown */
+                    if (rotten) full /= (corpse(what, &(S){0}) ? 4 : 2), rotten = 0; /* eat.c: a corpse quartered, else halved */
                     if (!full) continue;
-                    meal = (Partial){base, 0, full, req}; eating = 1;
+                    meal = (Partial){base, let, 0, full, req}; eating = 1;
                 }
+                sit_credit = meal.credited;
                 int v = meal.req > 0 ? meal.full / meal.req : meal.full;
                 if (v < 1) v = 1;
                 if (v > meal.full - meal.credited) v = meal.full - meal.credited;
@@ -726,12 +782,17 @@ void lg_hunger(Arena *a, Jv *obs, Jv *rows, const char *race, const At *at, int 
             }
             /* the meal's end: finished, the rest of it; stopped, kept for a later resume */
             if (eating && (!base.p || seq(meal.base, base))) { /* the meal under way */ }
-            else if (pi >= 0) meal = part[pi];
+            else if (pi >= 0) {
+                meal = part[pi]; /* a sitting with no first-bite message: what was left of it, halved if it turned out rotten */
+                if (rotten) meal.full = meal.credited + (meal.full - meal.credited) / (corpse(what, &(S){0}) ? 4 : 2), rotten = 0;
+                sit_credit = meal.credited;
+            }
             else { /* a meal whose first bite had no message: its bites so far, one a turn from the prompt that chose it */
                 int req = 1, full = meal_value(a, what, race, &req);
-                if (has_sub(what, "partly eaten")) full /= 2;
-                if (rotten) full /= 2, rotten = 0;
-                meal = (Partial){base, 0, full, req};
+                if (partial) full /= 2;
+                if (rotten) full /= (corpse(what, &(S){0}) ? 4 : 2), rotten = 0;
+                meal = (Partial){base, let, 0, full, req};
+                sit_credit = 0;
                 Jv *t0 = jv_get(o, "t0");
                 int64_t bites = t0 && t0->t == J_INT ? T - t0->i : 0;
                 if (bites > 0 && bites <= req + 2) {
@@ -741,6 +802,15 @@ void lg_hunger(Arena *a, Jv *obs, Jv *rows, const char *race, const At *at, int 
                 }
             }
             if (pi >= 0) { memmove(part + pi, part + pi + 1, (npart - pi - 1) * sizeof *part); npart--; }
+            if (!jv_truth(jv_get(o, "done")) && meal.credited < meal.full) { /* stopped: the bites since the prompt, by hero moves */
+                Jv *t0 = jv_get(o, "t0");
+                int64_t since = t0 && t0->t == J_INT && T > t0->i ? T - t0->i : 0;
+                int bites = (int)((since * mx3 + 1) / 3), v = meal.req > 0 ? meal.full / meal.req : meal.full;
+                if (v < 1) v = 1;
+                int64_t est = sit_credit + (int64_t) v * bites; /* this sitting's bites on top of what the item had before */
+                if (est > meal.full) est = meal.full;
+                if (since > 0) { h += est - meal.credited; meal.credited = (int) est; } /* the turns say how many bites: the count by turn is replaced */
+            }
             if (jv_truth(jv_get(o, "done"))) { if (meal.full > meal.credited) h += meal.full - meal.credited; last_meal = T; }
             else if (meal.base.p && meal.credited < meal.full) {
                 if (npart == 8) { memmove(part, part + 1, 7 * sizeof *part); npart = 7; }
@@ -761,6 +831,7 @@ void lg_hunger(Arena *a, Jv *obs, Jv *rows, const char *race, const At *at, int 
         if (h < lo) h = lo;
         if (h > hi) h = hi;
         sp = spend_of(a, row);
+        mx3 = moves_x3(row);
         int i = -1;
         for (int k = 0; k < n; k++) if (at[k].s == s && at[k].turn == T) { i = k; break; }
         if (i >= 0) out[i] = (HungerAt){1, h};

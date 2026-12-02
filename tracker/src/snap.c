@@ -715,7 +715,10 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         S rc = jv_s(jv_get(head, "race"));
         char race[8] = "";
         if (rc.p) { int k = rc.n < 7 ? rc.n : 7; memcpy(race, rc.p, k); race[k] = 0; }
-        lg_hunger(&L, has_obs ? obs : NULL, rows, race, at, nat, hu);
+        S ro = jv_s(jv_get(head, "role"));
+        char role[8] = "";
+        if (ro.p) { int k = ro.n < 7 ? ro.n : 7; memcpy(role, ro.p, k); role[k] = 0; }
+        lg_hunger(&L, has_obs ? obs : NULL, rows, race, role, at, nat, hu);
         afree(&L);
     }
     Geno *geno = lg_geno(a, has_obs ? obs : NULL);

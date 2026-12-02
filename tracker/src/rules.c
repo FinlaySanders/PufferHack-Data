@@ -335,8 +335,8 @@ H(h_book_gone) { use_selected(tr, sc("book"), 1, "read"); }
 
 H(h_eat_name) {
     Sel *s = tr->sel;
-    lk_bite(tr, G(1)); /* the first bite: the meal begins */
     if (s && seqc(s->verb, "eat") && !s->letter) resolve_sel(tr, G(1), sc("eat-name"), 1);
+    lk_bite(tr, G(1)); /* the first bite: the meal begins (the item now resolved, if it could be) */
 }
 
 H(h_finish_eating) {

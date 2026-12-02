@@ -335,11 +335,13 @@ H(h_book_gone) { use_selected(tr, sc("book"), 1, "read"); }
 
 H(h_eat_name) {
     Sel *s = tr->sel;
+    lk_bite(tr, G(1)); /* the first bite: the meal begins */
     if (s && seqc(s->verb, "eat") && !s->letter) resolve_sel(tr, G(1), sc("eat-name"), 1);
 }
 
 H(h_finish_eating) {
     Sel *s = tr->sel;
+    lk_meal(tr, G(1), 1, s && seqc(s->verb, "eat") ? s->turn : NONE);
     if (s && seqc(s->verb, "eat")) resolve_sel(tr, G(1), sc("eat-name"), 1);
 }
 
@@ -347,7 +349,11 @@ H(h_finish_eating) {
  * re-added under a new letter (eat.c touchfood: splitobj + addinv) */
 static void stop_eating(Tracker *tr, S text) {
     Sel *s = tr->sel;
-    if (!s || !seqc(s->verb, "eat")) return;
+    int eat = s && seqc(s->verb, "eat");
+    /* the hunger ledger: the meal stops, named when the message names it (a floor meal has no selection: "You stop eating.") */
+    lk_meal(tr, startsc(text, "You stop eating ") && text.n > 17 ? sub(text, 16, text.n - 1)
+            : eat && s->has_removed && s->removed ? s->removed->t : (S){0}, 0, eat ? s->turn : NONE);
+    if (!eat) return;
     if (startsc(text, "You stop eating ") && endsc(text, ".") && text.n > 17 && !s->letter)
         resolve_sel(tr, sub(text, 16, text.n - 1), sc("eat-name"), 1);
     for (int i = 0; i < tr->pending.n; i++)
@@ -822,6 +828,8 @@ H(h_tin) {
         if (tn.on && !tn.floor && tn.letter) tr_remove(tr, tn.letter, sc("tin-dropped"), 1);
         return;
     }
+    if (startsc(x, "You consume ") && x.n > 13) lk_meal(tr, sub(x, 12, x.n - 1), 1, NONE); /* "<how> <monster> meat" */
+    else if (startsc(x, "This makes you feel like")) lk_meal(tr, sc("spinach"), 1, NONE);
     tin_done(tr, startsc(x, "You consume") || startsc(x, "This makes you feel like"));
 }
 

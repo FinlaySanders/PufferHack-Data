@@ -140,7 +140,7 @@ def objects():
         out.append('{%s},' % ','.join([iv(x['otyp']), q(x['name']), q(x['desc']), q(full_name(x)), q(desc_name(x) if x['desc'] else None),
                                        "'%s'" % x['cls'].replace('\\', '\\\\').replace("'", "\\'"), q(x['prop']), q(x['armcat'])]
                                       + [iv(x.get(k)) for k in ('known', 'magic', 'charged', 'uses_known', 'merge', 'unique', 'skill',
-                                                                'ac', 'cost', 'wt', 'mat', 'nle_otyp', 'shuffle')]))
+                                                                'ac', 'cost', 'wt', 'mat', 'nle_otyp', 'shuffle', 'delay', 'nutrition')]))
     out.append('};')
     strs = lambda l: '(const char *const[]){%s}' % ','.join([cstr(s) for s in l] + ['NULL'])
     out.append('static const Art ART[] = {')
@@ -180,9 +180,9 @@ def mons():
     mc = json.load(open(os.path.join(DATA, 'mon_class.json')))
     md = json.load(open(os.path.join(DATA, 'mon_difficulty.json')))
     write('mon.inc', ['typedef struct { const char *name; char sym; int geno; } MonClass;',
-                      'typedef struct { const char *name; int diff, undead; } MonDiff;',
+                      'typedef struct { const char *name; int diff, undead, nutrit, align, wt; } MonDiff;',
                       'static const MonClass MON_CLASS[] = {%s};' % ', '.join('{%s, %d, %d}' % (cstr(k), ord(v[0]), v[1]) for k, v in mc.items()),
-                      'static const MonDiff MON_DIFF[] = {%s};' % ', '.join('{%s, %d, %d}' % (cstr(k), v[0], v[1]) for k, v in md.items())])
+                      'static const MonDiff MON_DIFF[] = {%s};' % ', '.join('{%s, %d, %d, %d, %d, %d}' % (cstr(k), *v) for k, v in md.items())])
 
 
 if __name__ == '__main__':

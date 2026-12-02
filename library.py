@@ -346,8 +346,9 @@ def spec(rec, luck=None, align=None, prayer=None):
         out.append(f"pw {st['pw']} {max(st['pw'], st['pwmax'])}")
     if isinstance(st.get('exp'), int):
         out.append(f"exp {st['exp']}")
-    # the hunger status is on the status line, the count behind it is not (yet): the middle of the status's range
-    out.append(f"nutrition {NUTRITION.get(st.get('hunger'), 575)}")
+    # u.uhunger as the tracker counts it (ledger.c lg_hunger); without a count, the middle of the status's range
+    nut = rec.get('nutrition')
+    out.append(f"nutrition {nut if isinstance(nut, int) else NUTRITION.get(st.get('hunger'), 575)}")
     for k, name in CONDUCT.items():  # the tracker's counts of what it saw: lower bounds
         if (rec.get('conduct') or {}).get(k):
             out.append(f"conduct {name} {rec['conduct'][k]}")

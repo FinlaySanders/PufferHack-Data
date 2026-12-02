@@ -23,7 +23,7 @@ typedef struct {
     const char *name, *desc, *full, *dname;  /* full: identified xname; dname: unidentified xname (NULL without one) */
     char cls;
     const char *prop, *armcat;
-    int known, magic, charged, uses_known, merge, unique, skill, ac, cost, wt, mat, nle_otyp, shuffle;
+    int known, magic, charged, uses_known, merge, unique, skill, ac, cost, wt, mat, nle_otyp, shuffle, delay, nutrition;
 } Obj;
 
 typedef struct {

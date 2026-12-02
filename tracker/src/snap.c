@@ -702,12 +702,20 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
     nat = k;
     LuckAt *luck = aalloc(a, (nat + 1) * sizeof *luck);
     PietyAt *pi = aalloc(a, (nat + 1) * sizeof *pi);
+    HungerAt *hu = aalloc(a, (nat + 1) * sizeof *hu);
     memset(luck, 0, (nat + 1) * sizeof *luck);
     memset(pi, 0, (nat + 1) * sizeof *pi);
-    if (has_obs) {
+    memset(hu, 0, (nat + 1) * sizeof *hu);
+    {
         Arena L = {0};
-        lg_luck(&L, obs, rows, al, at, nat, luck);
-        lg_piety(&L, obs, al && !strcmp(al, "Cha"), at, nat, pi);
+        if (has_obs) {
+            lg_luck(&L, obs, rows, al, at, nat, luck);
+            lg_piety(&L, obs, al && !strcmp(al, "Cha"), at, nat, pi);
+        }
+        S rc = jv_s(jv_get(head, "race"));
+        char race[8] = "";
+        if (rc.p) { int k = rc.n < 7 ? rc.n : 7; memcpy(race, rc.p, k); race[k] = 0; }
+        lg_hunger(&L, has_obs ? obs : NULL, rows, race, at, nat, hu);
         afree(&L);
     }
     Geno *geno = lg_geno(a, has_obs ? obs : NULL);
@@ -773,6 +781,8 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         jv_set(a, b, "disco", disco);
         jv_set(a, b, "ll", (v = jv_get(r, "ll")) ? v : &JNULL);
         jv_set(a, b, "inv", res);
+        HungerAt *Hg = ai >= 0 ? &hu[ai] : NULL;
+        jv_set(a, b, "nutrition", Hg && Hg->ok ? jv_int(a, Hg->nutrition) : &JNULL);
         PietyAt *P = ai >= 0 ? &pi[ai] : NULL;
         if (P && P->ok) {
             jv_set(a, b, "record", jv_int(a, P->record));

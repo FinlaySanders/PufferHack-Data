@@ -136,7 +136,8 @@ int main(int argc, char **argv)
             c = view(c, views & 1 ? '+' : 'i'); /* the pack, then the spells known, in turn */
             views++;
         }
-        c = step(c, K.keys[i]);
+        c = step(c, K.keys[i]); /* as logged: an agent's ESC at --More-- drops the turn's remaining messages, which the tracker
+                                   must then do without (a space instead would page text windows and desync the log) */
         if (O.done || prog[0]) /* over, or in its end-of-game disclosure */
             break;
         if (bl[NLE_BL_TIME] != dturn)

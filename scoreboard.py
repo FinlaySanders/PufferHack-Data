@@ -347,7 +347,7 @@ def _score_game(d, out):
 OBJ = {o['nle_otyp']: o for o in json.load(open(f'{paths.REPO}/nethack/objdata.json'))['objects'] if o.get('nle_otyp') is not None}
 PROPS = json.load(open(f'{paths.REPO}/nethack/objdata.json'))['props']
 SCALARS = ('slots', 'luck', 'align', 'prayer', 'anger', 'turn', 'xl', 'exp', 'nutrition', 'hunger', 'moreluck', 'protection',
-           'spellprot', 'gold', 'moon', 'friday13')
+           'spellprot', 'gold', 'moon', 'friday13', 'enc', 'speed')
 ATTR_NAMES = ('strength', 'intelligence', 'wisdom', 'dexterity', 'constitution', 'charisma')
 STEP = 50  # the engine tier builds a start every STEP turns of each game
 BUILD = f'{paths.REPO}/engine/build_ckpts'
@@ -469,7 +469,7 @@ def hero_diff(sc, gid, t, b):
     own = lambda f: f.get('luck', 0) - (f.get('moon') == 4) + f.get('friday13', 0)  # Luck less the day's base
     sc.add('Luck', own(t), own(b), gid)
     for k in SCALARS + ('hp', 'hpmax', 'pw', 'pwmax', 'hero'):
-        if k not in ('luck', 'moon', 'friday13'):
+        if k not in ('luck', 'moon', 'friday13', 'speed'):
             sc.add(k, t.get(k), b.get(k), gid)
     for i, name in enumerate(ATTR_NAMES):
         if i in t['attr'] and i in b['attr']:

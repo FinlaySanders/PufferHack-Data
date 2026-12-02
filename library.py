@@ -60,7 +60,7 @@ PLANES = {'earth': 'earth', 'air': 'air', 'fire': 'fire', 'water': 'water', 'ast
 INTRINSIC_OK = {'fire_res', 'cold_res', 'sleep_res', 'disint_res', 'shock_res', 'poison_res', 'acid_res', 'stone_res', 'drain_res',
                 'sick_res', 'see_invis', 'telepat', 'warning', 'searching', 'infravision', 'stealth', 'teleport', 'teleport_control',
                 'polymorph_control', 'regeneration', 'energy_regeneration', 'protection', 'slow_digestion', 'fast', 'free_action',
-                'reflecting', 'antimagic', 'halluc_res', 'jumping', 'invis', 'displaced'}
+                'reflecting', 'antimagic', 'halluc_res', 'jumping', 'invis', 'displaced', 'aggravate_monster'}
 
 
 # the trainer's options, with the character in the name as NLE does

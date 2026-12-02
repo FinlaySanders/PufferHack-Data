@@ -77,6 +77,21 @@ static S cut_base(Name *d) {  /* a call label cut at the screen edge; a T-shirt'
 static void put_opt(Arena *a, Jv *o, const char *k, S s) { if (s.p) jv_set(a, o, k, jv_str(a, s)); }
 static void put_num(Arena *a, Jv *o, const char *k, int64_t v) { if (v != NONE) jv_set(a, o, k, jv_int(a, v)); }
 
+/* the BUC a listing implies when it shows none: "uncursed" is left out of an item whose enchantment or charges show,
+   except armour and rings (objnam.c doname_base, the implicit_uncursed option; a priest sees every BUC, so the word is
+   never left out for one); holy water is blessed water, unholy water cursed */
+static int has_sub(S s, const char *c) { return s.p && sfind(s, sc(c), 0) >= 0; }
+
+static S implied_buc(Arena *a, const Name *d) {
+    if (d->buc.p && d->buc.n) return d->buc;
+    S b = dn_singular(a, d->base);
+    if (has_sub(b, "unholy water")) return sc("cursed");
+    if (has_sub(b, "holy water")) return sc("blessed");
+    int cls = d->base.p && d->base.n ? dn_classify(a, d->base) : 0;
+    if ((d->spe != NONE || d->charges != NONE) && cls && cls != '[' && cls != '=') return sc("uncursed");
+    return (S){NULL, 0};
+}
+
 static Jv *canon_c(Ctx *x, S t) {  /* the part of canon() that depends on the text only */
     int f;
     void **slot = mget(x->a, &x->canon, t, &f);
@@ -90,7 +105,7 @@ static Jv *canon_c(Ctx *x, S t) {  /* the part of canon() that depends on the te
         jv_set(a, c, "base", jv_str(a, dn_base_key(a, &d).base));
         put_num(a, c, "otyp", dn_nle_otyp(a, d.base));
     }
-    put_opt(a, c, "buc", d.buc);
+    put_opt(a, c, "buc", implied_buc(a, &d));
     put_num(a, c, "spe", d.spe);
     put_num(a, c, "chg", d.charges);
     put_opt(a, c, "named", d.named);
@@ -117,7 +132,7 @@ static Jv *canon_in(Ctx *x, S t, Jv *inside) {
         jv_set(a, c, "q", jv_int(a, d.quan));
         if (has) jv_set(a, c, "base", jv_str(a, dn_base_key(a, &d).base));
         if (has) put_num(a, c, "otyp", dn_nle_otyp(a, d.base));
-        put_opt(a, c, "buc", d.buc);
+        put_opt(a, c, "buc", implied_buc(a, &d));
         put_num(a, c, "spe", d.spe);
         put_num(a, c, "chg", d.charges);
         put_opt(a, c, "named", d.named);

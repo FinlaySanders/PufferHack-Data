@@ -120,6 +120,11 @@ def parse(text):
     return d.get('parse') or {}, d
 
 
+def dump_buc(p, text):
+    """the BUC a dump line states: its word, holy water's blessing, else uncursed (the dump shows every BUC)"""
+    return p.get('buc') or ('cursed' if 'unholy water' in text else 'blessed' if 'holy water' in text else 'uncursed')
+
+
 def erosion(p):
     return (p.get('eros1') or 0, p.get('eros2') or 0, bool(p.get('proof')))
 
@@ -136,7 +141,7 @@ def item_fields(sc, gid, l, truth_text, it):
     note = f'{l} {truth_text}'
     sc.add('item: type', td.get('nle'), it.get('otyp'), gid, note)
     sc.add('item: quantity', tp.get('quan') or 1, it.get('q') or 1, gid, note)
-    sc.add('item: blessed/cursed', tp.get('buc') or 'uncursed', it.get('buc'), gid, note)
+    sc.add('item: blessed/cursed', dump_buc(tp, truth_text), it.get('buc'), gid, note)
     if tp.get('spe') is not None:
         sc.add('item: enchantment', tp['spe'], it.get('spe'), gid, note)
     if tp.get('charges') is not None:
@@ -173,7 +178,7 @@ def bag_fields(sc, gid, conts, inv):
             continue
         sc.add('bag stack: type', o, x.get('otyp'), gid, t)
         sc.add('bag stack: quantity', tp.get('quan') or 1, x.get('q') or 1, gid, t)
-        sc.add('bag stack: blessed/cursed', tp.get('buc') or 'uncursed', x.get('buc'), gid, t)
+        sc.add('bag stack: blessed/cursed', dump_buc(tp, t), x.get('buc'), gid, t)
 
 
 def num(s):

@@ -1,8 +1,8 @@
 /* replay KEYLOG DATDIR WORKDIR OUT [INV]: a recorded game (a PufferHack verify/ key log) played again on PufferHack, with its
    ground truth: OUT/nle.ttyrec, the engine's own recording (NLE ttyrec v3, uncompressed), and OUT/truth.txt.gz, the hero's truth
    (nle_hero_dump) at the end of every turn of play: a line 'K KEY TURN' and the dump's lines; 'E DONE VIEWS KEYS' last.
-   INV > 0: an inventory view ('i', then ESC), or every other time the spell menu ('+'), before every INV-th key that
-   falls between two commands, as human players look at their pack and spells; a view takes no game time, but should the game part from the logged one the truth is still this
+   INV > 0: an inventory view ('i', every page, then ESC), or every other time the spell menu ('+'), before every INV-th
+   key that falls between two commands, as human players look at their pack and spells; a view takes no game time, but should the game part from the logged one the truth is still this
    replay's. groundtruth/corpus.py makes the bundle. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,6 +49,31 @@ static nle_ctx_t *step(nle_ctx_t *c, int key)
 {
     O.action = key;
     return nle_step(c, &O);
+}
+
+/* the screen holds TEXT */
+static int on_screen(const char *text)
+{
+    char row[NLE_TERM_CO + 1];
+
+    for (int y = 0; y < NLE_TERM_LI; y++) {
+        memcpy(row, ttyc + y * NLE_TERM_CO, NLE_TERM_CO);
+        row[NLE_TERM_CO] = 0;
+        if (strstr(row, text))
+            return 1;
+    }
+    return 0;
+}
+
+/* a menu view (the pack, the spells): every page, as a player reads it ("(1 of 3)" ... "(end)"), then dismissed */
+static nle_ctx_t *view(nle_ctx_t *c, int key)
+{
+    c = step(c, key);
+    for (int k = 0; k < 12 && !O.done && !on_screen("(end)") && on_screen(" of "); k++)
+        c = step(c, ' ');
+    if (!O.done)
+        c = step(c, 27);
+    return c;
 }
 
 int main(int argc, char **argv)
@@ -108,9 +133,7 @@ int main(int argc, char **argv)
     for (int i = 0; i < K.nkeys && !O.done; i++) {
         if (inv > 0 && i % inv == inv - 1 && i > 0 && at_command(K.keys[i - 1], K.keys[i]) && !misc[0] && !misc[1] && !misc[2]
             && !nle_in_getpos(c)) {
-            c = step(c, views & 1 ? '+' : 'i'); /* the pack, then the spells known, in turn */
-            if (!O.done)
-                c = step(c, 27);
+            c = view(c, views & 1 ? '+' : 'i'); /* the pack, then the spells known, in turn */
             views++;
         }
         c = step(c, K.keys[i]);

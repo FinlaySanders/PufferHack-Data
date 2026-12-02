@@ -169,8 +169,10 @@ void lk_observe(Tracker *tr, S t) {
        before (within a turn: a --More-- can put the two messages on frames whose status lines differ by one) */
     {
         if ((startsc(t, "The ") && (has(t, " hits ") || has(t, " hit ") || has(t, " misses ") || has(t, " miss ")))
-            || startsc(t, "You kick "))
-            L->ranged_turn = tr->turn;
+            || startsc(t, "You kick ") || startsc(t, "You throw ") || startsc(t, "You shoot ") || startsc(t, "You fire ")
+            || startsc(t, "What do you want to throw") || startsc(t, "What do you want to fire") || startsc(t, "What do you want to zap")
+            || startsc(t, "In what direction") || startsc(t, "Choose which spell"))
+            L->ranged_turn = tr->turn; /* a killing throw prints only "You kill": the prompt is its sign */
         if (startsc(t, "You hit ") || startsc(t, "You miss ") || startsc(t, "You just miss") || startsc(t, "You smite ")
             || ((startsc(t, "You kill ") || startsc(t, "You destroy ")) && !(L->ranged_turn && tr->turn - L->ranged_turn <= 1)))
             lk_obs(tr, "attack");

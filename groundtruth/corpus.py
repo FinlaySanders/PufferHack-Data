@@ -1,15 +1,17 @@
-# groundtruth/corpus.py [N]: games with exact ground truth for scoreboard.py's engine tier. The first N logs (default 60) of
+# groundtruth/corpus.py [N [START [ROOT]]]: games with exact ground truth for scoreboard.py's engine tier. The first N logs (default 60) of
 # PufferHack's trained-policy key-log corpus (PH_CORPORA/pufferhack-corpus-trained.tar.gz, paths.py) are played again on PufferHack by
 # groundtruth/replay.c, with an inventory or spell-menu view every 25 keys between commands, as human players look at theirs.
 # Each becomes a tracker bundle under PHDATA/groundtruth/GAME/: game.json, the recording in NAO's format (the engine's NLE
 # ttyrec less its key and score records, each key's output one burst 0.1 ms apart and the keys 200 ms apart, records of at
-# most 4095 bytes), and truth.txt.gz, the hero's truth at the end of every turn (replay.c).
+# most 4095 bytes), and truth.txt.gz, the hero's truth at the end of every turn (replay.c). START and ROOT take another slice of
+# the corpus into another directory: nethack/tools/build_discovery.py learns the tracker's discovery rules from logs 60-459 in
+# PHDATA/groundtruth_rules, apart from the 60 the scoreboard measures.
 import os, sys, bz2, json, struct, hashlib, tarfile, subprocess, calendar, time
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import paths
 
-ROOT = f'{paths.DATA}/groundtruth'
+ROOT = sys.argv[3] if len(sys.argv) > 3 else f'{paths.DATA}/groundtruth'
 BIN = f'{paths.REPO}/build/replay'
 CORPUS = f'{paths.CORPORA}/pufferhack-corpus-trained.tar.gz'
 INV = 25
@@ -79,10 +81,11 @@ if __name__ == '__main__':
     if paths.want_help():
         paths.usage(__file__, 0)
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 60
+    start = int(sys.argv[2]) if len(sys.argv) > 2 else 0
     build()
     os.makedirs(f'{ROOT}/keys', exist_ok=True)
     with tarfile.open(CORPUS) as tf:
-        members = sorted(m for m in tf.getnames() if m.endswith('.keys'))[:n]
+        members = sorted(m for m in tf.getnames() if m.endswith('.keys'))[start:start + n]
         for m in members:
             if not os.path.exists(f'{ROOT}/keys/{m}'):
                 tf.extract(m, f'{ROOT}/keys')

@@ -1,0 +1,775 @@
+{
+ "by_the_map_only": [
+  "ring of adornment",
+  "ring of gain constitution",
+  "ring of gain strength",
+  "ring of protection",
+  "scroll of create monster",
+  "scroll of taming",
+  "scroll of teleportation",
+  "spellbook of novel",
+  "wand of create monster",
+  "wand of digging",
+  "wand of opening",
+  "wand of secret door detection",
+  "wand of teleportation"
+ ],
+ "identifies": {
+  "amulet of change": {
+   "patterns": [
+    "^The amulet disintegrates!$",
+    "^You are suddenly very feminine!$",
+    "^You are suddenly very masculine!$"
+   ],
+   "verb": "put on"
+  },
+  "amulet of strangulation": {
+   "patterns": [
+    "^It constricts your throat!$"
+   ],
+   "verb": "put on"
+  },
+  "potion of blindness": {
+   "patterns": [
+    "^A cloud of darkness falls upon you\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of confusion": {
+   "patterns": [
+    "^Huh, What\\?  Where am I\\?$"
+   ],
+   "verb": "drink"
+  },
+  "potion of enlightenment": {
+   "patterns": [
+    "^The feeling subsides\\.$",
+    "^You feel self\\-knowledgeable\\.\\.\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of extra healing": {
+   "patterns": [
+    "^You feel much better\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of full healing": {
+   "patterns": [
+    "^You feel completely healed\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of gain ability": {
+   "patterns": [
+    "^You feel agile!$",
+    "^You feel charismatic!$",
+    "^You feel strong!$",
+    "^You feel tough!$"
+   ],
+   "verb": "drink"
+  },
+  "potion of gain energy": {
+   "patterns": [
+    "^Magical energies course through your body\\.$",
+    "^You feel lackluster\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of gain level": {
+   "patterns": [
+    "^Welcome to experience level \\d+\\.$",
+    "^You feel more experienced\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of hallucination": {
+   "patterns": [
+    "^Oh wow!  Everything feels so cosmic!$",
+    "^Oh wow!  Everything looks so cosmic!$"
+   ],
+   "verb": "drink"
+  },
+  "potion of healing": {
+   "patterns": [
+    "^You feel better\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of invisibility": {
+   "patterns": [
+    "^Gee!  All of a sudden, you can't see yourself\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of levitation": {
+   "patterns": [
+    "^Beware, there will be no return!$",
+    "^You float gently to the floor\\.$",
+    "^You start to float in the air!$"
+   ],
+   "verb": "drink"
+  },
+  "potion of monster detection": {
+   "patterns": [
+    "^You sense the presence of monsters\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of object detection": {
+   "patterns": [
+    "^You detect the presence of objects\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of oil": {
+   "patterns": [
+    "^That was smooth!$",
+    "^This tastes like castor oil\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of paralysis": {
+   "patterns": [
+    "^You are motionlessly suspended\\.$",
+    "^You can move again\\.$",
+    "^Your feet are frozen to the floor!$"
+   ],
+   "verb": "drink"
+  },
+  "potion of polymorph": {
+   "patterns": [
+    "^You can no longer hold your shield!$",
+    "^You feel a little strange\\.$",
+    "^You find you must drop your .+!$",
+    "^You shudder for a moment\\.$",
+    "^You turn into a .+!$"
+   ],
+   "verb": "drink"
+  },
+  "potion of sickness": {
+   "patterns": [
+    "^\\(But in fact it was biologically contaminated .+ juice\\.\\)$",
+    "^\\(But in fact it was mildly stale .+ juice\\.\\)$",
+    "^Yecch!  This stuff tastes like poison\\.$",
+    "^You feel very sick\\.$",
+    "^Your judgement is impaired\\.$",
+    "^Your muscles won't obey you\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of sleeping": {
+   "patterns": [
+    "^You suddenly fall asleep!$",
+    "^You wake up\\.$",
+    "^You yawn\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of speed": {
+   "patterns": [
+    "^You are suddenly moving faster\\.$",
+    "^You are suddenly moving much faster\\.$"
+   ],
+   "verb": "drink"
+  },
+  "potion of water": {
+   "patterns": [
+    "^This tastes like water\\.$"
+   ],
+   "verb": "drink"
+  },
+  "ring of invisibility": {
+   "patterns": [
+    "^Gee!  All of a sudden, you can't see yourself\\.$"
+   ],
+   "verb": "put on"
+  },
+  "ring of levitation": {
+   "patterns": [
+    "^You start to float in the air!$"
+   ],
+   "verb": "put on"
+  },
+  "ring of stealth": {
+   "patterns": [
+    "^You move very quietly\\.$"
+   ],
+   "verb": "put on"
+  },
+  "scroll of amnesia": {
+   "patterns": [
+    "^Thinking of Maud you forget everything else\\.$",
+    "^Who was that Maud person anyway\\?$"
+   ],
+   "verb": "read"
+  },
+  "scroll of blank paper": {
+   "patterns": [
+    "^This scroll seems to be blank\\.$",
+    "^You don't remember there being any magic words on this scroll\\.$"
+   ],
+   "verb": "read"
+  },
+  "scroll of charging": {
+   "patterns": [
+    "^This is a charging scroll\\.$"
+   ],
+   "verb": "read"
+  },
+  "scroll of destroy armor": {
+   "patterns": [
+    "^Your .+ crumbles and turns to dust!$",
+    "^Your armor turns to dust and falls to the floor!$",
+    "^Your cloak crumbles and turns to dust!$"
+   ],
+   "verb": "read"
+  },
+  "scroll of earth": {
+   "patterns": [
+    "^Hachi is hit by a boulder!$",
+    "^The .+ is hit by a boulder!$",
+    "^The ceiling rumbles above you!$",
+    "^The ceiling rumbles around you!$",
+    "^You are hit by a boulder!$",
+    "^You kill poor Hachi!$"
+   ],
+   "verb": "read"
+  },
+  "scroll of enchant armor": {
+   "patterns": [
+    "^Your .+ glows silver for a moment\\.$",
+    "^Your .+ vibrates for a moment\\.$"
+   ],
+   "verb": "read"
+  },
+  "scroll of enchant weapon": {
+   "patterns": [
+    "^Your .+ glows blue for a moment\\.$",
+    "^Your .+ glows blue for a while\\.$"
+   ],
+   "verb": "read"
+  },
+  "scroll of fire": {
+   "patterns": [
+    "^The .+ is caught in the tower of flame!$",
+    "^The door is consumed in flames!$",
+    "^The saddled .+ is caught in the tower of flame!$",
+    "^The scroll erupts in a tower of flame!$",
+    "^This is a scroll of fire!$",
+    "^Where do you want to center the explosion\\?$",
+    "^You pronounce the formula on the scroll\\.$",
+    "^Your .+ smoulders!$",
+    "^Your cloak smoulders!$",
+    "^Your gloves smoulder!$",
+    "^Your wooden shield smoulders!$"
+   ],
+   "verb": "read"
+  },
+  "scroll of food detection": {
+   "patterns": [
+    "^Your nose starts to tingle and you smell food\\.$",
+    "^Your nose tingles and you smell food\\.$"
+   ],
+   "verb": "read"
+  },
+  "scroll of genocide": {
+   "patterns": [
+    "^What class of monsters do you wish to genocide\\?$",
+    "^You have found a scroll of genocide!$"
+   ],
+   "verb": "read"
+  },
+  "scroll of gold detection": {
+   "patterns": [
+    "^You feel very greedy, and sense gold!$"
+   ],
+   "verb": "read"
+  },
+  "scroll of identify": {
+   "patterns": [
+    "^This is an identify scroll\\.$",
+    "^You have already identified all the rest of your possessions\\.$"
+   ],
+   "verb": "read"
+  },
+  "scroll of light": {
+   "patterns": [
+    "^A lit field surrounds you!$"
+   ],
+   "verb": "read"
+  },
+  "scroll of magic mapping": {
+   "patterns": [
+    "^A map coalesces in your mind!$"
+   ],
+   "verb": "read"
+  },
+  "scroll of punishment": {
+   "patterns": [
+    "^You are being punished for your misbehavior!$",
+    "^You feel guilty\\.$"
+   ],
+   "verb": "read"
+  },
+  "scroll of stinking cloud": {
+   "patterns": [
+    "^Where do you want to center the cloud\\?$",
+    "^You have found a scroll of stinking cloud!$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of blank paper": {
+   "patterns": [
+    "^This spellbook is all blank\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of cancellation": {
+   "patterns": [
+    "^You add the \"cancellation\" spell to your repertoire\\.$",
+    "^You learn the \"cancellation\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of cause fear": {
+   "patterns": [
+    "^You add the \"cause fear\" spell to your repertoire\\.$",
+    "^You learn the \"cause fear\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of charm monster": {
+   "patterns": [
+    "^You add the \"charm monster\" spell to your repertoire\\.$",
+    "^You learn the \"charm monster\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of clairvoyance": {
+   "patterns": [
+    "^You add the \"clairvoyance\" spell to your repertoire\\.$",
+    "^You learn the \"clairvoyance\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of cone of cold": {
+   "patterns": [
+    "^You add the \"cone of cold\" spell to your repertoire\\.$",
+    "^You learn the \"cone of cold\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of confuse monster": {
+   "patterns": [
+    "^You add the \"confuse monster\" spell to your repertoire\\.$",
+    "^You learn the \"confuse monster\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of create familiar": {
+   "patterns": [
+    "^You add the \"create familiar\" spell to your repertoire\\.$",
+    "^You learn the \"create familiar\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of create monster": {
+   "patterns": [
+    "^You add the \"create monster\" spell to your repertoire\\.$",
+    "^You learn the \"create monster\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of cure blindness": {
+   "patterns": [
+    "^You add the \"cure blindness\" spell to your repertoire\\.$",
+    "^You learn the \"cure blindness\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of cure sickness": {
+   "patterns": [
+    "^You add the \"cure sickness\" spell to your repertoire\\.$",
+    "^You learn the \"cure sickness\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of detect food": {
+   "patterns": [
+    "^You add the \"detect food\" spell to your repertoire\\.$",
+    "^You learn the \"detect food\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of detect monsters": {
+   "patterns": [
+    "^You add the \"detect monsters\" spell to your repertoire\\.$",
+    "^You learn the \"detect monsters\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of detect treasure": {
+   "patterns": [
+    "^You add the \"detect treasure\" spell to your repertoire\\.$",
+    "^You learn the \"detect treasure\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of detect unseen": {
+   "patterns": [
+    "^You add the \"detect unseen\" spell to your repertoire\\.$",
+    "^You learn the \"detect unseen\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of dig": {
+   "patterns": [
+    "^You add the \"dig\" spell to your repertoire\\.$",
+    "^You learn the \"dig\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of drain life": {
+   "patterns": [
+    "^You add the \"drain life\" spell to your repertoire\\.$",
+    "^You learn the \"drain life\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of extra healing": {
+   "patterns": [
+    "^You add the \"extra healing\" spell to your repertoire\\.$",
+    "^You learn the \"extra healing\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of finger of death": {
+   "patterns": [
+    "^You add the \"finger of death\" spell to your repertoire\\.$",
+    "^You learn the \"finger of death\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of fireball": {
+   "patterns": [
+    "^You add the \"fireball\" spell to your repertoire\\.$",
+    "^You learn the \"fireball\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of force bolt": {
+   "patterns": [
+    "^You add the \"force bolt\" spell to your repertoire\\.$",
+    "^You learn the \"force bolt\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of haste self": {
+   "patterns": [
+    "^You add the \"haste self\" spell to your repertoire\\.$",
+    "^You learn the \"haste self\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of healing": {
+   "patterns": [
+    "^You add the \"healing\" spell to your repertoire\\.$",
+    "^You learn the \"healing\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of identify": {
+   "patterns": [
+    "^You add the \"identify\" spell to your repertoire\\.$",
+    "^You learn the \"identify\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of invisibility": {
+   "patterns": [
+    "^You add the \"invisibility\" spell to your repertoire\\.$",
+    "^You learn the \"invisibility\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of jumping": {
+   "patterns": [
+    "^You add the \"jumping\" spell to your repertoire\\.$",
+    "^You learn the \"jumping\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of knock": {
+   "patterns": [
+    "^You add the \"knock\" spell to your repertoire\\.$",
+    "^You learn the \"knock\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of levitation": {
+   "patterns": [
+    "^You add the \"levitation\" spell to your repertoire\\.$",
+    "^You learn the \"levitation\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of light": {
+   "patterns": [
+    "^You add the \"light\" spell to your repertoire\\.$",
+    "^You learn the \"light\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of magic mapping": {
+   "patterns": [
+    "^You add the \"magic mapping\" spell to your repertoire\\.$",
+    "^You learn the \"magic mapping\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of magic missile": {
+   "patterns": [
+    "^You add the \"magic missile\" spell to your repertoire\\.$",
+    "^You learn the \"magic missile\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of polymorph": {
+   "patterns": [
+    "^You add the \"polymorph\" spell to your repertoire\\.$",
+    "^You learn the \"polymorph\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of protection": {
+   "patterns": [
+    "^You add the \"protection\" spell to your repertoire\\.$",
+    "^You learn the \"protection\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of remove curse": {
+   "patterns": [
+    "^You add the \"remove curse\" spell to your repertoire\\.$",
+    "^You learn the \"remove curse\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of restore ability": {
+   "patterns": [
+    "^You add the \"restore ability\" spell to your repertoire\\.$",
+    "^You learn the \"restore ability\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of sleep": {
+   "patterns": [
+    "^You add the \"sleep\" spell to your repertoire\\.$",
+    "^You learn the \"sleep\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of slow monster": {
+   "patterns": [
+    "^You add the \"slow monster\" spell to your repertoire\\.$",
+    "^You learn the \"slow monster\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of stone to flesh": {
+   "patterns": [
+    "^You add the \"stone to flesh\" spell to your repertoire\\.$",
+    "^You learn the \"stone to flesh\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of teleport away": {
+   "patterns": [
+    "^You add the \"teleport away\" spell to your repertoire\\.$",
+    "^You learn the \"teleport away\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of turn undead": {
+   "patterns": [
+    "^You add the \"turn undead\" spell to your repertoire\\.$",
+    "^You learn the \"turn undead\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "spellbook of wizard lock": {
+   "patterns": [
+    "^You add the \".+ lock\" spell to your repertoire\\.$",
+    "^You learn the \".+ lock\" spell\\.$"
+   ],
+   "verb": "read"
+  },
+  "wand of cold": {
+   "patterns": [
+    "^The bolt of cold bounces!$",
+    "^The bolt of cold hits you!$",
+    "^You imitate a popsicle!$"
+   ],
+   "verb": "zap"
+  },
+  "wand of death": {
+   "patterns": [
+    "^The death ray bounces!$"
+   ],
+   "verb": "zap"
+  },
+  "wand of enlightenment": {
+   "patterns": [
+    "^The feeling subsides\\.$",
+    "^You feel self\\-knowledgeable\\.\\.\\.$"
+   ],
+   "verb": "zap"
+  },
+  "wand of fire": {
+   "patterns": [
+    "^The bolt of fire bounces!$",
+    "^The bolt of fire hits you!$",
+    "^The door is consumed in flames!$",
+    "^You've set yourself afire!$",
+    "^Your .+ smoulders!$"
+   ],
+   "verb": "zap"
+  },
+  "wand of light": {
+   "patterns": [
+    "^A lit field surrounds you!$"
+   ],
+   "verb": "zap"
+  },
+  "wand of lightning": {
+   "patterns": [
+    "^The bolt of lightning bounces!$",
+    "^The bolt of lightning hits you!$",
+    "^You are blinded by the flash!$",
+    "^You float gently to the floor\\.$",
+    "^You shock yourself!$",
+    "^Your ring of levitation turns to dust and vanishes!$"
+   ],
+   "verb": "zap"
+  },
+  "wand of locking": {
+   "patterns": [
+    "^A cloud of dust springs up and assembles itself into a door!$"
+   ],
+   "verb": "zap"
+  },
+  "wand of magic missile": {
+   "patterns": [
+    "^Idiot!  You've shot yourself!$",
+    "^The magic missile bounces!$",
+    "^The magic missile hits you!$"
+   ],
+   "verb": "zap"
+  },
+  "wand of make invisible": {
+   "patterns": [
+    "^Gee!  All of a sudden, you can't see yourself\\.$"
+   ],
+   "verb": "zap"
+  },
+  "wand of polymorph": {
+   "patterns": [
+    "^The .+ turns into a .+!$",
+    "^You break out of your armor!$",
+    "^You find you must drop your .+!$",
+    "^You shudder for a moment\\.$",
+    "^You turn into a .+!$"
+   ],
+   "verb": "zap"
+  },
+  "wand of probing": {
+   "patterns": [
+    "^Status of Agent \\(fervently neutral\\):  Level \\d+  HP \\d+\\(\\d+\\)  AC \\d+\\.$",
+    "^The .+ is not carrying anything\\.$"
+   ],
+   "verb": "zap"
+  },
+  "wand of sleep": {
+   "patterns": [
+    "^The sleep ray bounces!$",
+    "^The sleep ray hits you!$",
+    "^You don't feel sleepy\\.$",
+    "^You wake up\\.$"
+   ],
+   "verb": "zap"
+  },
+  "wand of slow monster": {
+   "patterns": [
+    "^The .+ seems to be moving slower\\.$",
+    "^You slow down\\.$"
+   ],
+   "verb": "zap"
+  },
+  "wand of speed monster": {
+   "patterns": [
+    "^You speed up\\.$"
+   ],
+   "verb": "zap"
+  },
+  "wand of striking": {
+   "patterns": [
+    "^You bash yourself!$"
+   ],
+   "verb": "zap"
+  },
+  "wand of undead turning": {
+   "patterns": [
+    "^You shudder in dread\\.$"
+   ],
+   "verb": "zap"
+  },
+  "wand of wishing": {
+   "patterns": [
+    "^For what do you wish\\?$",
+    "^You may wish for an object\\.$"
+   ],
+   "verb": "zap"
+  }
+ },
+ "never_on_use": [
+  "amulet of ESP",
+  "amulet of life saving",
+  "amulet of magical breathing",
+  "amulet of reflection",
+  "amulet of restful sleep",
+  "amulet of unchanging",
+  "amulet versus poison",
+  "potion of acid",
+  "potion of booze",
+  "potion of fruit juice",
+  "potion of restore ability",
+  "potion of see invisible",
+  "ring of aggravate monster",
+  "ring of cold resistance",
+  "ring of conflict",
+  "ring of fire resistance",
+  "ring of free action",
+  "ring of hunger",
+  "ring of increase accuracy",
+  "ring of increase damage",
+  "ring of poison resistance",
+  "ring of polymorph",
+  "ring of polymorph control",
+  "ring of protection from shape changers",
+  "ring of regeneration",
+  "ring of searching",
+  "ring of see invisible",
+  "ring of shock resistance",
+  "ring of slow digestion",
+  "ring of sustain ability",
+  "ring of teleport control",
+  "ring of teleportation",
+  "ring of warning",
+  "scroll of confuse monster",
+  "scroll of remove curse",
+  "scroll of scare monster",
+  "wand of cancellation",
+  "wand of nothing"
+ ]
+}

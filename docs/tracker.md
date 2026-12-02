@@ -126,10 +126,28 @@ candidates flagged `u`; a later full or class-complete list settles it.
   a_ac) (do_wear.c:2109 find_ac), when the appearance group shares one a_ac; the same check picks the worn candidate
   when several fit.
 - **Identification** renames every item with that appearance: engrave-ID (engrave.c:754/777/788), "This is an
-  identify scroll.", spellbook study (spell.c:380-420 makeknown), effect messages (`ident.c`, 54 rules: healing
-  potions, booze, sickness, hallucination, magic mapping, enchant armor or weapon, destroy armor, wand bolts,
-  wishing, speed boots, levitation, the helm of opposite alignment, the cloak of displacement...), and listings that
-  show a new name for the same letter. `Call X: name` gives that appearance the player's name.
+  identify scroll.", spellbook study (spell.c:380-420 makeknown), effect messages (`ident.c`), and listings that
+  show a new name for the same letter. `Call X: name` gives that appearance the player's name. The effect messages
+  come from the engine, not from reading its source:
+  - `nethack/identify.json` (`nethack/tools/identify_corpus.c` + `build_identify.py`): a hero drinks, reads, zaps,
+    puts on or studies every potion, scroll, wand, ring, amulet and spellbook type, 60 trials each under varied
+    conditions (blind, hurt, fast, levitating, telepathic, with a pet); a message shown only in the trials where the
+    type became known, within its class, is that type's rule, applied after the prompt for its verb (100 types, 216
+    patterns). A type that never became known on use in any trial (booze, acid, restore ability, confuse monster,
+    scare monster, 38 in all) keeps no rule, hand-written or not. 13 types become known only by what the map shows
+    (teleportation, create monster, digging...) and have no message rule.
+  - `nethack/discovery.json` (`build_discovery.py`): from 400 engine replays with exact truth (`groundtruth/corpus.py
+    400 60 PHDATA/groundtruth_rules`, logs 60-459 of the agent corpus, apart from the scoreboard's 60), the messages
+    shown as a type became known and otherwise only where it was already known: a monster drinking, zapping or
+    reading in view, a potion thrown at the hero. A rule marked after_use holds only right after such a use of an
+    item whose look can be the type ("The gnome lord looks better." after it drank is healing, after a spell it is
+    not; "Suddenly you cannot see the leprechaun." after a wand is make invisible, after a potion is invisibility),
+    and the look learns the type. The hero's own use says the same as a spell would, so those messages stay with the
+    prompt-gated rules.
+  A carried item showing its own name is a type the hero knows (objnam.c xname), kept as a name -> name entry of the
+  discoveries, and a Barbarian's kit oil lamp (letter e, one game in six) pre-identifies oil as u_init.c does. What is
+  still missed: a monster reading teleportation or create monster (the map shows it, no message does), and effects an
+  agent's ESC at --More-- hid.
 
 ### 2.3 Properties, spells and skills (`props.c`, `luck.c`)
 

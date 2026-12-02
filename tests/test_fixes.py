@@ -25,6 +25,11 @@ KYIV = L.FIXTURES + 'KyivKyiv/1699814784/'  # 3.6.7, tty
 KYIV1 = KYIV + '2023-11-12.18:46:20.ttyrec.bz2'  # its first session
 
 
+
+def learned(tl):
+    """the appearances the tracker learned a type for (not the types carried items showed by name, kept as name -> name)"""
+    return {k: v for k, v in tl.tracker.disco.items() if k != v}
+
 def _need(p):
     assert os.path.exists(p), p
     return p
@@ -218,7 +223,7 @@ def test_r3_adjust():
     for msgs, want in cases:
         tl = track(game([(m, {'turn': 2 + i}) for i, m in enumerate(msgs)]))
         got = {l: (tl.tracker.inv[l]['t'] if l in tl.tracker.inv else None) for l in want}
-        assert got == want and not tl.tracker.disco
+        assert got == want and not learned(tl)
 
 
 def test_r4_pickup_into_quiver_and_alternate():
@@ -249,7 +254,7 @@ def test_r6_no_identity_from_letter_reuse():
                      (b'What do you want to dip? [a-dfgh or ?*]', {'turn': 4}),
                      (b'What do you want to dip the ruby ring into? [f or ?*]', {'turn': 4}),
                      (b'g - a ring of conflict.', {'turn': 5})]))
-    assert not tl.tracker.disco and tl.tracker.inv['h']['t'] == 'ruby ring' and 'f' not in tl.tracker.inv
+    assert not learned(tl) and tl.tracker.inv['h']['t'] == 'ruby ring' and 'f' not in tl.tracker.inv
 
 
 def test_r7_tins():
@@ -280,7 +285,7 @@ def test_r8_identification_rules():
     tl = track(game([(b'f - a pink potion.', {}), (b'What do you want to drink? [f or ?*]', {'turn': 4}),
                      (b'This tastes like water.', {'turn': 5}), (b'You begin praying to Tyr.', {'turn': 6}),
                      (b'You finish your prayer.', {'turn': 9}), (b'You feel much better.', {'turn': 9})]))
-    assert not tl.tracker.disco
+    assert not learned(tl)
     tl = track(game([(b'f - 2 pink potions.', {}), (b'What do you want to drink? [f or ?*]', {'turn': 3}),
                      (b'You feel a little sleepy.', {'turn': 4}), (b"You can't.  It is cursed.", {'turn': 5})]))
     assert 'cursed' not in tl.tracker.inv['f']['t']

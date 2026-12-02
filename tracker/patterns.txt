@@ -229,3 +229,6 @@ luck_AMULET	\bAmulet of Yendor\b
 luck_CURSED	\bcursed\b
 luck_BLESSED	\bblessed\b
 snap_HEDGE	[?/]|\b(?:not?|non|or|maybe)\b|!\w
+# a monster's use or throw of an item in view, and a thrown potion breaking: the item's look (ident.c discovery_check)
+disco_MONUSE	^(?:[Tt]he )?(.+) (?:drinks|reads|throws|hurls|zaps(?: (?:him|her|it)self with)?) (?:a|an|the|\d+) (.+)!$
+disco_THROWN	^(?:A|An|The) (.+ potions?) (?:shatters|evaporates|breaks)

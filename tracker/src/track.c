@@ -202,7 +202,7 @@ static void on_message(Tracker *tr, Msg *m, int i) {
         tr->sel->answered = 1; tr->sel->how = sc("quiver");
         return;
     }
-    if (tr->sel) ident_check(tr, t);
+    if (!(tr->sel && ident_check(tr, t))) discovery_check(tr, t);
     if ((m->prompt || endsc(t, "]") || rx_match(&RX_state_GETOBJ, t, 0, &c)) && prompt(tr, m, t)) return;
     if (rules_apply(tr, t, m) || cops_apply(tr, t)) return;
     props_message(tr, t, m);

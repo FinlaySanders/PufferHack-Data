@@ -1,0 +1,391 @@
+{
+ "amulet of life saving": {
+  "after_use": [
+   0,
+   0,
+   0
+  ],
+  "hits": [
+   20,
+   19,
+   6
+  ],
+  "patterns": [
+   "^But wait\\.\\.\\.$",
+   "^The .+'s medallion begins to glow!$",
+   "^The .+ looks much better!$"
+  ]
+ },
+ "cloak of displacement": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   13
+  ],
+  "patterns": [
+   "^You feel that monsters have difficulty pinpointing your location\\.$"
+  ]
+ },
+ "cloak of invisibility": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   10
+  ],
+  "patterns": [
+   "^Suddenly you cannot see yourself\\.$"
+  ]
+ },
+ "dwarvish cloak": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   3
+  ],
+  "patterns": [
+   "^A .+; you sold it for \\d+ .+ pieces\\.$"
+  ]
+ },
+ "potion of blindness": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   26
+  ],
+  "patterns": [
+   "^It suddenly gets .+\\.$"
+  ]
+ },
+ "potion of confusion": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   12
+  ],
+  "patterns": [
+   "^Huh, What\\?  Where am I\\?$"
+  ]
+ },
+ "potion of extra healing": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   46
+  ],
+  "patterns": [
+   "^The .+ looks much better\\.$"
+  ]
+ },
+ "potion of full healing": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   43
+  ],
+  "patterns": [
+   "^The .+ looks completely healed\\.$"
+  ]
+ },
+ "potion of gain ability": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   6
+  ],
+  "patterns": [
+   "^You feel smart!$"
+  ]
+ },
+ "potion of gain level": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   37
+  ],
+  "patterns": [
+   "^The .+ seems more experienced\\.$"
+  ]
+ },
+ "potion of healing": {
+  "after_use": [
+   1
+  ],
+  "hits": [
+   48
+  ],
+  "patterns": [
+   "^The .+ looks better\\.$"
+  ]
+ },
+ "potion of invisibility": {
+  "after_use": [
+   1,
+   0
+  ],
+  "hits": [
+   27,
+   3
+  ],
+  "patterns": [
+   "^Suddenly you cannot see the .+\\.$",
+   "^The .+'s body takes on a strange transparency\\.$"
+  ]
+ },
+ "potion of object detection": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   5
+  ],
+  "patterns": [
+   "^You detect the presence of something\\.$"
+  ]
+ },
+ "potion of paralysis": {
+  "after_use": [
+   0,
+   0
+  ],
+  "hits": [
+   15,
+   4
+  ],
+  "patterns": [
+   "^Something seems to be holding you\\.$",
+   "^Your feet are frozen to the ground!$"
+  ]
+ },
+ "potion of sleeping": {
+  "after_use": [
+   0,
+   1
+  ],
+  "hits": [
+   20,
+   7
+  ],
+  "patterns": [
+   "^You feel rather tired\\.$",
+   "^You yawn\\.$"
+  ]
+ },
+ "potion of speed": {
+  "after_use": [
+   1
+  ],
+  "hits": [
+   19
+  ],
+  "patterns": [
+   "^The .+ is suddenly moving faster\\.$"
+  ]
+ },
+ "scroll of amnesia": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   11
+  ],
+  "patterns": [
+   "^Who was that Maud person anyway\\?$"
+  ]
+ },
+ "scroll of destroy armor": {
+  "after_use": [
+   0,
+   0
+  ],
+  "hits": [
+   5,
+   4
+  ],
+  "patterns": [
+   "^Your helm turns to dust and is blown away!$",
+   "^Your boots disintegrate!$"
+  ]
+ },
+ "scroll of enchant armor": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   4
+  ],
+  "patterns": [
+   "^Your .+ glows .+ for a while\\.$"
+  ]
+ },
+ "scroll of fire": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   14
+  ],
+  "patterns": [
+   "^You read the scroll\\.$"
+  ]
+ },
+ "scroll of light": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   5
+  ],
+  "patterns": [
+   "^You are surrounded by darkness!$"
+  ]
+ },
+ "scroll of magic mapping": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   4
+  ],
+  "patterns": [
+   "^Unfortunately, you can't grasp the details\\.$"
+  ]
+ },
+ "scroll of stinking cloud": {
+  "after_use": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "hits": [
+   9,
+   8,
+   5,
+   3,
+   3
+  ],
+  "patterns": [
+   "^Where do you want to center the cloud\\?$",
+   "^Your eyes sting\\.$",
+   "^You cough!$",
+   "^Something is burning your lungs!$",
+   "^You cough and spit blood!$"
+  ]
+ },
+ "speed boots": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   4
+  ],
+  "patterns": [
+   "^You feel yourself speed up\\.$"
+  ]
+ },
+ "wand of digging": {
+  "after_use": [
+   0,
+   0
+  ],
+  "hits": [
+   24,
+   20
+  ],
+  "patterns": [
+   "^The .+ has made a hole in the floor\\.$",
+   "^The .+ has made a hole in the ground\\.$"
+  ]
+ },
+ "wand of fire": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   3
+  ],
+  "patterns": [
+   "^The bolt of fire hits the .+!$"
+  ]
+ },
+ "wand of magic missile": {
+  "after_use": [
+   1,
+   1,
+   1
+  ],
+  "hits": [
+   26,
+   11,
+   5
+  ],
+  "patterns": [
+   "^The magic missile hits you!$",
+   "^The magic missile bounces!$",
+   "^The magic missile whizzes by you!$"
+  ]
+ },
+ "wand of make invisible": {
+  "after_use": [
+   1
+  ],
+  "hits": [
+   5
+  ],
+  "patterns": [
+   "^Suddenly you cannot see the .+\\.$"
+  ]
+ },
+ "wand of polymorph": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   3
+  ],
+  "patterns": [
+   "^The .+ turns into an .+!$"
+  ]
+ },
+ "wand of sleep": {
+  "after_use": [
+   1
+  ],
+  "hits": [
+   5
+  ],
+  "patterns": [
+   "^The sleep ray hits you!$"
+  ]
+ },
+ "wand of striking": {
+  "after_use": [
+   1,
+   1,
+   1,
+   0
+  ],
+  "hits": [
+   26,
+   9,
+   8,
+   5
+  ],
+  "patterns": [
+   "^The wand hits you!$",
+   "^The wand misses you\\.$",
+   "^The wand hits the .+!$",
+   "^The wand misses the .+\\.$"
+  ]
+ }
+}

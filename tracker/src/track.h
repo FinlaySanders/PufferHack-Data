@@ -39,6 +39,7 @@ typedef struct Sel {
     int ncands, n_after, has_removed, answered, stale, confirmed, has_dip, nwear, displayed, dip_used, has_mix;  /* answered: -1 not yet */
     int64_t f, turn, removed_n, mix;
     TItem *removed;
+    S learned; /* the type an identifying message named before the choice was known (ident.c) */
 } Sel;
 typedef struct { Sel *sel; int64_t n, f; S why; } Pending;
 
@@ -156,6 +157,7 @@ void placeholder(Tracker *tr, int l, int cls, S why);
 void learn_rename(Tracker *tr, TItem *old, TItem *new);
 void rename_item(Tracker *tr, TItem *it, S base, S called);
 void learn_type(Tracker *tr, S appearance, S name, S why);
+void known_type(Tracker *tr, S name);
 void call_type(Tracker *tr, S appearance, S name);
 int cont(Tracker *tr, CRef c, Cont *o);
 int cref_eq(const CRef *a, const CRef *b);
@@ -218,6 +220,7 @@ void lk_mealitem(Tracker *tr, S text, int let, int64_t turn);
 const char *cops_apply(Tracker *tr, S t);  /* a catalogue entry with an inventory effect: its id, or NULL */
 int armed(Tracker *tr, Sel *s, int n);
 const char *ident_check(Tracker *tr, S text);
+const char *discovery_check(Tracker *tr, S text);
 int props_message(Tracker *tr, S t, Msg *m);
 void props_spells_forgotten(Tracker *tr);
 void props_spell_learned(Tracker *tr, S spell, int study);

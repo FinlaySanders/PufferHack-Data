@@ -248,6 +248,8 @@ void dn_parse(Arena *a, S text, Name *d) {
 #undef WORD_IN
 #undef WORD_IS
     S base = i < n ? (S){w[i].p, (int)(s.p + s.n - w[i].p)} : S0;
+    k = sfind(base, sc(" with text \""), 0);  /* a T-shirt's slogan (objnam.c tshirt_text) */
+    if (k > 0) base = sub(base, 0, k);
     k = sfind(base, sc(" named "), 0);
     if (k > 0) { d->named = sub(base, k + 7, base.n); base = sub(base, 0, k); }
     k = sfind(base, sc(" called "), 0);

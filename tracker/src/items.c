@@ -191,6 +191,13 @@ void set_item(Tracker *tr, TItem *it, S why) {
     }
     tr->recent_removed[letord(l)] = NULL;
     if (old && old->d && it->d && !seq(old->d->base, it->d->base) && seqc(why, "prinv-identify")) learn_rename(tr, old, it);
+    if (it->d && !it->d->called.n) { /* a carried item showing its own name is a type the hero knows (objnam.c xname: nn) */
+        S b = dn_singular(&tr->T, it->d->base);
+        const Obj *x = dn_obj_lookup(&tr->T, b);
+        if (x && x->desc && x->full && !dn_is_desc(b)) known_type(tr, sc(x->full));
+        /* u_init.c: a Barbarian's kit has an oil lamp one time in six, at letter e, and it pre-identifies oil */
+        if (seqc(b, "oil lamp") && l == 'e' && seqc(tr->hero.role, "Barbarian")) known_type(tr, sc("potion of oil"));
+    }
     for (int i = 0; i < it->nw; i++) {
         int w = it->w[i];
         if (!(w == W_WEAPON || w == W_SWAPWEAPON || w == W_QUIVER || w == W_LEFT_RING || w == W_RIGHT_RING || w == S_AMULET)) continue;
@@ -516,6 +523,10 @@ void learn_type(Tracker *tr, S appearance, S name, S why) {
             it->why = why;
         }
 }
+
+/* a type learned from the effect of using an item whose appearance is not known (which of several candidates was used):
+   recorded under its own name, so the types the hero knows include it; the appearance follows when the choice resolves */
+void known_type(Tracker *tr, S name) { disco_set(tr, name, name, (S){0}); }
 
 void call_type(Tracker *tr, S appearance, S name) {
     S ap = dn_singular(&tr->A, appearance);

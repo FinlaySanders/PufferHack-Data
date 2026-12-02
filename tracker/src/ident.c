@@ -5,6 +5,7 @@
 #include "track.h"
 
 typedef struct { const char *verb; const Rx *rx; const char *name; } IRule;
+typedef struct { const Rx *rx; const char *name; int after_use; } DRule;  /* after_use: only in a turn a monster used or threw an item in view */
 #include "ident_tab.h"
 
 static int monster_zap(Tracker *tr) {
@@ -24,10 +25,13 @@ int armed(Tracker *tr, Sel *s, int n) {
 const char *ident_check(Tracker *tr, S text) {
     Sel *s = tr->sel;
     Cap c;
-    if (!armed(tr, s, 4)) return NULL;
+    /* a spellbook's study takes many turns before "You learn the spell": its rules stay armed through the study */
+    int now = armed(tr, s, 4), study = s && !s->stale && seqc(s->verb, "read") && s->n_after <= 60;
+    if (!now && !study) return NULL;
     for (int i = 0; i < (int)(sizeof IRULES / sizeof *IRULES); i++) {
         const IRule *r = &IRULES[i];
         if (!seqc(s->verb, r->verb) || !rx_match(r->rx, text, 0, &c)) continue;
+        if (!now && !(study && !strncmp(r->name, "spellbook of ", 13))) continue;
         if (seqc(s->verb, "zap") && monster_zap(tr)) return NULL;  /* muse.c: '<mon> zaps a wand!' / 'You hear a nearby zap.' then its ray */
         S name = sc(r->name);
         int l = s->letter;
@@ -55,8 +59,54 @@ const char *ident_check(Tracker *tr, S text) {
             S ap = it->d->base;
             int called = it->d->called.p && it->d->called.n;
             if (called || !seq(dn_singular(&tr->T, ap), dn_singular(&tr->T, name))) learn_type(tr, ap, name, sc("ident"));
+        } else { /* which item was used is not known yet: the type is, and its appearance follows when the choice resolves */
+            known_type(tr, sdup(&tr->A, name));
+            s->learned = sdup(&tr->A, name);
         }
         return r->name;
+    }
+    return NULL;
+}
+
+/* the look of the item a monster used or threw this turn ("The hill orc drinks a swirly potion!", "The orange potion
+   evaporates."), or none */
+static S used_look(Tracker *tr) {
+    Cap c;
+    for (int j = tr->cur_i - 1; j >= 0 && j >= tr->cur_i - 8; j--) {
+        Msg *m = tr->msgs[j];
+        if (tr->cur_msg && m->turn >= 0 && tr->cur_msg->turn >= 0 && m->turn < tr->cur_msg->turn - 1) break;
+        if (rx_match(&RX_disco_MONUSE, m->text, 0, &c) && c.v[4] >= 0) return sub(m->text, c.v[4], c.v[5]);
+        if (rx_match(&RX_disco_THROWN, m->text, 0, &c) && c.v[2] >= 0) return sub(m->text, c.v[2], c.v[3]);
+    }
+    return (S){0};
+}
+
+/* the look can be the type (a wand's look cannot be a potion) */
+static int look_can_be(Tracker *tr, S look, S name) {
+    const Obj *want = dn_obj_lookup(&tr->T, name), *ts[64];
+    S lk = dn_singular(&tr->T, look);
+    if (!want) return 0;
+    if (seq(lk, dn_singular(&tr->T, name))) return 1;
+    int n = dn_types_for(&tr->T, lk, ts, 64);
+    for (int i = 0; i < n && i < 64; i++) if (ts[i] == want) return 1;
+    return 0;
+}
+
+/* a message the engine showed only as a type became known (nethack/discovery.json, from replays with exact truth): the
+   hero knows that type now. When a monster used or threw an item of some look this turn, the look is the type. A rule
+   marked after_use holds only right after such a use, of an item whose look can be the type ("Suddenly you cannot see
+   the leprechaun." after she zapped a wand is make invisible, after she drank is invisibility). The type the hero's own
+   use identified is handled by ident_check first. */
+const char *discovery_check(Tracker *tr, S text) {
+    Cap c;
+    for (int i = 0; i < (int)(sizeof DRULES / sizeof *DRULES); i++) {
+        if (!rx_match(DRULES[i].rx, text, 0, &c)) continue;
+        S name = sc(DRULES[i].name), look = used_look(tr);
+        int fits = look.n && look_can_be(tr, look, name);
+        if (DRULES[i].after_use && !fits) continue;
+        known_type(tr, name);
+        if (fits) learn_type(tr, look, name, sc("disco"));
+        return DRULES[i].name;
     }
     return NULL;
 }

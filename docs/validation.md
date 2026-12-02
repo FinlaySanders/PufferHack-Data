@@ -27,6 +27,9 @@ per field; every disagreement is kept in `PHDATA/scoreboard/TIER.json`, `--show 
 The engine tier is the complete check: it covers fields no dump shows, and a gap anywhere in the pipeline (tracker,
 `library.py`, `ph_build`) shows as a wrong field. The human tier shows the same tracker on real terminals and real play.
 The baseline before the fixes (2026-12-02, tracker f40edd2) is in `PHDATA/scoreboard/engine_diff_baseline.json`.
+Sources and checks stay apart: the tracker's identification rules are learned from other engine replays (logs 60-459,
+`PHDATA/groundtruth_rules`, `nethack/tools/build_discovery.py`) and from the engine using each type
+(`identify_corpus.c`), never from the 60 games the tier measures.
 
 ## 2. The end state against the dump
 

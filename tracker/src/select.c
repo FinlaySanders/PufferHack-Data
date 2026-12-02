@@ -90,6 +90,7 @@ void resolve_sel_letter(Tracker *tr, int l, S how) {
     if (!s || s->letter) return;
     s->letter = l; s->how = how;
     if (seqc(s->verb, "eat")) { TItem *it = inv_get(tr, l); if (it) lk_mealitem(tr, it->t, l, s->turn); } /* the hunger ledger */
+    if (s->learned.p) { TItem *it = inv_get(tr, l); if (it && it->d) learn_type(tr, it->d->base, s->learned, sc("ident-late")); }
     if (seqc(s->verb, "throw")) { tr->last_throw = l; tr->last_throw_f = tr->f; }
     Pending *ps[64];
     int n = tr->pending.n < 64 ? tr->pending.n : 64;

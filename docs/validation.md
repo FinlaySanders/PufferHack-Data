@@ -34,7 +34,7 @@ The baseline before the fixes (2026-12-02, tracker f40edd2) is in `PHDATA/scoreb
 stacks, letter by letter. An item the game never identified is right when the tracker has it with the right class.
 The table is in the root README; CI measures the fixture games on every push, and `check.py --full` all local games.
 
-## 2. The C tracker against the Python one (2026-11-29)
+## 3. The C tracker against the Python one (2026-11-29)
 
 The tracker was ported from Python (`tracker/*.py`, last at commit dda3e9a) to C. On 310 games (the 10 fixture games
 and 300 local 3.6.6 and 3.6.7 games with dumps) the C wrote the same trajectory line for line, the same health at
@@ -47,12 +47,12 @@ The one change made since then on purpose: NAO's 3.6.6 builds print 3.6.7's prie
 (`docs/inputs.md` section 6), which neither tracker read; with it, 208 of the 310 games gain divine protection where
 the hero bought it, and nothing else changes.
 
-## 3. Route inference (2026-11-29)
+## 4. Route inference (2026-11-29)
 
 `analysis/routes.py` infers where each key item came from; `analysis/validate_routes.py` checks the inference against
 the messages of the recordings. On 300 Castle states: `analysis/results/validation_castle.md`.
 
-## 4. Levels and branches (2026-11-14)
+## 5. Levels and branches (2026-11-14)
 
 - Engine ground truth, the branch of every tracked turn: early games 100%, mid 99.75% (Mines in 23 games), late
   99.62% (Gehennom in 318, Ludios, the quest); level purity 99.97-100%.
@@ -62,7 +62,7 @@ the messages of the recordings. On 300 Castle states: `analysis/results/validati
   90%, Mines entrance 92%, Rogue level 93%, Castle 90%, Big Room 85%, quest portal 86% (the call comes on arrival; the
   overview names the portal only once it is found).
 
-## 5. First evaluation (2026-11-09)
+## 6. First evaluation (2026-11-09)
 
 Before the tracker handled bags, spells and skills, against exact engine ground truth: an engine replayed agent and
 scenario key logs and wrote the true state at every key.
@@ -75,9 +75,9 @@ scenario key logs and wrote the true state at every key.
 | held-out human tty games at 859 full listings (35 NAO games): letters recall / precision / text exact | 99.7 / 98.9 / 97.4 |
 | property claims precision | 99.22 |
 
-## 6. The state (2026-11-06)
+## 7. The state (2026-11-06)
 
-### 6.1 Human games against their dumps
+### 7.1 Human games against their dumps
 
 The 5 complete curses games (Stella, TouGDQ, ValkGDQ-01-15, WizGDQ, aoei-03-14):
 
@@ -96,7 +96,7 @@ sessions) are compared too, but their dumplog describes a later point of the gam
 The one 3.6.6 tty sample with a dump, a complete death: DaveT 28/28 letters (18 same, 9 appearance, 1 called), a tty
 game where the player opened the inventory now and then.
 
-### 6.2 Engine ground truth
+### 7.2 Engine ground truth
 
 At every command-prompt state of an engine game (non-wizard keys only), the tracker's state at that settled frame was
 compared with the true state: letters, visible text, quantity, BUC as shown, worn slots; status stats; active
@@ -136,9 +136,9 @@ What the remaining differences are:
 - Extrinsics of unidentified worn items: true but not knowable from the screen (the end's identities restore them
   after the game when the item is still held).
 
-## 7. The frame layer (2026-11-06)
+## 8. The frame layer (2026-11-06)
 
-### 7.1 Engine ground truth (tty)
+### 8.1 Engine ground truth (tty)
 
 The engine logged every message string after its window call returned (reached the screen, or stopped by ESC at
 `--More--`), and its own recording was converted to NAO's format, one settled frame per input wait.
@@ -177,7 +177,7 @@ Results:
   - three: `bad_conds` 18,257 and no `T:`, because the third status line is below row 24 of NLE's
     fixed terminal. Expected.
 
-### 7.2 Human recordings
+### 8.2 Human recordings
 
 | check | result |
 |---|---|
@@ -187,7 +187,7 @@ Results:
 | inventory menus vs perm_invent on the same frame (2,611 menus) | 38,857/38,859 entries agree; 14,635 entries are beyond the panel height |
 | final panel vs dumplog inventory letters | every panel letter is in the dumplog, except items used at the very end (the sacrificed Amulet `p`, 1 more each in 2 games); the panel lacks 11-28 letters because it was full |
 
-## 8. The terminal emulator (2026-11-05)
+## 9. The terminal emulator (2026-11-05)
 
 - Against pyte 0.8.2 (an independent Python VT emulator, extended with SU/SD): characters and cursor equal on every
   mid-game settled frame of 18 recordings (151,432 frames); the only differences are the last 1-3 frames of each file,
@@ -198,7 +198,7 @@ Results:
   256-colour codes (`third_party/libtmt/tmt.c:208, 301-302, 320`). NLE's DEC fold maps corridor `a` to `|`
   (`stripgfx.c:355-356`), so curses-symset corridors come out as walls.
 
-## 9. The catalogue against real messages (2026-11-05)
+## 10. The catalogue against real messages (2026-11-05)
 
 The "Latest messages" of 391 NAO dumps (3.6.1 to 3.6.6) and the message windows of 9 local recordings:
 

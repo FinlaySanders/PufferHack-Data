@@ -1,6 +1,6 @@
 # groundtruth/corpus.py [N]: games with exact ground truth for scoreboard.py's engine tier. The first N logs (default 60) of
 # PufferHack's trained-policy key-log corpus (PH_CORPORA/pufferhack-corpus-trained.tar.gz, paths.py) are played again on PufferHack by
-# groundtruth/replay.c, with an inventory view every 25 keys at the command prompt as human players look at their pack.
+# groundtruth/replay.c, with an inventory or spell-menu view every 25 keys between commands, as human players look at theirs.
 # Each becomes a tracker bundle under PHDATA/groundtruth/GAME/: game.json, the recording in NAO's format (the engine's NLE
 # ttyrec less its key and score records, each key's output one burst 0.1 ms apart and the keys 200 ms apart, records of at
 # most 4095 bytes), and truth.txt.gz, the hero's truth at the end of every turn (replay.c).

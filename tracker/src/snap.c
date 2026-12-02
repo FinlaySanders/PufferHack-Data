@@ -60,6 +60,7 @@ static Jv *prefix_of(Arena *a, const Name *d) {
     if (d->eros2 != NONE && d->eros2) { char t[64]; snprintf(t, sizeof t, "%s%.*s", DEG[(d->eros2 < 3 ? d->eros2 : 3) - 1], d->eros2_word.n, d->eros2_word.p); W(t); }
     if (d->proof.p && d->proof.n) { Buf x = {0}; bput(&x, (const char *)d->proof.p, d->proof.n); bput(&x, "", 1); W(x.p); free(x.p); }
     if (d->diluted) W("diluted");
+    if (d->partly_eaten) W("partly eaten"); /* ph_build: half the nutrition eaten, the weight with it */
     #undef W
     Jv *v = b.n ? jv_str(a, (S){(uint8_t *)b.p, (int)b.n}) : NULL;
     free(b.p);

@@ -217,6 +217,7 @@ H(h_drop) { drop(tr, G(1)); }
 
 H(h_altar) {
     Msg *p = msg_at(tr, m, -1);
+    if (!has(G(1), "gold piece")) tr->conduct[CD_GNOSTIC]++; /* do.c doaltarobj: every object but coins dropped on an altar */
     if (p && tr->cur_i > 0 && seq(p->text, scat3(&tr->T, sc("You drop "), G(1), sc(".")))) return;  /* dropped while levitating over the altar: 'You drop' (do.c:648) already removed it */
     drop(tr, G(1));
 }
@@ -328,7 +329,7 @@ H(h_container_empty) {
     if (c.kind && cont(tr, c, &o)) { *o.in = strs_new(&tr->A); changed(tr); }
 }
 
-H(h_read_disappears) { use_selected(tr, sc("read"), 1, "read"); tr->conduct[CD_READ]++; }
+H(h_read_disappears) { use_selected(tr, sc("read"), 1, "read"); tr->conduct[CD_READ]++; tr->conduct[CD_LITERATE]++; }
 H(h_book_gone) { use_selected(tr, sc("book"), 1, "read"); }
 
 /* ---------------------------------------------------------------- eating */
@@ -830,7 +831,7 @@ H(h_tin) {
     }
     if (startsc(x, "You consume ") && x.n > 13) lk_meal(tr, sub(x, 12, x.n - 1), 1, NONE); /* "<how> <monster> meat" */
     else if (startsc(x, "This makes you feel like")) lk_meal(tr, sc("spinach"), 1, NONE);
-    tin_done(tr, startsc(x, "You consume") || startsc(x, "This makes you feel like"));
+    tin_done(tr, startsc(x, "You consume") || startsc(x, "This makes you feel like"), x);
 }
 
 /* ---------------------------------------------------------------- silent changes */
@@ -873,7 +874,7 @@ H(h_amnesia) {
 }
 
 H(h_identify_prompt) { tr->identify = tr->f; }
-H(h_prayer) { tr->conduct[CD_PRAYERS]++; }
+H(h_prayer) { tr->conduct[CD_PRAYERS]++; tr->conduct[CD_GNOSTIC]++; }
 H(h_genocide) { tr->conduct[CD_GENOCIDES]++; }
 H(h_resume) { tr->resume = tr->f; }
 H(h_skill_advanced) { props_skill_advanced(tr, G(1)); }
@@ -913,8 +914,17 @@ H(h_write_with) {
 H(h_engrave_text) {
     S g = G(1);
     if (!m->typed) return;
+    if (!(g.n == 1 && (g.p[0] == 'x' || g.p[0] == 'X'))) tr->conduct[CD_LITERATE]++; /* engrave.c: all but an illiterate's 'x' */
     for (int i = 0; i + 8 <= g.n; i++) if (!strncasecmp((const char *)g.p + i, "elbereth", 8)) { tr->conduct[CD_ENGRAVED_ELBERETH]++; return; }
 }
+
+/* ---------------------------------------------------------------- the other conducts (u.uconduct) */
+H(h_turn_undead) { tr->conduct[CD_GNOSTIC]++; }                      /* pray.c doturn */
+H(h_priest_offer) { tr->conduct[CD_GNOSTIC]++; }                     /* priest.c priest_talk: the donation prompt */
+H(h_study_start) { tr->conduct[CD_LITERATE]++; }                     /* read.c doread: a spellbook but the Book of the Dead */
+H(h_read_item) { tr->conduct[CD_LITERATE]++; }                       /* read.c: a shirt, a wrapper, a marker, a coin, the Orb */
+H(h_write_type) { if (m->typed) tr->conduct[CD_LITERATE]++; }        /* write.c dowrite: counted once the type is named */
+H(h_write_unknown) { if (tr->conduct[CD_LITERATE]) tr->conduct[CD_LITERATE]--; } /* ... unless the type was not known */
 
 /* ---------------------------------------------------------------- the table */
 

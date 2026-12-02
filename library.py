@@ -75,7 +75,8 @@ def options(rec):
 
 KEEN = 20000  # spell.c: turns a spell is known for after its book is read
 NUTRITION = {'Satiated': 1200, 'Hungry': 100, 'Weak': 25, 'Fainting': -10, 'Fainted': -10}  # eat.c newuhs bands; else Not hungry 150..1000
-CONDUCT = {'wishes': 'wishes', 'artifact_wishes': 'wisharti', 'ate': 'food', 'read': 'literate', 'polyself': 'polyselfs', 'prayers': 'gnostic'}
+CONDUCT = {'wishes': 'wishes', 'artifact_wishes': 'wisharti', 'ate': 'food', 'literate': 'literate', 'polyself': 'polyselfs', 'gnostic': 'gnostic', 'kills': 'killer',
+           'weaphit': 'weaphit', 'unvegan': 'unvegan', 'unvegetarian': 'unvegetarian'}
 PLANE_LEVELS = ('earth', 'air', 'fire', 'water', 'astral')
 LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 HOLDING = re.compile(r'\b(hold\w*|boh)\b', re.I)

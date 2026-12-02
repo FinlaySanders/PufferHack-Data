@@ -15,12 +15,13 @@ typedef struct {
     uint8_t *probe_done;
     int nprobe, nprobes;
     int nrows, nsessions, nlv, kit_seeded, has_einv, has_ekn, has_sig, si, multi;
-    int64_t ekn[10], sig_ver, messages, windows, panels;
+    int64_t ekn[CD_N + 2], sig_ver, messages, windows, panels;
     Game *g;
     VEC(Arena) keep;
 } Tk;
 
-static const char *const CONDUCT[] = {"wishes", "prayers", "ate", "read", "polyself", "genocides", "artifact_wishes", "engraved_elbereth"};
+static const char *const CONDUCT[] = {"wishes", "prayers", "ate", "read", "polyself", "genocides", "artifact_wishes", "engraved_elbereth",
+                                      "kills", "literate", "weaphit", "gnostic", "unvegan", "unvegetarian"};
 
 /* ---------------------------------------------------------------- the hero */
 
@@ -334,13 +335,13 @@ static void emit(Tk *k, int64_t f, int64_t turn) {
     int64_t b0 = b->n;
     bs(b, ",\"props\":");
     if (!props_rows(tr, b)) b->n = b0;
-    int64_t kn[10];
-    for (int i = 0; i < 8; i++) kn[i] = tr->conduct[i];
-    kn[8] = tr->disco.n; kn[9] = tr->called.n;
+    int64_t kn[CD_N + 2];
+    for (int i = 0; i < CD_N; i++) kn[i] = tr->conduct[i];
+    kn[CD_N] = tr->disco.n; kn[CD_N + 1] = tr->called.n;
     if (!k->has_ekn || memcmp(kn, k->ekn, sizeof kn)) {
         memcpy(k->ekn, kn, sizeof kn); k->has_ekn = 1;
         bs(b, ",\"conduct\":{");
-        for (int i = 0; i < 8; i++) { bs(b, i ? ",\"" : "\""); bs(b, CONDUCT[i]); bs(b, "\":"); bi(b, tr->conduct[i]); }
+        for (int i = 0; i < CD_N; i++) { bs(b, i ? ",\"" : "\""); bs(b, CONDUCT[i]); bs(b, "\":"); bi(b, tr->conduct[i]); }
         bs(b, "}");
         if (tr->disco.n || tr->called.n) {
             bs(b, ",\"disco\":{");
@@ -387,7 +388,7 @@ static void probe_range(Tk *k, int64_t f0, int64_t f1) {
         bs(b, ",\"inv\":"); inv_json(tr, b, &k->pscratch);
         bs(b, ",\"props\":"); props_state(tr, b);
         bs(b, ",\"conduct\":{");
-        for (int c = 0; c < 8; c++) { bs(b, c ? ",\"" : "\""); bs(b, CONDUCT[c]); bs(b, "\":"); bi(b, tr->conduct[c]); }
+        for (int c = 0; c < CD_N; c++) { bs(b, c ? ",\"" : "\""); bs(b, CONDUCT[c]); bs(b, "\":"); bi(b, tr->conduct[c]); }
         bs(b, "},\"disco\":{");
         for (int d = 0; d < tr->disco.n; d++) { if (d) bs(b, ","); bstr(b, tr->disco.v[d].k); bs(b, ":"); nstr(b, tr->disco.v[d].name); }
         bs(b, "},\"pending\":"); bi(b, tr->pending.n);
@@ -542,7 +543,7 @@ char *tk_json(void *h, int64_t *len) {
     bs(b, "],\"sessions\":["); HAND(k->sessions);
     bs(b, "],\"lvmsgs\":["); HAND(k->lvmsgs);
     bs(b, "],\"conduct\":{");
-    for (int i = 0; i < 8; i++) { bs(b, i ? ",\"" : "\""); bs(b, CONDUCT[i]); bs(b, "\":"); bi(b, tr->conduct[i]); }
+    for (int i = 0; i < CD_N; i++) { bs(b, i ? ",\"" : "\""); bs(b, CONDUCT[i]); bs(b, "\":"); bi(b, tr->conduct[i]); }
     bs(b, "},\"disco\":{");
     for (int i = 0; i < tr->disco.n; i++) { if (i) bs(b, ","); bstr(b, tr->disco.v[i].k); bs(b, ":"); nstr(b, tr->disco.v[i].name); }
     bs(b, "},\"called\":{");

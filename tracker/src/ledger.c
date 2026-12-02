@@ -11,6 +11,7 @@
 #define NMON ((int)(sizeof MON_CLASS / sizeof *MON_CLASS))
 #define NDIFF ((int)(sizeof MON_DIFF / sizeof *MON_DIFF))
 
+static const MonClass *mon(S name);
 static const MonDiff *diff_of(S name) {
     for (int i = 0; i < NDIFF; i++) if (seqc(name, MON_DIFF[i].name)) return &MON_DIFF[i];
     return NULL;
@@ -574,6 +575,47 @@ static int meal_value(Arena *a, S what, const char *race, int *reqtime) {
     if (race && !strcmp(o->name, "lembas wafer")) nut += !strncmp(race, "Elf", 3) ? nut / 4 : !strncmp(race, "Orc", 3) ? -nut / 4 : 0;
     else if (race && !strcmp(o->name, "cram ration") && !strncmp(race, "Dwa", 3)) nut += nut / 6;
     return nut;
+}
+
+/* mondata.h vegan() / vegetarian(): blobs, jellies, fungi, vortices, lights, elementals but the stalker, golems but the
+   flesh and leather ones, ghosts and shades are vegan; puddings but the black one are vegetarian besides */
+static int mon_vegan(const MonClass *c) {
+    switch (c->sym) {
+    case 'b': case 'j': case 'F': case 'v': case 'y': case ' ': return 1;
+    case 'E': return strcmp(c->name, "stalker") != 0;
+    case '\'': return strcmp(c->name, "flesh golem") != 0 && strcmp(c->name, "leather golem") != 0;
+    }
+    return 0;
+}
+static int mon_vegetarian(const MonClass *c) { return mon_vegan(c) || (c->sym == 'P' && strcmp(c->name, "black pudding") != 0); }
+static int mon_breaks(const MonClass *c) { return !c ? 2 : mon_vegan(c) ? 0 : mon_vegetarian(c) ? 1 : 2; }
+
+/* eat.c eating_conducts, doeat: what a meal breaks (0 nothing, 1 the vegan conduct, 2 the vegetarian one too): a corpse, a
+   glob or a tin's meat by its monster; of the other food, the flesh (an egg is vegetarian), and pancakes, fortune cookies,
+   cream pies, candy bars and royal jelly are not vegan */
+int meal_breaks(Arena *a, S what) {
+    S name;
+    if (!what.p || !what.n || has_sub(what, "spinach")) return 0;
+    if (has_sub(what, " meat")) {
+        S w = what;
+        for (int i = 0; i < (int)(sizeof TINS / sizeof *TINS); i++)
+            if (startsc(w, TINS[i].txt)) { w = sub(w, (int) strlen(TINS[i].txt) + 1, w.n); break; }
+        int k = sfind(w, sc(" meat"), 0);
+        return mon_breaks(k > 0 ? mon(sub(w, 0, k)) : NULL);
+    }
+    if (corpse(what, &name)) return mon_breaks(mon(name));
+    int k = sfind(what, sc("glob of "), 0);  /* "a small glob of gray ooze": the pudding */
+    if (k >= 0) return mon_breaks(mon(sub(what, k + 8, what.n)));
+    Name d;
+    dn_parse(a, what, &d);
+    const Obj *o = d.base.p && d.base.n ? dn_obj_lookup(a, d.base) : NULL;
+    if (!o || o->cls != '%') return 0;
+    if (!strcmp(o->name, "egg")) return 1;
+    if (!strcmp(o->name, "meatball") || !strcmp(o->name, "meat ring") || !strcmp(o->name, "meat stick")
+        || !strcmp(o->name, "huge chunk of meat") || !strcmp(o->name, "tripe ration")) return 2;
+    if (!strcmp(o->name, "pancake") || !strcmp(o->name, "fortune cookie") || !strcmp(o->name, "cream pie")
+        || !strcmp(o->name, "candy bar") || !strcmp(o->name, "lump of royal jelly")) return 1;
+    return 0;
 }
 
 /* a meal under way or stopped before its end: the item (its letter, '@' the floor, 0 unknown) and what it is, its full

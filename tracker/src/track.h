@@ -40,6 +40,7 @@ typedef struct Sel {
     int64_t f, turn, removed_n, mix;
     TItem *removed;
     S learned; /* the type an identifying message named before the choice was known (ident.c) */
+    int meal_pending; /* an eat answered, its item not yet known: the food conducts wait for it (meal_counted) */
 } Sel;
 typedef struct { Sel *sel; int64_t n, f; S why; } Pending;
 
@@ -105,7 +106,7 @@ typedef struct Tracker {
     int64_t identify, adjust_bumped, poly_f, poly_turn;  /* frames, NONE */
     VEC(S) disco_doubt;
     int64_t n_msgs, ended, end_f, type_inventory, ac_at_prompt, score_ok, maxdepth;
-    int conduct[8];
+    int conduct[14]; /* CD_N */
     WinCont win_cont;
     CtxCont container;
     TakeView take_view;
@@ -158,6 +159,8 @@ void learn_rename(Tracker *tr, TItem *old, TItem *new);
 void rename_item(Tracker *tr, TItem *it, S base, S called);
 void learn_type(Tracker *tr, S appearance, S name, S why);
 void known_type(Tracker *tr, S name);
+void meal_counted(Tracker *tr, Sel *s);   /* windows.c: the food conducts of an eat whose item is known */
+void meal_breaks_count(Tracker *tr, S what);
 void call_type(Tracker *tr, S appearance, S name);
 int cont(Tracker *tr, CRef c, Cont *o);
 int cref_eq(const CRef *a, const CRef *b);
@@ -184,13 +187,13 @@ void on_panel(Tracker *tr, Panel *p);
 int prompt(Tracker *tr, Msg *m, S t);
 void floor_answer(Tracker *tr, S t);
 void after_answer(Tracker *tr, Msg *m);
-void tin_done(Tracker *tr, int eaten);
+void tin_done(Tracker *tr, int eaten, S x);  /* x: the message that ended it */
 int expand_letters(S s, uint8_t *out, int *hands);
 int in_use(Tracker *tr, S text);
 int text_cls(Tracker *tr, S text);
 
 enum { COND_HALLU = 9 };  /* index in the status conditions (frames.c) */
-enum { CD_WISHES, CD_PRAYERS, CD_ATE, CD_READ, CD_POLYSELF, CD_GENOCIDES, CD_ARTIFACT_WISHES, CD_ENGRAVED_ELBERETH };
+enum { CD_WISHES, CD_PRAYERS, CD_ATE, CD_READ, CD_POLYSELF, CD_GENOCIDES, CD_ARTIFACT_WISHES, CD_ENGRAVED_ELBERETH, CD_KILLS, CD_LITERATE, CD_WEAPHIT, CD_GNOSTIC, CD_UNVEGAN, CD_UNVEGETARIAN, CD_N };
 
 /* ---- props.c, luck.c */
 void props_new(Tracker *tr);

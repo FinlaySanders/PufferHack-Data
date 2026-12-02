@@ -232,3 +232,10 @@ snap_HEDGE	[?/]|\b(?:not?|non|or|maybe)\b|!\w
 # a monster's use or throw of an item in view, and a thrown potion breaking: the item's look (ident.c discovery_check)
 disco_MONUSE	^(?:[Tt]he )?(.+) (?:drinks|reads|throws|hurls|zaps(?: (?:him|her|it)self with)?) (?:a|an|the|\d+) (.+)!$
 disco_THROWN	^(?:A|An|The) (.+ potions?) (?:shatters|evaporates|breaks)
+# the conducts (rules.c): #turn, a priest's donation prompt, a spellbook's study, reading an item that is no scroll, writing
+conduct_TURN	^Calling upon .+, you chant an arcane formula\.$
+conduct_OFFER	^How much will you offer\?
+conduct_STUDY	^You begin to memorize the runes\.$
+conduct_READ_ITEM	^(?:You read:|It reads:|The wrapper reads: ".*"\.|It is signed:|You feel the (?:embossed words|engraved signature):)$
+conduct_WRITE	^What type of scroll do you want to write\?
+conduct_WRITE_UNKNOWN	^Unfortunately you don't have enough information to go on\.$

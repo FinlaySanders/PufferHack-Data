@@ -24,6 +24,7 @@ struct Luck {
     S sac;
     int has_sac, offer, gem;  /* offer, gem: indices in obs, -1 none */
     int64_t ranged_turn;      /* the turn of the last throw, fire, zap or cast prompt or missile/ray landing: a kill within a turn of it was not melee */
+    int missile_resolved;     /* ... unless the missile already landed ("The dagger hits the gnome."): a kill after that is melee */
     int64_t eat_prompt;       /* the turn of the last prompt that began a meal (the frame before the meal's own) */
     int eat_floor, eat_partial; /* that prompt offered a floor item; it was partly eaten */
 };
@@ -125,6 +126,15 @@ static int word(S s, const char *w) {
     return 0;
 }
 
+/* uhitm.c hmon_hitmon: a hit counts against the weaponless conduct when the wielded item is a weapon or a weapon-tool */
+static int wielding_weapon(Tracker *tr) {
+    EACH(tr, it) if (has_slot(it, W_WEAPON)) {
+        S b = it->d ? dn_singular(&tr->T, it->d->base) : (S){0};
+        return it->c == ')' || (b.p && (seqc(b, "pick-axe") || seqc(b, "unicorn horn") || seqc(b, "grappling hook")));
+    }
+    return 0;
+}
+
 /* the corpse a sacrifice took: the one on the altar the hero said yes to, else the one chosen from the pack */
 static void offered(Tracker *tr, LObs *o) {
     struct Luck *L = tr->luck;
@@ -134,6 +144,7 @@ static void offered(Tracker *tr, LObs *o) {
     if (sac && tr->f - L->sac_f <= 12 && !(s && seqc(s->verb, "sacrifice") && s->f > L->sac_f)) {
         o->has_what = o->has_cands = 1;
         o->what = L->sac; o->ncands = -1;
+        tr->conduct[CD_GNOSTIC]++; /* pray.c dosacrifice: a corpse offered from the altar (one from the pack counts at its prompt) */
         return;
     }
     sel_text(tr, "sacrifice", NULL, o);
@@ -168,14 +179,27 @@ void lk_observe(Tracker *tr, S t) {
        prints only "You kill": it was a melee attack unless a missile, ray or kick ("The dagger hits", "You kick") landed just
        before (within a turn: a --More-- can put the two messages on frames whose status lines differ by one) */
     {
-        if ((startsc(t, "The ") && (has(t, " hits ") || has(t, " hit ") || has(t, " misses ") || has(t, " miss ")))
-            || startsc(t, "You kick ") || startsc(t, "You throw ") || startsc(t, "You shoot ") || startsc(t, "You fire ")
+        /* a missile or ray of the hero's landing: "The dagger hits the gnome.", not a monster's at the hero ("The wand misses you.").
+           A thrown weapon that kills prints only "You kill" (uhitm.c hmon_hitmon), so a kill after a single missile's landing
+           is the hero's next blow, in melee (a Fast hero acts twice a turn); a volley's "The 2nd dagger hits" and a ray's
+           "The bolt of fire hits" may still be killing */
+        int landed = startsc(t, "The ") && (has(t, " hits ") || has(t, " hit ") || has(t, " misses ") || has(t, " miss "))
+                     && !endsc(t, " you.") && !endsc(t, " you!");
+        int ray = landed && (has(t, "bolt of ") || has(t, " ray ") || has(t, "magic missile") || has(t, "spell "));
+        int volley = landed && t.n > 6 && t.p[4] >= '0' && t.p[4] <= '9';
+        if (landed || startsc(t, "You kick ") || startsc(t, "You throw ") || startsc(t, "You shoot ") || startsc(t, "You fire ")
             || startsc(t, "What do you want to throw") || startsc(t, "What do you want to fire") || startsc(t, "What do you want to zap")
-            || startsc(t, "In what direction") || startsc(t, "Choose which spell"))
+            || startsc(t, "In what direction") || startsc(t, "Choose which spell")) {
             L->ranged_turn = tr->turn; /* a killing throw prints only "You kill": the prompt is its sign */
-        if (startsc(t, "You hit ") || startsc(t, "You miss ") || startsc(t, "You just miss") || startsc(t, "You smite ")
-            || ((startsc(t, "You kill ") || startsc(t, "You destroy ")) && !(L->ranged_turn && tr->turn - L->ranged_turn <= 1)))
+            L->missile_resolved = landed && !ray && !volley;
+        }
+        int melee_kill = (startsc(t, "You kill ") || startsc(t, "You destroy ")) && !(L->ranged_turn && tr->turn - L->ranged_turn <= 1 && !L->missile_resolved);
+        if (startsc(t, "You hit ") || startsc(t, "You miss ") || startsc(t, "You just miss") || startsc(t, "You smite ") || melee_kill)
             lk_obs(tr, "attack");
+        /* the conducts (u.uconduct): every kill of the hero's own (mon.c xkilled killcount); a hit with a wielded weapon (a
+           killing blow prints "You kill" in place of "You hit") */
+        if (startsc(t, "You kill ") || startsc(t, "You destroy ")) tr->conduct[CD_KILLS]++;
+        if ((startsc(t, "You hit ") || startsc(t, "You smite ") || melee_kill) && wielding_weapon(tr)) tr->conduct[CD_WEAPHIT]++;
     }
     /* the alignment ledger: a kill names its victim (mon.c xkilled adjusts the record by the monster's worth); the prompt before
        attacking a peaceful names one that was peaceful */

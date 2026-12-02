@@ -406,6 +406,16 @@
    "h_offer"
   ],
   [
+   "You",
+   "conduct_STUDY",
+   "h_study_start"
+  ],
+  [
+   "You",
+   "conduct_READ_ITEM",
+   "h_read_item"
+  ],
+  [
    "Moving:",
    "state_PRINV",
    "h_prinv"
@@ -471,6 +481,11 @@
    "h_missile"
   ],
   [
+   "The",
+   "conduct_READ_ITEM",
+   "h_read_item"
+  ],
+  [
    "What",
    "state_HANDLERS_66_0_0",
    "h_name_one"
@@ -484,6 +499,11 @@
    "What",
    "state_HANDLERS_66_2_0",
    "h_engrave_text"
+  ],
+  [
+   "What",
+   "conduct_WRITE",
+   "h_write_type"
   ],
   [
    "Your",
@@ -544,6 +564,26 @@
    "Wiped",
    "state_HANDLERS_71_0_0",
    "h_genocide"
+  ],
+  [
+   "Calling",
+   "conduct_TURN",
+   "h_turn_undead"
+  ],
+  [
+   "How",
+   "conduct_OFFER",
+   "h_priest_offer"
+  ],
+  [
+   "It",
+   "conduct_READ_ITEM",
+   "h_read_item"
+  ],
+  [
+   "Unfortunately",
+   "conduct_WRITE_UNKNOWN",
+   "h_write_unknown"
   ],
   [
    null,

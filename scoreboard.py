@@ -442,6 +442,8 @@ def item_diff(sc, gid, x, y, disco, where):
     sc.add(f'{where}: erosion', (x['eroded'], x['eroded2']), (y['eroded'], y['eroded2']), gid, note)
     sc.add(f'{where}: erodeproof' + kn(x['rknown']), x['proof'], y['proof'], gid, note)
     sc.add(f'{where}: greased', x['greased'], y['greased'], gid, note)
+    if 'owt' in x and 'owt' in y:  # the engine's weight (quantity, a corpse's species, a container's contents, partly eaten)
+        sc.add(f'{where}: weight', x['owt'], y['owt'], gid, note)
     for k, what in (('bknown', 'knows blessed/cursed'), ('known', 'knows enchantment/charges/contents'), ('dknown', 'has seen'),
                     ('rknown', 'knows proofing')):
         sc.add(f'{where}: hero {what}', x[k], y[k], gid, note)

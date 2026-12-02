@@ -167,6 +167,19 @@ candidates flagged `u`; a later full or class-complete list settles it.
 - Luck and alignment: the messages that move or show Luck, the alignment record and the prayer timeout are collected
   (`luck.c`); `ledger.c` turns them into values at any point (section 5).
 
+### 2.4 The conducts (`u.uconduct`)
+
+Counted as the game counts them, at the message that marks each: kills ("You kill/destroy ...", mon.c xkilled); hits
+with a wielded weapon or weapon-tool ("You hit/smite ...", and a killing blow, which prints only "You kill"; a kill right
+after a throw, fire, zap or cast prompt was that missile's unless the missile already landed, "The dagger hits the
+gnome.", since a killing throw prints no landing — uhitm.c hmon_hitmon); meals begun (the eat prompt answered or the
+floor item's first bite, not a resumed meal; a tin when eaten) and what each breaks (eat.c eating_conducts: a corpse,
+glob or tin's monster by its class, the flesh, eggs, pancakes, cookies, pies, candy, royal jelly), the hunger ledger's
+classifier; literacy (scrolls read, spellbooks studied, engravings but a lone x, shirts and wrappers read, scrolls
+written, fortune cookies); gnostic acts (prayers, every object but coins dropped on an altar, corpses sacrificed, #turn,
+a priest's donation prompt). The engine tier compares each count at every checkpoint; what an agent's ESC at --More--
+hid is the residue.
+
 ## 3. The end of the game (`reconcile.c`)
 
 With a dump, the last state is compared with it: status fields, the inventory letter by letter (presence, type

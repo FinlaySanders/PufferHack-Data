@@ -1,5 +1,6 @@
 /* Windows, the curses inventory panel and prompts. */
 #include "track.h"
+#include "ledger.h"  /* meal_breaks */
 
 static const struct { const char *name; char cls; } CLASS_HEADERS[] = {
     {"Coins", '$'}, {"Weapons", ')'}, {"Armor", '['}, {"Rings", '='}, {"Amulets", '"'}, {"Tools", '('}, {"Comestibles", '%'},
@@ -542,7 +543,22 @@ void floor_answer(Tracker *tr, S t) {
     if (!seqc(fo.verb, "eat")) return;
     if (rx_match(&RX_state_GETOBJ, t, 0, &g) && seqc(rx_group(t, &g, RX_state_GETOBJ__verb), "eat")) return;
     if (rx_match(&RX_state_TIN_START, t, 0, &g)) tr->tin = (Tin){.on = 1, .letter = 0, .floor = 1, .f = tr->f};
-    else if (rx_match(&RX_state_EAT_START, t, 0, &g)) tr->conduct[CD_ATE]++;
+    else if (rx_match(&RX_state_EAT_START, t, 0, &g)) { tr->conduct[CD_ATE]++; meal_breaks_count(tr, fo.what); }
+}
+
+/* the food conducts (eat.c eating_conducts, doeat) of a meal begun: what it breaks, by the hunger ledger's classifier */
+void meal_breaks_count(Tracker *tr, S what) {
+    int br = meal_breaks(&tr->T, what);
+    tr->conduct[CD_UNVEGAN] += br > 0;
+    tr->conduct[CD_UNVEGETARIAN] += br > 1;
+}
+
+/* an eat answered: its conducts once the item is known (now, or when the selection resolves) */
+void meal_counted(Tracker *tr, Sel *s) {
+    TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
+    if (!it || !s->meal_pending) return;
+    s->meal_pending = 0;
+    meal_breaks_count(tr, it->t.p && it->t.n ? it->t : it->d ? it->d->base : (S){0});
 }
 
 static int missile(Tracker *tr, TItem *it) {
@@ -567,8 +583,13 @@ void after_answer(Tracker *tr, Msg *m) {
             tr->tin = tn;
             return;
         }
+        if (!startsc(m->text, "You resume ")) { tr->conduct[CD_ATE]++; s->meal_pending = 1; }  /* a resumed meal ("...the last bite of your meal") is not counted again (eat.c doeat) */
         use_selected(tr, sc("eat"), 1, "eat");
-        if (!startsc(m->text, "You resume your meal")) tr->conduct[CD_ATE]++;  /* a resumed meal is not counted again (eat.c doeat) */
+        meal_counted(tr, s);
+        TItem *fc = s->letter ? inv_get(tr, s->letter) : NULL;
+        if (fc && fc->d && seqc(dn_singular(&tr->T, fc->d->base), "fortune cookie")) tr->conduct[CD_LITERATE]++; /* eat.c: its fortune is read */
+    } else if (seqc(s->verb, "sacrifice")) {
+        tr->conduct[CD_GNOSTIC]++; /* pray.c dosacrifice: a corpse offered counts whatever comes of it */
     } else if (seqc(s->verb, "throw")) {
         if (!s->letter) {
             uint8_t c1[56], m2[56];
@@ -585,10 +606,22 @@ void after_answer(Tracker *tr, Msg *m) {
 }
 
 /* the opened tin is used up (eat.c use_up_tin); eaten breaks the food conduct (eating_conducts) */
-void tin_done(Tracker *tr, int eaten) {
+void tin_done(Tracker *tr, int eaten, S x) {
     Tin tn = tr->tin;
     tr->tin.on = 0;
-    if (eaten) tr->conduct[CD_ATE]++;
+    if (eaten) {
+        tr->conduct[CD_ATE]++;
+        /* eat.c consume_tin "You consume that <how> <monster>." (spinach: "This makes you feel like..."): the meat's monster,
+           the last words that name one, as "<monster> meat" for the classifier */
+        if (startsc(x, "You consume ")) {
+            S w = sub(x, 12, x.n > 12 && x.p[x.n - 1] == '.' ? x.n - 1 : x.n);
+            for (int k = 0; k < w.n; k++)
+                if (k == 0 || w.p[k - 1] == ' ') {
+                    S cand = sub(w, k, w.n);
+                    if (meal_breaks(&tr->T, scat(&tr->T, cand, sc(" meat"))) != 2 || k + 1 >= w.n) { meal_breaks_count(tr, scat(&tr->T, cand, sc(" meat"))); break; }
+                }
+        }
+    }
     if (!tn.on || tn.floor) return;
     if (tn.letter) tr_remove(tr, tn.letter, sc("tin"), 1);
     else {

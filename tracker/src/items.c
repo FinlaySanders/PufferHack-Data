@@ -241,8 +241,11 @@ void set_item(Tracker *tr, TItem *it, S why) {
     /* an object keeps its letter while that is free (invent.c assigninvlet): the same thing back at the letter it left is taken for that object */
     if (gone && (gone->rk || gone->idd) && gone->d && it->d && gone->c == it->c
         && seq(dn_singular(&tr->T, gone->d->base), dn_singular(&tr->T, it->d->base))) { it->rk |= gone->rk; it->idd |= gone->idd; }
-    /* a weapon shows its enchantment iff known (objnam.c doname); on a weapon only ini_inv and fully_identify_obj set it, with rknown */
-    if (it->c == ')' && it->d) it->rk = it->idd = it->d->spe != NONE;
+    /* a weapon or armor shown shows its enchantment iff known (objnam.c doname); on a weapon only ini_inv and fully_identify_obj set it, with rknown */
+    if (it->d && it->k <= K_SEEN_CUT && (it->c == ')' || it->c == '[')) {
+        it->idd = it->d->spe != NONE;
+        if (it->c == ')') it->rk = it->idd;
+    }
     if (old && old->d && it->d && !seq(old->d->base, it->d->base) && seqc(why, "prinv-identify")) learn_rename(tr, old, it);
     if (it->d && !it->d->called.n) { /* a carried item showing its own name is a type the hero knows (objnam.c xname: nn) */
         S b = dn_singular(&tr->T, it->d->base);
@@ -328,7 +331,7 @@ TItem *tr_remove(Tracker *tr, int l, S why, int64_t n) {
         snap->rwhy = why;
         if (has(why, "-absent")) meal_gone(tr, snap);
         tr->recent_removed[letord(l)] = snap;
-        if ((snap->rk || snap->idd) && snap->d && snap->c != ')') tr->lost[tr->nlost++ & 7] = snap;
+        if (snap->d && snap->c != ')' && (snap->rk || (snap->idd && snap->c != '['))) tr->lost[tr->nlost++ & 7] = snap;  /* shown +N tells the rest */
         if (it->in && it->d) {
             BaseKey k = dn_base_key(&tr->A, it->d);
             stash_push(tr, stash_of(tr, &k, 1), (StashEnt){it->in, it->in_partial, 0});

@@ -84,8 +84,9 @@ game seen from its start a letter first shown by a listing or prompt below the f
 (invent.c assigninvlet) holds a kit object; a pick-up at a letter every kit of the role and race fills has joined one.
 Both stay with the letter while the same thing is shown there (same class, and a template, the same base, or an
 appearance and a type that can have it), and return with an object that reads exactly as a known one that left the
-pack. A weapon has both exactly when it shows its enchantment (objnam.c doname: on a weapon only those two functions
-set `known`, and both set `rknown`). What sets an item, strongest first:
+pack. A weapon or armor shown has `idd` exactly when it shows its enchantment (objnam.c doname), a weapon `rk` too (on
+a weapon only those two functions set `known`, and both set `rknown`); armor put on has `idd` (do_wear.c Armor_on and
+the like). What sets an item, strongest first:
 
 1. **Full listings.** An `i` menu with all its pages: listed letters are set exactly and other letters removed. The
    curses perm_invent panel: the same, except when the panel is full (cursinvt.c:86-87), where only letters of

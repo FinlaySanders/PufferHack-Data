@@ -480,6 +480,7 @@ void wear(Tracker *tr, int l, int live) {
     for (int i = 0; i < d->nsfx; i++) worn |= seqc(d->sfx[i], "being worn");
     if (!worn) { sfx_add(tr, d, "being worn"); worn_add(tr, d, W_WORN); }
     slots(tr, d, it->c, it->w, &it->nw);
+    if (it->c == '[') it->idd = 1;  /* do_wear.c Armor_on, Helmet_on...: known is set once the armor is on */
     it->t = dn_render(&tr->A, d, 1);
     it->k = K_MSG;
     changed(tr);

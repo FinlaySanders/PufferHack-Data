@@ -176,6 +176,12 @@ static void on_message(Tracker *tr, Msg *m, int i) {
     Cap c;
     tr->cur_msg = m; tr->cur_i = i;
     tr->n_msgs++;
+    /* asleep or fainted, the hero dreams what is felt, heard or seen (pline.c You_feel, You_hear, You_see: Unaware) */
+    if (startsc(t, "You dream that you ")) {
+        uint8_t *p = aalloc(&tr->A, t.n - 14);
+        memcpy(p, "You ", 4); memcpy(p + 4, t.p + 19, t.n - 19);
+        t = (S){p, t.n - 15};
+    }
     if (rx_match(&RX_state_END_UNDO, t, 0, &c)) tr->ended = NONE;  /* life saved (end.c:1171), or wizard mode declined to die */
     else if (rx_match(&RX_state_END_Q, t, 0, &c) || rx_match(&RX_state_END_MSG, t, 0, &c)) {
         if (tr->ended == NONE) tr->ended = tr->end_f = tr->f;

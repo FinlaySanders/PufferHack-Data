@@ -207,12 +207,12 @@ def at_known(path, kind, value):
 
 
 def status_lines(rec, props):
-    """`status NAME N` for each timed condition the hero is under that no carried item gives (the status line's Blind, Conf,
-    Stun, Deaf, FoodPois, Ill, Hallu, Lev..., the tracker's 'status' and 'timed' sources): N drawn by the game's own odds of the
-    time left (nethack/timeouts.json), seeded by the game and the turn so a start is one state"""
+    """`status NAME N` for each timed condition the hero is under: one a message started (the tracker's 'timed' source), or one
+    of the status line (Blind, Conf, Stun, Deaf, FoodPois, Ill, Hallu, Lev..., its 'status' source) that nothing else gives. N is
+    drawn by the game's own odds of the time left (nethack/timeouts.json), seeded by the game and the turn so a start is one state"""
     out, conds = [], set((rec.get('stats') or {}).get('conds') or ())
     for p, src in sorted(props.items()):
-        if p not in TIMED or not src or not all(s in ('status', 'timed') for s in src):
+        if p not in TIMED or not src or ('timed' not in src and not all(s == 'status' for s in src)):
             continue
         name = p if p != 'sick' else ('foodpois' if 'FoodPois' in conds else 'ill')
         q = TIMEOUTS.get(p) or TIMEOUTS.get('blinded')

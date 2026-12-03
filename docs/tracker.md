@@ -142,7 +142,8 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   (invent.c getobj, do_wear.c inaccessible_equipment); a wear prompt lists the unworn armor whose slot is free
   (do_wear.c canwearobj). Each prompt sets the worn state of what it lists and omits, and the letter that left the
   list is the one worn or taken off. "You finish your dressing maneuver." is said only of armor that takes time to
-  put on (do_wear.c accessory_or_armor_on); "You finish taking off your helm." names the slot (armoroff), "You were
+  put on (do_wear.c accessory_or_armor_on), and an effect message after it ("You feel yourself speed up.", Boots_on)
+  picks the candidate that can be that type; "You finish taking off your helm." names the slot (armoroff), "You were
   wearing <name>." the piece with its enchantment and curse (off_msg), and "You can't.  It is cursed." curses the
   only candidate not known to be otherwise (cursed). Worn armor's enchantment becomes visible ("evident because of
   status line AC", do_wear.c:216/331/450/524/624): the tracker reads it from the AC change, ARM_BONUS = a_ac + spe -
@@ -196,7 +197,9 @@ pending with its candidates flagged `u`; a later full or class-complete list set
 - Role and race level intrinsics from the attrib.c tables at the status line's level, the silent level-1 ones
   included; Knight jumping (u_init.c:709).
 - Gain, loss and proof messages: every catalogue entry with an intrinsic effect, and a few rules the catalogue does
-  not carry (pet eating eat.c:704, cannibalism, sacrificing a pet pray.c:1453, stoning and sliming slowdown).
+  not carry (pet eating eat.c:704, cannibalism, sacrificing a pet pray.c:1453, stoning and sliming slowdown). What
+  the hero dreams while asleep or fainted ("You dream that you feel ...", pline.c You_feel, You_hear, You_see) is read
+  as the message itself.
 - A proof (a resisted ray, a control prompt) or an enlightenment line that no known source explains is recorded as
   `proof` or `enlight`; if unidentified equipment was worn then, it lapses when the equipment changes.
 - Extrinsics from worn armor and accessories whose type is known (objects.c oc_oprop, and the alchemy smock's acid
@@ -207,9 +210,11 @@ pending with its candidates flagged `u`; a later full or class-complete list set
 - Timed conditions the status line never shows come from their messages (source `timed`): vomiting from the countdown's
   texts (timeout.c vomiting_dialogue: 14, 11, 8, 5 and 2 turns left), ended by "You vomit!" or a cure; wounded legs from
   each cause's message (a bear trap, a land mine, a xan's prick, a strained muscle, a fall from a steed), ended by "Your
-  legs feel better.". The agents' ESC hides many ends, so each lapses on its own once the longest duration its cause
-  allows has passed (the catalogue effect's `max`, the countdown's turns left for vomiting), plus a few turns' slack for
-  the status line's lag behind the messages.
+  legs feel better."; see invisible from its potion (potion.c peffects), a drink that tastes like fruit juice and is
+  named so, ends blindness at once ("You can see again.") or shows "You can see through yourself, but you are
+  visible!", for 750 to 849 turns each, or as an intrinsic when blessed. The agents' ESC hides many ends, so each
+  lapses on its own once the longest duration its cause allows has passed (the catalogue effect's `max`, the
+  countdown's turns left for vomiting), plus a few turns' slack for the status line's lag behind the messages.
 - Spells from the spell menu and study messages, with the turn each was learned (a spell is known for 20,000 turns,
   spell.c); skills from #enhance. The kit's spellbooks are spells known from turn 1 (u_init.c ini_inv initialspell): a
   listing that fills a kit template's letter with a "spellbook of X" names one, since a found book shows its type only

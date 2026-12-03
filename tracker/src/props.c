@@ -322,10 +322,29 @@ static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
     }
 }
 
+/* potion.c peffects POT_SEE_INVISIBLE: it tastes like fruit juice, and one not cursed ends blindness at once ("which will
+ * help them identify the potion"); blessed gives the intrinsic, any other rn1(100, 750) more turns */
+static void see_invis_potion(Tracker *tr, S text) {
+    struct Props *P = tr->props;
+    Sel *s = tr->sel;
+    if (!s || s->n_after > 4 || !seqc(s->verb, "drink")) return;
+    TItem *it = s->has_removed && s->removed ? s->removed : s->letter ? inv_get(tr, s->letter) : NULL;
+    int known = it && it->d && seqc(dn_singular(&tr->T, it->d->base), "potion of see invisible");
+    int taste = startsc(text, "This tastes like ") || startsc(text, "Yecch!  This tastes ");
+    int cured = seqc(text, "You can see again.") && tr->cur_i > 0 && startsc(tr->msgs[tr->cur_i - 1]->text, "This tastes like ");
+    if (known ? !taste : !cured && !seqc(text, "You can see through yourself, but you are visible!")) return;
+    S p = sc("see_invis");
+    if (it && it->d && seqc(it->d->buc, "blessed")) { intr(tr, p, SRC_OUTSIDE, 1); return; }
+    int i = timed_at(P, p);
+    int64_t until = (i >= 0 && P->timed.v[i].until > tr->turn ? P->timed.v[i].until : tr->turn + TIMED_SLACK) + 849;
+    if (i < 0) PUSH(P->timed, ((Timed){p, 1, until})); else { P->timed.v[i].msg = 1; P->timed.v[i].until = until; }
+}
+
 /* every message, before the rules take it: the were it names is the candidate biter */
 void props_watch(Tracker *tr, S text) {
     Cap c;
     struct Props *P = tr->props;
+    see_invis_potion(tr, text);
     if (!rx_search(&RX_props_WERE, text, 0, &c)) return;
     P->were = sdup(&tr->A, rx_group(text, &c, 1)); P->were_turn = tr->turn;
     if (P->lycanthropy && startsc(text, "You turn into ")) { P->lycn = P->were; lk_obs_what(tr, "lycn", P->lycn); }  /* were.c you_were: the hero's own species */

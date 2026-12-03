@@ -54,7 +54,12 @@ const char *ident_check(Tracker *tr, S text) {
             }
             /* a type shown by its name is discovered, so one still shown by its look is another type (objnam.c xname) */
             if (nx == 1) { nh = 1; h = x; }
-            if (nh == 1) { resolve_sel_letter(tr, h, sc("ident")); l = h; }
+            if (nh == 1) {
+                resolve_sel_letter(tr, h, sc("ident")); l = h;
+                /* the effect follows "You finish your dressing maneuver." (hack.c unmul: nomovemsg, then afternmv), which named no piece */
+                AcWatch *w = &tr->ac_watch;
+                if (w->on && w->wear && seqc(s->verb, "wear") && memchr(w->cands, h, w->ncands)) wear(tr, h, 1);
+            }
         }
         TItem *it = l ? inv_get(tr, l) : NULL;
         if (!it && s->has_removed && s->removed && s->removed->l == l) it = s->removed;

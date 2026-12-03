@@ -3,7 +3,7 @@
  * oc_oprop, artilist.h); spells and skills. */
 #include "track.h"
 
-typedef struct { const Rx *rx; const char *id; int op, prompt; const char *prop; int value; const char *status; const char *const *list; } PRule;
+typedef struct { const Rx *rx; const char *id; int op, prompt; const char *prop; int value; const char *status; const char *const *list; int max; } PRule;  /* max: the longest the timed property lasts, 0 unbounded */
 typedef struct { const Rx *rx; struct { const char *p; int v; } e[3]; } PExtra;
 typedef struct { const char *who, *prop; int level; } PLevel;
 typedef struct { const Rx *rx; int phrase; const char *res; int g; } EnlPat;
@@ -12,6 +12,11 @@ typedef struct { const char *name; const char *const *props; } PForm;
 
 #define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
 #define WERE_WINDOW 200  /* turns a named were stays the candidate biter */
+#define TIMED_SLACK 3  /* a message's turn can lag the game's by a few (the status line redraws after the hero acts) */
+/* vomiting_dialogue (timeout.c): the turns left when each text shows; the end ("You vomit!") is often behind an ESC */
+static const struct { const char *text; int left; } VOMIT_LEFT[] = {
+    {"mildly nauseated", 14}, {"slightly confused", 11}, {"think straight", 8}, {"incredibly sick", 5}, {"about to vomit", 2},
+    {"gag uncontrollably", 2}, {"about to hurl", 2}};
 #define M(w) (1u << (w))
 static const uint32_t WORN_SLOTS = M(S_BODY) | M(S_SHIELD) | M(S_HELMET) | M(S_GLOVES) | M(S_BOOTS) | M(S_CLOAK) | M(S_SHIRT) | M(S_ARMOR) |
                                    M(W_LEFT_RING) | M(W_RIGHT_RING) | M(S_AMULET);
@@ -22,7 +27,7 @@ static const char *const SRC_NAME[] = {"enlight", "exper", "outside", "proof", "
 static const char *const SKILL_LEVELS[] = {"Restricted", "Unskilled", "Basic", "Skilled", "Expert", "Master", "Grand Master"};
 
 typedef struct { S p; uint8_t src; } Intr;
-typedef struct { S p; int msg; } Timed;  /* msg: from a message, else from the status line */
+typedef struct { S p; int msg; int64_t until; } Timed;  /* msg: from a message, else from the status line; until: lapses after this turn (0: no bound) */
 typedef struct { S k, s; int64_t v; } KV2;
 typedef struct { S name, retention, school; int64_t t, wt, well, learned_f, level, fail, f; int has_ret; } Spell;
 typedef struct { S p, sig; } Proof;
@@ -146,7 +151,7 @@ static S form_name(Tracker *tr, S part) {
 void props_conditions(Tracker *tr, const Status *st) {
     struct Props *P = tr->props;
     for (int i = P->timed.n - 1; i >= 0; i--) {
-        if (P->timed.v[i].msg) continue;
+        if (P->timed.v[i].msg) { if (P->timed.v[i].until && tr->turn > P->timed.v[i].until) DEL(P->timed, i); continue; }
         int k;
         for (k = 0; k < st->nconds; k++) if (COND_PROP[st->conds[k]] && seqc(P->timed.v[i].p, COND_PROP[st->conds[k]])) break;
         if (k == st->nconds) DEL(P->timed, i);
@@ -295,8 +300,11 @@ static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
         /* fall through */
     case PO_timed: {
         int i = timed_at(P, p);
-        if (e->value) { if (i < 0) PUSH(P->timed, ((Timed){p, 1})); else P->timed.v[i].msg = 1; }
-        else if (i >= 0) DEL(P->timed, i);
+        if (e->value) {
+            int64_t until = e->max ? tr->turn + e->max + TIMED_SLACK : 0;
+            if (seqc(p, "vomiting")) for (int k = 0; k < LEN(VOMIT_LEFT); k++) if (has(text, VOMIT_LEFT[k].text)) until = tr->turn + VOMIT_LEFT[k].left + TIMED_SLACK;
+            if (i < 0) PUSH(P->timed, ((Timed){p, 1, until})); else { P->timed.v[i].msg = 1; P->timed.v[i].until = until; }
+        } else if (i >= 0) DEL(P->timed, i);
         break;
     }
     case PO_status: {

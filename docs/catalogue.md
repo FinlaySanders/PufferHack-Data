@@ -424,7 +424,7 @@ Columns: id, message format as printed (wrapper prefix included), 3.6.6 source, 
 | restore_ability | `Wow!  This makes you feel %s!` | potion.c:604 | det | all | attr_restore:  Restore ability potion/spell (great/good/fine?); fountain variant 'Wow!  This makes you feel great!' (fountain.c:236) restores all and is blessed. |
 | restore_ability_bad | `Ulch!  This makes you feel mediocre!` | potion.c:600 | det | all | attr_restore:  Cursed restore ability: nothing restored (identifies it). |
 
-### intrinsic (141 entries)
+### intrinsic (152 entries)
 
 | id | message | src | det | versions | effect / note |
 |---|---|---|---|---|---|
@@ -540,7 +540,7 @@ Columns: id, message format as printed (wrapper prefix included), 3.6.6 source, 
 | stoning | `%s` | timeout.c:103 | det | n/a | status_gain: op=status status=stoned value=True Delayed stoning countdown (status 'Stone'). |
 | strangling | `%s` | timeout.c:244 | det | n/a | status_gain: op=status status=strangled value=True  |
 | unihorn_cursed | `You suddenly feel %s.` | apply.c:1931 | det | all | status_gain:   |
-| vomiting | `You %s` | timeout.c:163 | det | n/a | status_gain:   |
+| vomiting | `You %s` | timeout.c:163 | det | n/a | status_gain: op=timed prop=VOMITING value=True The countdown's texts at 14, 11, 8, 5 and 2 turns left (vomiting_dialogue); the tracker lapses the property by them. |
 | amulet_strangle_off | `You can breathe more easily!` | do_wear.c:834 | det | all | status_loss: op=status status=strangled value=False  |
 | amulet_strangle_off2 | `Your %s is no longer constricted!` | do_wear.c:832 | det | all | status_loss: op=status status=strangled value=False  |
 | blind_end | `You can see again.` | do_wear.c:1193, potion.c:269 | det | all | status_loss: op=status status=blind value=False  |
@@ -549,7 +549,7 @@ Columns: id, message format as printed (wrapper prefix included), 3.6.6 source, 
 | eat_acid_cure | `You have a very bad case of stomach acid.` | eat.c:1646 | det | all | status_loss:   |
 | hallu_end | `Everything %s SO boring now.` | potion.c:366 | det | all | status_loss: op=status status=hallucination value=False  |
 | land | `You land.` | timeout.c:666 | det | all | status_loss:   |
-| legs_better | `Your %s %s better.` | do.c:2008 | det | all | status_loss:  Wounded legs healed (hidden status). |
+| legs_better | `Your %s %s better.` | do.c:2008 | det | all | status_loss: op=timed prop=WOUNDED_LEGS value=False Wounded legs healed (hidden status). |
 | levitate_heavier | `You feel heavier.` | trap.c:3018 | det | all | status_loss:   |
 | levitate_stop | `You float gently to the %s.` | trap.c:3045 | det | all | status_loss: op=status status=levitation value=False  |
 | pray_fix_sick | `You feel in good health again.` | pray.c:518 | det | all | status_loss: op=status status=sick value=False  |
@@ -561,9 +561,20 @@ Columns: id, message format as printed (wrapper prefix included), 3.6.6 source, 
 | stoning_cured2 | `You feel more limber.` | pray.c:345 | det | all | status_loss: op=status status=stoned value=False  |
 | stun_end | `You feel %s now.` | potion.c:92 | det | all | status_loss: op=status status=stun value=False  |
 | unihorn_fix | `This makes you feel %s!` | apply.c:2078 | det | all | status_loss:  Unicorn horn fixed attributes ('better'/'great'). |
-| vomit_cured | `You feel much less nauseated now.` | potion.c:239 | det | all | status_loss:   |
+| vomit_cured | `You feel much less nauseated now.` | potion.c:239 | det | all | status_loss: op=timed prop=VOMITING value=False  |
+| vomit_end | `You %s!` | timeout.c:223 | det | all | status_loss: op=timed prop=VOMITING value=False The countdown's end (vomiting_dialogue case 0). |
+| legs_beartrap | `%s bear trap closes on your %s!` | trap.c:1096 | det | all | timed_gain: op=timed prop=WOUNDED_LEGS value=True  |
+| legs_beartrap_rip | `You rip yourself free of the bear trap!  Ouch!` | apply.c:1764 | det | all | timed_gain: op=timed prop=WOUNDED_LEGS value=True  |
+| legs_beartrap_strain | `You strain your %s, but you're still %s.` | apply.c:1783 | det | all | timed_gain: op=timed prop=WOUNDED_LEGS value=True  |
+| legs_dig_bounce | `Ouch!  %s and %s you!` | dig.c:284 | det | all | timed_gain: op=timed prop=WOUNDED_LEGS value=True  |
+| legs_kick_strain | `Dumb move!  You strain a muscle.` | dokick.c:1261 | det | all | timed_gain: op=timed prop=WOUNDED_LEGS value=True  |
+| legs_landmine | `KAABLAMM!!!  You triggered %s land mine!` | trap.c:1510 | det | all | timed_gain: op=timed prop=WOUNDED_LEGS value=True  |
+| legs_pricked | `%s pricks your %s %s!` | mhitu.c:1233 | det | all | timed_gain: op=timed prop=WOUNDED_LEGS value=True A xan's AD_LEGS: rnd(60 - Dex) turns. |
+| legs_steed_fall | `You %s off of %s!` | steed.c:502 | det | all | timed_gain: op=timed prop=WOUNDED_LEGS value=True  |
 | speed_potion | `You are suddenly moving %sfaster.` | potion.c:945 | det | all | timed_gain: op=timed prop=FAST value=True Potion/spell of speed: TEMPORARY very fast (no intrinsic in 3.6). 'much' = was not Fast. |
 | speed_potion_legs | `Your %s get new energy.` | potion.c:947 | det | all | timed_gain:   |
+| vomiting_rotten_egg | `Ugh.  Rotten egg.` | eat.c:1876 | det | all | timed_gain: op=timed prop=VOMITING value=True  |
+| vomiting_rotten_tin | `You consume rotten %s.` | eat.c:1379 | det | n/a | timed_gain: op=timed prop=VOMITING value=True  |
 | invis_timeout | `You are no longer invisible.` | timeout.c:627 | det | all | timed_loss: op=timed prop=INVIS value=False  |
 | invis_timeout2 | `You can no longer see through yourself.` | timeout.c:627 | det | all | timed_loss: op=timed prop=INVIS value=False  |
 | passes_walls_end | `You feel hemmed in again.` | timeout.c:684 | det | all | timed_loss:   |

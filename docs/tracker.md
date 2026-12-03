@@ -162,6 +162,12 @@ candidates flagged `u`; a later full or class-complete list settles it.
 - Status-line conditions give blinded, deaf, confusion, stunned, halluc, stoned, slimed, strangled, sick, levitation
   and flying. While `HD:` shows, the status title names the polymorph form, whose properties (polyself.c:56-98
   set_uasmon, `nethack/objdata.json forms`) are added with source `form`.
+- Timed conditions the status line never shows come from their messages (source `timed`): vomiting from the countdown's
+  texts (timeout.c vomiting_dialogue: 14, 11, 8, 5 and 2 turns left), ended by "You vomit!" or a cure; wounded legs from
+  each cause's message (a bear trap, a land mine, a xan's prick, a strained muscle, a fall from a steed), ended by "Your
+  legs feel better.". The agents' ESC hides many ends, so each lapses on its own once the longest duration its cause
+  allows has passed (the catalogue effect's `max`, the countdown's turns left for vomiting), plus a few turns' slack for
+  the status line's lag behind the messages.
 - Spells from the spell menu and study messages, with the turn each was learned (a spell is known for 20,000 turns,
   spell.c); skills from #enhance.
 - Luck and alignment: the messages that move or show Luck, the alignment record and the prayer timeout are collected

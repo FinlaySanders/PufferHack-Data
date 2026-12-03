@@ -15987,7 +15987,7 @@
    "cat": "intrinsic",
    "event": "status_gain",
    "scope": "message",
-   "regex": "^You (?P<text>are feeling mildly nauseated\\.|feel slightly confused\\.|can't seem to think straight\\.|feel incredibly sick\\.|are about to vomit\\.)$",
+   "regex": "^You (?P<text>are feeling mildly nauseated\\.|feel slightly confused\\.|can't seem to think straight\\.|feel incredibly sick\\.|are about to vomit\\.|gag uncontrollably\\.|are about to hurl!)$",
    "fields": {
     "text": "str"
    },
@@ -15999,11 +15999,109 @@
    "located": "hint",
    "det": "det",
    "silent": "",
-   "effect": {},
+   "effect": {
+    "op": "timed",
+    "prop": "VOMITING",
+    "value": true
+   },
+   "note": "The countdown's texts at 14, 11, 8, 5 and 2 turns left (vomiting_dialogue); the tracker lapses the property by them.",
+   "versions": {
+    "3.6.6": null,
+    "3.6.7": null
+   },
+   "versions_regex": null
+  },
+  {
+   "id": "vomiting_rotten_egg",
+   "cat": "intrinsic",
+   "event": "timed_gain",
+   "scope": "message",
+   "regex": "^Ugh\\.\\ \\ Rotten\\ egg\\.$",
+   "fields": {},
+   "fmt": "Ugh.  Rotten egg.",
+   "src": [
+    "src/eat.c:1876"
+   ],
+   "src_func": [
+    "fprefx"
+   ],
+   "located": "exact",
+   "det": "det",
+   "silent": "",
+   "effect": {
+    "op": "timed",
+    "prop": "VOMITING",
+    "value": true,
+    "max": 40
+   },
+   "note": "",
+   "versions": {
+    "3.6.6": true,
+    "3.6.7": true
+   },
+   "versions_regex": {
+    "3.6.6": true,
+    "3.6.7": true
+   }
+  },
+  {
+   "id": "vomiting_rotten_tin",
+   "cat": "intrinsic",
+   "event": "timed_gain",
+   "scope": "message",
+   "regex": "^You consume rotten (?P<mon>.+)\\.$",
+   "fields": {
+    "mon": "str"
+   },
+   "fmt": "You consume rotten %s.",
+   "src": [
+    "src/eat.c:1379"
+   ],
+   "src_func": [],
+   "located": "hint",
+   "det": "det",
+   "silent": "",
+   "effect": {
+    "op": "timed",
+    "prop": "VOMITING",
+    "value": true,
+    "max": 24
+   },
    "note": "",
    "versions": {
     "3.6.6": null,
     "3.6.7": null
+   },
+   "versions_regex": null
+  },
+  {
+   "id": "vomit_end",
+   "cat": "intrinsic",
+   "event": "status_loss",
+   "scope": "message",
+   "regex": "^You (?P<how>vomit|hurl chunks)!$",
+   "fields": {
+    "how": "str"
+   },
+   "fmt": "You %s!",
+   "src": [
+    "src/timeout.c:223"
+   ],
+   "src_func": [
+    "vomiting_dialogue"
+   ],
+   "located": "exact",
+   "det": "det",
+   "silent": "",
+   "effect": {
+    "op": "timed",
+    "prop": "VOMITING",
+    "value": false
+   },
+   "note": "The countdown's end (vomiting_dialogue case 0).",
+   "versions": {
+    "3.6.6": true,
+    "3.6.7": true
    },
    "versions_regex": null
   },
@@ -16024,7 +16122,11 @@
    "located": "exact",
    "det": "det",
    "silent": "",
-   "effect": {},
+   "effect": {
+    "op": "timed",
+    "prop": "VOMITING",
+    "value": false
+   },
    "note": "",
    "versions": {
     "3.6.6": true,
@@ -16315,7 +16417,11 @@
    "located": "exact",
    "det": "det",
    "silent": "",
-   "effect": {},
+   "effect": {
+    "op": "timed",
+    "prop": "WOUNDED_LEGS",
+    "value": false
+   },
    "note": "Wounded legs healed (hidden status).",
    "versions": {
     "3.6.6": true,
@@ -16325,6 +16431,273 @@
     "3.6.6": true,
     "3.6.7": true
    }
+  },
+  {
+   "id": "legs_beartrap",
+   "cat": "intrinsic",
+   "event": "timed_gain",
+   "scope": "message",
+   "regex": "^(?P<whose>A|Your) bear trap closes on your (?P<foot>.+)!$",
+   "fields": {
+    "whose": "str",
+    "foot": "str"
+   },
+   "fmt": "%s bear trap closes on your %s!",
+   "src": [
+    "src/trap.c:1096"
+   ],
+   "src_func": [
+    "dotrap"
+   ],
+   "located": "exact",
+   "det": "det",
+   "silent": "",
+   "effect": {
+    "op": "timed",
+    "prop": "WOUNDED_LEGS",
+    "value": true,
+    "max": 19
+   },
+   "note": "",
+   "versions": {
+    "3.6.6": true,
+    "3.6.7": true
+   },
+   "versions_regex": null
+  },
+  {
+   "id": "legs_landmine",
+   "cat": "intrinsic",
+   "event": "timed_gain",
+   "scope": "message",
+   "regex": "^KAABLAMM!!!  You triggered (?P<whose>a|your) land mine!$",
+   "fields": {
+    "whose": "str"
+   },
+   "fmt": "KAABLAMM!!!  You triggered %s land mine!",
+   "src": [
+    "src/trap.c:1510"
+   ],
+   "src_func": [
+    "dotrap"
+   ],
+   "located": "exact",
+   "det": "det",
+   "silent": "",
+   "effect": {
+    "op": "timed",
+    "prop": "WOUNDED_LEGS",
+    "value": true,
+    "max": 75
+   },
+   "note": "",
+   "versions": {
+    "3.6.6": true,
+    "3.6.7": true
+   },
+   "versions_regex": null
+  },
+  {
+   "id": "legs_kick_strain",
+   "cat": "intrinsic",
+   "event": "timed_gain",
+   "scope": "message",
+   "regex": "^Dumb\\ move!\\ \\ You\\ strain\\ a\\ muscle\\.$",
+   "fields": {},
+   "fmt": "Dumb move!  You strain a muscle.",
+   "src": [
+    "src/dokick.c:1261"
+   ],
+   "src_func": [
+    "dokick"
+   ],
+   "located": "exact",
+   "det": "det",
+   "silent": "",
+   "effect": {
+    "op": "timed",
+    "prop": "WOUNDED_LEGS",
+    "value": true,
+    "max": 10
+   },
+   "note": "",
+   "versions": {
+    "3.6.6": true,
+    "3.6.7": true
+   },
+   "versions_regex": {
+    "3.6.6": true,
+    "3.6.7": true
+   }
+  },
+  {
+   "id": "legs_pricked",
+   "cat": "intrinsic",
+   "event": "timed_gain",
+   "scope": "message",
+   "regex": "^(?P<mon>.+) pricks your (?P<side>left|right) (?P<leg>.+)!$",
+   "fields": {
+    "mon": "str",
+    "side": "str",
+    "leg": "str"
+   },
+   "fmt": "%s pricks your %s %s!",
+   "src": [
+    "src/mhitu.c:1233"
+   ],
+   "src_func": [
+    "hitmu"
+   ],
+   "located": "exact",
+   "det": "det",
+   "silent": "",
+   "effect": {
+    "op": "timed",
+    "prop": "WOUNDED_LEGS",
+    "value": true,
+    "max": 57
+   },
+   "note": "A xan's AD_LEGS: rnd(60 - Dex) turns.",
+   "versions": {
+    "3.6.6": true,
+    "3.6.7": true
+   },
+   "versions_regex": null
+  },
+  {
+   "id": "legs_dig_bounce",
+   "cat": "intrinsic",
+   "event": "timed_gain",
+   "scope": "message",
+   "regex": "^Ouch!  Your (?P<tool>.+) bounces? and (?P<hit>hits?) you!$",
+   "fields": {
+    "tool": "str",
+    "hit": "str"
+   },
+   "fmt": "Ouch!  %s and %s you!",
+   "src": [
+    "src/dig.c:284"
+   ],
+   "src_func": [
+    "dig"
+   ],
+   "located": "exact",
+   "det": "det",
+   "silent": "",
+   "effect": {
+    "op": "timed",
+    "prop": "WOUNDED_LEGS",
+    "value": true,
+    "max": 10
+   },
+   "note": "",
+   "versions": {
+    "3.6.6": true,
+    "3.6.7": true
+   },
+   "versions_regex": null
+  },
+  {
+   "id": "legs_beartrap_rip",
+   "cat": "intrinsic",
+   "event": "timed_gain",
+   "scope": "message",
+   "regex": "^You\\ rip\\ yourself\\ free\\ of\\ the\\ bear\\ trap!\\ \\ Ouch!$",
+   "fields": {},
+   "fmt": "You rip yourself free of the bear trap!  Ouch!",
+   "src": [
+    "src/apply.c:1764"
+   ],
+   "src_func": [
+    "jump"
+   ],
+   "located": "exact",
+   "det": "det",
+   "silent": "",
+   "effect": {
+    "op": "timed",
+    "prop": "WOUNDED_LEGS",
+    "value": true,
+    "max": 1499
+   },
+   "note": "",
+   "versions": {
+    "3.6.6": true,
+    "3.6.7": true
+   },
+   "versions_regex": {
+    "3.6.6": true,
+    "3.6.7": true
+   }
+  },
+  {
+   "id": "legs_beartrap_strain",
+   "cat": "intrinsic",
+   "event": "timed_gain",
+   "scope": "message",
+   "regex": "^You strain your (?P<legs>.+), but you're still (?P<stuck>.+)\\.$",
+   "fields": {
+    "legs": "str",
+    "stuck": "str"
+   },
+   "fmt": "You strain your %s, but you're still %s.",
+   "src": [
+    "src/apply.c:1783"
+   ],
+   "src_func": [
+    "jump"
+   ],
+   "located": "exact",
+   "det": "det",
+   "silent": "",
+   "effect": {
+    "op": "timed",
+    "prop": "WOUNDED_LEGS",
+    "value": true,
+    "max": 20
+   },
+   "note": "",
+   "versions": {
+    "3.6.6": true,
+    "3.6.7": true
+   },
+   "versions_regex": {
+    "3.6.6": true,
+    "3.6.7": true
+   }
+  },
+  {
+   "id": "legs_steed_fall",
+   "cat": "intrinsic",
+   "event": "timed_gain",
+   "scope": "message",
+   "regex": "^You (?P<how>fall|are thrown) off of (?P<steed>.+)!$",
+   "fields": {
+    "how": "str",
+    "steed": "str"
+   },
+   "fmt": "You %s off of %s!",
+   "src": [
+    "src/steed.c:502"
+   ],
+   "src_func": [
+    "dismount_steed"
+   ],
+   "located": "exact",
+   "det": "det",
+   "silent": "",
+   "effect": {
+    "op": "timed",
+    "prop": "WOUNDED_LEGS",
+    "value": true,
+    "max": 84
+   },
+   "note": "",
+   "versions": {
+    "3.6.6": true,
+    "3.6.7": true
+   },
+   "versions_regex": null
   },
   {
    "id": "unihorn_fix",

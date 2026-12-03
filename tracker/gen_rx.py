@@ -363,9 +363,9 @@ def props_tab(rx):
             out.append('static const char *const PL_%d[] = {%s, NULL};' % (i, ', '.join(map(cstr, lst))))
         value = bool(ef.get('value')) if op in ('status', 'lycanthropy') else bool(ef.get('value', True))
         prop = ef.get('prop')
-        rows.append('    {&RX_%s, %s, PO_%s, %d, %s, %d, %s, %s},' % (
+        rows.append('    {&RX_%s, %s, PO_%s, %d, %s, %d, %s, %s, %d},' % (
             catname(e), cstr(e['id']), op, e['scope'] == 'prompt', cstr(prop.lower() if prop else None), value,
-            cstr(ef.get('status')), 'PL_%d' % i if lst else 'NULL'))
+            cstr(ef.get('status')), 'PL_%d' % i if lst else 'NULL', ef.get('max', 0)))
     out += ['static const PRule PRULES[] = {'] + rows + ['};', 'static const PExtra PEXTRA[] = {']
     for pat, eff in RULES['props_extra']:
         out.append('    {&RX_%s, {%s}},' % (pat, ', '.join('{%s, %d}' % (cstr(p), v) for p, v in eff)))

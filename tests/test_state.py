@@ -254,3 +254,20 @@ def test_ground_truth_game_with_inventory_checks():
             tot[1] += k is not None
             tot[2] += k is not None and k[0] == c.doname(it['text'])['strip']
     assert tot[1] / tot[0] > 0.99 and tot[2] / tot[0] > 0.85
+
+
+def test_vomiting_and_wounded_legs_timed_by_their_messages():
+    # the countdown's text bounds the time left (5 turns at "incredibly sick" + slack), so a hidden "You vomit!" cannot pin it
+    tl = c.track(game([(b'You are feeling mildly nauseated.', {'turn': 10}), (b'You feel incredibly sick.', {'turn': 19}),
+                       (b'You see here a newt corpse.', {'turn': 24}), (b'You see here a newt corpse.', {'turn': 30})]))
+    seen = [(r['turn'], r['props']['p'].get('vomiting')) for r in tl.rows if 'props' in r]  # a row per change
+    assert (10, ['timed']) in seen and (30, None) in seen and not any(v is None for t, v in seen if 10 < t < 27), seen
+    tl = c.track(game([(b'You are about to vomit.', {'turn': 10}), (b'You vomit!', {'turn': 12})]))
+    assert 'vomiting' not in tl.tracker.props.rows_dict()
+    tl = c.track(game([(b'A bear trap closes on your foot!', {'turn': 10}), (b'Your legs feel better.', {'turn': 20})]))
+    seen = [r['props']['p'].get('wounded_legs') for r in tl.rows if 'props' in r]
+    assert ['timed'] in seen and 'wounded_legs' not in tl.tracker.props.rows_dict()
+    tl = c.track(game([(b'KAABLAMM!!!  You triggered a land mine!', {'turn': 10}), (b'You see here a newt corpse.', {'turn': 80}),
+                       (b'You see here a newt corpse.', {'turn': 100})]))
+    seen = [(r['turn'], r['props']['p'].get('wounded_legs')) for r in tl.rows if 'props' in r]
+    assert (10, ['timed']) in seen and (100, None) in seen and not any(v is None for t, v in seen if 10 < t <= 80), seen

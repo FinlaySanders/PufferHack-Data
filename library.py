@@ -400,7 +400,7 @@ def spec(rec, luck=None, align=None, prayer=None):
         out.append(f"exp {st['exp']}")
     # u.uhunger as the tracker counts it (ledger.c lg_hunger); without a count, the middle of the status's range
     nut = rec.get('nutrition')
-    out.append(f"nutrition {nut if isinstance(nut, int) else NUTRITION.get(st.get('hunger'), 575)}")
+    out.append(f"nutrition {nut if isinstance(nut, int) else NUTRITION.get(st.get('hunger'), 575)}" + (' fainted' if st.get('hunger') == 'Fainted' else ''))
     for k, name in CONDUCT.items():  # the tracker's counts of what it saw: lower bounds
         if (rec.get('conduct') or {}).get(k):
             out.append(f"conduct {name} {rec['conduct'][k]}")

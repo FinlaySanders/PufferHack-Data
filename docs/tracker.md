@@ -144,8 +144,9 @@ candidates flagged `u`; a later full or class-complete list settles it.
     patterns). A type that never became known on use in any trial (booze, acid, restore ability, confuse monster,
     scare monster, 38 in all) keeps no rule, hand-written or not. 13 types become known only by what the map shows
     (teleportation, create monster, digging...) and have no message rule.
-  - `nethack/discovery.json` (`build_discovery.py`): from 400 engine replays with exact truth (`groundtruth/corpus.py
-    400 60 PHDATA/groundtruth_rules`, logs 60-459 of the agent corpus, apart from the scoreboard's 60), the messages
+  - `nethack/discovery.json` (`build_discovery.py`): from 1,500 engine replays with exact truth (`groundtruth/corpus.py
+    1500 60 PHDATA/groundtruth_rules`, logs 60-1559 of the agent corpus, apart from the scoreboard's 60; logs 1560-1699
+    are kept untouched for a final tier), the messages
     shown as a type became known and otherwise only where it was already known: a monster drinking, zapping or
     reading in view, a potion thrown at the hero. A rule marked after_use holds only right after such a use of an
     item whose look can be the type ("The gnome lord looks better." after it drank is healing, after a spell it is

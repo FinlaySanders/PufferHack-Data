@@ -250,7 +250,7 @@ def decode(buf, rows=None, cols=None, mode='settled', gap_ms=5.0, chunk=4096):
 
 
 def _text_call(fn, text):
-    b = text.encode('latin-1') if isinstance(text, str) else text
+    b = (encode(text) or text.encode('latin-1', 'replace')) if isinstance(text, str) else text  # the screen's bytes: cp437 above 0x7F
     f = getattr(lib(), fn)
     f.restype = ctypes.c_void_p
     f.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.POINTER(ctypes.c_int64)]

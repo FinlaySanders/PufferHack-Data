@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # build_discovery.py GROUNDTRUTH_DIR [OUT.json]: the messages that mark a type discovered, learned from engine replays with exact
-# truth (groundtruth/corpus.py: PHDATA/groundtruth_rules, logs 60-459 of the trained-agent corpus, apart from the 60 the
+# truth (groundtruth/corpus.py: PHDATA/groundtruth_rules, logs 60-1559 of the trained-agent corpus, apart from the 60 the
 # scoreboard measures). A discovery is a type new in the hero's truth (ph_hero_dump's disco lines) at the end of a turn; the
 # messages the tracker read in that turn and the one before are its candidates, in the tracker's own splitting
 # (tracker/binding.py split_parts), with numbers, monster names and unidentified appearances generalised. A message becomes a
@@ -42,6 +42,13 @@ def use_class(p):
     m = USE_RX.match(p)
     look = m and (m.group(1) or m.group(2))
     return next((c for w, c in USE_CLASS if look and w in look), None)
+
+
+def names_type(names, o):
+    """the message showed the type's own name or look ("A dwarvish cloak; you sold it for 8 gold pieces."): the name is what
+    tells, not the message, so it is no rule for the type (the template would stand for any sale)"""
+    own = {x.rstrip('s') for x in (OBJ.get(o, {}).get('name'), OBJ.get(o, {}).get('desc')) if x}
+    return any(re.sub(r'^pair of ', '', n).rstrip('s') in own for n in names)
 NOISE = re.compile(r'^(?:You see here|There is|There are|You hear|Count:|What do you want|In what direction|Really|Call |Hello|Welcome|.* - |.*\? \[|[A-Z][a-z]+ (?:drops|picks up|eats|is killed|misses|bites|yowls|barks|whinnies|growls|moves|swings|hits|begins|stops|turns|jumps))')
 MIN_HITS = 3
 FULL = {'!': 'potion of ', '?': 'scroll of ', '/': 'wand of ', '=': 'ring of ', '+': 'spellbook of '}
@@ -86,7 +93,7 @@ def one(dd):
             events += [(t, o) for o in d - prev]
         known[t], prev = d, d
     g = binding.process(glob.glob(dd + '/*.ttyrec.bz2')[0])
-    msgs, used, hero = collections.defaultdict(set), collections.defaultdict(set), set()
+    msgs, used, named, hero = collections.defaultdict(set), collections.defaultdict(set), collections.defaultdict(set), set()
     last = max(known) if known else 0  # the last turn's own discoveries are never dumped (replay.c stops at the game's end)
     recent = []  # (turn, class) of the last use messages: a message's use context is the nearest within 8 messages
     for m in g.messages:
@@ -99,13 +106,14 @@ def one(dd):
                 elif p and not NOISE.match(p):
                     tm = template(p)
                     msgs[m['turn']].add(tm)
+                    named[(m['turn'], tm)] |= {x.group(0) for rx in (ARM_RX, WEP_RX, OBJ_RX) for x in rx.finditer(p)}
                     if any(h.match(p) for h in HERO_USE):
                         hero.add(tm)  # what the hero's own use says: the prompt-gated rules' business (identify.json)
                     ctx = next((cc for (tt, cc) in reversed(recent) if tt >= m['turn'] - 1), None)
                     if ctx:
                         used[(m['turn'], tm)].add(ctx)
                 recent = recent[-8:]
-    return events, known, dict(msgs), dict(used), hero
+    return events, known, dict(msgs), dict(used), dict(named), hero
 
 
 def main(gdir, out):
@@ -120,8 +128,8 @@ def main(gdir, out):
     # monster); a rule that holds only after a use of its class is marked after_use. A message the hero's own use says
     # (identify.json) is only accepted after a use: there the prompt-gated rules decide, and a spell can say the same
     newhits = collections.defaultdict(collections.Counter)
-    hero = set().union(*(h for _, _, _, _, h in games))
-    for events, known, msgs, used, _ in games:
+    hero = set().union(*(h for *_, h in games))
+    for events, known, msgs, used, named, _ in games:
         new = collections.defaultdict(set)   # messages at t or t-1 explain a discovery at t
         for t, o in events:
             new[t].add(o); new[t - 1].add(o)
@@ -132,6 +140,8 @@ def main(gdir, out):
                 for c in (0, *used.get((t, m), ())):
                     shown[(m, c)] += 1
                     for o in new.get(t, ()):
+                        if names_type(named.get((t, m), ()), o):
+                            continue
                         if c == 0 or OBJ.get(o, {}).get('cls') == c:
                             hits[(m, c)][o] += 1
                             newhits[(m, c)][o] += 1
@@ -156,8 +166,8 @@ def main(gdir, out):
                   'after_use': [a for _, _, _, a in sorted(v, key=lambda x: -x[1])]}
            for name, v in sorted(rules.items())}
     json.dump(res, open(out, 'w'), indent=1, sort_keys=True)
-    total = sum(len(ev) for ev, _, _, _, _ in games)
-    covered = sum(1 for ev, known, msgs, used, _ in games for t, o in ev if o in OBJ and any(m in (msgs.get(t, set()) | msgs.get(t - 1, set())) for m, _, _, _ in rules.get(full_name(OBJ[o]), ())))
+    total = sum(len(ev) for ev, *_ in games)
+    covered = sum(1 for ev, known, msgs, *_ in games for t, o in ev if o in OBJ and any(m in (msgs.get(t, set()) | msgs.get(t - 1, set())) for m, _, _, _ in rules.get(full_name(OBJ[o]), ())))
     print(f'{len(games)} games, {total} discoveries after the start, {covered} with a rule message ({100 * covered / max(1, total):.1f}%); {len(res)} types, {sum(len(v["patterns"]) for v in res.values())} patterns')
     return res, games
 

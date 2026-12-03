@@ -79,6 +79,13 @@ def test_split_parts_joins_single_messages():
     assert split_parts('"Doth pain excite thee?  Wouldst thou prefer the whip?"') == \
         ['"Doth pain excite thee?  Wouldst thou prefer the whip?"']
     assert split_parts('You steal:  q - a puce potion.') == ['You steal:  q - a puce potion.']
+
+
+def test_split_parts_takes_cp437_screen_characters():
+    # an engrave prompt echoing an agent's 8-bit keys (groundtruth_rules g000763 turn 5514): screen byte 0xF0 shows as U+2261
+    t = 'What do you want to write in the dust here? 20sH20s≡y'
+    assert split_parts(t) == [t]
+    assert split_parts('Café au lait.  You hit it.') == ['Café au lait.', 'You hit it.']
     assert split_parts('You read: "|    n".  You hit it.') == ['You read: "|    n".', 'You hit it.']
     assert split_parts('Mmm, tripe... not bad!  You finish eating the tripe ration.') == \
         ['Mmm, tripe... not bad!', 'You finish eating the tripe ration.']

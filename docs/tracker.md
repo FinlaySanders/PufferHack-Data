@@ -469,10 +469,12 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   sitting begins at its prompt on what is left of the item (rotten food halved, a rotten corpse quartered), its time
   rounddiv(eating time x left / nutrition), each bite left / time; a finished meal gives exactly time x bite, never the
   remainder; a stopped one the bites its moves had time for, one a hero move from the prompt (a Fast hero's extra moves
-  are a hidden draw: the count is then the likeliest, and the meal's end makes its total exact); "You resume your meal."
+  are a hidden draw: the count is then the likeliest the status's range allows, and the meal's end makes its total
+  exact); "You're having a hard time getting all of it down." is the bite that reached 1500; "You resume your meal."
   goes on with the same meal, another prompt on the item begins a new one on what is left; a race's lembas and cram
-  modifiers. A finished meal on a partly eaten item took the time its rest needed, which picks the piece among the
-  hero's partly eaten items of that name (the prompt's answer is not on the screen). A prayer that fixes hunger ("Your
+  modifiers. A meal on a partly eaten item, finished or stopped, took time its rest allowed, which picks the piece
+  among the hero's partly eaten items of that name, else the item's whole bites that fit (the prompt's answer is not
+  on the screen). A spell spends its hunger by the power it dropped (spell.c), not a drop with a level lost (exper.c losexp). A prayer that fixes hunger ("Your
   stomach feels content.", or Weak to Not hungry within a few turns of praying with no meal) sets 900 as it ends, three
   turns after it began, and a prayer in the shimmering light spends nothing for those turns (pray.c dopray:
   u.uinvulnerable). A hero knocked out by rotten food or fainted spends a turn's first unit one turn in ten (gethungry:

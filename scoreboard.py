@@ -438,8 +438,8 @@ def item_diff(sc, gid, x, y, disco, where):
     sc.add(f'{where}: quantity', x['quan'], y['quan'], gid, note)
     sc.add(f'{where}: blessed/cursed' + kn(x['bknown']), x['buc'], y['buc'], gid, note)
     cls = OBJ.get(x['otyp'], {}).get('cls')
-    if cls in ('[', ')', '='):
-        sc.add(f'{where}: enchantment' + kn(x['known']), x['spe'], y['spe'], gid, note)
+    if cls in ('[', ')', '='):  # a ring shows an enchantment only by its type: one of a type unknown is not known (mkobj.c sets known on the rest)
+        sc.add(f'{where}: enchantment' + kn(x['known'] and (cls != '=' or known_type(x, disco))), x['spe'], y['spe'], gid, note)
     elif cls == '/' or (cls == '(' and OBJ.get(x['otyp'], {}).get('charged')):
         sc.add(f'{where}: charges' + kn(x['known']), x['spe'], y['spe'], gid, note)
         sc.add(f'{where}: recharged' + kn(x['known']), x['recharged'], y['recharged'], gid, note)

@@ -204,6 +204,14 @@ def test_alignment_record_from_kills_growls_and_meals(tmp_path):
     r = records([(b'Really attack the watchman? [yn] (n)', {'turn': 30}), (b'The watchman gets angry!', {'turn': 30}),
                  (b'The watch captain gets angry!', {'turn': 30}), (b'You see here a newt corpse.', {'turn': 31})])
     assert r[30] == 8
+    # a kill hidden behind --More--: the experience points rise (xl 2 = 20 points) with no kill message, the victim the monster
+    # the hero's blow landed on last (a lawful's dwarf +4, the cap 10)
+    r = records([(b'You feel guilty.', {'turn': 2}), (b'You feel guilty.', {'turn': 3}), (b'You feel guilty.', {'turn': 4}),
+                 (b'The dagger hits the dwarf.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 21, 'xl': 2}), (b'You see here a newt corpse.', {'turn': 22, 'xl': 2})])
+    assert r[4] == 7 and r[21] == 10
+    r = records([(b'You feel guilty.', {'turn': 2}), (b'You feel guilty.', {'turn': 3}), (b'You feel guilty.', {'turn': 4}),
+                 (b'The dagger hits the dwarf.', {'turn': 20}), (b'You feel more experienced.', {'turn': 21, 'xl': 2}), (b'You see here a newt corpse.', {'turn': 22, 'xl': 2})])
+    assert r[22] == 7
 
 
 def test_pets_followed_from_messages():

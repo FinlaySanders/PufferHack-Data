@@ -166,6 +166,7 @@ static void on_status(Tracker *tr, const Status *st) {
     if (HAS(st, K_XL)) props_level(tr, st->v[K_XL], 0);
     props_conditions(tr, st);
     pt_level(tr);
+    lk_frame(tr);
     if (tr->ac_watch.on) check_ac(tr);
 }
 

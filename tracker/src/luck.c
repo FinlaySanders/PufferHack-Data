@@ -16,7 +16,8 @@ typedef struct {
     int64_t band, more, good_stays, bad_stays, pray, anger, crowned, page, npages;
     int meal, done, let, partial; int64_t t0;  /* meal: a meal observation, done 1 finished 0 stopped, t0 the turn it began (NONE
                                                    unknown); let the item's letter ('@' the floor, 0 unknown); partial: partly eaten */
-    int pet, attacked;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name; growl: the hero's blow landed on it this turn */
+    int pet, attacked, hidden;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
+                                   points; growl: the hero's blow landed on it this turn */
 } LObs;
 
 struct Luck {
@@ -29,13 +30,42 @@ struct Luck {
     int64_t eat_prompt;       /* the turn of the last prompt that began a meal (the frame before the meal's own) */
     int eat_floor, eat_partial; /* that prompt offered a floor item; it was partly eaten */
     S hit_sp[4]; int64_t hit_t[4]; int nhit; /* the last monsters the hero's blows landed on or missed, with the turn */
+    int64_t exp_seen, exp_f, kill_f; int exp_msg; /* the experience points last read and their frame, the last kill message's frame,
+                                                     "You feel more experienced." on this frame: a rise with no kill message is a hidden kill */
 };
 
 void lk_new(Tracker *tr) {
     struct Luck *L = aalloc(&tr->A, sizeof *L);
     memset(L, 0, sizeof *L);
     L->offer = L->gem = -1;
+    L->exp_seen = NONE; L->exp_f = L->kill_f = -1;
     tr->luck = L;
+}
+
+static int add(Tracker *tr, const char *k);
+
+/* a kill the agents' ESC at --More-- hid (mon.c xkilled's message after a volley's hits): the experience points rose on this
+   frame with no kill message since they were last read; the victim is the monster the hero's blow landed on last within
+   the turn (84% right by the record's move in the held-out replays), none when no blow was seen */
+void lk_frame(Tracker *tr) {
+    struct Luck *L = tr->luck;
+    if (!HAS(&tr->stats, K_EXP)) return;
+    int64_t exp = tr->stats.v[K_EXP];
+    if (L->exp_seen != NONE && exp > L->exp_seen && L->kill_f < L->exp_f && !L->exp_msg && tr->ended == NONE) {
+        int i = add(tr, "kill");
+        L->obs.v[i].hidden = 1;
+        S best = {0};
+        int64_t bt = -1;
+        for (int h = 0; h < L->nhit && h < 4; h++) if (L->hit_t[h] >= tr->turn - 1 && L->hit_t[h] >= bt && !seqc(L->hit_sp[h], "it")) { best = L->hit_sp[h]; bt = L->hit_t[h]; }
+        if (best.n) {
+            L->obs.v[i].has_what = 1; L->obs.v[i].what = best;
+            if (best.p[0] >= 'A' && best.p[0] <= 'Z' && !mon_sym(best)) { /* a named pet: "You kill poor X!" was the hidden message */
+                S sp = pt_species(tr, best);
+                if (sp.n) { L->obs.v[i].pet = 1; L->obs.v[i].what = sp; }
+            }
+        }
+    }
+    L->exp_seen = exp; L->exp_f = tr->f; L->exp_msg = 0;
 }
 void lk_free(Tracker *tr) { free(tr->luck->obs.v); }
 void lk_session(Tracker *tr, int si) { tr->luck->s = si; }
@@ -206,6 +236,8 @@ void lk_observe(Tracker *tr, S t) {
     }
     /* the alignment ledger: a kill names its victim (mon.c xkilled adjusts the record by the monster's worth); the prompt before
        attacking a peaceful names one that was peaceful */
+    if (startsc(t, "You kill ") || startsc(t, "You destroy ")) L->kill_f = tr->f;
+    if (startsc(t, "You feel more experienced")) L->exp_msg = 1; /* exper.c pluslvl: points gained with no kill */
     if ((startsc(t, "You kill ") || startsc(t, "You destroy ")) && t.n > 12 && t.p[t.n - 1] == '!') {
         S what = sub(t, startsc(t, "You kill ") ? 9 : 12, t.n - 1);
         int i = add(tr, "kill");
@@ -232,7 +264,7 @@ void lk_observe(Tracker *tr, S t) {
         int i = add(tr, "peace_attack");
         L->obs.v[i].has_what = 1; L->obs.v[i].what = sub(t, startsc(t, "The ") ? 4 : 0, t.n - 12);
     } else if (startsc(t, "The ") && t.n > 8 && t.p[t.n - 1] == '!') { /* or an animal's growl (sounds.c growl_sound) */
-        static const char *const V[] = {" hisses!", " growls!", " roars!", " buzzes!", " squeals!", " screeches!", " neighs!", " wails!", NULL};
+        static const char *const V[] = {" hisses!", " growls!", " roars!", " buzzes!", " squeals!", " screeches!", " neighs!", " wails!", " screams!", NULL};
         for (int v = 0; V[v]; v++)
             if (endsc(t, V[v]) && t.n > 4 + (int) strlen(V[v])) {
                 int i = add(tr, "growl");
@@ -372,6 +404,7 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->has_what) STR("what", o->what);
         if (o->pet) { bs(b, ",\"pet\":"); bi(b, o->pet); }
         if (o->attacked) bs(b, ",\"attacked\":true");
+        if (o->hidden) bs(b, ",\"hidden\":true");
         if (o->has_cands) {
             bs(b, ",\"cands\":");
             if (o->ncands < 0) bs(b, "null");

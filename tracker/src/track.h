@@ -225,6 +225,7 @@ void lk_new(Tracker *tr);
 void lk_free(Tracker *tr);
 void lk_session(Tracker *tr, int si);
 void lk_observe(Tracker *tr, S t);
+void lk_frame(Tracker *tr);               /* luck.c: a frame's status read: a kill hidden behind --More-- shows as experience gained */
 void pi_observe(Tracker *tr, S t);
 void lk_json(Tracker *tr, Buf *b);
 void lk_window(Tracker *tr, Win *w, int final);

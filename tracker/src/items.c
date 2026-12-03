@@ -195,6 +195,7 @@ void set_item(Tracker *tr, TItem *it, S why) {
         if (!tr->ever[letord(l)] && !kit) tr->lastinvnr = let52(l);
         tr->ever[letord(l)] = 1;
     }
+    TItem *gone = old ? NULL : tr->recent_removed[letord(l)];
     tr->recent_removed[letord(l)] = NULL;
     /* u_init.c sets rknown on the kit, identify.c fully_identify_obj on an identified item; the flags stay with the letter
        while the same item is shown there (same class, a template or the same base) */
@@ -204,6 +205,9 @@ void set_item(Tracker *tr, TItem *it, S why) {
         && (!old->d || !it->d || seqc(why, "prinv-identify") || seq(dn_singular(&tr->T, old->d->base), dn_singular(&tr->T, it->d->base)))) {
         it->rk |= old->rk; it->idd |= old->idd;
     }
+    /* an object keeps its letter while that is free (invent.c assigninvlet): the same thing back at the letter it left is taken for that object */
+    if (gone && (gone->rk || gone->idd) && gone->d && it->d && gone->c == it->c
+        && seq(dn_singular(&tr->T, gone->d->base), dn_singular(&tr->T, it->d->base))) { it->rk |= gone->rk; it->idd |= gone->idd; }
     if (old && old->d && it->d && !seq(old->d->base, it->d->base) && seqc(why, "prinv-identify")) learn_rename(tr, old, it);
     if (it->d && !it->d->called.n) { /* a carried item showing its own name is a type the hero knows (objnam.c xname: nn) */
         S b = dn_singular(&tr->T, it->d->base);
@@ -287,6 +291,7 @@ TItem *tr_remove(Tracker *tr, int l, S why, int64_t n) {
     else {
         inv_del(tr, l);
         snap->rwhy = why;
+        if (has(why, "-absent")) meal_gone(tr, snap);
         tr->recent_removed[letord(l)] = snap;
         if (it->in && it->d) {
             BaseKey k = dn_base_key(&tr->A, it->d);

@@ -42,7 +42,7 @@ def run(d, out):
     newest = max([os.path.getmtime(track.BIN)] + [os.path.getmtime(f'{d}/{x}') for x in os.listdir(d)])
     if os.path.exists(summ) and os.path.getmtime(summ) > newest:  # tracked by this build from these recordings already
         return traj, summ
-    q, why = track.phtrack(d, traj, track.version(), summ)
+    q, why = track.phtrack(d, traj, track.version(), summ, *(['--frames'] if os.path.exists(d + '/truth.txt.gz') else []))
     return (traj, summ) if q and not q.get('error') else (None, why or q.get('error'))
 
 
@@ -406,17 +406,18 @@ def parse_dump(lines):
 
 
 def truths(path):
-    """truth.txt.gz (groundtruth/replay.c) -> {turn: the hero at the end of that turn}"""
+    """truth.txt.gz (groundtruth/corpus.py) -> {turn: (the recording's time of the truth's screen, the hero's dump then)}"""
     import gzip
     out, cur = {}, None
     for ln in gzip.open(path, 'rt', errors='replace'):
         if ln.startswith('K '):
-            cur = out[int(ln.split()[2])] = []
+            _, _, turn, at = ln.split()
+            out[int(turn)] = int(at), (cur := [])
         elif ln.startswith('E '):
             cur = None
         elif cur is not None:
             cur.append(ln)
-    return {t: parse_dump(v) for t, v in out.items()}
+    return out
 
 
 def known_type(x, disco):
@@ -511,7 +512,8 @@ def hero_diff(sc, gid, t, b):
 
 def score_engine(d, out):
     """a ground-truth game: the tracker on its recording, a start built from the tracker's state every STEP turns, and
-    each built hero against the real one at that turn (hero_diff)"""
+    each built hero against the real one at that moment (hero_diff): the tracker's state after the very screen the truth
+    was taken at (run: a step for every key), the game waiting for a command on both sides"""
     traj, summ = run(d, out)
     gid = d.rsplit('/', 1)[-1]
     sc = Score()
@@ -521,18 +523,16 @@ def score_engine(d, out):
     tr = truths(d + '/truth.txt.gz')
     it = trajectory.read(traj)
     head = next(it)
-    known, last, rows = set(), None, []  # rows: (turn, the tracker's state at the end of that turn)
+    at = {t: T for T, (t, _) in tr.items() if T % STEP == 0}
+    known, last, rows = set(), None, []  # rows: (turn, the tracker's state when the truth of that turn was taken)
     for _, st in it:
         inv = st.get('inv')
         if inv is not None and inv is not last:
             last = inv
             known |= library.known_types(inv)
         known |= library.known_types([], st.get('disco'))
-        T = st.get('turn')
-        if T in tr and T % STEP == 0:
-            if rows and rows[-1][0] == T:
-                rows.pop()
-            rows.append((T, {**head, **st, 'known': sorted(known)}))
+        if st['t'] in at:
+            rows.append((at[st['t']], {**head, **st, 'known': sorted(known)}))
     os.makedirs(f'{out}/{gid}', exist_ok=True)
     with open(f'{out}/{gid}/manifest.tsv', 'w') as man:
         for T, rec in rows:
@@ -547,7 +547,7 @@ def score_engine(d, out):
         ok = os.path.exists(f'{out}/{gid}/{name}.truth') and '\trc=0\t' in built.get(name, '')
         sc.add('starts: built', True, ok, gid, built.get(name, 'no result')[-200:])
         if ok:
-            hero_diff(sc, f'{gid} t{T}', tr[T], parse_dump(open(f'{out}/{gid}/{name}.truth', errors='replace')))
+            hero_diff(sc, f'{gid} t{T}', parse_dump(tr[T][1]), parse_dump(open(f'{out}/{gid}/{name}.truth', errors='replace')))
     return sc
 
 

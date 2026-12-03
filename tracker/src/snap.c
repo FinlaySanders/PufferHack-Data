@@ -827,6 +827,7 @@ typedef struct { Arena *a; gzFile f; Jv *last; int64_t n; Buf b; int err; } W;
 static void write_step(void *ud, Arena *a, Jv *row, Jv *st, Pt *marks, int nm) {
     W *w = ud;
     jv_set(a, st, "f", jv_get(row, "f") ? jv_get(row, "f") : &JNULL);
+    jv_set(a, st, "t", jv_get(row, "t") ? jv_get(row, "t") : &JNULL);
     Jv *d = jv_obj(a);
     for (int i = 0; i < st->n; i++) {
         S k = st->k[i];

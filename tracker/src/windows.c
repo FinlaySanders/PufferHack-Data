@@ -59,10 +59,26 @@ int expand_letters(S s, uint8_t *out, int *hands) {
 
 /* ---------------------------------------------------------------- listed items */
 
+/* a listed stack fewer than it was, or now partly eaten, or (OTHER) another thing at its letter: the meals still
+   unsettled were of it */
+static void meals_listed(Tracker *tr);
+static void meal_shown(Tracker *tr, TItem *old, TItem *it, int other) {
+    if (!tr->nmeals || !old || !old->d || !it->d) return;
+    if (!seq(dn_singular(&tr->T, old->d->base), dn_singular(&tr->T, it->d->base))) { if (other) meal_gone(tr, old); return; }
+    if (old->q == NONE || it->q == NONE) return;
+    if (it->q == old->q && it->d->partly_eaten && !old->d->partly_eaten) meal_gone(tr, old);
+    for (int64_t k = old->q - it->q; k > 0 && k <= tr->nmeals; k--) meal_gone(tr, old);
+}
+
 static void upsert_listed(Tracker *tr, const Item *x, const char *why) {
     if (letord(x->letter) < 0) return;  /* a menu choice ('* - (list everything)'), not an inventory letter */
     TItem *old = inv_get(tr, x->letter);
-    if (!x->cut) { set_item(tr, mk_item(tr, x->letter, x->text, K_SEEN, x->cls, 0, NONE), sc(why)); return; }
+    if (!x->cut) {
+        TItem *it = mk_item(tr, x->letter, x->text, K_SEEN, x->cls, 0, NONE);
+        meal_shown(tr, old, it, 1);
+        set_item(tr, it, sc(why));
+        return;
+    }
     S raw = rstrip(x->text);
     if (old && old->t.n && starts(old->t, raw)) { old->k = K_SEEN; old->f = tr->f; old->u = 0; return; }
     int sfx_known;
@@ -76,6 +92,7 @@ static void upsert_listed(Tracker *tr, const Item *x, const char *why) {
         memcpy(it->w, old->w, sizeof it->w); it->nw = old->nw;
         it->t = dn_render(&tr->A, it->d, 1);
     }
+    meal_shown(tr, old, it, 0);
     set_item(tr, it, sc(why));
 }
 
@@ -97,6 +114,7 @@ static void listing(Tracker *tr, Win *w, Item **items, int n) {
         memcpy(order, tr->inv.order, no);
         for (int i = 0; i < no; i++) if (!lst->lets[order[i]] && order[i] != '$') tr_remove(tr, order[i], sc("listing-absent"), NONE);
         clear_pending(tr);
+        meals_listed(tr);
         EACH(tr, it) it->u = 0;
         tr->last_full = tr->turn;
     }
@@ -121,6 +139,7 @@ void on_panel(Tracker *tr, Panel *p) {
     if (!p->full) {
         for (int i = 0; i < no; i++) if (!shown[order[i]]) tr_remove(tr, order[i], sc("panel-absent"), NONE);
         clear_pending(tr);
+        meals_listed(tr);
         tr->last_full = tr->turn;
     } else
         for (int i = 0; i < no; i++) {
@@ -544,8 +563,17 @@ void floor_answer(Tracker *tr, S t) {
     tr->floor_offer.on = 0;
     if (!seqc(fo.verb, "eat")) return;
     if (rx_match(&RX_state_GETOBJ, t, 0, &g) && seqc(rx_group(t, &g, RX_state_GETOBJ__verb), "eat")) return;
+    /* a meal may start in silence (eat.c fprefx: a food ration when not hungry), but not without its turn: time moved in
+       the answer's frame */
+    Name d;
+    dn_parse(&tr->T, fo.what, &d);
+    S b = d.base.p ? first_word(d.base) : S0;
+    int moved = tr->f == fo.f + 1 && tr->f < tr->nscenes && tr->scenes[tr->f].turn > tr->scenes[fo.f].turn
+                && !seqc(b, "tin") && !seqc(b, "tins") && !startsc(t, "You resume ");
     if (rx_match(&RX_state_TIN_START, t, 0, &g)) tr->tin = (Tin){.on = 1, .letter = 0, .floor = 1, .f = tr->f};
-    else if (rx_match(&RX_state_EAT_START, t, 0, &g)) { tr->conduct[CD_ATE]++; meal_breaks_count(tr, fo.what); }
+    else if (moved || rx_match(&RX_state_EAT_START, t, 0, &g)) { tr->conduct[CD_ATE]++; meal_breaks_count(tr, fo.what); }
+    else if (!startsc(t, "You resume ")) return;
+    if (tr->sel && seqc(tr->sel->verb, "eat")) tr->sel->stale = 1; /* the meal is the floor's now, not the last selection's */
 }
 
 /* the food conducts (eat.c eating_conducts, doeat) of a meal begun: what it breaks, by the hunger ledger's classifier */
@@ -555,29 +583,69 @@ void meal_breaks_count(Tracker *tr, S what) {
     tr->conduct[CD_UNVEGETARIAN] += br > 1;
 }
 
-/* an eat answered: its conducts once the item is known (now, or when the selection resolves) */
+/* "Blecch!  Rotten food!" (eat.c rottenfood) is never said of a tin, a fortune cookie, or the corpse of a lichen or a
+   lizard, and of a cram ration or a lembas wafer only when cursed */
+static int can_rot(Tracker *tr, TItem *it) {
+    if (!it->d) return 1;
+    S b = dn_singular(&tr->T, it->d->base);
+    if (seqc(b, "cram ration") || seqc(b, "lembas wafer")) return !seqc(it->d->buc, "uncursed") && !seqc(it->d->buc, "blessed");
+    return !seqc(first_word(b), "tin") && !seqc(b, "fortune cookie") && !seqc(b, "lichen corpse") && !seqc(b, "lizard corpse");
+}
+
+/* the conducts of the meal now known, in place of those guessed for it */
+static void meal_settle(Tracker *tr, Sel *s, int br) {
+    int g = s->meal_guess - 1;
+    tr->conduct[CD_UNVEGAN] += (br > 0) - (g > 0);
+    tr->conduct[CD_UNVEGETARIAN] += (br > 1) - (g > 1);
+    s->meal_pending = s->meal_guess = 0;
+}
+
+static S meal_text(TItem *it) { return it->t.p && it->t.n ? it->t : it->d ? it->d->base : (S){0}; }
+
+/* an eat answered: its conducts once the item is known (now, or when the selection resolves). The letter never shown
+   ("Blecch!  Rotten food!"): what most candidates of the prompt would break, until a list tells which went (meal_gone) */
 void meal_counted(Tracker *tr, Sel *s) {
     TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
     if (!it && s->has_removed && s->removed && s->removed->l == s->letter) it = s->removed; /* already eaten up */
     if (!s->meal_pending) return;
-    if (!it) {
-        /* the letter never shown ("Blecch!  Rotten food!"): what every candidate of the prompt breaks alike is broken */
-        int lo = 3, hi = -1;
-        for (int i = 0; i < s->ncands; i++) {
-            TItem *c = inv_get(tr, s->cands[i]);
-            if (!c) continue;
-            int br = meal_breaks(&tr->T, c->t.p && c->t.n ? c->t : c->d ? c->d->base : (S){0});
-            if (br < lo) lo = br;
-            if (br > hi) hi = br;
-        }
-        if (hi < 0 || lo != hi) return;
-        s->meal_pending = 0;
-        tr->conduct[CD_UNVEGAN] += lo > 0;
-        tr->conduct[CD_UNVEGETARIAN] += lo > 1;
+    if (it) { meal_settle(tr, s, meal_breaks(&tr->T, meal_text(it))); return; }
+    if (s->meal_guess) return;
+    int n[3] = {0}, p[3] = {0}, k = 0;
+    for (int i = 0; i < s->ncands; i++) {
+        TItem *c = inv_get(tr, s->cands[i]);
+        if (!c || (s->rotten && !can_rot(tr, c))) continue;
+        int q = c->q == NONE || c->q < 1 ? 1 : (int) c->q, b = meal_breaks(&tr->T, meal_text(c)); /* each object as likely */
+        n[b] += q; k += q;
+        if (c->d && c->d->partly_eaten) p[b] += q;
+    }
+    if (!k) return;
+    int br = n[2] >= n[1] && n[2] >= n[0] ? 2 : n[1] >= n[0] ? 1 : 0;
+    if (n[br] == k) { meal_settle(tr, s, br); return; }
+    meal_settle(tr, s, br);
+    s->meal_pending = 1; s->meal_guess = br + 1;
+    s->meal_part = p[0] + p[1] + p[2] ? (p[2] >= p[1] && p[2] >= p[0] ? 2 : p[1] >= p[0] ? 1 : 0) + 1 : 0;
+    if (tr->nmeals == 4) memmove(tr->meals, tr->meals + 1, 3 * sizeof *tr->meals), tr->nmeals--;
+    tr->meals[tr->nmeals++] = s;
+}
+
+/* the whole pack listed and no candidate of an unsettled meal changed: the meal was of one partly eaten already (eat.c
+   touchfood marks or splits off any other) */
+static void meals_listed(Tracker *tr) {
+    for (int i = 0; i < tr->nmeals; i++) {
+        Sel *s = tr->meals[i];
+        if (s->meal_pending && s->meal_part) meal_settle(tr, s, s->meal_part - 1);
+    }
+    tr->nmeals = 0;
+}
+
+/* a meal whose item was never shown, and a later list with one of its candidates gone or one fewer: that one was eaten */
+void meal_gone(Tracker *tr, TItem *it) {
+    for (int i = 0; i < tr->nmeals; i++) {
+        Sel *s = tr->meals[i];
+        if (!s->meal_pending || !memchr(s->cands, it->l, s->ncands) || (s->rotten && !can_rot(tr, it))) continue;
+        meal_settle(tr, s, meal_breaks(&tr->T, meal_text(it)));
         return;
     }
-    s->meal_pending = 0;
-    meal_breaks_count(tr, it->t.p && it->t.n ? it->t : it->d ? it->d->base : (S){0});
 }
 
 static int missile(Tracker *tr, TItem *it) {
@@ -618,6 +686,20 @@ void after_answer(Tracker *tr, Msg *m) {
             return;
         }
         if (!startsc(m->text, "You resume ")) { tr->conduct[CD_ATE]++; s->meal_pending = 1; }  /* a resumed meal ("...the last bite of your meal") is not counted again (eat.c doeat) */
+        s->rotten = startsc(m->text, "Blecch!  Rotten ");
+        if (s->meal_pending && !s->letter) { /* eat.c fprefx: the first bite's words for some foods, whichever item it was */
+            static const char *const BITES[][2] = {
+                {"Ugh.  Rotten egg.", "egg"}, {"This food really hits the spot", "food ration"}, {"This satiates your ", "food ration"},
+                {"This tripe ration is surprisingly good", "tripe ration"}, {"Mmm, tripe", "tripe ration"}, {"Yak - dog food", "tripe ration"},
+                {"A little goes a long way", "lembas wafer"}, {"!#?&* elf kibble", "lembas wafer"}, {"Core dumped.", "apple"}};
+            for (int i = 0; i < (int)(sizeof BITES / sizeof *BITES); i++) {
+                if (!startsc(m->text, BITES[i][0]) && !(i == 8 && endsc(m->text, " -- core dumped."))) continue;
+                tr->whole_bite = tr->f;
+                if (tr->sel == s && !resolve_sel(tr, sc(BITES[i][1]), sc("eat-name"), 1) && i == 8) resolve_sel(tr, sc("pear"), sc("eat-name"), 1);
+                if (s->meal_pending) meal_settle(tr, s, meal_breaks(&tr->T, sc(BITES[i][1])));
+                break;
+            }
+        }
         meal_counted(tr, s); /* before the item is used up */
         use_selected(tr, sc("eat"), 1, "eat");
         TItem *fc = s->letter ? inv_get(tr, s->letter) : NULL;
@@ -652,7 +734,7 @@ void tin_done(Tracker *tr, int eaten, S x) {
             for (int k = 0; k < w.n; k++)
                 if (k == 0 || w.p[k - 1] == ' ') {
                     S cand = sub(w, k, w.n);
-                    if (meal_breaks(&tr->T, scat(&tr->T, cand, sc(" meat"))) != 2 || k + 1 >= w.n) { meal_breaks_count(tr, scat(&tr->T, cand, sc(" meat"))); break; }
+                    if (meal_breaks(&tr->T, scat(&tr->T, cand, sc(" meat"))) != 2 || !memchr(cand.p, ' ', cand.n)) { meal_breaks_count(tr, scat(&tr->T, cand, sc(" meat"))); break; }
                 }
         }
     }

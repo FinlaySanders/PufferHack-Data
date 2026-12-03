@@ -159,6 +159,7 @@ H(h_prinv) {
         s->displayed = 1;
         if (!s->letter) { s->letter = l; s->how = sc("prinv"); }
     }
+    if (old && old->d && it->d && !display && !base_eq(tr, old->d, it->d)) meal_gone(tr, old); /* its letter was free */
     if (old && old->d && !display && key_eq(tr, old->d, it->d)) {
         if (has_slot(it, W_WEAPON)) ;  /* a pick-up merged into the wielded stack prints no suffix (objnam.c:1186): this shows the stack */
         else if (old->q != NONE) {
@@ -334,28 +335,33 @@ H(h_book_gone) { use_selected(tr, sc("book"), 1, "read"); }
 
 /* ---------------------------------------------------------------- eating */
 
+/* the eat prompt's selection, while a meal can still be its own */
+static Sel *eat_sel(Tracker *tr) { Sel *s = tr->sel; return s && seqc(s->verb, "eat") && !s->stale ? s : NULL; }
+
 H(h_eat_name) {
-    Sel *s = tr->sel;
-    if (s && seqc(s->verb, "eat") && !s->letter) resolve_sel(tr, G(1), sc("eat-name"), 1);
+    Sel *s = eat_sel(tr);
+    static const char *const WHOLE[] = {" is delicious!", " is bland.", " is terrible!", " is gnarly!", " is grody!", " is surprisingly good!", NULL};
+    if (!has(G(1), "corpse") && !has(G(1), "glob of ")) for (int i = 0; WHOLE[i]; i++) if (endsc(t, WHOLE[i])) tr->whole_bite = tr->f;
+    if (s && !s->letter) resolve_sel(tr, G(1), sc("eat-name"), 1);
     lk_bite(tr, G(1)); /* the first bite: the meal begins (the item now resolved, if it could be) */
 }
 
 H(h_eat_yummy) { /* eat.c fprefx "My, this is a yummy <fruit>!": the ledger's bite is lk_observe's */
-    Sel *s = tr->sel;
-    if (s && seqc(s->verb, "eat") && !s->letter) resolve_sel(tr, G(1), sc("eat-name"), 1);
+    Sel *s = eat_sel(tr);
+    if (s && !s->letter) resolve_sel(tr, G(1), sc("eat-name"), 1);
 }
 
 H(h_finish_eating) {
-    Sel *s = tr->sel;
-    lk_meal(tr, G(1), 1, s && seqc(s->verb, "eat") ? s->turn : NONE);
-    if (s && seqc(s->verb, "eat")) resolve_sel(tr, G(1), sc("eat-name"), 1);
+    Sel *s = eat_sel(tr);
+    lk_meal(tr, G(1), 1, s ? s->turn : NONE);
+    if (s) resolve_sel(tr, G(1), sc("eat-name"), 1);
 }
 
 /* an interrupted meal is not used up: a single item stays as 'partly eaten'; one eaten from a stack is split off and
  * re-added under a new letter (eat.c touchfood: splitobj + addinv) */
 static void stop_eating(Tracker *tr, S text) {
-    Sel *s = tr->sel;
-    int eat = s && seqc(s->verb, "eat");
+    Sel *s = eat_sel(tr);
+    int eat = s != NULL;
     /* the hunger ledger: the meal stops, named when the message names it (a floor meal has no selection: "You stop eating.") */
     lk_meal(tr, startsc(text, "You stop eating ") && text.n > 17 ? sub(text, 16, text.n - 1)
             : eat && s->has_removed && s->removed ? s->removed->t : (S){0}, 0, eat ? s->turn : NONE);
@@ -402,8 +408,8 @@ H(h_stop_eating) { stop_eating(tr, m->text); }
 
 /* rotten food knocks you out before the meal starts (eat.c rottenfood, dont_start): the food is not used up */
 H(h_rotten_dark) {
-    Sel *s = tr->sel;
-    if (s && seqc(s->verb, "eat") && s->n_after <= 4) stop_eating(tr, sc("You stop eating."));
+    Sel *s = eat_sel(tr);
+    if (s && s->n_after <= 4) stop_eating(tr, sc("You stop eating."));
 }
 
 /* ---------------------------------------------------------------- wearing and wielding */
@@ -677,10 +683,16 @@ H(h_missile) {
             Name d;
             int nc = 0;
             for (int i = 0; i < s->ncands; i++) if (s->cands[i] != snap->l && inv_get(tr, s->cands[i])) cands[nc++] = s->cands[i];
-            if (find(tr, what, cands, nc, 1, 1, hits, &d) == 1) {
+            int nh = find(tr, what, cands, nc, 1, 1, hits, &d);
+            if (nh == 1) {
                 restore(tr, snap, n, sc("throw-undo"));
                 s->letter = hits[0]; s->how = sc("missile-name");
                 s->removed = tr_remove(tr, hits[0], sc("throw"), n); s->removed_n = n; s->has_removed = 1;
+            } else if (nh > 1) { /* several of that name: which is not told until it is picked back up or missing from a prompt */
+                restore(tr, snap, n, sc("throw-undo"));
+                s->letter = 0; s->how = S0; s->removed = NULL; s->has_removed = 0;
+                memcpy(s->cands, hits, nh); s->ncands = nh;
+                use_selected(tr, sc("throw"), n, "throw");
             }
         }
     }

@@ -99,7 +99,7 @@ static const char *xmap(Arena *a, const char *const (*t)[2], int n, Jv *v, int k
 
 static const char *cstr0(Arena *a, S s) { char *c = aalloc(a, s.n + 1); memcpy(c, s.p, s.n); c[s.n] = 0; return c; }
 
-int gm_track(Gm *g, const char *dir, int64_t max_bytes, int use_dump) {
+int gm_track(Gm *g, const char *dir, int64_t max_bytes, int use_dump, int every) {
     Arena *A = &g->A;
     char path[4096];
     int64_t n;
@@ -136,7 +136,7 @@ int gm_track(Gm *g, const char *dir, int64_t max_bytes, int use_dump) {
     S ver = jv_s(jv_get(gm, "version"));
     GmOpts o = {ver.p ? cstr0(A, ver) : NULL, xmap(A, XROLE, 13, jv_get(gm, "role"), 1), xmap(A, XRACE, 5, jv_get(gm, "race"), 1),
                 xmap(A, XGEN, 2, jv_get(gm, "gender0"), 0), xmap(A, XALIGN, 3, jv_get(gm, "align0"), 0), 0, 1,
-                jv_i(jv_get(gm, "turns"), NONE), use_dump ? g->dump : NULL, NULL, 0};
+                jv_i(jv_get(gm, "turns"), NONE), use_dump ? g->dump : NULL, NULL, 0, every};
     int r = gm_run(g, bufs, lens, ns, &o);
     for (int i = 0; i < ns; i++) free(bufs[i]);
     free(bufs); free(lens);
@@ -153,6 +153,7 @@ int gm_run(Gm *g, uint8_t **bufs, const int64_t *lens, int ns, const GmOpts *o) 
     session_chain(firsts, ns, o->turns, keep);
     void *h = tk_new(o->version, o->wizard, o->ll, o->role, o->race, o->gender, o->align);
     if (o->nprobe) tk_probe(h, o->probe, o->nprobe);
+    if (o->every) tk_every(h);
     Levels *lv = lv_new();
     for (int i = 0; i < ns; i++) {
         if (!keep[i]) continue;
@@ -231,7 +232,7 @@ const char *ct_track(const uint8_t *const *bufs, const int64_t *lens, int n, con
     for (int i = 0; pr && i < pr->n; i++) probe[i] = jv_i(pr->v[i], 0);
     GmOpts go = {ostr(A, o, "version"), ostr(A, o, "role"), ostr(A, o, "race"), ostr(A, o, "gender"), ostr(A, o, "align"),
                  jv_truth(jv_get(o, "wizard")), jv_truth(jv_get(o, "ll")), jv_i(jv_get(o, "turns"), NONE), ostr(A, o, "dump"),
-                 probe, pr ? pr->n : 0};
+                 probe, pr ? pr->n : 0, jv_truth(jv_get(o, "every"))};
     out.n = 0;
     if (gm_run(&g, (uint8_t **)bufs, lens, n, &go) < 0) {
         bs(&out, "{\"error\":"); bstr(&out, sc(g.err)); bs(&out, "}");

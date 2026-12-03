@@ -42,6 +42,9 @@ typedef struct Sel {
     TItem *removed;
     S learned; /* the type an identifying message named before the choice was known (ident.c) */
     int meal_pending; /* an eat answered, its item not yet known: the food conducts wait for it (meal_counted) */
+    int rotten; /* ... and it was rotten food, which some of the candidates cannot be */
+    int meal_guess; /* ... and what was counted for it meanwhile, plus 1 (meal_breaks) */
+    int meal_part; /* ... and what the candidates partly eaten already would break, plus 1 */
     int zap_pending; /* a zap answered, its wand not yet known: the charge waits for it (spend_charge) */
     int map_done; /* scene.c looked at what the map showed of this read */
 } Sel;
@@ -99,10 +102,13 @@ typedef struct Tracker {
     VEC(Stash) stash;
     Sel *sel;
     VEC(Pending *) pending;
+    Sel *meals[4]; /* the meals whose conducts are a guess still */
+    int nmeals;
     TStats stats;
     VEC(S) log;  /* one JSON object each */
     int last_throw;
     int64_t last_throw_f, resume;
+    int64_t whole_bite; /* the frame of a first bite's words that are said only of food not yet bitten (eat.c fprefx) */
     AcWatch ac_watch;
     VEC(Disco) disco;
     VEC(KV) called;
@@ -172,6 +178,7 @@ void rename_item(Tracker *tr, TItem *it, S base, S called);
 void learn_type(Tracker *tr, S appearance, S name, S why);
 void known_type(Tracker *tr, S name);
 void meal_counted(Tracker *tr, Sel *s);   /* windows.c: the food conducts of an eat whose item is known */
+void meal_gone(Tracker *tr, TItem *it);
 void meal_breaks_count(Tracker *tr, S what);
 void call_type(Tracker *tr, S appearance, S name);
 int cont(Tracker *tr, CRef c, Cont *o);
@@ -265,6 +272,7 @@ void *tk_new(const char *version, int wizard, int ll, const char *role, const ch
 void tk_session(void *h, const uint8_t *buf, int64_t n, Levels *lv, int si, int multi);
 char *tk_json(void *h, int64_t *len);  /* the caller frees it; call once, last */
 void tk_free(void *h);
+void tk_every(void *h);  /* a step after every frame, not only at the end of each turn */
 void tk_probe(void *h, const int64_t *frames, int n);  /* the state after the events of these frames into tk_json's probes */
 
 /* ---- rules.c */

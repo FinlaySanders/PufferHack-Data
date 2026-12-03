@@ -25,8 +25,15 @@ struct Luck {
     int64_t s, sac_f;
     S sac;
     int has_sac, offer, gem;  /* offer, gem: indices in obs, -1 none */
-    int64_t ranged_turn;      /* the turn of the last throw, fire, zap or cast prompt or missile/ray landing: a kill within a turn of it was not melee */
+    int ranged;               /* a throw, fire, zap or cast was asked for or landed in this command: a kill after it was not melee */
     int missile_resolved;     /* ... unless the missile already landed ("The dagger hits the gnome."): a kill after that is melee */
+    int64_t msg_f, msg_f0;    /* the frame of the last message, and of the last on a frame before that one */
+    int page, chain;          /* the top line (frames.c Page) of the last message, and whether that message left the command open
+                                 (its --More--, or a question): the first message on a new top line after one that did not is
+                                 another command's, and what was thrown or zapped before it has landed */
+    int blast;                /* an explosion of the hero's making went off in this command: the kills after it are its, no blows */
+    int said;                 /* a blow of this command was told in words of its own: a kill after it is that blow's end */
+    int poison;               /* the last message was "The poison was deadly..." */
     int64_t eat_prompt;       /* the turn of the last prompt that began a meal (the frame before the meal's own) */
     int eat_floor, eat_partial; /* that prompt offered a floor item; it was partly eaten */
     S hit_sp[4]; int64_t hit_t[4]; int nhit; /* the last monsters the hero's blows landed on or missed, with the turn */
@@ -252,30 +259,59 @@ void lk_observe(Tracker *tr, S t) {
     else if (startsc(t, "My, this is a ")) lk_bite(tr, sc("slime mold"));
     else if (startsc(t, "Blecch!  Rotten food!") || startsc(t, "Blecch! Rotten food!")) lk_obs(tr, "rotten"); /* the meal's end names it */
     /* the hunger ledger: each melee attack spends a turn's nutrition again (hack.c overexertion, called by attack()). A kill
-       prints only "You kill": it was a melee attack unless a missile, ray or kick ("The dagger hits", "You kick") landed just
-       before (within a turn: a --More-- can put the two messages on frames whose status lines differ by one) */
+       prints only "You kill": it was a melee attack unless a missile, ray or kick ("The dagger hits", "You kick") landed before
+       it in the same command, or an explosion caught the monster */
     {
+        Msg *m = tr->cur_msg;
+        if (m->src == 0 && m->page != L->page) {
+            if (!L->chain) L->ranged = 0, L->blast = 0, L->said = 0;
+            L->page = m->page;
+        }
+        L->chain = m->more || m->prompt || endsc(t, "?");
+        /* ... as is one after a frame with no message that left the cursor on the hero: the game waited there for a command,
+           and what a prompt before it began came to nothing it had words for (a missile's flight one cell west of the
+           hero leaves the cursor there too, where a recording has a frame for each step of it) */
+        if (tr->f != L->msg_f) { L->msg_f0 = L->msg_f; L->msg_f = tr->f; }
+        if (tr->f > 0 && tr->f <= tr->nscenes && L->msg_f0 != tr->f - 1 && tr->scenes[tr->f - 1].hy >= 0) L->ranged = 0;
+        /* explode.c: a gas spore the hero kills explodes (mon.c xkilled), and "You kill it!" is all an unseen victim prints; a seen
+           one is first "caught in the gas spore's explosion!" */
+        int blast = L->blast;
+        if (seqc(t, "You kill the gas spore!") || has(t, " is caught in the ") || endsc(t, " is hit by a boulder!")) L->blast = 1; /* ... a scroll of earth's boulders (read.c drop_boulder_on_monster) */
         /* a missile or ray of the hero's landing: "The dagger hits the gnome.", not a monster's at the hero ("The wand misses you.").
            A thrown weapon that kills prints only "You kill" (uhitm.c hmon_hitmon), so a kill after a single missile's landing
            is the hero's next blow, in melee (a Fast hero acts twice a turn); a volley's "The 2nd dagger hits" and a ray's
            "The bolt of fire hits" may still be killing */
         int landed = startsc(t, "The ") && (has(t, " hits ") || has(t, " hit ") || has(t, " misses ") || has(t, " miss "))
                      && !endsc(t, " you.") && !endsc(t, " you!");
-        int ray = landed && (has(t, "bolt of ") || has(t, " ray ") || has(t, "magic missile") || has(t, "spell "));
+        int ray = landed && (has(t, "bolt of ") || has(t, " ray ") || has(t, "magic missile") || has(t, "spell ") || startsc(t, "The wand "));
         int volley = landed && t.n > 6 && t.p[4] >= '0' && t.p[4] <= '9';
         if (landed || startsc(t, "You kick ") || startsc(t, "You throw ") || startsc(t, "You shoot ") || startsc(t, "You fire ")
             || startsc(t, "What do you want to throw") || startsc(t, "What do you want to fire") || startsc(t, "What do you want to zap")
             || startsc(t, "In what direction") || startsc(t, "Choose which spell")) {
-            L->ranged_turn = tr->turn; /* a killing throw prints only "You kill": the prompt is its sign */
+            L->ranged = 1; /* a killing throw prints only "You kill": the prompt is its sign */
             L->missile_resolved = landed && !ray && !volley;
         }
-        int melee_kill = (startsc(t, "You kill ") || startsc(t, "You destroy ")) && !(L->ranged_turn && tr->turn - L->ranged_turn <= 1 && !L->missile_resolved);
-        if (startsc(t, "You hit ") || startsc(t, "You miss ") || startsc(t, "You just miss") || startsc(t, "You smite ") || melee_kill)
-            lk_obs(tr, "attack");
+        int kill = startsc(t, "You kill ") || startsc(t, "You destroy ");
+        int melee_kill = kill && !blast && !(L->ranged && !L->missile_resolved);
+        /* uhitm.c hmon_hitmon: a blow told in words of its own has no "You hit", and the "You kill" after it is the same blow: a
+           two-handed one shattering the monster's weapon, a Rogue's from behind, a joust, a boomerang breaking */
+        int said = endsc(t, " from the force of your blow!") || (startsc(t, "You strike ") && endsc(t, " from behind!"))
+                   || startsc(t, "You joust ") || (startsc(t, "As you hit ") && has(t, " breaks into splinters"));
+        int divide = has(t, " divides as you hit it"); /* ... as a pudding dividing has none, and lives */
+        int same = melee_kill && L->said;
+        if (kill) L->said = 0;
+        if (said) L->said = 1;
+        int blow = startsc(t, "You hit ") || startsc(t, "You smite ") || (melee_kill && !same) || said || divide;
+        if (blow || startsc(t, "You miss ") || startsc(t, "You just miss")) lk_obs(tr, "attack");
         /* the conducts (u.uconduct): every kill of the hero's own (mon.c xkilled killcount); a hit with a wielded weapon (a
            killing blow prints "You kill" in place of "You hit") */
-        if (startsc(t, "You kill ") || startsc(t, "You destroy ")) tr->conduct[CD_KILLS]++;
-        if ((startsc(t, "You hit ") || startsc(t, "You smite ") || melee_kill) && wielding_weapon(tr)) tr->conduct[CD_WEAPHIT]++;
+        /* "The poison was deadly...": the hero's poisoned weapon killed with no other message (uhitm.c hmon_hitmon); a
+           monster's that kills another is followed by "X is killed!" (mthrowu.c ohitmon) */
+        int poison = seqc(t, "The poison was deadly...");
+        if (L->poison && (endsc(t, " is killed!") || endsc(t, " is destroyed!"))) tr->conduct[CD_KILLS]--;
+        L->poison = poison;
+        if (kill || poison) tr->conduct[CD_KILLS]++;
+        if (blow && wielding_weapon(tr)) tr->conduct[CD_WEAPHIT]++;
     }
     /* the alignment ledger: a kill names its victim (mon.c xkilled adjusts the record by the monster's worth); the prompt before
        attacking a peaceful names one that was peaceful */

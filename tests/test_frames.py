@@ -138,6 +138,31 @@ def test_tty_menu_window_hides_message_line():
     assert msgs(g) == ['There are several objects here.']
 
 
+# ---------------------------------------------------------------- engine recordings (groundtruth/corpus.py)
+
+def test_engine_recording_in_naos_format(tmp_path):
+    sys.path.insert(0, os.path.join(ROOT, 'groundtruth'))
+    import bz2
+    import corpus
+    recs = [(0, b'You hit it.--More--'), (1, b'\x1b'), (0, b'\x1b7You kill it!--More--'), (3, b' '), (0, b'\x1b8long\r'),
+            (0, b'\nline\nnext'), (2, b'score'), (1, b'h'), (0, b'x')]
+    src, dst = tmp_path / 'nle.ttyrec', tmp_path / 'out.ttyrec.bz2'
+    src.write_bytes(b''.join(struct.pack('<iiIB', 0, 0, len(b), ch) + b for ch, b in recs))
+    dur, at = corpus.nao(str(src), str(dst))
+    data, i, out = bz2.open(dst).read(), 0, []
+    while i < len(data):
+        sec, usec, n = struct.unpack('<iiI', data[i:i + 12])
+        out.append((round(sec - T0 + usec / 1e6, 4), data[i + 12:i + 12 + n]))
+        i += 12 + n
+    # output only; a key and the dismissal of a shown --More-- (channel 3) each a frame's gap; a bare line feed as a
+    # terminal sends it, one split from its carriage return left alone
+    assert out == [(0.0, b'\x1b[?1049h'), (0.0001, b'You hit it.--More--'), (0.2002, b'\x1b7You kill it!--More--'),
+                   (0.4003, b'\x1b8long\r'), (0.4004, b'\nline\r\nnext'), (0.6005, b'x'), (0.8005, b'\x1b[?1049l')]
+    # the time of the screen at each record's end in the engine's file: a key or a dismissal shows nothing new
+    ends = [sum(13 + len(b) for _, b in recs[:k + 1]) for k in range(len(recs))]
+    assert [round(at[e] / 1e6 - T0, 4) for e in ends] == [0.0001, 0.0001, 0.2002, 0.2002, 0.4003, 0.4004, 0.4004, 0.4004, 0.6005]
+
+
 # ---------------------------------------------------------------- NAO games (tests/data)
 
 def _game(name, cache={}):

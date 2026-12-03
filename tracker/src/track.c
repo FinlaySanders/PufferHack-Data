@@ -13,7 +13,7 @@ typedef struct {
     Buf rows, sessions, lvmsgs, einv, tmp, sig, esig, probes, pscratch, epet;
     int64_t *probe;
     uint8_t *probe_done;
-    int nprobe, nprobes;
+    int nprobe, nprobes, every;
     int nrows, nsessions, nlv, kit_seeded, has_einv, has_ekn, has_sig, si, multi;
     int64_t ekn[CD_N + 2], sig_ver, messages, windows, panels;
     Game *g;
@@ -424,6 +424,8 @@ void tk_probe(void *h, const int64_t *frames, int n) {
     k->nprobe = n;
 }
 
+void tk_every(void *h) { ((Tk *)h)->every = 1; }
+
 typedef struct { int64_t f; int order, i; } Ev;
 static int ev_cmp(const void *a, const void *b) {
     const Ev *x = a, *y = b;
@@ -469,11 +471,12 @@ static void session(void *ud, Game *g) {
     for (int64_t i = 0; i < nfr; i++) if (g->turn[i] > maxturn) maxturn = g->turn[i];
     int no_clock = !nfr || maxturn < 0;
     k->has_sig = 0;
-    #define NEXT_CHANGE() while (fc < nfr && g->turn[fc] == g->turn[fc - 1]) fc++
+    #define NEXT_CHANGE() while (!k->every && fc < nfr && g->turn[fc] == g->turn[fc - 1]) fc++
     NEXT_CHANGE();
     while (ei < n || fc < nfr) {
         if (fc < nfr && (ei == n || fc <= ev[ei].f)) {
-            /* the turn counter moves at frame fc: the state after the frames before it is the end of the turn */
+            /* the turn counter moves at frame fc: the state after the frames before it is the end of the turn (tk_every: a
+               step after each frame) */
             if (has_cur && cur_turn >= 0) emit(k, fc - 1, cur_turn);
             cur_turn = g->turn[fc]; has_cur = 1;
             fc++;
@@ -526,7 +529,7 @@ void *tk_new(const char *version, int wizard, int ll, const char *role, const ch
     tr->wizard = wizard; tr->emit_ll = ll;
     tr->hero = (Hero){OPT(role), OPT(race), OPT(gender), OPT(align)};
     #undef OPT
-    tr->ended = tr->end_f = tr->type_inventory = tr->resume = tr->identify = tr->adjust_bumped = tr->poly_f = tr->poly_turn = tr->ac_at_prompt =
+    tr->ended = tr->end_f = tr->type_inventory = tr->resume = tr->whole_bite = tr->identify = tr->adjust_bumped = tr->poly_f = tr->poly_turn = tr->ac_at_prompt =
         tr->last_full = tr->score_ok = tr->maxdepth = NONE;
     tr->turn = tr->f = tr->lastinvnr = -1;
     tr->nalts = tr->ndrop_sel = tr->cur_i = -1;

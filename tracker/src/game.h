@@ -19,10 +19,11 @@ typedef struct {
     const char *dump;         /* the dump to reconcile the end with, NULL none */
     const int64_t *probe;     /* frames to snapshot the tracker at (tests) */
     int nprobe;
+    int every;                /* a step after every frame (an engine recording: one frame for each key) */
 } GmOpts;
 
 /* 0, or -1 with err set ('no recording of this game', 'skipped: N decompressed bytes', ...) */
-int gm_track(Gm *g, const char *dir, int64_t max_bytes, int use_dump);
+int gm_track(Gm *g, const char *dir, int64_t max_bytes, int use_dump, int every);
 int gm_run(Gm *g, uint8_t **bufs, const int64_t *lens, int n, const GmOpts *o);  /* the sessions of one game, in order */
 void gm_free(Gm *g);
 /* the tests' entry (binding.py): recordings in memory and options as JSON -> rows, summary, header, end state, probes */

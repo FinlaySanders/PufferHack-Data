@@ -1,6 +1,12 @@
 /* replay KEYLOG DATDIR WORKDIR OUT [INV]: a recorded game (a PufferHack verify/ key log) played again on PufferHack, with its
    ground truth: OUT/nle.ttyrec, the engine's own recording (NLE ttyrec v3, uncompressed), and OUT/truth.txt.gz, the hero's truth
-   (nle_hero_dump) at the end of every turn of play: a line 'K KEY TURN' and the dump's lines; 'E DONE VIEWS KEYS' last.
+   (nle_hero_dump) the last time in each turn that the game waited for a command: a line 'K KEY TURN POS' (POS: the
+   recording's length then) and the dump's lines; 'E DONE VIEWS KEYS' last. Only then is the truth what the screen has told:
+   at a --More-- the game is already past the message it has yet to print (a kill is counted before "You kill it!"), and
+   at a prompt it is inside a command. A turn that never waited for a command has no truth.
+   The recording shows what a player would have seen: the agents answer --More-- with ESC, which stops the turn's remaining
+   messages, and the engine's show_stopped setting adds those to the recording without touching the game (each top line with
+   its --More-- and a channel 3 record for the dismissal; the turn's last line with neither, standing until the next key).
    INV > 0: an inventory view ('i', every page, then ESC), or every other time the spell menu ('+'), before every INV-th
    key that falls between two commands, as human players look at their pack and spells; a view takes no game time, but should the game part from the logged one the truth is still this
    replay's. groundtruth/corpus.py makes the bundle. */
@@ -28,12 +34,12 @@ static signed char ttycol[NLE_TERM_LI * NLE_TERM_CO];
 
 static char *dump;
 static int dcap = 1 << 22, dlen;
-static long dkey = -1, dturn = -1;
+static long dkey = -1, dturn = -1, dpos;
 
 static void flush(gzFile t)
 {
     if (dkey >= 0) {
-        gzprintf(t, "K %ld %ld\n", dkey, dturn);
+        gzprintf(t, "K %ld %ld %ld\n", dkey, dturn, dpos);
         gzwrite(t, dump, dlen);
     }
     dkey = -1;
@@ -118,6 +124,7 @@ int main(int argc, char **argv)
     S.time_seed_is_set = K.time_set;
     S.true_glyphs = strcmp(K.trueg, "-") != 0;
     S.version = K.version == 367 ? 367 : 0;
+    S.show_stopped = 1;
     O.blstats = bl, O.misc = misc, O.prog_state = prog, O.internal = internal, O.message = msg;
     O.tty_chars = ttyc, O.tty_colors = ttycol, O.tty_cursor = cur;
 
@@ -135,14 +142,22 @@ int main(int argc, char **argv)
             && !nle_in_getpos(c)) {
             c = view(c, views & 1 ? '+' : 'i'); /* the pack, then the spells known, in turn */
             views++;
+            if (dkey >= 0 && !O.done) { /* the turn's last screen is now the one after the view */
+                dpos = ftell(rec);
+                dlen = nle_hero_dump(c, dump, dcap);
+                if (dlen >= dcap)
+                    dlen = dcap - 1;
+            }
         }
-        c = step(c, K.keys[i]); /* as logged: an agent's ESC at --More-- drops the turn's remaining messages, which the tracker
-                                   must then do without (a space instead would page text windows and desync the log) */
+        c = step(c, K.keys[i]); /* as logged (a space at --More-- instead of the agent's ESC would page text windows and
+                                   desync the log) */
         if (O.done || prog[0]) /* over, or in its end-of-game disclosure */
             break;
+        if (misc[0] || misc[1] || misc[2] || nle_in_getpos(c)) /* a prompt, a --More-- or a menu, a position */
+            continue;
         if (bl[NLE_BL_TIME] != dturn)
             flush(t);
-        dkey = i, dturn = bl[NLE_BL_TIME];
+        dkey = i, dturn = bl[NLE_BL_TIME], dpos = ftell(rec);
         dlen = nle_hero_dump(c, dump, dcap);
         if (dlen >= dcap)
             dlen = dcap - 1;

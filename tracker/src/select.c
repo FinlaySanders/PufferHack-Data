@@ -126,6 +126,18 @@ int resolve_sel(Tracker *tr, S text, S how, int xname) {
         }
         if (n > 1 && tr->resume != NONE && tr->f - tr->resume <= 2)
             for (int i = 0; i < ni; i++) if (its[i]->d && its[i]->d->partly_eaten) { hits[0] = its[i]->l; n = 1; break; }
+        if (n > 1 && tr->whole_bite == tr->f) {
+            int k = 0;
+            for (int i = 0; i < ni; i++) if (!(its[i]->d && its[i]->d->partly_eaten)) its[k++] = its[i];
+            if (k) ni = k;
+            if (k == 1) { hits[0] = its[0]->l; n = 1; }
+        }
+        if (n > 1 && seqc(s->verb, "throw")) { /* alike but for one in hand: the spare is the one thrown */
+            int k = 0;
+            for (int i = 0; i < ni; i++) if (!has_slot(its[i], W_WEAPON)) its[k++] = its[i];
+            if (k) ni = k;
+            if (k == 1) { hits[0] = its[0]->l; n = 1; how = scat(&tr->A, how, sc("-spare")); }
+        }
         if (n > 1) {
             int best = 0;
             for (int i = 1; i < ni; i++)

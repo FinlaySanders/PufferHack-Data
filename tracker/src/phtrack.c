@@ -1,6 +1,8 @@
 /* phtrack: a game bundle (ingest.py) through the tracker.
  *   phtrack DIR OUT TRACKER        the game's trajectory to OUT (gzipped, schema 2; TRACKER: the tracker's version, kept
  *                                  in its header) and one line of JSON on stdout: how it went, and the end against the dump
+ *   phtrack DIR OUT TRACKER SUMMARY [--frames]   and the timeline's summary to SUMMARY (scoreboard.py); --frames: a step
+ *                                  after every frame, not one a turn (an engine recording has a frame for each key)
  *   phtrack DIR --check            the end of the game against its dump (check.py): one line of JSON
  *   phtrack DIR --messages         every message of the recordings with its turn, one 'TURN<TAB>TEXT' line each
  *   phtrack DIR --timeline OUT     the rows and summary as JSON (development) */
@@ -62,7 +64,7 @@ static int messages(const char *dir) {
 }
 
 int main(int argc, char **argv) {
-    if (argc < 3) { fprintf(stderr, "usage: phtrack DIR OUT TRACKER [SUMMARY] | phtrack DIR --timeline OUT\n"); return 2; }
+    if (argc < 3) { fprintf(stderr, "usage: phtrack DIR OUT TRACKER [SUMMARY [--frames]] | phtrack DIR --timeline OUT\n"); return 2; }
     if (!strcmp(argv[2], "--messages")) return messages(argv[1]);
     struct timespec t0, t1;
     clock_gettime(CLOCK_MONOTONIC, &t0);
@@ -71,7 +73,7 @@ int main(int argc, char **argv) {
     Jv *q = jv_obj(A);
     jv_set(A, q, "dir", jv_strc(A, argv[1]));
     int check = !strcmp(argv[2], "--check");
-    if (gm_track(&g, argv[1], MAX_BYTES, !check && !has_flag(argc, argv, "--no-dump")) < 0) {
+    if (gm_track(&g, argv[1], MAX_BYTES, !check && !has_flag(argc, argv, "--no-dump"), has_flag(argc, argv, "--frames")) < 0) {
         if (check) { printf("{\"games\":1,\"errors\":1}\n"); fprintf(stderr, "%s %s\n", argv[1], g.err); gm_free(&g); return 0; }
         if (g.game) { jv_set(A, q, "gameid", jv_get(g.game, "gameid")); jv_set(A, q, "id", jv_get(g.game, "id")); }
         jv_set(A, q, "error", jv_strc(A, g.err));

@@ -31,6 +31,7 @@ typedef struct TItem {
 
 typedef struct { Strs *in; uint8_t in_partial; int into, cid; } StashEnt;  /* into: the cid of the container it sits in, 0 none */
 typedef struct { BaseKey k; StashEnt *v; int n, cap; } Stash;
+typedef struct { BaseKey k; StashEnt e; int64_t f; } Astray;  /* a list a listing showed belongs to an alike container */
 
 /* a container named by the game: an inventory letter, or the stash key of one on the floor */
 typedef struct { int kind; uint8_t l; BaseKey k; } CRef;  /* kind 0 none, 1 letter, 2 key */
@@ -141,6 +142,7 @@ typedef struct Tracker {
     TakeView take_view;
     LootSel loot;
     int ncid;
+    VEC(Astray) astray;
     GetObj getobj;
     Listing listing;
     FloorOffer floor_offer;

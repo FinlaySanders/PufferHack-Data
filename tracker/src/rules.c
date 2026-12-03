@@ -362,7 +362,29 @@ static int names_ctx(Tracker *tr, CRef c, S text) {
     if (c.kind == 2) x = c.k;
     else if (c.kind == 1 && inv_get(tr, c.l) && inv_get(tr, c.l)->d) x = dn_base_key(&tr->T, inv_get(tr, c.l)->d);
     else return 1;
-    return dn_base_key_eq(&k, &x) || !seq(k.base, x.base);
+    if (dn_base_key_eq(&k, &x)) return 1;
+    /* an unidentified bag may since have been named by its type */
+    BaseKey k2 = k, x2 = x;
+    k2.base = x2.base = sc("bag");
+    return (seqc(k.base, "bag") || seqc(x.base, "bag")) && dn_base_key_eq(&k2, &x2);
+}
+
+/* of several carried containers of the message's name, none the open menu's: the one put in is not it, and alike ones
+ * with nothing kept inside are one as good as another */
+static CRef alike_container(Tracker *tr, S text, int excl) {
+    int mine, n = 0, l = 0;
+    Name d;
+    dn_parse(&tr->T, drop_the(text, &mine), &d);
+    BaseKey k = dn_base_key(&tr->T, &d);
+    EACH(tr, it) {
+        if (it->l == excl || !it->d || !is_container(tr, it->d->base)) continue;
+        BaseKey x = dn_base_key(&tr->T, it->d);
+        if (!dn_base_key_eq(&k, &x)) continue;
+        if (it->in && it->in->n) return (CRef){0};
+        if (!l) l = it->l;
+        n++;
+    }
+    return n ? (CRef){1, l, {{0}}} : (CRef){0};
 }
 
 H(h_put_in) {
@@ -377,16 +399,28 @@ H(h_put_in) {
         int l = container_letter(tr, G(2), -1);
         c = l ? (CRef){1, l, {{0}}} : (CRef){0};
     }
+    int later = !c.kind;
     if (c.kind && cont(tr, c, &o)) contents_add(tr, c, text);
     Name pd;
     dn_parse(&tr->T, text, &pd);
     loot_mark(tr, 1, &pd, m);
-    if (gold_count(text)) return;
+    if (gold_count(text)) {
+        if (later && (c = alike_container(tr, G(2), 0)).kind && cont(tr, c, &o)) contents_add(tr, c, text);
+        return;
+    }
     uint8_t hits[56], hs[56];
     Name d;
     int n = find(tr, text, NULL, 0, 1, 0, hits, &d), nh = 0;
     for (int i = 0; i < n; i++) if (!(c.kind == 1 && hits[i] == c.l)) hs[nh++] = hits[i];
+    if (nh > 1 && (d.empty || (d.contains != NONE && d.contains > 0))) {  /* a container: the one whose kept list has that count */
+        int64_t want = d.empty ? 0 : d.contains;
+        uint8_t hc[56];
+        int nc = 0;
+        for (int i = 0; i < nh; i++) { TItem *x = inv_get(tr, hs[i]); if (x->in && x->in->n == want) hc[nc++] = hs[i]; }
+        if (nc) { memcpy(hs, hc, nc); nh = nc; }
+    }
     int l = rank(tr, hs, nh, &d, 0, 0);
+    if (later && (c = alike_container(tr, G(2), l)).kind && cont(tr, c, &o)) contents_add(tr, c, text);
     if (!l) { unmatched(tr, text); return; }
     TItem *snap = tr_remove(tr, l, sc("put_in"), quan1(&d));
     Cont po;

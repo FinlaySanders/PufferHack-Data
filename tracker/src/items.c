@@ -200,6 +200,34 @@ static int same_thing(Tracker *tr, const Name *a, const Name *b) {
     return 0;
 }
 
+/* alike containers (same name) are told apart only by the count a listing shows ("containing N items", "empty";
+ * objnam.c doname): a kept list whose size another alike container shows, while this one shows a different count,
+ * was that one's all along (a menu named the container only by its kind) */
+static void astray(Tracker *tr, TItem *it, int64_t n) {
+    BaseKey k = dn_base_key(&tr->A, it->d);
+    if (it->in && it->in->n) {
+        EACH(tr, y) {
+            if (y == it || !y->d || y->f != tr->f || y->d->contains != it->in->n || (y->in && y->in->n)) continue;
+            BaseKey x = dn_base_key(&tr->T, y->d);
+            if (!dn_base_key_eq(&k, &x)) continue;
+            y->in = it->in; y->in_partial = it->in_partial; y->cid = it->cid;
+            it->in = NULL; it->cid = 0;
+            return;
+        }
+        if (n) return;  /* a list short of the count may be partial */
+        PUSH(tr->astray, ((Astray){k, (StashEnt){it->in, it->in_partial, 0, it->cid}, tr->f}));
+        it->in = NULL; it->cid = 0;
+        return;
+    }
+    for (int i = tr->astray.n - 1; i >= 0; i--) {
+        Astray *a = &tr->astray.v[i];
+        if (tr->f - a->f > 3 || a->e.in->n != n || !dn_base_key_eq(&a->k, &k)) continue;
+        it->in = a->e.in; it->in_partial = a->e.in_partial; it->cid = a->e.cid;
+        tr->astray.v[i] = tr->astray.v[--tr->astray.n];
+        return;
+    }
+}
+
 void set_item(Tracker *tr, TItem *it, S why) {
     int l = it->l, kit = seqc(why, "kit") || seqc(why, "status");
     TItem *old = inv_get(tr, l);
@@ -279,6 +307,8 @@ void set_item(Tracker *tr, TItem *it, S why) {
             it->in = src_in; it->cid = cid;
             if (src_partial || (!src_old && n != NONE && n != src_in->n)) it->in_partial = 1;
         }
+        if (it->f == tr->f && n != NONE && it->in && it->in->n != n) astray(tr, it, n);
+        else if (it->f == tr->f && n != NONE && n > 0 && !it->in) astray(tr, it, n);
         if (n == 0 && (!it->in || (it->f == tr->f && it->in->n))) { it->in = strs_new(&tr->A); it->in_partial = 0; }  /* objnam.c doname: "empty" */
         if (n != NONE) { it->has_seen = 1; it->in_seen[0] = n; it->in_seen[1] = it->in ? it->in->n : NONE; it->in_seen[2] = tr->turn; }
         else if (old && old->has_seen) { it->has_seen = 1; memcpy(it->in_seen, old->in_seen, sizeof it->in_seen); }

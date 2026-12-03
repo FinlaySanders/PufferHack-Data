@@ -687,7 +687,7 @@ void tk_free(void *h) {
     for (int i = 0; i < k->keep.n; i++) afree(&k->keep.v[i]);
     free(k->keep.v);
     free(tr->stash.v); free(tr->pending.v); free(tr->log.v); free(tr->disco.v); free(tr->called.v); free(tr->disco_doubt.v);
-    free(tr->final_identified.v); free(tr->final_contents.v); free(tr->final_attributes.v); free(tr->take_view.rows.v); free(tr->loot.rows.v);
+    free(tr->final_identified.v); free(tr->final_contents.v); free(tr->final_attributes.v); free(tr->take_view.rows.v); free(tr->loot.rows.v); free(tr->astray.v);
     afree(&tr->A); afree(&tr->T);
     free(k->rows.p); free(k->sessions.p); free(k->lvmsgs.p); free(k->einv.p); free(k->tmp.p); free(k->epet.p); free(k->sig.p); free(k->esig.p);
     free(k);

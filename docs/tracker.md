@@ -602,7 +602,10 @@ health.
   container itself, boxes, boulders, statues, loadstones, leashes, the invocation items, or what could blow up a bag
   of holding. A container put into another keeps its list under the outer one's number, so bags nested in bags are
   listed to any depth; a put-in message names its container (in_container: the(xname)), so a differently named one
-  overrides the open menu's.
+  overrides the open menu's. Alike containers (same name) differ only in the count a listing shows: a kept list the
+  listing shows to belong to another alike container (it shows that count, this one shows empty) moves there, and
+  among alike empty ones put into without their menu seen, any is as good as another; the one put in is the one
+  whose kept list has the count its name shows.
 - **Before curses borders are drawn**, the welcome line can scroll away: a curses game without the hero from its
   xlogfile line reads the role from the rank title, but not the race. A curses game played without the inventory
   panel starts with no kit, so the inventory is empty until a listing.

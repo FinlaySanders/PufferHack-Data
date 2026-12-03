@@ -479,31 +479,31 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   prompt on the item begins a new one on what is left; a meal whose item is named only at its end, or only when a later
   eat prompt's letters show which item is gone, gives its bites from its start, less what the status line had already
   raised the count by meanwhile; a race's lembas and cram modifiers. Where the prompt's answer is not on the screen, a
-  meal's end picks its item: the one taken for it, and when that was a known piece the hero's other pieces of that name,
-  a whole one the pack holds, or whole bites of a partly eaten one no piece is known for; the first whose total keeps
-  the count in the status's range, by the time it took. A spell spends its hunger by the power it dropped (spell.c), not
-  a drop that lowers the maximum too (exper.c losexp, a drain). A prayer that fixes hunger ("Your stomach feels
-  content.", or Weak to Not hungry within a few turns of praying with no meal, named or not) sets 900 as it ends, three
-  turns after it began, and a prayer in the shimmering light spends nothing for those turns (pray.c dopray:
-  u.uinvulnerable). A hero knocked out by rotten food, fainted or asleep (from the screen before the message that put
-  them to sleep to the one that wakes them: timeout.c fall_asleep) spends a turn's first unit one turn in ten
-  (gethungry: Unaware, a hidden draw): the likeliest count is taken. The other outcomes of these hidden draws (a Fast
-  hero's bites, an unaware hero's spends), and the totals of the other items a meal's end fits as well, are followed as
-  offsets from the one taken, several draws together while there is room, each dropped when a later row's status range
-  rules it out (an offset ends when the meal it is on finishes, which makes the count whole); a row the outcome taken no
-  longer fits is set by the offset most outcomes left give (the smallest of a tie), and a stopped meal's piece by the
-  bites all left agree on. The hunger status on the status line is the anchor: whenever the count leaves the status's
-  range (newuhs: Satiated above 1000, Not hungry 151..1000, Hungry 51..150, Weak 1..50, Fainting at 0 and below) it is
-  pulled back to the edge it crossed, so it is exact at every change of status; while a meal can still be under way the
-  status shown may lag (eat.c newuhs holds it while eating), so only its lower edge holds then. The same ledger exports
-  per step what is left on each partly eaten item (`eaten`: base, letter, left), its pieces kept to the pack's partly
-  eaten items row by row (a piece whose letter is gone goes to an item of its name that has none; else it waits with no
-  letter while its letter holds a whole one of its name or it is the meal "You resume your meal." goes on with, or is
-  dropped), which the library puts on the item as `left=N` so ph_build sets oeaten and the weight to match (a lichen
-  corpse of 200 nutrition, eating time 3: 134 left after one bite, weight 13 of 20). A stop behind the agents' ESC at
-  --More-- is taken where the count had it when the next meal begins; an item the ledger holds no piece for gets the
-  bites drawn by their shares in the held-out replays (eating time 3: one bite 51, two 49; 5: 29/38/18/15), the game's
-  odds for how far a meal gets before a monster interrupts it.
+  meal's end picks its item: the one taken for it, and when that was a known piece or cannot have been it the hero's
+  other pieces of that name, a whole one the pack holds, or whole bites of a partly eaten one no piece is known for; the
+  first whose total keeps the count in the status's range, by the time it took. A spell spends its hunger by the power
+  it dropped (spell.c), not a drop that lowers the maximum too (exper.c losexp, a drain). A prayer that fixes hunger
+  ("Your stomach feels content.", or Weak to Not hungry within a few turns of praying with no meal, named or not) sets
+  900 as it ends, three turns after it began, and a prayer in the shimmering light spends nothing for those turns
+  (pray.c dopray: u.uinvulnerable). A hero knocked out by rotten food, fainted or asleep (from the screen before the
+  message that put them to sleep to the one that wakes them: timeout.c fall_asleep) spends a turn's first unit one turn
+  in ten (gethungry: Unaware, a hidden draw): the likeliest count is taken. The other outcomes of these hidden draws (a
+  Fast hero's bites, an unaware hero's spends), and the totals of the other items a meal's end fits as well, are
+  followed as offsets from the one taken, several draws together while there is room, each dropped when a later row's
+  status range rules it out (an offset ends when the meal it is on finishes, which makes the count whole); a row the
+  outcome taken no longer fits is set by the offset most outcomes left give (the smallest of a tie), and a stopped
+  meal's piece by the bites all left agree on. The hunger status on the status line is the anchor: whenever the count
+  leaves the status's range (newuhs: Satiated above 1000, Not hungry 151..1000, Hungry 51..150, Weak 1..50, Fainting at
+  0 and below) it is pulled back to the edge it crossed, so it is exact at every change of status; while a meal can
+  still be under way the status shown may lag (eat.c newuhs holds it while eating), so only its lower edge holds then.
+  The same ledger exports per step what is left on each partly eaten item (`eaten`: base, letter, left), its pieces kept
+  to the pack's partly eaten items row by row (a piece whose letter is gone goes to an item of its name that has none;
+  else it waits with no letter while its letter holds a whole one of its name or it is the meal "You resume your meal."
+  goes on with, or is dropped), which the library puts on the item as `left=N` so ph_build sets oeaten and the weight to
+  match (a lichen corpse of 200 nutrition, eating time 3: 134 left after one bite, weight 13 of 20). A stop behind the
+  agents' ESC at --More-- is taken where the count had it when the next meal begins; an item the ledger holds no piece
+  for gets the bites drawn by their shares in the held-out replays (eating time 3: one bite 51, two 49; 5: 29/38/18/15),
+  the game's odds for how far a meal gets before a monster interrupts it.
 - **Genocides**: the species genocided by each point, from the genocide prompts and messages.
 
 ## 6. The trajectory (`snap.c`)

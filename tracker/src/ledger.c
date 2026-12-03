@@ -1155,7 +1155,7 @@ static int fit_status(Hunger *H, Piece p, int shift, int64_t span, int done, int
     return base + g >= lo && base + g <= hi;
 }
 /* the sitting's end says which item it was where the prompt's answer is not on the screen. Its candidates: the item taken
-   for it; when that was a piece the ledger holds, the hero's other pieces of that kind (else they stay with their items);
+   for it; when that was a piece the ledger holds or cannot have been it, the hero's other pieces of that kind;
    a whole one the pack holds; whole bites of a partly eaten one no piece is known for. The first the status's range LO..HI
    allows whose time fits best; those that fit as well are kept (ALT) for the draws left open */
 enum { NFIT = NPART + 130 };
@@ -1165,10 +1165,11 @@ static void sit_fit(Hunger *H, int64_t span, int done, int64_t lo, int64_t hi) {
     if (floor && !s->partial) return;
     Piece cand[NFIT];
     cand[nc] = s->pre; from[nc++] = -1;
+    int none = fit_miss(H, s->pre, shift, span, done) >= FAR || !fit_status(H, s->pre, shift, span, done, lo, hi);
     for (int q = 0; q < H->npart; q++)
         if (seq(H->part[q].base, s->pre.base) && (H->part[q].let == '@') == floor) {
             npc++;
-            if (s->had) cand[nc] = H->part[q], from[nc++] = q;
+            if (s->had || none) cand[nc] = H->part[q], from[nc++] = q;
         }
     if (!floor && s->whole && s->pre.m.left != s->pre.m.full) cand[nc] = s->pre, cand[nc].m.left = s->pre.m.full, from[nc++] = -2;
     int per = s->pre.m.req0 > 0 ? s->pre.m.full / s->pre.m.req0 : 0;
@@ -1187,8 +1188,8 @@ static void sit_fit(Hunger *H, int64_t span, int done, int64_t lo, int64_t hi) {
             s->alt[s->nalt] = cand[i].m, meal_begin(&s->alt[s->nalt++], shift);
     if (!best) return;
     Piece c = cand[best];
-    if (from[best] >= 0) H->part[from[best]] = s->pre, H->part[from[best]].vic = 0;
-    else {
+    if (from[best] >= 0 && s->had) H->part[from[best]] = s->pre, H->part[from[best]].vic = 0;
+    else { /* the piece taken for a whole item stays with its item as the pack shows it */
         if (s->had) s->pre.vic = 0, part_push(H, s->pre); /* its item is still the hero's */
         c.let = 0;
     }

@@ -638,7 +638,8 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                         if (peace[q].owed) { ADJ(-1); peace[q].owed = 0; }
                     }
                 }
-                if (fight >= 0) { peace[fight].used = 1; if (!peaceful && peace[fight].kind == FIGHT) { open = 1; peaceful = peace[fight].guess; } }
+                int first = 0;  /* the fight's first blow was this kill: it may have died still peaceful (xkilled -5, no setmangry -1) */
+                if (fight >= 0) { peace[fight].used = 1; if (!peaceful && peace[fight].kind == FIGHT) { open = 1; peaceful = peace[fight].guess; first = peace[fight].turn == turn; } }
                 else if (!peaceful && can) {
                     for (int q = 0; q < npeace && !peaceful; q++) {
                         int any = seqc(peace[q].name, "?") && !peace[q].used && d->humanoid && turn - peace[q].turn <= 1000;
@@ -652,7 +653,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                 else {
                     if (d->sound == 32) ADJ(cap(ct) / 4);                         /* MS_NEMESIS */
                     else if (d->sound == 33) ADJ(-(cap(ct) / 8));                /* MS_GUARDIAN */
-                    if (open) ADJ3(malign_of(d, asgn, peaceful), malign_of(d, asgn, 1), malign_of(d, asgn, 0));
+                    if (open) ADJ3(malign_of(d, asgn, peaceful), malign_of(d, asgn, 1) - (first ? 4 : 0), malign_of(d, asgn, 0));
                     else ADJ(malign_of(d, asgn, peaceful));
                 }
                 if (pk && !pet && jv_truth(jv_get(o, "far")) && (peaceful || open || can)) pk[ev[e].i] = 1;
@@ -689,10 +690,14 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             int known = 0;
             for (int q = 0; q < npeace; q++) if (seq(peace[q].name, name) && LIVE(q)) known = 1;
             if (d && !known && (d->align > 0) - (d->align < 0) == asgn) {
-                int foe = jv_truth(jv_get(o, "hostile")), guess = !foe && (d->align >= 3 || d->align <= -3);
-                PEACE(name, 0, foe ? FOE : FIGHT);
-                peace[npeace - 1].guess = guess;
-                if (!foe) ADJ3(-guess, -1, 0);
+                int foe = jv_truth(jv_get(o, "hostile")), guess = !foe && (d->align >= 3 || d->align <= -3), seen = 0;
+                SAME_TURN(j) if (seqc(get_s(ev[j].o, "k"), "bystander")) seen = 1;  /* only setmangry stirs bystanders: it was peaceful */
+                if (seen && !foe) { PEACE(name, 0, ANGERED); ANGER(); }
+                else {
+                    PEACE(name, 0, foe ? FOE : FIGHT);
+                    peace[npeace - 1].guess = guess;
+                    if (!foe) ADJ3(-guess, -1, 0);
+                }
             }
         }
         else if (seqc(k, "gets_angry") || seqc(k, "bystander")) {} /* luck.c's peace_attack carries the anger with its name; bystanders count at it */

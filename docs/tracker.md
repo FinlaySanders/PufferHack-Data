@@ -399,9 +399,12 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   A species that cannot growl (MS_SILENT, not always hostile or peaceful) gives no sign: when coaligned it was peaceful
   by makemon.c peace_minded's draw (3 in 4 or more when strongly aligned, 1 in 2 at alignment 0), so the first blow of a
   fight on one is taken as the -1 and its kill as a peaceful's worth when |alignment| >= 3, and as a hostile's
-  otherwise. What the screen cannot tell leaves the record between two bounds around that value: both cases of a
-  silent species, any worth for a victim unseen ("You kill it!"), the draw of the Elbereth penalty when the record is
-  low. The cap closes the bounds again as kills raise both to it. `record_bounds` holds the two while they differ (on the
+  otherwise, unless a bystander flees or exclaims in the same turn: only mon.c setmangry stirs bystanders, so the victim
+  was peaceful, and each bystander costs -1 and keeps its peaceful worth for a later kill. What the screen cannot tell
+  leaves the record between two bounds around that value: both cases of a silent species (a kill that is the fight's
+  first blow may have died still peaceful, xkilled's -5 in place of setmangry's -1), any worth for a victim unseen
+  ("You kill it!"), the draw of the Elbereth penalty when the record is low. A bystander that flees out of sight costs
+  its -1 with no message, which no bound holds. The cap closes the bounds again as kills raise both to it. `record_bounds` holds the two while they differ (on the
   first 60 engine games 82% of steps are settled and 99.4% of those exact, the rest 62%). A step carries the health flag
   "alignment unsettled" when the bounds differ and the record is under 33: 20 is the highest record the game tests for
   (crowning in pray.c, the quest's entry in quest.h), and 13 is what one misjudged kill of a weakly aligned species

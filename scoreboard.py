@@ -563,6 +563,9 @@ def score_engine(d, out):
             hero_diff(sc, f'{gid} t{T}', t, b)
             # the record where the tracker holds it for certain, and where what the screen never told left it between bounds
             sc.add('align: unsettled' if rec.get('record_bounds') else 'align: settled', t.get('align'), b.get('align'), f'{gid} t{T}')
+            if rec.get('record_bounds') and isinstance(t.get('align'), int) and isinstance(b.get('align'), int):
+                lo, hi = rec['record_bounds']
+                sc.add('align: bounds hold', True, lo <= t['align'] - (b['align'] - (rec.get('record') or 0)) <= hi, f'{gid} t{T}', f"truth={t['align']} bounds={lo},{hi}")
             own = lambda f: f.get('luck', 0) - (f.get('moon') == 4) + f.get('friday13', 0)
             sc.add('Luck: unsettled' if rec.get('luck_bounds') else 'Luck: settled', own(t), own(b), f'{gid} t{T}')
             if rec.get('luck_bounds'):

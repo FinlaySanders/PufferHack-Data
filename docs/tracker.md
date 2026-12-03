@@ -481,7 +481,7 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   turns after it began, and a prayer in the shimmering light spends nothing for those turns (pray.c dopray:
   u.uinvulnerable). A hero knocked out by rotten food or fainted spends a turn's first unit one turn in ten (gethungry:
   Unaware, a hidden draw): the likeliest count is taken. The other outcomes of these hidden draws (a Fast hero's
-  bites, an unaware hero's spends) are followed as offsets from the one taken, several draws together while there is
+  bites, an unaware hero's spends), and the totals of the other items a meal's end fits as well, are followed as offsets from the one taken, several draws together while there is
   room, each dropped when a later row's status range rules it out (an offset ends when the meal it is on finishes,
   which makes the count whole); the rows all outcomes left agree on are set by them, and a stopped meal's piece by the
   bites they agree on. The hunger status on the status line is the anchor: whenever

@@ -952,7 +952,7 @@ static int meal_bites(Meal *m, int first, int k) {
 typedef struct { S base; int let, credited, vic, corpse, id; Meal m; } Piece;
 /* the sitting under way or last ended, by the frame of the prompt that began it: the piece before it began, as it began
    and now; on: bites still to come; named: the piece is known; ended: its end message was seen */
-typedef struct { int64_t pf, t0; int on, named, ended, had, bites, gain, rot, res, partial, let, whole, pe, moved; Piece pre, p0, p; } Sitting;
+typedef struct { int64_t pf, t0; int on, named, ended, had, bites, gain, rot, res, partial, let, whole, pe, moved, nalt; Piece pre, p0, p; Meal alt[8]; } Sitting;
 enum { NPART = 24 };
 /* what a hidden draw left open (a Fast hero's bites, an unaware hero's turns): from the row it happened at, the count each
    other outcome would give as an offset D from the one taken; for a stopped meal its piece ID as it began (P0) and the
@@ -1154,7 +1154,7 @@ static int fit_status(Hunger *H, Piece p, int shift, int64_t span, int done, int
 /* the sitting's end says which item it was where the prompt's answer is not on the screen. Its candidates: the item taken
    for it; when that was a piece the ledger holds, the hero's other pieces of that kind (else they stay with their items);
    a whole one the pack holds; whole bites of a partly eaten one no piece is known for. The first the status's range LO..HI
-   allows whose time fits best */
+   allows whose time fits best; those that fit as well are kept (ALT) for the draws left open */
 enum { NFIT = NPART + 130 };
 static void sit_fit(Hunger *H, int64_t span, int done, int64_t lo, int64_t hi) {
     Sitting *s = &H->sit;
@@ -1178,6 +1178,10 @@ static void sit_fit(Hunger *H, int64_t span, int done, int64_t lo, int64_t hi) {
         int64_t miss = fit_miss(H, cand[i], shift, span, done);
         if ((ok && !bok) || (ok == bok && miss < bmiss)) best = i, bok = ok, bmiss = miss;
     }
+    s->nalt = 0;
+    for (int i = 0; i < nc && s->nalt < 8; i++) /* the others that fit as well: open until the status tells */
+        if (i != best && fit_status(H, cand[i], shift, span, done, lo, hi) == bok && fit_miss(H, cand[i], shift, span, done) == bmiss)
+            s->alt[s->nalt] = cand[i].m, meal_begin(&s->alt[s->nalt++], shift);
     if (!best) return;
     Piece c = cand[best];
     if (from[best] >= 0) H->part[from[best]] = s->pre, H->part[from[best]].vic = 0;
@@ -1202,8 +1206,17 @@ static void sit_end(Hunger *H, int done, int ko, int64_t span, int let, int64_t 
     if (ko) {
         q = s->pre;
         meal_begin(&q.m, q.corpse ? 0 : 1); q.credited = 0;
-    } else if (done) g = q.m.nmod < 0 ? q.m.req * -q.m.nmod - q.credited : meal_bites(&q.m, 1, 1 << 20);
-    else {
+    } else if (done) {
+        g = q.m.nmod < 0 ? q.m.req * -q.m.nmod - q.credited : meal_bites(&q.m, 1, 1 << 20);
+        UEv v = {.nd = 1};
+        for (int a = 0; a < s->nalt && v.nd < NALT; a++) {
+            Meal m = s->alt[a];
+            int64_t t = m.nmod < 0 ? (int64_t) m.req * -m.nmod : meal_bites(&m, 1, 1 << 20), dup = 0;
+            for (int b = 0; b < v.nd; b++) dup |= v.d[b] == t - (g + q.credited);
+            if (!dup) v.d[v.nd++] = t - (g + q.credited);
+        }
+        un_add(H, &v);
+    } else {
         int64_t k = stop_bites(H, q.m, span, H->h - s->gain, lo, hi), k0, k1, kl;
         if (k < 0) k = stop_bites(H, q.m, span, 0, INT64_MIN, INT64_MAX);
         Piece q0 = q;
@@ -1211,14 +1224,22 @@ static void sit_end(Hunger *H, int done, int ko, int64_t span, int let, int64_t 
         q.credited += g;
         stop_range(H, q0.m, span, &kl, &k0, &k1);
         q.id = ++H->nid;
-        if (k1 > k0) { /* the other counts stay open until the status settles them */
-            UEv v = {.id = q.id, .p0 = q0};
-            for (int64_t c = k0; c <= k1 && v.nd < NALT; c++) {
-                Meal m = q0.m;
-                v.kk[v.nd] = (int) c; v.d[v.nd++] = meal_bites(&m, 1, (int) c) - g;
-            }
-            un_add(H, &v);
+        UEv v = {.id = q.id, .p0 = q0}; /* the other counts stay open until the status settles them */
+        for (int64_t c = k0; c <= k1 && v.nd < NALT; c++) {
+            Meal m = q0.m;
+            v.kk[v.nd] = (int) c; v.d[v.nd++] = meal_bites(&m, 1, (int) c) - g;
         }
+        for (int a = 0; a < s->nalt; a++) { /* and the other items that fit */
+            int64_t j, j0, j1;
+            stop_range(H, s->alt[a], span, &j, &j0, &j1);
+            for (int64_t c = j0; c <= j1 && v.nd < NALT; c++) {
+                Meal m = s->alt[a];
+                int64_t d = meal_bites(&m, 1, (int) c) - g, dup = 0;
+                for (int b = 0; b < v.nd; b++) dup |= v.d[b] == d;
+                if (!dup) v.kk[v.nd] = 0, v.d[v.nd++] = d;
+            }
+        }
+        un_add(H, &v);
     }
     for (int e = 0; H->un.on && e < H->un.ne; e++) /* a meal the open draws were on: its end makes the count whole */
         if (H->un.e[e].in) { H->un.e[e].in = 0; if (done || ko) H->un.e[e].i1 = -2; }

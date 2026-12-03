@@ -231,6 +231,16 @@ static void drop(Tracker *tr, S text) {
     if (!n && tr->ndrop_sel > 0) n = find(tr, text, NULL, 0, 1, 0, hits, &d);
     int l = rank(tr, hits, n, &d, 0, 0);
     if (!l) { unmatched(tr, text); return; }
+    /* a worn piece cannot be dropped (do.c canletgo): an open wear put on a candidate other than the one named, or than
+     * whichever of its candidates the message can be */
+    uint8_t c = l;
+    int sure = n == 1;
+    for (AcWatch *w = tr->worn_open; w < tr->worn_open + 4 && !sure; w++) {
+        int in = 0;
+        for (int i = 0; i < n; i++) in += memchr(w->cands, hits[i], w->ncands) != NULL;
+        sure = in == n;
+    }
+    if (sure) worn_not(tr, &c, 1);
     tr_remove(tr, l, sc("drop"), quan_known(&d));
     if (tr->sel && seqc(tr->sel->verb, "drop") && !tr->sel->letter) tr->sel->letter = l;
 }

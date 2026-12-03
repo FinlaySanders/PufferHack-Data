@@ -149,8 +149,8 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   status line AC", do_wear.c:216/331/450/524/624): the tracker reads it from the AC change, ARM_BONUS = a_ac + spe -
   min(erosion, a_ac) (do_wear.c:2109 find_ac), when the appearance group shares one a_ac; the same check picks the
   worn candidate when several fit. When several still fit no letter is guessed: the wear stays open, a later prompt
-  that shows candidates unworn or a wear that puts one on rules them out, and the only one left is the piece and
-  takes the AC change of its wear.
+  that shows candidates unworn, a wear that puts one on or a drop of one (a worn piece cannot be dropped, do.c
+  canletgo) rules them out, and the only one left is the piece and takes the AC change of its wear.
 - **Identification** renames every item with that appearance: engrave-ID (engrave.c:754/777/788), "This is an
   identify scroll.", spellbook study (spell.c:380-420 makeknown), effect messages (`ident.c`), and listings that
   show a new name for the same letter. `Call X: name` gives that appearance the player's name. The effect messages

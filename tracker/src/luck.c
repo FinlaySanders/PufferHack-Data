@@ -348,6 +348,7 @@ void lk_observe(Tracker *tr, S t) {
     else if (startsc(t, "A little goes a long way") || startsc(t, "!#?&* elf kibble")) lk_bite(tr, sc("lembas wafer"));
     else if (startsc(t, "My, this is a ")) lk_bite(tr, sc("slime mold"));
     else if (seqc(t, "Core dumped.")) lk_bite(tr, sc("apple")); /* an apple or a pear: objects.c, the same meal */
+    else if (startsc(t, "Ugh.  Rotten egg.") || startsc(t, "Ugh. Rotten egg.")) lk_bite(tr, sc("egg")); /* eat.c fprefx: a stale egg, eaten all the same */
     else if (startsc(t, "Blecch!  Rotten food!") || startsc(t, "Blecch! Rotten food!")) { /* eat.c rottenfood: no other first-bite message */
         TItem *it = L->eat_floor ? NULL : eat_item(tr);
         L->eat_rot = 1;

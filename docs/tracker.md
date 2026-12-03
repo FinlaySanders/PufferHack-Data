@@ -248,7 +248,7 @@ pending with its candidates flagged `u`; a later full or class-complete list set
 ### 2.3 Properties, spells and skills (`props.c`, `luck.c`)
 
 - Role and race level intrinsics from the attrib.c tables at the status line's level, the silent level-1 ones
-  included; Knight jumping (u_init.c:709).
+  included, granted once per game (a restore keeps what was lost since); Knight jumping (u_init.c:709).
 - Gain, loss and proof messages: every catalogue entry with an intrinsic effect, and a few rules the catalogue does
   not carry (pet eating eat.c:704, cannibalism, sacrificing a pet pray.c:1453, stoning and sliming slowdown). What
   the hero dreams while asleep or fainted ("You dream that you feel ...", pline.c You_feel, You_hear, You_see) is read
@@ -266,6 +266,8 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   potion.c self_invis_message, timeout.c).
 - Extrinsics from worn armor and accessories whose type is known (objects.c oc_oprop, and the alchemy smock's acid
   resistance) and from artifacts wielded or carried (artilist.h).
+- A whole floating eye corpse always gives telepathy (eat.c cpostfx, givit); a mind flayer's blast that locks on to
+  latent telepathy proves it (monmove.c dochug); "You slow down.", its boots' and stoning's wordings leave no speed.
 - Divine protection (a priest's or a prayer's, intrinsic `protection`) ends where u.ublessed is zeroed: an angry god
   (pray.c angrygods: "You feel that ... is displeased.", "Thou must relearn thy lessons!", "Thou hast angered me.",
   "Thou durst ... me?"), a change of alignment (attrib.c uchangealign: conversion, a helm of opposite alignment on or

@@ -14,7 +14,7 @@ typedef struct {
     int64_t *probe;
     uint8_t *probe_done;
     int nprobe, nprobes, every;
-    int nrows, nsessions, nlv, kit_seeded, has_einv, has_ekn, has_sig, si, multi;
+    int nrows, nsessions, nlv, kit_seeded, props_seeded, has_einv, has_ekn, has_sig, si, multi;
     int64_t ekn[CD_N + 2], sig_ver, messages, windows, panels;
     Game *g;
     VEC(Arena) keep;
@@ -123,6 +123,10 @@ static int64_t edge_score(Tracker *tr, int64_t v, const Status *st) {
 }
 
 static void on_status(Tracker *tr, const Status *st, int partial) {
+    /* end.c done: no turn passes after a death, whose disclosure questions follow; a later turn with none shows the end
+       message was text (a fortune's "You die...") */
+    if (tr->ended != NONE && !tr->end_q && tr->end_turn != NONE && HAS(st, K_TURN) && !partial && st->v[K_TURN] > tr->end_turn + 1)
+        tr->ended = NONE;
     static const int NUM[] = {K_DX, K_CO, K_IN, K_WI, K_CH, K_HP, K_HPMAX, K_PW, K_PWMAX, K_AC, K_XL, K_EXP, K_HD, K_TURN, K_DEPTH, K_HOME, K_GOLD};
     TStats *k = &tr->stats;
     k->any = 1;
@@ -174,8 +178,6 @@ static void on_status(Tracker *tr, const Status *st, int partial) {
         const char *role = role_from_title(st->title);
         if (role) { tr->hero.role = sc(role); props_seed(tr); }
     }
-    /* a death with no disclosure after it and the turns going on was survived, its life saving unseen (end.c done, savelife) */
-    if (tr->ended != NONE && tr->end_turn != NONE && HAS(st, K_TURN) && st->v[K_TURN] > tr->end_turn) tr->ended = tr->end_turn = NONE;
     if (tr->ended != NONE && tr->f != tr->end_f) return;  /* the end state is frozen after the frame of the first end message (disclosure windows cover the status lines) */
     if (HAS(st, K_XL)) props_level(tr, st->v[K_XL], 0);
     if (tail) props_conditions(tr, st);
@@ -198,8 +200,8 @@ static void on_message(Tracker *tr, Msg *m, int i) {
     wish_seen(tr, t);
     if (rx_match(&RX_state_END_UNDO, t, 0, &c)) tr->ended = tr->end_turn = NONE;  /* life saved (end.c:1171), or wizard mode declined to die */
     else if (rx_match(&RX_state_END_Q, t, 0, &c) || rx_match(&RX_state_END_MSG, t, 0, &c)) {
-        if (tr->ended == NONE) tr->ended = tr->end_f = tr->f;
-        tr->end_turn = tr->end_turn == NONE && tr->ended == tr->f && (startsc(t, "You die") || startsc(t, "You turn to stone")) ? tr->turn : NONE;
+        if (tr->ended == NONE) { tr->ended = tr->end_f = tr->f; tr->end_turn = tr->turn; tr->end_q = 0; }
+        if (rx_match(&RX_state_END_Q, t, 0, &c)) tr->end_q = 1;
         return;
     }
     if (tr->ended != NONE) return;
@@ -521,7 +523,9 @@ static void session(void *ud, Game *g) {
             for (int i = 0; i < g->nmsgs; i++)
                 if (g->msgs[i]->f == x->f && has(g->msgs[i]->text, "NetHack!")) { hero_from_welcome(tr, g->msgs[i]->text); break; }
             if (x->type == 3 && !k->kit_seeded && g->curses != 1) { tr->kit_min = 0; seed_kit(tr); k->kit_seeded = 1; }
-            props_seed(tr);
+            /* a restored game keeps its properties: the level tables are not granted again (attrib.c adjabil) */
+            if (x->type == 3 || !k->props_seeded) props_seed(tr);
+            k->props_seeded = 1;
             break;
         }
         case 0: on_message(tr, g->msgs[e.i], e.i); break;

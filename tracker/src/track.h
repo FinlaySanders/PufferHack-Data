@@ -128,6 +128,7 @@ typedef struct Tracker {
     int64_t identify, adjust_bumped, poly_f, poly_turn;  /* frames, NONE */
     VEC(S) disco_doubt;
     int64_t n_msgs, ended, end_f, end_turn, type_inventory, ac_at_prompt, score_ok, maxdepth;
+    int end_q;  /* a disclosure question followed the end */
     int conduct[14]; /* CD_N */
     int wish_open, wish_gap, wish_nothing; /* a wish asked (rules.c wish_prompt), its outcome shown, its answer so far nothing, nil or none */
     WinCont win_cont;

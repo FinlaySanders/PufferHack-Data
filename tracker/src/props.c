@@ -397,6 +397,17 @@ void props_watch(Tracker *tr, S text) {
     struct Props *P = tr->props;
     see_invis_potion(tr, text);
     if (startsc(text, "You finish eating ") && has(text, "stalker corpse")) stalker_eaten(tr);
+    /* no speed left: mhitu.c u_slow_down and timeout.c stoned_dialogue zero HFast, do_wear.c Boots_off says so */
+    if (seqc(text, "You slow down.") || seqc(text, "Your quickness feels less natural.") || seqc(text, "You are slowing down.") ||
+        seqc(text, "You feel yourself slow down.")) {
+        intr(tr, sc("fast"), SRC_OUTSIDE, 0);
+        int i = timed_at(P, sc("fast"));
+        if (i >= 0) DEL(P->timed, i);
+    }
+    /* eat.c cpostfx: telepathy is all a floating eye conveys, and givit always gives it (chance 1) */
+    if (startsc(text, "You finish eating ") && has(text, "floating eye corpse")) intr(tr, sc("telepat"), SRC_OUTSIDE, 1);
+    /* monmove.c dochug: a mind flayer's psychic blast names latent telepathy only when the hero has it (Blind_telepat) */
+    if (seqc(text, "It locks on to your latent telepathy!") && !held(tr, sc("telepat"))) proof(tr, sc("telepat"), SRC_PROOF);
     /* do_wear.c Ring_off_or_gone, Cloak_off, timeout.c nh_timeout: shown only when no invisibility is left (artifact.c
      * arti_invoke's unfading is not) */
     int invoked = verb(tr, "invoke");

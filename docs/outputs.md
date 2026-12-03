@@ -138,7 +138,7 @@ so they are lower bounds when messages were missed.
 | `final_identified`, `final_contents` | the inventory and container listings shown at the end-of-game disclosure, if shown; never applied to the state |
 | `final_attributes` | properties parsed from the end-of-game attributes window, if shown; never applied to the state |
 | `luck_obs` | what the messages showed of Luck and the alignment record, for the ledgers |
-| `end_f` | frame of the first end-of-game message (death, a disclosure question); the state is frozen from there |
+| `end_f` | frame of the first end-of-game message (death, a disclosure question); the state is frozen after that frame, whose status lines still count |
 | `disco_doubt` | identifications that an amnesia event (scroll, mind flayer) may have erased |
 | `messages`, `windows`, `panels` | frame-layer counts |
 | `reconcile` | with a dump: the comparison with it (below) |

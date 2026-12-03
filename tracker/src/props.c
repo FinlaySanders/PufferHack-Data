@@ -443,6 +443,12 @@ S props_enl_line(Tracker *tr, S ln) {
         S ph = sub(ln, a, ln.n - 1);
         for (int i = 0; i < LEN(STATUS_PHRASES); i++) if (seqc(ph, STATUS_PHRASES[i][0])) return sc(STATUS_PHRASES[i][1]);
     }
+    /* cmd.c status_enlightenment: a death's own cause, wounded legs, and a steed sharing the flight */
+    for (int i = 0; i < LEN(STATUS_LINES); i++) if (seqc(ln, STATUS_LINES[i][0])) return sc(STATUS_LINES[i][1]);
+    if (startsc(ln, "You and ")) {
+        if (endsc(ln, " were flying.") || endsc(ln, " are flying.")) return sc("flying");
+        if (endsc(ln, " were levitating.") || endsc(ln, " are levitating.")) return sc("levitation");
+    }
     for (int i = 0; i < LEN(ENL_PAT); i++) {
         const EnlPat *e = &ENL_PAT[i];
         if (!rx_match(e->rx, ln, 0, &c)) continue;

@@ -336,7 +336,9 @@ With a dump, the last state is compared with it: status fields, the inventory le
 relation, quantity, BUC and enchantment where the tracker had them, worn state), the Final Attributes and Final Status
 (only properties enlightenment can report: no energy regeneration line exists, and protection shows only as a
 defense bonus, cmd.c attributes_enlightenment, so the tracker's counts while it holds divine protection or a worn ring
-of protection whose enchantment is known and not 0), and the wish count. The appearance-to-type pairs found this way are written into
+of protection whose enchantment is known and not 0; the Final Status's other wordings, a death's own cause such as "You
+died from terminal illness." and "You had wounded legs." are read as cmd.c status_enlightenment writes them), and the
+wish count. The appearance-to-type pairs found this way are written into
 every row as `id`: shuffled appearances are fixed for the whole game, so this holds for items held earlier too. The
 end-of-game disclosure on screen is kept apart (`final_identified`, `final_attributes`) and never applied to the state.
 The state is frozen at the first end message; life saving ("But wait...", "Your medallion begins to glow!", end.c

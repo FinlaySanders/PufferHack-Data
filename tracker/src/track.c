@@ -176,7 +176,7 @@ static void on_status(Tracker *tr, const Status *st, int partial) {
     }
     /* a death with no disclosure after it and the turns going on was survived, its life saving unseen (end.c done, savelife) */
     if (tr->ended != NONE && tr->end_turn != NONE && HAS(st, K_TURN) && st->v[K_TURN] > tr->end_turn) tr->ended = tr->end_turn = NONE;
-    if (tr->ended != NONE) return;  /* the end state is frozen at the first end message (disclosure windows cover the status lines) */
+    if (tr->ended != NONE && tr->f != tr->end_f) return;  /* the end state is frozen after the frame of the first end message (disclosure windows cover the status lines) */
     if (HAS(st, K_XL)) props_level(tr, st->v[K_XL], 0);
     if (tail) props_conditions(tr, st);
     pt_level(tr);

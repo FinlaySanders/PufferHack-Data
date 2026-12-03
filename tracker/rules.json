@@ -1094,22 +1094,37 @@
   "slimed",
   "stoned",
   "strangled",
-  "stunned"
+  "stunned",
+  "wounded_legs"
  ],
  "props_status_phrases": {
   "blind": "blinded",
   "temporarily blind": "blinded",
+  "deliberately blind": "blinded",
+  "permanently blind": "blinded",
+  "innately blind": "blinded",
   "deaf": "deaf",
   "stunned": "stunned",
   "confused": "confusion",
   "hallucinating": "halluc",
   "levitating": "levitation",
+  "levitating, at will": "levitation",
   "flying": "flying",
   "turning to stone": "stoned",
   "turning into slime": "slimed",
   "being strangled": "strangled",
   "terminally sick from food poisoning": "sick",
+  "terminally sick from illness": "sick",
   "terminally ill": "sick"
+ },
+ "props_status_lines": {
+  "You died from terminal illness.": "sick",
+  "You died from food poisoning.": "sick",
+  "You turned into stone.": "stoned",
+  "You turned into slime.": "slimed",
+  "You died from strangulation.": "strangled",
+  "You had wounded legs.": "wounded_legs",
+  "You have wounded legs.": "wounded_legs"
  },
  "luck_kinds": [
   [

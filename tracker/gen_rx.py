@@ -379,6 +379,8 @@ def props_tab(rx):
     out.append('static const char *const STATUS_PROPS[] = {%s, NULL};' % ', '.join(map(cstr, RULES['props_status'])))
     out.append('static const char *const STATUS_PHRASES[][2] = {%s};' % ', '.join(
         '{%s, %s}' % (cstr(k), cstr(v)) for k, v in RULES['props_status_phrases'].items()))
+    out.append('static const char *const STATUS_LINES[][2] = {%s};' % ', '.join(
+        '{%s, %s}' % (cstr(k), cstr(v)) for k, v in RULES['props_status_lines'].items()))
 
     def phrase(p):
         if p == 'VERY_FAST':
@@ -392,7 +394,7 @@ def props_tab(rx):
     rep = {v.lower() for v in CATALOG['enlightenment'].values() if v.isupper() and '(' not in v}
     rep |= set(RULES['props_reported'])
     rep.discard('protection')  # reported only as a defense bonus from rings or divine protection (cmd.c)
-    rep |= set(RULES['props_status_phrases'].values())
+    rep |= set(RULES['props_status_phrases'].values()) | set(RULES['props_status_lines'].values())
     out.append('static const char *const REPORTED[] = {%s, NULL};' % ', '.join(map(cstr, sorted(rep))))
     out.append('static const EnlPat ENL_PAT[] = {')
     for i, (p, kind, arg) in enumerate(CATALOG['enlightenment_patterns']):

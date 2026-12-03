@@ -177,6 +177,45 @@ static void ouch_legs(Tracker *tr) {
     if (i < 0) PUSH(P->timed, ((Timed){sc("wounded_legs"), 1, until})); else { P->timed.v[i].msg = 1; P->timed.v[i].until = until; }
 }
 
+/* ---------------------------------------------------------------- stealth on */
+
+/* a type the hero has seen named: on a carried piece, or learned */
+static int type_named(Tracker *tr, const Obj *t) {
+    EACH(tr, it) {
+        if (!it->d) continue;
+        S sb = dn_singular(&tr->T, it->d->base);
+        if (seqc(sb, t->name) || seq(sb, scat(&tr->T, sc("pair of "), sc(t->name)))) return 1;
+    }
+    for (int i = 0; i < tr->disco.n; i++) if (seqc(tr->disco.v[i].name, t->name)) return 1;
+    return 0;
+}
+
+/* the piece may be of type t: named so, or an appearance t can have (its own, or one of its shuffled group's while t is not
+ * named: o_init.c) */
+static int may_be(Tracker *tr, TItem *it, const Obj *t) {
+    const Obj *x[16];
+    int n = it->d ? dn_types_for(&tr->T, it->d->base, x, 16) : 0;
+    if (!n) return 0;
+    S sb = dn_singular(&tr->T, it->d->base), nm = sc(x[0]->name);
+    if (seqc(sb, x[0]->full) || seq(sb, nm) || seq(sb, scat(&tr->T, sc("pair of "), nm))) return x[0] == t;
+    for (int i = 0; i < n && i < 16; i++) if (x[i] == t) return t->shuffle == NONE || !type_named(tr, t);
+    return 0;
+}
+
+/* do_wear.c Boots_on, Cloak_on: toggle_stealth's words as elven boots or an elven cloak go on: the piece of a wear whose
+ * candidates the AC change is still to tell apart is the one that can be such */
+static void stealth_on(Tracker *tr) {
+    AcWatch *w = &tr->ac_watch;
+    const Obj *eb = dn_by_name(sc("elven boots")), *ec = dn_by_name(sc("elven cloak"));
+    if (!w->on || !w->wear || w->ncands < 2 || !eb || !ec) return;
+    int n = 0, l = 0;
+    for (int i = 0; i < w->ncands; i++) {
+        TItem *it = inv_get(tr, w->cands[i]);
+        if (it && (may_be(tr, it, eb) || may_be(tr, it, ec))) { n++; l = w->cands[i]; }
+    }
+    if (n == 1) wear(tr, l, 1);
+}
+
 /* ---------------------------------------------------------------- fumbling */
 
 /* worn gloves or boots that may be of a fumbling kind (objects.c oc_oprop FUMBLING: gauntlets of fumbling, fumble boots):
@@ -573,6 +612,7 @@ void props_watch(Tracker *tr, S text) {
             if (seqc(tr->hero.role, PANTHEONS[i][0]) && seqc(god, PANTHEONS[i][al])) unblessed(P);
     }
     if (rx_match(&RX_props_FUMBLE, text, 0, &c)) fumbled(tr);
+    if (seqc(text, "You walk very quietly.") || seqc(text, "You float imperceptibly.")) stealth_on(tr);
     if (rx_match(&RX_props_OUCH, text, 0, &c)) { P->ouch_t = tr->turn; ouch_legs(tr); }
     if (rx_match(&RX_props_EDIBLE, text, 0, &c)) intr(tr, sc("edibility"), SRC_OUTSIDE, 1);
     else if (rx_search(&RX_props_INEDIBLE, text, 0, &c)) intr(tr, sc("edibility"), SRC_OUTSIDE, 0);

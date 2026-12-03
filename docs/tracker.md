@@ -177,8 +177,9 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   (invent.c getobj, do_wear.c inaccessible_equipment); a wear prompt lists the unworn armor whose slot is free
   (do_wear.c canwearobj). Each prompt sets the worn state of what it lists and omits, and the letter that left the
   list is the one worn or taken off. "You finish your dressing maneuver." is said only of armor that takes time to
-  put on (do_wear.c accessory_or_armor_on), and an effect message after it ("You feel yourself speed up.", Boots_on)
-  picks the candidate that can be that type; "You finish taking off your helm." names the slot (armoroff), "You were
+  put on (do_wear.c accessory_or_armor_on), and an effect message after it ("You feel yourself speed up.", Boots_on;
+  "You walk very quietly.", toggle_stealth: elven boots or an elven cloak, an appearance only while that type is not
+  named) picks the candidate that can be that type; "You finish taking off your helm." names the slot (armoroff), "You were
   wearing <name>." the piece with its enchantment and curse (off_msg), and "You can't.  It is cursed." curses the
   only candidate not known to be otherwise (cursed). Worn armor's enchantment becomes visible ("evident because of
   status line AC", do_wear.c:216/331/450/524/624): the tracker reads it from the AC change, ARM_BONUS = a_ac + spe -

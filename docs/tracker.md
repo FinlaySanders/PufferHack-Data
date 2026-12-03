@@ -113,9 +113,10 @@ them as the spec flags `rknown` and `known`). What sets an item, strongest first
 The answer to a getobj prompt is not on screen (win/tty/topl.c:526-529 rewrites only the history buffer). A prompt
 opens a selection, settled by, in order: a single candidate; a later message naming the item; a throw candidate that
 is the only non-gold or the only missile; the dip prompt `What do you want to dip X into?`; the `Call a ...:` prompt
-(its appearance); an identifying effect only one candidate's appearance group allows (`ident.c`); the AC change after
-wearing; a thrown object picked back up into its letter. A use-up whose item stays unknown is kept pending with its
-candidates flagged `u`; a later full or class-complete list settles it.
+(its appearance); an identifying effect only one candidate's appearance group allows, or whose type only one
+candidate is shown by name as (a discovered type is never shown by its look, objnam.c xname) (`ident.c`); the AC
+change after wearing; a thrown object picked back up into its letter. A use-up whose item stays unknown is kept
+pending with its candidates flagged `u`; a later full or class-complete list settles it.
 
 - **Zap** spends one charge of a wand whose count shows, none below 0 (zap.c zappable; a worn-out wand's zap does
   nothing), once "In what direction?" follows the prompt or the wand needs no direction (objects.c NODIR: light, secret

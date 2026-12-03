@@ -422,6 +422,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   value and `prayer_drawn` says so, until a sacrifice tells the timeout ran out ("a feeling of reconciliation", the
   four-leaf clover). The god's anger (u.ugangr, counted) comes from failed prayers, a pet lost in a trap the hero moved
   it into ("You feel guilty about losing your pet like this.", hack.c: +1 and -15), rejections and the sacrifice outcomes.
+  A failed prayer adds 1 when too soon (gods_upset) and nothing when too naughty (angrygods); unless a counted timeout over
+  200 settles it, which one is a draw, so `anger_bounds` holds both until a reconciliation or enlightenment meets them.
 - **Prayers whose outcome the agents' ESC at --More-- hid**: pray.c dopray says "You are surrounded by a shimmering light."
   at once only when the prayer will succeed (p_type 3, hero not blind), so that line is a success even with "well-pleased"
   unseen; "You finish your prayer." standing alone (no shimmering light before it, no outcome message within two turns

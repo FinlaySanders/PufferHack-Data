@@ -555,6 +555,10 @@ def score_engine(d, out):
             if rec.get('record_bounds') and isinstance(t.get('align'), int) and isinstance(b.get('align'), int):
                 lo, hi = rec['record_bounds']
                 sc.add('align: bounds hold', True, lo <= t['align'] - (b['align'] - (rec.get('record') or 0)) <= hi, f'{gid} t{T}', f"truth={t['align']} bounds={lo},{hi}")
+            sc.add('anger: unsettled' if rec.get('anger_bounds') else 'anger: settled', t.get('anger'), b.get('anger'), f'{gid} t{T}')
+            if rec.get('anger_bounds') and isinstance(t.get('anger'), int) and isinstance(b.get('anger'), int):
+                lo, hi = rec['anger_bounds']
+                sc.add('anger: bounds hold', True, lo <= t['anger'] - (b['anger'] - (rec.get('anger') or 0)) <= hi, f'{gid} t{T}', f"truth={t['anger']} bounds={lo},{hi}")
             own = lambda f: f.get('luck', 0) - (f.get('moon') == 4) + f.get('friday13', 0)
             sc.add('Luck: unsettled' if rec.get('luck_bounds') else 'Luck: settled', own(t), own(b), f'{gid} t{T}')
             if rec.get('luck_bounds'):

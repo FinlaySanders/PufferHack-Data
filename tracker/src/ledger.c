@@ -581,6 +581,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
     qsort(ev, m, sizeof *ev, cmp_ev);
     int64_t T = 300, tt = 1, rec = role && strstr("Cav Pri Tou Val Wiz", role) && strlen(role) == 3 ? 0 : 10, lo = rec, hi = rec, gifts = 0, pray_t = NONE, pray_T = NONE, prev_pray = NONE, pet_t = NONE, turn = 1, ct = 1;
     int anger = 0, crowned = 0, demigod = 0, has_pray = 0, pray_lk = 1, devout = 0, npeace = 0, worst = 3;
+    int alo = 0, ahi = 0, pray_drawn = 0;  /* u.ugangr's bounds over failed prayers too soon or too naughty by a timeout drawn in secret */
     int drawn = 0;  /* the timeout holds a draw nothing showed (rnz after a prayer or a gift, a wish's rn1) until the game says it ran out */
     int64_t hid_t = NONE;  /* the hero's last anger of a peaceful: a humanoid that saw it and was not seen turned hostile with no word */
     for (int i = 0; i < NMON; i++) {  /* the most a born peaceful can cost, for a victim unseen */
@@ -600,7 +601,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
     #define SET(v_) (rec = lo = hi = (v_))
     #define CLAMP(lo_, hi_) do { if (lo < (lo_)) lo = (lo_); if (hi > (hi_)) hi = (hi_); if (rec < (lo_)) rec = (lo_); if (rec > (hi_)) rec = (hi_); \
                                  if (lo > hi) lo = hi = rec; } while (0)
-    #define GOOD() do { anger = 0; if (rec < 0) rec = 0; if (lo < 0) lo = 0; if (hi < 0) hi = 0; } while (0)
+    #define GOOD() do { anger = alo = ahi = 0; if (rec < 0) rec = 0; if (lo < 0) lo = 0; if (hi < 0) hi = 0; } while (0)
     #define PEACE(name_, owed_, kind_) do { if ((name_).p && (name_).n) { if (npeace == 8) { memmove(peace, peace + 1, 7 * sizeof *peace); npeace = 7; } \
                                      memset(&peace[npeace], 0, sizeof *peace); peace[npeace].name = name_; peace[npeace].turn = turn; \
                                      peace[npeace].owed = owed_; peace[npeace].kind = kind_; npeace++; } } while (0)
@@ -617,7 +618,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
         turn = ct = ev[e].turn;
         Jv *o = ev[e].o;
         if (turn > tt) { T = imax(0, T - (turn - tt)); tt = turn; }
-        if (!o) { out[ev[e].i] = (PietyAt){1, anger, devout, drawn, T, rec, lo, hi, lycn}; continue; }
+        if (!o) { out[ev[e].i] = (PietyAt){1, anger, devout, drawn, T, rec, lo, hi, lycn, alo, ahi}; continue; }
         S k = get_s(o, "k");
         if (seqc(k, "kill")) {
             S name = kill_species(a, get_s(o, "what"));
@@ -712,7 +713,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             pet_t = turn;
         }
         else if (seqc(k, "monk_meat") || seqc(k, "caitiff") || seqc(k, "dishonor")) ADJ(-1); /* eat.c violated_vegetarian "You feel guilty." */
-        else if (seqc(k, "pet_lost")) { anger++; ADJ(-15); } /* hack.c: "You feel guilty about losing your pet like this." */
+        else if (seqc(k, "pet_lost")) { anger++; alo++; ahi++; ADJ(-15); } /* hack.c: "You feel guilty about losing your pet like this." */
         else if (seqc(k, "devotion")) devout = 1;
         else if (seqc(k, "hypocrite")) { /* mon.c setmangry: -5 above 5, else -rnd(5) */
             int64_t h = hi <= 5 ? hi - 1 : lo > 5 ? hi - 5 : imax(hi - 5, 4);
@@ -725,7 +726,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             if (pq < np) recs[pq] = rec;
             pq++;
             if (lycn.p && T <= 200 && !anger && rec >= 0 && lk_ok) lycn = (S){0};
-            has_pray = 1; prev_pray = pray_t; pray_t = turn; pray_T = T; pray_lk = lk_ok;
+            has_pray = 1; prev_pray = pray_t; pray_t = turn; pray_T = T; pray_lk = lk_ok; pray_drawn = drawn;
         }
         else if (seqc(k, "pray_ok")) { /* an outcome inferred (hidden) leaves the timeout: the truth is a draw (rnz(350)) the fixed value matches less often than the run-out does */
             GOOD(); if (!jv_truth(jv_get(o, "hidden"))) T = PRAY_OK[crowned + demigod];
@@ -736,11 +737,17 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
         else if (seqc(k, "angry") || (seqc(k, "pray_end") && !outcome_follows(ev, e, m))) {
             /* a failed prayer: too soon (pray.c p_type 0, gods_upset: ugangr++) for sure when nothing else could fail it, else when
                the last prayer was under 100 turns ago (as lg_luck); angrygods takes the priest's protection either way */
-            if (has_pray && pray_T != NONE && turn - pray_t <= 8 && ((!anger && rec >= 0 && pray_lk) || (prev_pray != NONE && pray_t - prev_pray < 100))) anger++;
+            if (has_pray && pray_T != NONE && turn - pray_t <= 8) {
+                int soon = (!anger && rec >= 0 && pray_lk) || (prev_pray != NONE && pray_t - prev_pray < 100);
+                int sure = !pray_drawn && pray_T > 200;  /* a counted timeout over 200 is too soon whatever the trouble (pray.c can_pray) */
+                if (sure) soon = pray_T > 200;
+                anger += soon;
+                if (sure) { alo += soon; ahi += soon; } else ahi++;
+            }
             if (seqc(k, "angry")) T = SMITE; /* inferred (pray_end): the timeout stays, as for a hidden pray_ok */
             has_pray = 0; devout = 0; drawn = 1;
         }
-        else if (seqc(k, "reject") || seqc(k, "own_race")) { if (!anger) anger = 1; devout = 0; }
+        else if (seqc(k, "reject") || seqc(k, "own_race")) { if (!anger) anger = 1; alo = imax(alo, 1); ahi = imax(ahi, 1); devout = 0; }
         else if (seqc(k, "wish")) { T += WISH; drawn = 1; }
         else if (seqc(k, "convert")) { T += 300; SET(0); }
         else if (seqc(k, "sac")) {
@@ -756,9 +763,9 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             else if (out_has(outs, "gift")) { T = 300 + 50 * gifts; gifts++; drawn = 1; }
             else if (out_has(outs, "clover")) T = 0, drawn = 0;
             else if (!any) T = 0;
-            else if (out_has(outs, "mollified")) anger = 0;
-            else if (out_has(outs, "mollified_some")) anger = anger > 1 ? anger - 1 : 1;
-            else if (out_has(outs, "inadequacy")) { if (!anger) anger = 1; }
+            else if (out_has(outs, "mollified")) anger = alo = ahi = 0;
+            else if (out_has(outs, "mollified_some")) { anger = anger > 1 ? anger - 1 : 1; alo = alo > 1 ? alo - 1 : 1; ahi = ahi > 1 ? ahi - 1 : 1; }
+            else if (out_has(outs, "inadequacy")) { if (!anger) anger = 1; alo = imax(alo, 1); ahi = imax(ahi, 1); }
             else if (out_has(outs, "absolved")) {
                 int v = worth(get_s(o, "what"), chaotic, &ok);
                 if (!ok || !v) v = 1;
@@ -783,8 +790,8 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             if (jv_truth(jv_get(o, "final"))) continue;
             if (jv_truth(jv_get(o, "crowned"))) crowned = 1;
             Jv *pr = jv_get(o, "pray");
-            if (jv_truth(jv_get(o, "anger"))) { if (!anger) anger = 1; }
-            else if (pr && pr->t != J_NULL) anger = 0;
+            if (jv_truth(jv_get(o, "anger"))) { if (!anger) anger = 1; alo = imax(alo, 1); ahi = imax(ahi, 1); }
+            else if (pr && pr->t != J_NULL) anger = alo = ahi = 0;
             if (pr && pr->t == J_INT && pr->i == 1 && T > 200) T = 0;
             Jv *alv = jv_get(o, "al");
             if (alv && alv->t == J_STR) {

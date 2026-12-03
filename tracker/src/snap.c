@@ -816,6 +816,9 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
             jv_set(a, b, "prayer", jv_int(a, P->timeout));
             jv_set(a, b, "prayer_drawn", jv_bool(P->drawn));
             jv_set(a, b, "anger", jv_int(a, P->anger));
+            Jv *ab = &JNULL;
+            if (P->alo != P->ahi) { ab = jv_arr(a); jv_push(a, ab, jv_int(a, P->alo)); jv_push(a, ab, jv_int(a, P->ahi)); }
+            jv_set(a, b, "anger_bounds", ab);
             jv_set(a, b, "devotion", jv_bool(P->devout));
             jv_set(a, b, "lycn", P->lycn.p ? P->lycn.n ? jv_str(a, P->lycn) : jv_bool(1) : &JNULL);
         }

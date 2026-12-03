@@ -36,6 +36,7 @@ replaced whole, except `stats`, which holds only the stats that changed (`null`:
 | `ll` | the turn of the last full inventory listing |
 | `record`, `record_bounds`, `prayer`, `anger` | the alignment record, the ledger's two bounds on it while they differ (null when they meet: nothing the screen left untold could have moved it), the prayer timeout and the god's anger (`ledger.c`) |
 | `prayer_drawn` | whether the timeout holds a draw nothing showed (rnz after a prayer or a gift, a wish's addition): `prayer` is then the likeliest value, and counted exactly otherwise |
+| `anger_bounds` | the least and most the god's anger (`anger`, u.ugangr) may be while they differ: a failed prayer too soon (+1) or too naughty (none) by a timeout drawn in secret |
 | `genocided` | the species genocided by this step |
 | `lycn` | while the hero has lycanthropy: its species, `true` when no message named one (`props.c`, carried through prayers by `ledger.c`) |
 | `pet` | the pets with the hero (`pets.c`): `species` (`null` when no message has named the starting pet and the role does not fix it), `name`, `seen` (the turn it was last named) and `sure` (a message named it as the hero's own; the starting pet is not sure until one does) |

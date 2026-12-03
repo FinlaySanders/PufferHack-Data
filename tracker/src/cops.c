@@ -186,7 +186,16 @@ static void op(Tracker *tr, const CRule *e, S t, Cap *c) {
             /* only right after a take off / remove answer: with one worn item T and R ask no question (do_wear.c),
              * and the last selection belongs to another command */
             Sel *s = tr->sel;
-            TItem *it = s && (seqc(s->verb, "take off") || seqc(s->verb, "remove")) && armed(tr, s, 3) && s->letter ? inv_get(tr, s->letter) : NULL;
+            int l = 0, n = 0;
+            if (s && (seqc(s->verb, "take off") || seqc(s->verb, "remove")) && armed(tr, s, 3)) {
+                if (s->letter) { l = s->letter; n = 1; }
+                else for (int i = 0; i < s->ncands; i++) {  /* a candidate known not to be cursed is not the one */
+                    TItem *c = inv_get(tr, s->cands[i]);
+                    if (!c || !c->d || c->u || !c->d->buc.n || seqc(c->d->buc, e->buc)) { l = s->cands[i]; n++; }
+                }
+            }
+            TItem *it = n == 1 ? inv_get(tr, l) : NULL;
+            if (it && !s->letter) resolve_sel_letter(tr, l, sc("cursed"));
             if (it && it->d) { it->d->buc = sc(e->buc); retext(tr, it); changed(tr); }
         }
         break;

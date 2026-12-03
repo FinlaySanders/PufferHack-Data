@@ -42,6 +42,7 @@ void inv_del(Tracker *tr, int l) {
     for (int i = 0; i < v->n; i++) if (v->order[i] != l) v->order[n++] = v->order[i];
     v->n = n;
     v->slot[letord(l)] = NULL;
+    for (AcWatch *w = tr->worn_open; w < tr->worn_open + 4; w++) if (memchr(w->cands, l, w->ncands)) w->ncands = 0;  /* its open wears end */
 }
 
 static S plural(Arena *a, S base) { return dn_plural(a, base); }
@@ -65,28 +66,27 @@ TItem *copy_item(Tracker *tr, const TItem *it) {
     return c;
 }
 
+/* the armour slot every type a name can be shares, S_ARMOR when they differ */
+int armor_slot(Tracker *tr, S base) {
+    static const struct { const char *cat; int slot; } M[] = {
+        {"suit", S_BODY}, {"shield", S_SHIELD}, {"helm", S_HELMET}, {"gloves", S_GLOVES}, {"boots", S_BOOTS},
+        {"cloak", S_CLOAK}, {"shirt", S_SHIRT}};
+    const Obj *ts[64];
+    int k = dn_types_for(&tr->T, base.p ? base : S0, ts, 64), one = k > 0;
+    if (k > 64) k = 64;
+    for (int j = 1; j < k; j++)
+        if (!ts[j]->armcat != !ts[0]->armcat || (ts[0]->armcat && strcmp(ts[j]->armcat, ts[0]->armcat))) one = 0;
+    if (one && ts[0]->armcat)
+        for (int j = 0; j < 7; j++) if (!strcmp(M[j].cat, ts[0]->armcat)) return M[j].slot;
+    return S_ARMOR;
+}
+
 void slots(Tracker *tr, const Name *d, int cls, uint8_t *out, uint8_t *n) {
     *n = 0;
     if (!d || !d->has_worn) return;
     for (int i = 0; i < d->nworn && *n < 8; i++) {
         int w = d->worn[i];
-        if (w == W_WORN) {
-            if (cls == '"') w = S_AMULET;
-            else if (cls == '(') w = S_BLINDFOLD;
-            else {
-                static const struct { const char *cat; int slot; } M[] = {
-                    {"suit", S_BODY}, {"shield", S_SHIELD}, {"helm", S_HELMET}, {"gloves", S_GLOVES}, {"boots", S_BOOTS},
-                    {"cloak", S_CLOAK}, {"shirt", S_SHIRT}};
-                const Obj *ts[64];
-                int k = dn_types_for(&tr->T, d->base.p ? d->base : S0, ts, 64), one = k > 0;
-                if (k > 64) k = 64;
-                for (int j = 1; j < k; j++)
-                    if (!ts[j]->armcat != !ts[0]->armcat || (ts[0]->armcat && strcmp(ts[j]->armcat, ts[0]->armcat))) one = 0;
-                w = S_ARMOR;
-                if (one && ts[0]->armcat)
-                    for (int j = 0; j < 7; j++) if (!strcmp(M[j].cat, ts[0]->armcat)) w = M[j].slot;
-            }
-        }
+        if (w == W_WORN) w = cls == '"' ? S_AMULET : cls == '(' ? S_BLINDFOLD : armor_slot(tr, d->base);
         out[(*n)++] = w;
     }
 }

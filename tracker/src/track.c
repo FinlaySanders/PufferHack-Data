@@ -168,7 +168,7 @@ static void on_status(Tracker *tr, const Status *st) {
     props_conditions(tr, st);
     pt_level(tr);
     lk_frame(tr);
-    if (tr->ac_watch.on) check_ac(tr);
+    if (tr->ac_watch.on) check_ac(tr, 0);
 }
 
 static void on_message(Tracker *tr, Msg *m, int i) {
@@ -184,7 +184,7 @@ static void on_message(Tracker *tr, Msg *m, int i) {
     if (tr->ended != NONE) return;
     map_resolve(tr, t);
     props_watch(tr, t);
-    if (tr->ac_watch.on) check_ac(tr);
+    if (tr->ac_watch.on) check_ac(tr, 0);
     if (tr->floor_offer.on && tr->floor_offer.m != m) floor_answer(tr, t);
     if (tr->sel) {
         Sel *s = tr->sel;

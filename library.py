@@ -265,6 +265,8 @@ def item_line(it, pre=()):
         if base == 'bag' and n_in:
             # a bag with things in it is not a bag of tricks; a well filled one is a bag of holding four times in five
             name = 'bag of holding' if n_in >= BAG_FULL or HOLDING.search(it.get('called') or '') else 'sack'
+    if name == 'Uruk-hai shield':  # the wish parser takes the monster's name off it and makes any shield (objnam.c readobjnam)
+        name = 'white-handed shield'
     words.append(name)
     if it.get('chg') is not None:  # 0 charges are shown charges
         words.append(f"({it['chg']})")

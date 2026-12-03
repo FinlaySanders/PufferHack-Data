@@ -455,7 +455,7 @@ static void ac_watch(Tracker *tr, const uint8_t *cands, int n, int on) {
     memset(w, 0, sizeof *w);
     w->on = 1; w->ac0 = tr->ac_at_prompt; w->wear = on; w->f = tr->f; w->ncands = n;
     if (n) memcpy(w->cands, cands, n);
-    check_ac(tr);
+    check_ac(tr, 0);
 }
 
 void wear(Tracker *tr, int l, int live) {
@@ -471,11 +471,13 @@ void wear(Tracker *tr, int l, int live) {
     it->t = dn_render(&tr->A, d, 1);
     it->k = K_MSG;
     changed(tr);
+    if (live) worn_not(tr, &c, 1);
 }
 
 void unwear(Tracker *tr, int l, int live) {
     TItem *it = inv_get(tr, l);
     uint8_t c = l;
+    if (live) memset(tr->worn_open, 0, sizeof tr->worn_open);  /* the piece of an open wear may be the one that came off */
     if (!it || !it->d) return;
     if (it->c == '[' && live) { ac_watch(tr, &c, 1, 0); it = inv_get(tr, l); }
     Name *d = it->d;
@@ -518,36 +520,55 @@ H(h_wear_now) {
         }
     }
     int l = pick(tr, hits, n);
-    if (l) wear(tr, l, 1);
+    if (n == 1 || (l && tr->sel && tr->sel->letter == l)) wear(tr, l, 1);
+    else if (l) ac_watch(tr, hits, n, 1);
 }
 
+/* armour that takes time to put on (objects.c oc_delay), as far as its name tells */
+static int slow_on(Tracker *tr, TItem *it) {
+    const Obj *ts[64];
+    int n = it->d ? dn_types_for(&tr->T, it->d->base, ts, 64) : 0, slow = !n;
+    for (int i = 0; i < n && i < 64; i++) slow |= ts[i]->delay > 0;
+    return slow;
+}
+
+/* said only of armour that takes time to put on (do_wear.c accessory_or_armor_on); the rest is named at once */
 H(h_dressing_done) {
     Sel *s = tr->sel;
     if (!s || !seqc(s->verb, "wear")) return;
     if (s->letter) { wear(tr, s->letter, 1); return; }
     uint8_t c[56];
     int n = 0;
-    for (int i = 0; i < s->ncands; i++) if (inv_get(tr, s->cands[i])) c[n++] = s->cands[i];
+    for (int i = 0; i < s->ncands; i++) { TItem *it = inv_get(tr, s->cands[i]); if (it && slow_on(tr, it)) c[n++] = s->cands[i]; }
+    if (n == 1) { resolve_sel_letter(tr, c[0], sc("delay")); wear(tr, c[0], 1); return; }
     ac_watch(tr, c, n, 1);
 }
 
+/* 'You were wearing <doname>.' (do_wear.c off_msg): a piece that was worn, and the name tells its enchantment and curse */
 H(h_were_wearing) {
-    uint8_t hits[56];
+    uint8_t hits[56], on[56];
     Name d;
-    int n = find(tr, G(1), NULL, 0, 1, 0, hits, &d);
+    int non = 0;
+    EACH(tr, it) if (it->d && it->nw) on[non++] = it->l;
+    int n = non ? find(tr, G(1), on, non, 1, 0, hits, &d) : 0;
+    if (!n) n = find(tr, G(1), NULL, 0, 1, 0, hits, &d);
     if (!n) {
         S b = dn_singular(&tr->T, d.base);
         EACH(tr, it) if (it->d && it->nw && seq(dn_singular(&tr->T, it->d->base), b)) hits[n++] = it->l;
     }
     int l = pick(tr, hits, n);
-    if (l) unwear(tr, l, 1);
+    TItem *it = l ? inv_get(tr, l) : NULL;
+    if (!it || !it->d) return;
+    if (d.spe != NONE) it->d->spe = d.spe;
+    if (d.buc.n) it->d->buc = sdup(&tr->A, d.buc);
+    unwear(tr, l, 1);
 }
 
-/* 'You finish taking off your <simple name>' (do_wear.c: suit/cloak/helmet/... simple names) */
+/* 'You finish taking off your <simple name>' (do_wear.c armoroff: helm_simple_name and the like; 'helmet' before 3.6.2) */
 H(h_takeoff_done) {
     static const struct { const char *w; int slot; } SIMPLE_SLOT[] = {
-        {"boots", S_BOOTS}, {"shoes", S_BOOTS}, {"gloves", S_GLOVES}, {"gauntlets", S_GLOVES}, {"helmet", S_HELMET}, {"hat", S_HELMET},
-        {"cloak", S_CLOAK}, {"robe", S_CLOAK}, {"apron", S_CLOAK}, {"smock", S_CLOAK}, {"wrapping", S_CLOAK}, {"shield", S_SHIELD},
+        {"boots", S_BOOTS}, {"shoes", S_BOOTS}, {"gloves", S_GLOVES}, {"gauntlets", S_GLOVES}, {"helmet", S_HELMET}, {"helm", S_HELMET},
+        {"hat", S_HELMET}, {"cloak", S_CLOAK}, {"robe", S_CLOAK}, {"apron", S_CLOAK}, {"smock", S_CLOAK}, {"wrapping", S_CLOAK}, {"shield", S_SHIELD},
         {"shirt", S_SHIRT}, {"suit", S_BODY}, {"mail", S_BODY}, {"armor", S_BODY}, {"jacket", S_BODY}, {"coat", S_BODY}};
     S text = G(1);
     Sel *s = tr->sel;
@@ -560,7 +581,7 @@ H(h_takeoff_done) {
         if (!k) {
             int sp = rfindch(text, ' '), slot = -1;
             S last = sp < 0 ? text : sub(text, sp + 1, text.n);
-            for (int i = 0; i < 18; i++) if (seqc(last, SIMPLE_SLOT[i].w)) slot = SIMPLE_SLOT[i].slot;
+            for (int i = 0; i < 19; i++) if (seqc(last, SIMPLE_SLOT[i].w)) slot = SIMPLE_SLOT[i].slot;
             if (slot >= 0) EACH(tr, it) if (has_slot(it, slot)) h2[k++] = it->l;
             if (!k) EACH(tr, it) if (has_slot(it, S_ARMOR) && it->d && ends(dn_singular(&tr->T, it->d->base), last)) h2[k++] = it->l;
         }

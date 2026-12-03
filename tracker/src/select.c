@@ -315,18 +315,13 @@ void bracket_resync(Tracker *tr, S verb, const uint8_t *lets, int n) {
     for (int i = tr->pending.n - 1; i >= 0; i--) if (seq(tr->pending.v[i]->sel->verb, verb)) pending_del(tr, tr->pending.v[i]);
 }
 
-void check_ac(Tracker *tr) {
-    AcWatch *w = &tr->ac_watch;
-    if (!w->on) return;
-    int has = HAS(&tr->stats, K_AC), final = tr->f - w->f > 3;
-    int64_t ac = tr->stats.v[K_AC];
-    if (!has || (ac == w->ac0 && !final)) return;
-    w->on = 0;
-    int64_t bonus = w->wear ? w->ac0 - ac : ac - w->ac0;
-    int nfit = 0, fit = 0;
+/* keeps the candidates whose armour bonus the AC change can be and returns their count; the only one is the piece put
+ * on or taken off and gets its enchantment */
+static int ac_fit(Tracker *tr, uint8_t *cands, int n, int on, int64_t bonus) {
+    int nfit = 0;
     int64_t fit_spe = NONE;
-    for (int i = 0; i < w->ncands; i++) {
-        TItem *it = inv_get(tr, w->cands[i]);
+    for (int i = 0; i < n; i++) {
+        TItem *it = inv_get(tr, cands[i]);
         if (!it || !it->d || it->c != '[') continue;
         int64_t base = armor_ac(tr, it), spe = NONE;
         Name *d = it->d;
@@ -334,12 +329,13 @@ void check_ac(Tracker *tr) {
         int64_t m = base != NONE && ero > base ? base : ero;
         if (d->spe != NONE) { if (!(base == NONE || d->spe + base - m == bonus)) continue; }
         else if (base != NONE) { spe = bonus - base + m; if (spe < -10 || spe > 15) continue; }
-        nfit++; fit = w->cands[i]; fit_spe = spe;
+        cands[nfit++] = cands[i]; fit_spe = spe;
     }
-    if (nfit != 1) return;
+    if (nfit != 1) return nfit;
+    int fit = cands[0];
     TItem *it = inv_get(tr, fit);
-    if (w->ncands > 1) {
-        if (w->wear) wear(tr, fit, 0); else unwear(tr, fit, 0);
+    if (n > 1) {
+        if (on) { wear(tr, fit, 0); worn_not(tr, cands, 1); } else unwear(tr, fit, 0);
         Sel *s = tr->sel;
         if (s && (seqc(s->verb, "wear") || seqc(s->verb, "take off")) && !s->letter) { s->letter = fit; s->how = sc("ac-change"); }
     }
@@ -348,5 +344,43 @@ void check_ac(Tracker *tr) {
         it->t = dn_render(&tr->A, it->d, 1);
         it->k = K_AC_INFERRED; it->u = 0;
         changed(tr);
+    }
+    return 1;
+}
+
+/* final: a wear or take off prompt, which comes after the status line of the change (allmain.c moveloop: bot before each
+ * command) */
+void check_ac(Tracker *tr, int final) {
+    AcWatch *w = &tr->ac_watch;
+    if (!w->on) return;
+    int has = HAS(&tr->stats, K_AC);
+    int64_t ac = tr->stats.v[K_AC];
+    final |= tr->f - w->f > 3;
+    if (!has || (ac == w->ac0 && !final)) return;
+    w->on = 0;
+    int64_t bonus = w->wear ? w->ac0 - ac : ac - w->ac0;
+    w->ncands = ac_fit(tr, w->cands, w->ncands, w->wear, bonus);
+    /* several fit: which one went on is not on screen (invent.c getobj does not echo the answer). The wear stays open */
+    if (w->ncands > 1 && w->wear) {
+        AcWatch *o = tr->worn_open;
+        for (int i = 1; i < 4 && o->ncands; i++) o = &tr->worn_open[i];
+        *o = *w; o->ac0 = bonus;
+    }
+}
+
+/* an open wear put on one of its candidates: not these, which are shown not worn or went on by another wear. The only
+ * one left is the piece, and the AC change of that time its bonus */
+void worn_not(Tracker *tr, const uint8_t *lets, int n) {
+    for (AcWatch *w = tr->worn_open; w < tr->worn_open + 4; w++) {
+        int k = 0;
+        for (int i = 0; i < w->ncands; i++) if (!memchr(lets, w->cands[i], n)) w->cands[k++] = w->cands[i];
+        if (k == w->ncands) continue;
+        w->ncands = k > 1 ? k : 0;
+        uint8_t c = w->cands[0];
+        TItem *it = k == 1 ? inv_get(tr, c) : NULL;
+        if (!it || !it->d) continue;
+        if (!it->nw) { wear(tr, c, 0); inv_get(tr, c)->k = K_INFERRED; }
+        ac_fit(tr, &c, 1, 1, w->ac0);
+        worn_not(tr, &c, 1);
     }
 }

@@ -499,8 +499,13 @@ void on_window(Tracker *tr, Win *w0) {
 
 /* ---------------------------------------------------------------- prompts */
 
-/* a wear/put on prompt omits worn items, take off/remove lists only worn ones: candidates that left the list since the
- * last such prompt changed worn state (the answer letter is not on screen, topl.c:526-529) */
+static int armor_worn(const TItem *it) { for (int i = 0; i < it->nw; i++) if (it->w[i] >= S_ARMOR) return 1; return 0; }
+static void put_off(Tracker *tr, TItem *it) { int l = it->l; unwear(tr, l, 0); inv_get(tr, l)->k = K_INFERRED; }
+
+/* the armour a prompt lists (invent.c getobj; the answer letter is not on screen, topl.c:526-529). Take off lists the worn
+ * armour, less a suit under a cloak and a shirt under a suit or cloak (do_wear.c inaccessible_equipment). Wear lists the
+ * unworn armour that can go on (do_wear.c canwearobj): its slot is empty, with no cloak over a suit and no suit or cloak
+ * over a shirt. A candidate that left the list since the last such prompt changed worn state. */
 static void wear_diff(Tracker *tr, S verb, const uint8_t *lets, int n) {
     WearLast *last = &tr->wear_last;
     int is_wear = seqc(verb, "wear");
@@ -516,6 +521,32 @@ static void wear_diff(Tracker *tr, S verb, const uint8_t *lets, int n) {
     }
     last->on = 1; last->verb = sdup(&tr->A, verb); last->nlets = n; last->f = tr->f; last->answered = 0;
     if (n) memcpy(last->lets, lets, n);
+    int over = 0, suit = 0;  /* a listed cloak or unknown piece may cover a suit; that or a suit, a shirt */
+    for (int i = 0; i < n; i++) {
+        TItem *it = inv_get(tr, lets[i]);
+        int slot = it && it->d && it->c == '[' ? armor_slot(tr, it->d->base) : S_ARMOR;
+        over |= slot == S_CLOAK || slot == S_ARMOR; suit |= slot == S_BODY;
+        if (!it || !it->d || it->c != '[') continue;
+        if (!is_wear) {
+            if (!armor_worn(it)) { wear(tr, lets[i], 0); inv_get(tr, lets[i])->k = K_INFERRED; }
+            continue;
+        }
+        if (armor_worn(it)) { put_off(tr, it); it = inv_get(tr, lets[i]); }
+        if (slot == S_ARMOR) continue;
+        EACH(tr, o) if (o != it && o->d && (has_slot(o, slot) || (has_slot(o, S_CLOAK) && (slot == S_BODY || slot == S_SHIRT))
+                                            || (has_slot(o, S_BODY) && slot == S_SHIRT))) put_off(tr, o);
+    }
+    if (is_wear) { worn_not(tr, lets, n); return; }
+    uint8_t off[56];
+    int noff = 0;
+    EACH(tr, o) {
+        if (!o->d || o->c != '[' || memchr(lets, o->l, n)) continue;
+        int slot = armor_slot(tr, o->d->base);
+        if ((slot == S_BODY && over) || ((slot == S_SHIRT || slot == S_ARMOR) && (over || suit))) continue;
+        off[noff++] = o->l;
+        if (armor_worn(o)) put_off(tr, o);
+    }
+    worn_not(tr, off, noff);
 }
 
 int prompt(Tracker *tr, Msg *m, S t) {
@@ -540,6 +571,7 @@ int prompt(Tracker *tr, Msg *m, S t) {
         if (startsc(verb, "rub on the stone")) verb = sc("rub on the stone");
         tr->sel = NULL;
         if (!seqc(verb, "write on")) bracket_resync(tr, verb, lets, n);
+        if (seqc(verb, "wear") || seqc(verb, "take off")) check_ac(tr, 1);
         wear_diff(tr, verb, lets, n);
         set_sel(tr, verb, lets, n, tr->f, ans);
         if (seqc(verb, "wear") || seqc(verb, "take off")) tr->ac_at_prompt = HAS(&tr->stats, K_AC) ? tr->stats.v[K_AC] : NONE;

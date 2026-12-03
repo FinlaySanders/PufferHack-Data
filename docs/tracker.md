@@ -138,11 +138,18 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   (dothrow.c thitmonst: a projectile that hits may break without a message; one that misses, or flies on past a
   kill, does not), a named throw a guess had charged to a like stack, then the newest other throw of the last 20
   turns.
-- **Wear**: the next wear or take-off prompt omits or lists worn armor, so the letter that left the list is the one
-  worn or taken off. Worn armor's enchantment becomes visible ("evident because of status line AC",
-  do_wear.c:216/331/450/524/624): the tracker reads it from the AC change, ARM_BONUS = a_ac + spe - min(erosion,
-  a_ac) (do_wear.c:2109 find_ac), when the appearance group shares one a_ac; the same check picks the worn candidate
-  when several fit.
+- **Wear**: a take-off prompt lists the worn armor, less a suit under a cloak and a shirt under a suit or cloak
+  (invent.c getobj, do_wear.c inaccessible_equipment); a wear prompt lists the unworn armor whose slot is free
+  (do_wear.c canwearobj). Each prompt sets the worn state of what it lists and omits, and the letter that left the
+  list is the one worn or taken off. "You finish your dressing maneuver." is said only of armor that takes time to
+  put on (do_wear.c accessory_or_armor_on); "You finish taking off your helm." names the slot (armoroff), "You were
+  wearing <name>." the piece with its enchantment and curse (off_msg), and "You can't.  It is cursed." curses the
+  only candidate not known to be otherwise (cursed). Worn armor's enchantment becomes visible ("evident because of
+  status line AC", do_wear.c:216/331/450/524/624): the tracker reads it from the AC change, ARM_BONUS = a_ac + spe -
+  min(erosion, a_ac) (do_wear.c:2109 find_ac), when the appearance group shares one a_ac; the same check picks the
+  worn candidate when several fit. When several still fit no letter is guessed: the wear stays open, a later prompt
+  that shows candidates unworn or a wear that puts one on rules them out, and the only one left is the piece and
+  takes the AC change of its wear.
 - **Identification** renames every item with that appearance: engrave-ID (engrave.c:754/777/788), "This is an
   identify scroll.", spellbook study (spell.c:380-420 makeknown), effect messages (`ident.c`), and listings that
   show a new name for the same letter. `Call X: name` gives that appearance the player's name. The effect messages
@@ -424,6 +431,8 @@ health.
   effects show only at the next listing or prompt.
 - **Windows shown and dismissed between two frames** (type-ahead `i` then ESC) are not captured; only message cells
   are watched.
+- **Which of several identical pieces was put on** is not on screen: the answer to the prompt is not echoed and
+  "You are now wearing <name>." gives no letter (do_wear.c on_msg). It shows only when a later prompt lists them.
 - **Silent identifications and gains** (makeknown on wearing a cloak of protection, crowning's resistances, lycanthropy
   from eating) are missed until a listing or the dump.
 - **Container contents** are tracked from put-in and take-out messages and "Contents of" windows, and are often

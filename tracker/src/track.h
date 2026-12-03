@@ -115,7 +115,7 @@ typedef struct Tracker {
     int ntoss;
     int64_t back_f[54];  /* the frame a pick-up last put objects on the letter */
     int64_t whole_bite; /* the frame of a first bite's words that are said only of food not yet bitten (eat.c fprefx) */
-    AcWatch ac_watch;
+    AcWatch ac_watch, worn_open[4];  /* worn_open: wears whose piece is one of several candidates, ac0 their AC bonus */
     VEC(Disco) disco;
     VEC(KV) called;
     Msg *cur_msg;
@@ -161,6 +161,7 @@ void strs_del(Strs *s, int j);
 TItem *inv_get(Tracker *tr, int l);
 TItem *mk_item(Tracker *tr, int l, S text, int conf, int cls, int cut, int64_t quan);
 void slots(Tracker *tr, const Name *d, int cls, uint8_t *out, uint8_t *n);
+int armor_slot(Tracker *tr, S base);
 void inv_put(Tracker *tr, TItem *it);
 void inv_del(Tracker *tr, int l);
 void set_item(Tracker *tr, TItem *it, S why);
@@ -202,7 +203,8 @@ void resolve_sel_letter(Tracker *tr, int l, S how);
 int resolve_sel(Tracker *tr, S text, S how, int xname);
 void use_selected(Tracker *tr, S why, int64_t n, const char *verb);
 void bracket_resync(Tracker *tr, S verb, const uint8_t *lets, int n);
-void check_ac(Tracker *tr);
+void check_ac(Tracker *tr, int final);
+void worn_not(Tracker *tr, const uint8_t *lets, int n);
 void log_ev(Tracker *tr, const char *ev, const char *key, S val);
 void apply_pending(Tracker *tr, Pending *p, int l);
 Pending *pending_of(Tracker *tr, Sel *s);

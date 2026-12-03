@@ -443,6 +443,7 @@ void lk_observe(Tracker *tr, S t) {
         S who = startsc(what, "the ") ? sub(what, 4, what.n) : what;
         quiet_blow(tr, who);  /* a kill with no blow told before it is the fight's first */
         for (int q = 0; q < L->nblow && q < 4; q++) if (seq(L->blow_sp[q], who)) L->blow_t[q] = -1000;
+        for (int h = 0; h < L->natk && h < 8; h++) if (seq(L->atk_sp[h], who)) L->atk_t[h] = -1000;  /* its strikes spoke for it alone */
         int i = add(tr, "kill");
         L->obs.v[i].has_what = 1; L->obs.v[i].what = what;
         L->obs.v[i].far = L->zap || L->blast;

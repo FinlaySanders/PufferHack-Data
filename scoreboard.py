@@ -20,7 +20,8 @@ MON = json.load(open(f'{paths.REPO}/nethack/mon_class.json'))
 ARMOUR = {'body', 'cloak', 'helmet', 'gloves', 'boots', 'shield', 'shirt', 'amulet', 'blindfold', 'armor'}
 ATTRS = (('st', 'strength'), ('dx', 'dexterity'), ('co', 'constitution'), ('in', 'intelligence'), ('wi', 'wisdom'),
          ('ch', 'charisma'))
-HUNGER = {'satiated': 'Satiated', 'hungry': 'Hungry', 'weak from severe hunger': 'Weak', 'fainting': 'Fainting'}
+HUNGER = {'satiated': 'Satiated', 'hungry': 'Hungry', 'weak from severe hunger': 'Weak', 'fainting': 'Fainting', 'fainted': 'Fainted',
+          'starved': 'Starved'}  # cmd.c status_enlightenment: eat.c hu_stat, lowercased
 ENC = ('burdened', 'stressed', 'strained', 'overtaxed', 'overloaded')
 LUCK_ITEMS = ('luckstone', 'Heart of Ahriman', 'Master Key of Thievery', 'Orb of Fate', 'Tsurugi of Muramasa')
 

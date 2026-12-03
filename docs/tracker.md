@@ -593,7 +593,8 @@ health.
   that stacks at all (objects.c oc_merge; invent.c mergable): amulets, rings, wands, armor and spellbooks never do.
   An #adjust swap carries a container's list to its new letter. With menustyle full a take-out list of several classes
   follows a type menu (pickup.c menu_loot; query_category skips only a single category), so when that menu was not
-  captured the list may be filtered and only adds to the kept one. A container set down, or opened on the floor
+  captured a list of several classes, or of one class while the kept list holds others, may be filtered and only
+  adds to the kept one. A container set down, or opened on the floor
   without having been carried, keeps a list from then on (partial unless its name said empty, objnam.c doname), so
   put-ins through #loot reach it when it is picked up. The rows chosen in a put-in or take-out menu are put in or
   taken out one by one, each with its message (pickup.c menu_loot, in_container, out_container); when the last such

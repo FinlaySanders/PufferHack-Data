@@ -323,9 +323,14 @@ static void take_out(Tracker *tr, Win *w, S title, Item **items, int n) {
     for (int i = 0; i < n; i++) if (strip(items[i]->text).n) PUSH(v->rows, ((TakeRow){pg, items[i]->cls, dn_strip_article(strip(items[i]->text))}));
     TakeRow listed[1024];
     int nl = take_listed(tr, listed, 1024), types = v->typed ? v->types : 1, nn = 0;
-    /* with menustyle full a list of several classes follows a type menu (pickup.c menu_loot, query_category skips
-     * only a single category): one not seen may have filtered it */
+    /* with menustyle full a take-out list follows a type menu unless the container holds a single category (pickup.c
+     * menu_loot, query_category): a list of several classes, or of one while the kept list holds others, had one
+     * not seen that may have filtered it */
     for (int i = 1; !v->typed && v->type_menus && i < nl; i++) if (listed[i].cls != listed[0].cls) types = 0;
+    for (int i = 0; !v->typed && v->type_menus && types && nl && old && i < old->n; i++) {
+        int c2 = text_cls(tr, old->v[i]);
+        if (c2 && c2 != listed[0].cls) types = 0;
+    }
     S new[1024 + (old ? old->n : 0)];
     if (take_npages(v) == npg && types) {
         if (types == 1) { for (int i = 0; i < nl; i++) new[nn++] = listed[i].text; *o.partial = 0; }

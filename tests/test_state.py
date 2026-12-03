@@ -28,9 +28,10 @@ def ttyrec(chunks):
     return out
 
 
-def status(turn, ac=6, gold=0, hp=14, xl=1, title=b'Agent the Stripling', align=b'Lawful'):
+def status(turn, ac=6, gold=0, hp=14, xl=1, title=b'Agent the Stripling', align=b'Lawful', hunger=b''):
     return (b'\x1b[23;1H%s            St:16 Dx:12 Co:18 In:9 Wi:10 Ch:7 %s\x1b[K'
-            b'\x1b[24;1HDlvl:1 $:%d HP:%d(14) Pw:1(1) AC:%d Xp:%d/%d T:%d\x1b[K' % (title, align, gold, hp, ac, xl, 20 * (xl - 1), turn))
+            b'\x1b[24;1HDlvl:1 $:%d HP:%d(14) Pw:1(1) AC:%d Xp:%d/%d T:%d%s\x1b[K'
+            % (title, align, gold, hp, ac, xl, 20 * (xl - 1), turn, b' ' + hunger if hunger else b''))
 
 
 def game(pages, welcome=b'Hello Agent, welcome to NetHack!  You are a lawful female human Valkyrie.', title=b'Agent the Stripling'):
@@ -229,6 +230,49 @@ def test_alignment_record_from_kills_growls_and_meals(tmp_path):
     r = records([(b'You feel guilty.', {'turn': 2}), (b'You feel guilty.', {'turn': 3}), (b'You feel guilty.', {'turn': 4}),
                  (b'The dagger hits the dwarf.', {'turn': 20}), (b'You feel more experienced.', {'turn': 21, 'xl': 2}), (b'You see here a newt corpse.', {'turn': 22, 'xl': 2})])
     assert r[22] == 7
+
+
+def test_prayer_outcomes_inferred_when_hidden(tmp_path):
+    """the ledger's Luck, anger and prayer timeout (ledger.c lg_luck, lg_piety) when the agents' ESC at --More-- hides a prayer's
+    outcome: "shimmering light" is a success; "You finish your prayer." with no outcome message after it, or the status line
+    still Weak (or HP still low) two turns on, a failure: too soon when Luck, record and anger allow nothing else (Luck -3,
+    anger +1), the smiting's timeout either way; a visible outcome counts once; a pet lost in a trap is anger +1 and -15"""
+    def piety(pages, **kw):
+        d = tmp_path / str(len(list(tmp_path.iterdir())))
+        d.mkdir()
+        (d / 's.ttyrec.bz2').write_bytes(bz2.compress(game(pages, **kw)))
+        (d / 'game.json').write_text(json.dumps({'id': 'test/g', 'version': '3.6.6', 'sessions': ['s.ttyrec.bz2']}))
+        subprocess.run([os.path.join(ROOT, 'build/phtrack'), str(d), str(d / 'g.jsonl.gz'), 'test'], capture_output=True, text=True, check=True)
+        it = trajectory.read(str(d / 'g.jsonl.gz'))
+        next(it)
+        return {st.get('turn'): (st.get('luck'), st.get('anger'), st.get('prayer'), st.get('record'), st.get('devotion')) for _, st in it}
+    weak = {'hunger': b'Weak'}
+    look = b'You see here a newt corpse.'
+    # the success message hidden: the shimmering light says it
+    r = piety([(b'You begin praying to Tyr.', {'turn': 400, **weak}), (b'You are surrounded by a shimmering light.', {'turn': 400, **weak}), (look, {'turn': 405})])
+    assert r[405] == (0, 0, 0, 10, False)
+    # the failure's message hidden: "You finish your prayer." alone, Luck 0, record 10 and no anger: too soon; an inferred
+    # outcome leaves the timeout (the truth is a draw)
+    r = piety([(b'You begin praying to Tyr.', {'turn': 400, **weak}), (b'You finish your prayer.', {'turn': 400, **weak}), (look, {'turn': 405, **weak})])
+    assert r[405] == (-3, 1, 0, 10, False)
+    # the outcome seen: counted once
+    r = piety([(b'You begin praying to Tyr.', {'turn': 400, **weak}), (b'You finish your prayer.', {'turn': 403, **weak}),
+               (b'You feel that Tyr is displeased.', {'turn': 403, **weak}), (look, {'turn': 405, **weak})])
+    assert r[405] == (-3, 1, 297, 10, False)
+    # everything hidden (a frame's messages come before its status line: the hero was Weak on the frames before the prayer): the
+    # status line two turns on, still Weak = failed, Not hungry with no meal = fixed
+    r = piety([(look, {'turn': 399, **weak}), (b'You begin praying to Tyr.', {'turn': 400, **weak}), (look, {'turn': 403, **weak}), (look, {'turn': 405, **weak})])
+    assert r[405] == (-3, 1, 0, 10, False)
+    r = piety([(look, {'turn': 399, **weak}), (b'You begin praying to Tyr.', {'turn': 400, **weak}), (look, {'turn': 403}), (look, {'turn': 405})])
+    assert r[405] == (0, 0, 0, 10, False)
+    # low HP (2 of 14) still low = failed; a second failure while angry and over 100 turns later is the smiting alone
+    r = piety([(look, {'turn': 399, 'hp': 2}), (b'You begin praying to Tyr.', {'turn': 400, 'hp': 2}), (look, {'turn': 403, 'hp': 2}), (look, {'turn': 405, 'hp': 3}),
+               (b'You begin praying to Tyr.', {'turn': 600, 'hp': 2}), (b'You finish your prayer.', {'turn': 600, 'hp': 2}), (look, {'turn': 605, 'hp': 2})])
+    assert r[405] == (-3, 1, 0, 10, False) and r[605] == (-2, 1, 0, 10, False)
+    # a pet lost in a trap; a priest's reward stands until a god is angry
+    r = piety([(b'"Thou hast been rewarded for thy devotion."', {'turn': 100}), (look, {'turn': 101}),
+               (b'You feel guilty about losing your pet like this.', {'turn': 200}), (look, {'turn': 201})])
+    assert r[101] == (0, 0, 200, 10, True) and r[201] == (0, 1, 100, -5, True)
 
 
 def test_pets_followed_from_messages():

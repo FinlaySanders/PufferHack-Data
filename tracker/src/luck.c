@@ -33,6 +33,8 @@ struct Luck {
     S blow_sp[4]; int64_t blow_t[4]; int nblow; /* the silent species the hero's blows opened a fight with (one blow obs a fight) */
     int64_t exp_seen, exp_f, kill_f; int exp_msg; /* the experience points last read and their frame, the last kill message's frame,
                                                      "You feel more experienced." on this frame: a rise with no kill message is a hidden kill */
+    int64_t pray_t; int pray_major, pray_done; /* the prayer under way: its turn, the major trouble the status line showed at it (1 Weak or
+                                                  worse, 2 HP low), whether its outcome is settled (a message, or the status line after it) */
 };
 
 void lk_new(Tracker *tr) {
@@ -40,16 +42,41 @@ void lk_new(Tracker *tr) {
     memset(L, 0, sizeof *L);
     L->offer = L->gem = -1;
     L->exp_seen = NONE; L->exp_f = L->kill_f = -1;
+    L->pray_t = NONE;
     tr->luck = L;
 }
 
 static int add(Tracker *tr, const char *k);
+static void pray_inferred(Tracker *tr, const char *k) { int i = add(tr, k); tr->luck->obs.v[i].hidden = 1; tr->luck->pray_done = 1; }
+
+static int hp_low(Tracker *tr) { /* pray.c in_trouble TROUBLE_HIT */
+    return HAS(&tr->stats, K_HP) && HAS(&tr->stats, K_HPMAX) && (tr->stats.v[K_HP] <= 5 || tr->stats.v[K_HP] * 7 <= tr->stats.v[K_HPMAX]);
+}
+static int hunger_major(const char *h) { return h && (!strcmp(h, "Weak") || !strcmp(h, "Fainting") || !strcmp(h, "Fainted")); }
+
+/* a prayer whose every outcome message the agents' ESC at --More-- hid: the status line a few turns on says whether the god
+   fixed the major trouble the hero prayed in (pray.c fix_worst_trouble: Weak or worse becomes Not hungry, low HP becomes full).
+   Still in trouble: the prayer failed (pray_end); fixed, with no meal begun since: it succeeded (pray_ok) */
+static void pray_status(Tracker *tr) {
+    struct Luck *L = tr->luck;
+    if (L->pray_t == NONE || L->pray_done || tr->turn < L->pray_t + 2) return;
+    if (tr->turn > L->pray_t + 8) { L->pray_done = 1; return; }
+    if (L->pray_major == 1) {
+        const char *h = tr->stats.hunger;
+        if (hunger_major(h)) pray_inferred(tr, "pray_end");
+        else if (!h && !(L->eat_prompt && L->eat_prompt >= L->pray_t)) pray_inferred(tr, "pray_ok");
+    } else if (L->pray_major == 2 && HAS(&tr->stats, K_HP) && HAS(&tr->stats, K_HPMAX)) {
+        if (hp_low(tr)) pray_inferred(tr, "pray_end");
+        else if (tr->stats.v[K_HP] == tr->stats.v[K_HPMAX]) pray_inferred(tr, "pray_ok");
+    }
+}
 
 /* a kill the agents' ESC at --More-- hid (mon.c xkilled's message after a volley's hits): the experience points rose on this
    frame with no kill message since they were last read; the victim is the monster the hero's blow landed on last within
    the turn (84% right by the record's move in the held-out replays), none when no blow was seen */
 void lk_frame(Tracker *tr) {
     struct Luck *L = tr->luck;
+    pray_status(tr);
     if (!HAS(&tr->stats, K_EXP)) return;
     int64_t exp = tr->stats.v[K_EXP];
     if (L->exp_seen != NONE && exp > L->exp_seen && L->kill_f < L->exp_f && !L->exp_msg && tr->ended == NONE) {
@@ -195,6 +222,19 @@ void lk_observe(Tracker *tr, S t) {
     /* the hunger ledger: the first bite of a meal, by the messages eat.c fprefx prints for it (the "This X is delicious"
        family is a rule, h_eat_name); rotten food halves the meal (eat.c: consume_oeaten(otmp, 1) after "Blecch!") */
     if (startsc(t, "Your stomach feels content")) lk_obs(tr, "stomach"); /* a prayer fixed hunger: pray.c fix_worst_trouble, 900 */
+    /* the prayer's outcome when its messages are hidden: pray.c dopray says "shimmering light" at once only when the prayer will
+       succeed (p_type 3, not blind); "You finish your prayer." then stands alone before a hidden failure */
+    if (startsc(t, "You begin praying to ")) {
+        L->pray_t = tr->turn; L->pray_done = 0;
+        L->pray_major = hunger_major(tr->stats.hunger) ? 1 : hp_low(tr) ? 2 : 0;
+    } else if (startsc(t, "You are surrounded by a shimmering light") && L->pray_t != NONE && !L->pray_done) pray_inferred(tr, "pray_ok");
+    else if (startsc(t, "You finish your prayer") && L->pray_t != NONE && !L->pray_done) {
+        int blind = 0;
+        for (int i = 0; i < tr->stats.nconds; i++) if (tr->stats.conds[i] == COND_BLIND) blind = 1;
+        if (!blind) pray_inferred(tr, "pray_end");
+    }
+    if (startsc(t, "You feel guilty about losing your pet")) lk_obs(tr, "pet_lost"); /* hack.c: the pet died in a trap the hero moved it into, ugangr++ and -15 */
+    if (has(t, "rewarded for thy devotion")) lk_obs(tr, "devotion"); /* priest.c: the only source of divine protection */
     if (startsc(t, "You're having a hard time getting all of it down")) lk_obs(tr, "hardtime"); /* eat.c: u.uhunger >= 1500 */
     if (startsc(t, "What do you want to eat")) { L->eat_prompt = tr->turn; L->eat_floor = 0; L->eat_partial = 0; }
     else if ((startsc(t, "There is ") || startsc(t, "There are ")) && (has(t, "; eat it?") || has(t, "; eat one?"))) {
@@ -347,6 +387,7 @@ void lk_observe(Tracker *tr, S t) {
         if (e->accept && gem && tr->f - gem->f <= 6 && !gem->how) { gem->how = e->accept; continue; }  /* said only to a hero who can see */
         int k = add(tr, e->k);
         LObs *o = &L->obs.v[k];
+        if (!strcmp(e->k, "pray_ok") || !strcmp(e->k, "angry") || !strcmp(e->k, "pray_hell")) L->pray_done = 1;
         offer = L->offer >= 0 ? &L->obs.v[L->offer] : NULL;
         if (e->accept) { sel_text(tr, "throw", "fire", o); gems(tr, o); }
         else if (!strcmp(e->k, "clover")) {

@@ -73,6 +73,14 @@ TRAIN_REST = ('autopickup,color,disclose:-i -a -v -g -c -o,!tombstone,mention_wa
               'pickup_burden:unencumbered,pickup_types:$?!/,runmode:teleport,showexp,showscore,time,!status_updates')
 
 
+def ac_column(rec):
+    """the manifest's AC column: build_ckpts fills an AC the built hero cannot reach with divine protection, which only a
+    priest's "Thou hast been rewarded for thy devotion." gives (priest.c) and an angry god takes away (pray.c angrygods);
+    without that, an AC gap is unknown enchantment and the column stays empty"""
+    ac = (rec.get('stats') or {}).get('ac')
+    return ac if rec.get('devotion') and isinstance(ac, int) else ''
+
+
 def options(rec):
     who = '-'.join(x.lower()[:3] for x in (rec['role'], rec['race'], rec['align0'], rec['gender0']))
     return f'name:Agent-{who},{TRAIN_REST}'
@@ -480,8 +488,8 @@ def spec(rec, luck=None, align=None, prayer=None):
     if isinstance(rec.get('turn'), int) and rec['turn'] > 1:
         out.append(f"turn {rec['turn']}")
     out += [f'luck {luck}', f'align {align}', f'prayer {prayer}']
-    if rec.get('anger'):  # the tracker knows that the god is angry, not how angry: 1 is the least
-        out.append('anger 1')
+    if rec.get('anger'):  # u.ugangr as the ledger counts it (a failed prayer too soon, a pet lost in a trap)
+        out.append(f"anger {int(rec['anger'])}")
     own = RACE_MON.get((rec.get('race') or '').lower()[:3])  # ph_build refuses the hero's own race
     out += [f'genocide {w}' for w in rec.get('genocided') or () if w != own and w in MON]
     out += pet_lines(rec) + lycn_lines(rec)
@@ -568,7 +576,7 @@ def build(out, pt, pv, n=0, *levels):
             if levels:
                 text = re.sub(r'(?m)^level .*$', levels[int(hashlib.sha1(name.encode()).hexdigest(), 16) // 10 % len(levels)], text)
             open(f'{out}/specs/{name}.spec', 'w').write(text)
-            man.write(f"{name}\t{options(r)}\t{out}/specs/{name}.spec\t{r['stats'].get('ac')}\n")
+            man.write(f"{name}\t{options(r)}\t{out}/specs/{name}.spec\t{ac_column(r)}\n")
             st = r['stats']
             meta[name] = {'xl': st.get('xl'), 'hpmax': st.get('hpmax'), 'ac': st.get('ac'), 'depth': st.get('depth'), 'role': r['role'],
                           'player': player, 'props': sorted(((r.get('props') or {}).get('p') or {}).keys()),

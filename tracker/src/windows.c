@@ -556,6 +556,7 @@ void meal_breaks_count(Tracker *tr, S what) {
 /* an eat answered: its conducts once the item is known (now, or when the selection resolves) */
 void meal_counted(Tracker *tr, Sel *s) {
     TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
+    if (!it && s->has_removed && s->removed && s->removed->l == s->letter) it = s->removed; /* already eaten up */
     if (!it || !s->meal_pending) return;
     s->meal_pending = 0;
     meal_breaks_count(tr, it->t.p && it->t.n ? it->t : it->d ? it->d->base : (S){0});
@@ -566,7 +567,6 @@ static int missile(Tracker *tr, TItem *it) {
     return it->d && rx_search(&RX_state_MISSILE, dn_singular(&tr->T, it->d->base), 0, &c);
 }
 
-void after_answer(Tracker *tr, Msg *m) {
 /* the selected wand is one zap.c zaps without a direction (objects.c NODIR) */
 static int nodir_wand(Tracker *tr, Sel *s) {
     TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
@@ -576,16 +576,17 @@ static int nodir_wand(Tracker *tr, Sel *s) {
         || seqc(b, "wand of enlightenment") || seqc(b, "wand of wishing");
 }
 
+void after_answer(Tracker *tr, Msg *m) {
     Sel *s = tr->sel;
     Cap c;
     if (seqc(s->verb, "drink")) use_selected(tr, sc("quaff"), 1, "drink");
-    else if (seqc(s->verb, "eat")) {
     else if (seqc(s->verb, "zap")) {
         /* a cancelled prompt prints nothing: the zap is real once a direction is asked, or a wand needing none acts */
         if (seqc(m->text, "In what direction?") || nodir_wand(tr, s)) spend_charge(tr, s);
     } else if (seqc(s->verb, "use or apply")) {
         if (seqc(m->text, "In what direction?")) spend_charge(tr, s); /* a camera or horn with its charges shown (apply.c) */
     }
+    else if (seqc(s->verb, "eat")) {
         if (rx_match(&RX_state_TIN_START, m->text, 0, &c)) {
             /* a tin is used up only once opened and eaten or discarded (eat.c consume_tin use_up_tin) */
             Tin tn = {.on = 1, .f = tr->f};
@@ -599,8 +600,8 @@ static int nodir_wand(Tracker *tr, Sel *s) {
             return;
         }
         if (!startsc(m->text, "You resume ")) { tr->conduct[CD_ATE]++; s->meal_pending = 1; }  /* a resumed meal ("...the last bite of your meal") is not counted again (eat.c doeat) */
+        meal_counted(tr, s); /* before the item is used up */
         use_selected(tr, sc("eat"), 1, "eat");
-        meal_counted(tr, s);
         TItem *fc = s->letter ? inv_get(tr, s->letter) : NULL;
         if (fc && fc->d && seqc(dn_singular(&tr->T, fc->d->base), "fortune cookie")) tr->conduct[CD_LITERATE]++; /* eat.c: its fortune is read */
     } else if (seqc(s->verb, "sacrifice")) {

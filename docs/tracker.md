@@ -290,7 +290,21 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   account at each step, `null` where it cannot be settled.
 - **Piety**: the prayer timeout starts at 300 and falls by one a turn; a successful prayer resets it (to 350, more once
   crowned or after killing the Wizard), a smiting to 299, a wish adds 100 and a conversion 300, and sacrifices change
-  it as pray.c does. The god's anger comes from smitings, rejections and the sacrifice outcomes.
+  it as pray.c does. The god's anger (u.ugangr, counted) comes from failed prayers, a pet lost in a trap the hero moved
+  it into ("You feel guilty about losing your pet like this.", hack.c: +1 and -15), rejections and the sacrifice outcomes.
+- **Prayers whose outcome the agents' ESC at --More-- hid**: pray.c dopray says "You are surrounded by a shimmering light."
+  at once only when the prayer will succeed (p_type 3, hero not blind), so that line is a success even with "well-pleased"
+  unseen; "You finish your prayer." standing alone (no shimmering light before it, no outcome message within two turns
+  after it) is a failure. With both hidden, the status line two to eight turns on decides when the hero prayed in a
+  major trouble (pray.c fix_worst_trouble): Weak or worse still Weak, or HP still at or below a seventh, is a failure;
+  Not hungry with no meal begun since, or HP full, a success. A failure is "too soon" (gods_upset: Luck -3, anger +1)
+  for certain when Luck, the record and anger allow nothing else (can_pray's order), otherwise when the previous prayer
+  was under 100 turns ago (groundtruth_rules: 11 of 16 such, 3 of 222 later); either way angrygods takes the priest's
+  protection. An inferred outcome leaves the prayer timeout as it was: the truth's is a draw (rnz(300) after a failure,
+  rnz(350) after a success) that the fixed 299 or 350 matches less often than the run-out 0 does (engine tier: 73.2%
+  against 69.3% with it set), so drawing it belongs with the prayer row. The step's `devotion` (a priest's "Thou hast been rewarded for thy
+  devotion." seen, no angry god since) is the only ground on which an AC the built hero cannot reach is filled with
+  divine protection (library.py ac_column, engine/build_ckpts.c; none of the 460 engine games ever had any).
 - **The alignment record** is counted from its 10 at the start by attrib.c adjalign's rule: a gain never takes it past
   ALIGNLIM (10 + turn / 200), a loss is plain. Each kill ("You kill the X!") is worth what makemon.c set_malign gave the
   monster when it was made: its alignment against the hero's, always-hostile and always-peaceful species, Moloch's;

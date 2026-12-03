@@ -6,7 +6,9 @@
 
 typedef struct { int64_t s, turn; } At;
 typedef struct { int ok; int64_t uluck, base; } LuckAt;
-typedef struct { int ok, anger, known; int64_t timeout, record; S lycn; } PietyAt;  /* lycn: the lycanthropy's species, "" unnamed, NULL none */
+typedef struct { int ok, anger, known, devout; int64_t timeout, record; S lycn; } PietyAt;  /* anger: u.ugangr; devout: a priest rewarded the hero's
+                                                                                            devotion and no god has been angry since (divine protection
+                                                                                            possible); lycn: the lycanthropy's species, "" unnamed, NULL none */
 typedef struct { S base; int let, left; } Eaten;  /* a partly eaten item: what it is, its letter (0 unknown), the nutrition left on it */
 typedef struct { int ok; int64_t nutrition; int neat; Eaten *eat; } HungerAt;
 int meal_breaks(Arena *a, S what);  /* eat.c: what a meal of this breaks, 0 nothing, 1 vegan, 2 vegetarian too */

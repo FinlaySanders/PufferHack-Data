@@ -807,7 +807,8 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
             jv_set(a, b, "record", jv_int(a, P->record));
             jv_set(a, b, "record_known", jv_bool(P->known));
             jv_set(a, b, "prayer", jv_int(a, P->timeout));
-            jv_set(a, b, "anger", jv_bool(P->anger));
+            jv_set(a, b, "anger", jv_int(a, P->anger));
+            jv_set(a, b, "devotion", jv_bool(P->devout));
             jv_set(a, b, "lycn", P->lycn.p ? P->lycn.n ? jv_str(a, P->lycn) : jv_bool(1) : &JNULL);
         }
         jv_set(a, b, "genocided", lg_genocided(a, geno, s, (t && t->t == J_INT ? t->i : 0) + 1));

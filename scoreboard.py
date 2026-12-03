@@ -538,7 +538,7 @@ def score_engine(d, out):
         for T, rec in rows:
             name = f'{gid}_t{T}'
             open(f'{out}/{gid}/{name}.spec', 'w').write(library.spec(rec))
-            man.write(f"{name}\t{library.options(rec)}\t{out}/{gid}/{name}.spec\t{(rec.get('stats') or {}).get('ac')}\n")
+            man.write(f"{name}\t{library.options(rec)}\t{out}/{gid}/{name}.spec\t{library.ac_column(rec)}\n")
     res = subprocess.run([BUILD, f'{paths.PH}/build/dat', f'{out}/{gid}/manifest.tsv', f'{out}/{gid}'], capture_output=True,
                          text=True, env={**os.environ, 'BUILD_DUMP': f'{out}/{gid}'}).stdout
     built = {l.split('\t')[0]: l for l in res.splitlines()}

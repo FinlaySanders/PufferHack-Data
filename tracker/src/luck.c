@@ -19,8 +19,8 @@ typedef struct {
     int moloch, un, same;  /* altar_blood: said after "You'll regret", so on Moloch's altar; altar: described as unaligned;
                               amulet_offer: the altar under the hero is of the alignment the status line shows */
     int64_t pf;              /* the frame of the prompt that began the sitting */
-    int rot, ko, res, held;  /* the sitting's food was rotten; it knocked the hero out; the meal was resumed (2: its last bite);
-                                the frame stopped at a --More-- */
+    int rot, ko, res, held, guess;  /* the sitting's food was rotten; it knocked the hero out; the meal was resumed (2: its last bite);
+                                       the frame stopped at a --More--; the letter is a guess among items alike */
     int sev; /* angry: the least rn2(maxanger) the god's words need (pray.c angrygods) */
     int nnut; int64_t nt, nlo[6], nhi[6];  /* drinknut: what a drink gave, NT the likeliest, NLO..NHI each outcome's span */
     int pet, attacked, hidden, hostile, far;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
@@ -56,8 +56,9 @@ struct Luck {
                                                      exp_hd: HD stood in for them since (polymorphed), so the next reading's rise is the form's unseen gains */
     int64_t regret_t;         /* the turn of "You'll regret this infamous offense!" */
     const char *altar_al;     /* the alignment of the altar last described under the hero */
-    int64_t pray_t; int pray_major, pray_done; /* the prayer under way: its turn, the major trouble the status line showed at it (1 Weak or
-                                                  worse, 2 HP low), whether its outcome is settled (a message, or the status line after it) */
+    int64_t pray_t; int pray_major, pray_done, pray_lit; /* the prayer under way: its turn, the major trouble the status line showed at it (1 Weak
+                                                  or worse, 2 HP low), whether its outcome is settled (a message, or the status line after it),
+                                                  whether the shimmering light was told */
 };
 
 void lk_new(Tracker *tr) {
@@ -166,6 +167,7 @@ static void meal_item(Tracker *tr, LObs *o, S what) {
     else if (s && seqc(s->verb, "eat") && s->letter) {
         TItem *it = eat_item(tr);
         o->let = s->letter;
+        o->guess = has(s->how, "-tie");
         o->partial = it && it->d && it->d->partly_eaten;
     }
     if (what.p && has(what, "partly eaten")) o->partial = 1;
@@ -186,7 +188,11 @@ int lk_meal(Tracker *tr, S what, int done, int64_t t0) {
     L->eat_on = 0;
     return i;
 }
-void lk_meal_let(Tracker *tr, int i, int let) { if (let) tr->luck->obs.v[i].let = let; }
+void lk_meal_let(Tracker *tr, int i, int let) {
+    if (!let) return;
+    tr->luck->obs.v[i].let = let;
+    if (tr->sel && tr->sel->letter == let && has(tr->sel->how, "-tie")) tr->luck->obs.v[i].guess = 1;
+}
 
 /* the item an eat prompt turns out to have chosen (select.c resolve_sel_letter, often from a later listing): its text, for the
    sitting that prompt began */
@@ -339,7 +345,7 @@ void lk_observe(Tracker *tr, S t) {
     /* the prayer's outcome when its messages are hidden: pray.c dopray says "shimmering light" at once only when the prayer will
        succeed (p_type 3, not blind); "You finish your prayer." then stands alone before a hidden failure */
     if (startsc(t, "You begin praying to ")) {
-        L->pray_t = tr->turn; L->pray_done = 0;
+        L->pray_t = tr->turn; L->pray_done = L->pray_lit = 0;
         L->pray_major = hunger_major(tr->stats.hunger) ? 1 : hp_low(tr) ? 2 : 0;
     } else if (startsc(t, "You are surrounded by a shimmering light") && L->pray_t != NONE && !L->pray_done) pray_inferred(tr, "pray_ok");
     else if (startsc(t, "You finish your prayer") && L->pray_t != NONE && !L->pray_done) {
@@ -352,11 +358,23 @@ void lk_observe(Tracker *tr, S t) {
     if (startsc(t, "You're having a hard time getting all of it down")) { /* eat.c lesshungry: u.uhunger >= 1500 */
         if (eat_recent(tr) && !L->eat_on) { /* a meal fprefx had no word for: its bites began at the prompt */
             TItem *it = L->eat_floor ? NULL : eat_item(tr);
-            lk_bite(tr, L->eat_floor ? L->eat_what : it ? it->t : (S){0});
+            S what = L->eat_floor ? L->eat_what : it ? it->t : (S){0};
+            if (!what.p && !L->eat_floor) { /* fprefx is silent on a whole food ration at 700 and over, and on no other meal this long */
+                LObs x = {0};
+                sel_text(tr, "eat", NULL, &x);
+                for (int i = 0; i < x.ncands && !what.p; i++) if (x.cands[i].p && has(x.cands[i], "food ration") && !has(x.cands[i], "partly eaten")) what = sc("food ration");
+            }
+            lk_bite(tr, what);
         }
         lk_obs(tr, "hardtime");
     }
-    if (startsc(t, "You are surrounded by a shimmering light")) lk_obs(tr, "light"); /* pray.c dopray: u.uinvulnerable, no hunger while praying */
+    if (startsc(t, "You are surrounded by a shimmering light")) lk_obs(tr, "light"), L->pray_lit = 1; /* pray.c dopray: u.uinvulnerable, no hunger while praying */
+    /* pray.c pleased: p_type 3 (or 2 at a cross-aligned altar) is pleased, and 3 was invulnerable as it prayed though a blind hero
+       saw no light */
+    if (startsc(t, "You feel that ") && L->pray_t != NONE && !L->pray_lit && tr->turn - L->pray_t <= 6 && !(L->altar_al && tr->stats.align && strcasecmp(L->altar_al, tr->stats.align))
+        && (endsc(t, " is well-pleased.") || endsc(t, " is pleased.") || endsc(t, " is satisfied.") || endsc(t, " is pleased as punch.")
+            || endsc(t, " is ticklish.") || endsc(t, " is full.")))
+        lk_obs(tr, "light"), L->pray_lit = 1;
     if (startsc(t, "You faint from lack of food")) lk_obs(tr, "faint");
     if (startsc(t, "You regain consciousness") || startsc(t, "You are conscious again")) lk_obs(tr, "wake");
     /* timeout.c fall_asleep and its callers: asleep, the hero is Unaware (trap.c unconscious) until the wake-up message */
@@ -474,6 +492,13 @@ void lk_observe(Tracker *tr, S t) {
         if (said) L->said = 1;
         int blow = startsc(t, "You hit ") || startsc(t, "You smite ") || (melee_kill && !same) || said || divide;
         if (blow || startsc(t, "You miss ") || startsc(t, "You just miss")) lk_obs(tr, "attack");
+        /* dokick.c maybe_kick_monster: a kick at a monster spends as a blow does (overexertion), told as kick_monster tells it */
+        if ((startsc(t, "You kick ") && endsc(t, ".") && !startsc(t, "You kick at ") && !seqc(t, "You kick the door.")
+             && !seqc(t, "You kick the altar.") && !seqc(t, "You kick the fountain.") && !seqc(t, "You kick something.")
+             && !has(t, " with your bare "))
+            || seqc(t, "Your clumsy kick does no damage.") || startsc(t, "Floating in the air, you miss wildly")
+            || startsc(t, "Your kick passes harmlessly through "))
+            lk_obs(tr, "attack");
         /* the conducts (u.uconduct): every kill of the hero's own (mon.c xkilled killcount); a hit with a wielded weapon (a
            killing blow prints "You kill" in place of "You hit") */
         /* "The poison was deadly...": the hero's poisoned weapon killed with no other message (uhitm.c hmon_hitmon); a
@@ -718,6 +743,7 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->ko) bs(b, ",\"ko\":1");
         if (o->res) { bs(b, ",\"res\":"); bi(b, o->res); }
         if (o->held) bs(b, ",\"held\":1");
+        if (o->guess) bs(b, ",\"guess\":1");
         if (o->nnut) {
             NUM("nt", o->nt);
             bs(b, ",\"nut\":[");

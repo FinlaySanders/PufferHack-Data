@@ -1003,11 +1003,12 @@ static int meal_bites(Meal *m, int first, int k) {
 
 /* a partly eaten item: its letter ('@' the floor, 0 unknown) and what it is, the meal on it and what that meal has given;
    vic: the meal "You resume your meal." goes on with (context.victual.piece) */
-typedef struct { S base; int let, credited, vic, corpse, id, agd; Meal m; } Piece;  /* agd: what the bites all outcomes agree on add to the credit taken */
+typedef struct { S base; int let, credited, vic, corpse, id, agd, unk; Meal m; } Piece;  /* agd: what the bites all outcomes agree on add to the
+                                                                                           credit taken; unk: what is left is not known */
 /* the sitting under way or last ended, by the frame of the prompt that began it: the piece before it began, as it began
    and now; on: bites still to come; named: the piece is known; ended: its end message was seen */
-typedef struct { int64_t pf, t0, clup, prov; int on, named, ended, had, bites, gain, rot, res, partial, let, whole, pe, moved, nalt, i0, prov_id; Piece pre, p0, p; Meal alt[8]; } Sitting;  /* prov: what an unnamed rotten bite was taken to give, its draw PROV_ID */
-enum { NPART = 24 };
+typedef struct { int64_t pf, t0, clup, prov, asl[16], ash[16], atop[16]; int on, named, ended, had, bites, gain, rot, res, partial, guess, let, whole, pe, moved, nalt, nasp, i0, prov_id; Piece pre, p0, p; Meal alt[16]; uint8_t awk[16]; } Sitting;  /* prov: what an unnamed rotten bite was taken to give, its draw PROV_ID */
+enum { NPART = 24, NSALT = 16 };
 /* what a hidden draw left open (a Fast hero's bites, an unaware hero's turns, the other items a meal fits as well): the
    counts its outcomes give, as offsets from the one taken. The outcomes of the draws open at once are followed together
    as classes (H): the sum of the draws that only add (SLO..SHI, a span once merged), and each stopped meal's draw apart
@@ -1017,15 +1018,16 @@ enum { NPART = 24 };
    meal's draw keeps its piece ID as it began (P0), the bites KK, the outcome taken TK and the piece its meal goes on as
    (CID; IN while that piece is eaten) */
 enum { NALT = 24, NCH = 6, NHYP = 512 };
-typedef struct { int i0, in, nd, tk, id, cid, kk[NALT]; int64_t d[NALT]; Piece p0; } UEv;
-typedef struct { int64_t slo, shi, dlo, dhi; int n; uint8_t c[NCH]; } Hyp;
+typedef struct { int i0, in, nd, tk, id, cid, kk[NALT]; int64_t d[NALT], w[NALT], eo[NALT], ew[NALT]; uint8_t wk[NALT]; Piece p0; } UEv;  /* w: an outcome's width, a span
+                                                                                                   from d; eo, ew: what it leaves when the meal ends */
+typedef struct { int64_t slo, shi, dlo, dhi; int n; uint8_t c[NCH], weak; } Hyp;  /* weak: from an outcome kept for the bounds only */
 typedef struct { int on, ne, nh; UEv e[NCH]; Hyp h[NHYP]; Hyp *t; int64_t cl; } Unsure;
-typedef struct { Arena *a; const char *race; int64_t h; int mv, mlo, mhi, npart, nid; Piece part[NPART]; Sitting sit; Jv *inv; Unsure un; } Hunger;  /* mv: the hero's movement a turn on average, mlo..mhi its least and most */
+typedef struct { Arena *a; const char *race; int64_t h; int mv, mlo, mhi, npart, nid, held; Piece part[NPART]; Sitting sit; Jv *inv; Unsure un; } Hunger;  /* mv: the hero's movement a turn on average, mlo..mhi its least and most */
 
 static int hyp_cmp(const void *x, const void *y) {
     const Hyp *a = x, *b = y;
     int c = memcmp(a->c, b->c, NCH);
-    return c ? c : (a->slo > b->slo) - (a->slo < b->slo);
+    return c ? c : a->weak != b->weak ? a->weak - b->weak : (a->slo > b->slo) - (a->slo < b->slo);
 }
 static void un_open(Unsure *u) {
     if (u->on) return;
@@ -1036,8 +1038,10 @@ static void un_open(Unsure *u) {
 static void un_drop(Unsure *u, int e, int fold) {
     for (int a = 0; a < u->nh; a++) {
         Hyp *x = &u->h[a];
-        int64_t d = u->e[e].d[x->c[e]];
-        if (fold) x->slo += d, x->shi += d; else x->dlo -= d, x->dhi -= d;
+        int c = x->c[e];
+        int64_t d = u->e[e].d[c], eo = u->e[e].eo[c], ew = u->e[e].ew[c];
+        if (fold) x->slo += d, x->shi += d;
+        else x->slo += eo, x->shi += eo + ew, x->dlo += eo - d, x->dhi += eo + ew - d; /* another item's meal ends at its own total */
         memmove(x->c + e, x->c + e + 1, NCH - 1 - e); x->c[NCH - 1] = 0;
     }
     memmove(u->e + e, u->e + e + 1, (u->ne - 1 - e) * sizeof *u->e); u->ne--;
@@ -1052,8 +1056,9 @@ static void un_fit(Unsure *u, int n) {
             int m = 0;
             for (int a = 0; a < n; a++) {
                 Hyp *p = m ? &t[m - 1] : NULL;
-                if (p && !memcmp(p->c, t[a].c, NCH) && t[a].slo - p->shi <= gap) {
+                if (p && !memcmp(p->c, t[a].c, NCH) && (p->weak == t[a].weak || gap > (1 << 20)) && t[a].slo - p->shi <= gap) {
                     if (t[a].shi > p->shi) p->shi = t[a].shi;
+                    p->weak &= t[a].weak;
                     if (t[a].dlo < p->dlo) p->dlo = t[a].dlo;
                     if (t[a].dhi > p->dhi) p->dhi = t[a].dhi;
                     p->n += t[a].n;
@@ -1073,8 +1078,9 @@ static void un_fit(Unsure *u, int n) {
     if (n > NHYP) n = NHYP;
     memcpy(u->h, t, n * sizeof *t); u->nh = n;
 }
-/* a draw that only adds: its outcomes as spans of offsets LO[k]..HI[k] */
-static void un_sum(Hunger *H, int nd, const int64_t *lo, const int64_t *hi) {
+/* a draw that only adds: its outcomes as spans of offsets LO[k]..HI[k], WK those kept for the bounds only (the count and the
+   pieces follow the others) */
+static void un_sum(Hunger *H, int nd, const int64_t *lo, const int64_t *hi, const uint8_t *wk) {
     if (nd < 1 || (nd == 1 && !lo[0] && !hi[0])) return;
     Unsure *u = &H->un;
     un_open(u);
@@ -1082,11 +1088,12 @@ static void un_sum(Hunger *H, int nd, const int64_t *lo, const int64_t *hi) {
     for (int a = 0; a < u->nh; a++)
         for (int k = 0; k < nd; k++) {
             Hyp x = u->h[a];
-            x.slo += lo[k]; x.shi += hi[k]; x.dlo += lo[k]; x.dhi += hi[k];
+            x.slo += lo[k]; x.shi += hi[k]; x.dlo += lo[k]; x.dhi += hi[k]; x.weak |= wk && wk[k];
             u->t[n++] = x;
         }
     un_fit(u, n);
 }
+static int64_t meal_total(Meal m) { return m.nmod < 0 ? (int64_t) m.req * -m.nmod : meal_bites(&m, 1, 1 << 20); }
 /* a stopped meal's draw, V: its outcomes' offsets */
 static void un_meal(Hunger *H, UEv *v) {
     if (v->nd < 2) return;
@@ -1100,7 +1107,7 @@ static void un_meal(Hunger *H, UEv *v) {
     for (int a = 0; a < u->nh; a++)
         for (int k = 0; k < v->nd; k++) {
             Hyp x = u->h[a];
-            x.c[e] = (uint8_t) k; x.dlo += v->d[k]; x.dhi += v->d[k];
+            x.c[e] = (uint8_t) k; x.dlo += v->d[k]; x.dhi += v->d[k] + v->w[k]; x.shi += v->w[k]; x.weak |= v->wk[k]; /* a span's width stays with the sums */
             u->t[n++] = x;
         }
     un_fit(u, n);
@@ -1108,7 +1115,7 @@ static void un_meal(Hunger *H, UEv *v) {
 /* D unaware turns that spent S0: each spent one in ten (eat.c gethungry: Unaware and rn2(10)) */
 static void un_turns(Hunger *H, int64_t d, int64_t s0) {
     int64_t lo = s0 - d, hi = s0;
-    un_sum(H, 1, &lo, &hi);
+    un_sum(H, 1, &lo, &hi, NULL);
 }
 
 static S meal_base(Arena *a, S what) {
@@ -1231,11 +1238,35 @@ static void sit_prov(Hunger *H, Jv *cands) {
     s->prov = g[b];
     if (ng > 1) { un_meal(H, &v); s->prov_id = v.id; }
 }
+/* eat.c doeat: "You resume your meal." when more than the last bite is left (usedtime + 1 < reqtime), "the last bite of"
+   otherwise (RES 1, 2): the bites the stopped meal on P had that it rules out go, and those all left agree on set P */
+static int un_resume(Hunger *H, Piece *p, int res) {
+    Unsure *u = &H->un;
+    for (int e = 0; u->on && e < u->ne; e++) {
+        UEv *v = &u->e[e];
+        if (!v->cid || v->cid != p->id) continue;
+        int k = 0, b = -1, agree = 1;
+        for (int a = 0; a < u->nh; a++) {
+            int c = u->h[a].c[e];
+            if (v->kk[c] && (res == 2) != (v->p0.m.used + v->kk[c] + 1 >= v->p0.m.req)) continue;
+            u->t[k++] = u->h[a];
+            if (v->kk[c]) agree &= b < 0 || b == c, b = c;
+        }
+        if (!k) return 0;
+        memcpy(u->h, u->t, k * sizeof *u->h); u->nh = k;
+        if (b < 0 || !agree) return 1;
+        Meal m = v->p0.m;
+        int g = meal_bites(&m, 1, v->kk[b]);
+        p->m = m; p->credited = v->p0.credited + g; p->agd = v->p0.agd + (int) v->d[b];
+        return 1;
+    }
+    return 0;
+}
 /* the sitting begins on WHAT (empty: the meal last stopped) */
 static void sit_start(Hunger *H, S what, int64_t now) {
     Sitting *s = &H->sit;
     S base = what.p && what.n ? meal_base(H->a, what) : (S){0};
-    int pi = -1;
+    int pi = -1, drawn = 0;
     if (s->res) {
         for (int q = 0; q < H->npart; q++) if (H->part[q].vic) pi = q;
         if (pi < 0) pi = base.p ? part_find(H, base, s->let) : H->npart - 1;
@@ -1244,6 +1275,7 @@ static void sit_start(Hunger *H, S what, int64_t now) {
     s->had = pi >= 0;
     if (pi >= 0) {
         p = H->part[pi];
+        if (s->res) drawn = un_resume(H, &p, s->res);
         for (int e = 0; H->un.on && e < H->un.ne; e++) if (H->un.e[e].cid && p.id == H->un.e[e].cid) H->un.e[e].in = 1, H->un.e[e].cid = H->un.e[e].id = 0;
         memmove(H->part + pi, H->part + pi + 1, (H->npart - pi - 1) * sizeof *H->part); H->npart--;
     } else {
@@ -1251,7 +1283,9 @@ static void sit_start(Hunger *H, S what, int64_t now) {
         if (full <= 0) return;
         if (s->prov) sit_unprov(H, 0);
         int left = s->partial || s->res ? (full + 1) / 2 : full; /* found partly eaten: the rest is unknown */
-        p = (Piece){base, s->let, 0, 0, corpse(what, &(S){0}), 0, 0, {full, req, left}};
+        if (left == full && H->race && !strncmp(H->race, "Orc", 3) && seqc(base, "lembas wafer")) left--; /* eat.c obj_nutrition: an orc's
+                                                                         whole wafer (600 of 800) is cut to 599 as doeat begins */
+        p = (Piece){base, s->let, 0, 0, corpse(what, &(S){0}), 0, 0, s->partial || s->res, {full, req, left}};
         if (s->res) meal_begin(&p.m, 0);
     }
     H->h -= s->clup; /* the status's raises while the meal had no name were its bites */
@@ -1263,13 +1297,20 @@ static void sit_start(Hunger *H, S what, int64_t now) {
         if (t.p && seq(meal_base(H->a, t), p.base)) { if (has_sub(t, "partly eaten")) s->pe++; else s->whole = 1; }
     }
     if (!s->res) { meal_begin(&p.m, s->rot ? p.corpse ? 2 : 1 : 0); p.credited = 0; }
-    else if (s->res == 2 && p.m.used < p.m.req - 1) { /* "the last bite": the bites before it were had */
+    else if (drawn) ; /* the stopped meal's draw says how far it got */
+    else if (s->res == 2 && p.m.used < p.m.req - 1) { /* "the last bite": the bites before it were had, or the meal is another item's */
         int g = meal_bites(&p.m, 0, p.m.req - 1 - p.m.used);
+        int64_t d[2] = {0, -g};
+        uint8_t wk[2] = {0, 1};
         H->h += g; p.credited += g;
-    } else if (s->res == 1 && p.m.nmod < 0 && p.m.req >= 2 && p.m.used > p.m.req - 2) { /* not the last bite: one more is left */
+        un_sum(H, 2, d, d, wk);
+    } else if (s->res == 1 && p.m.nmod < 0 && p.m.req >= 2 && p.m.used > p.m.req - 2) { /* not the last bite: one more is left, or ... */
         int g = -p.m.nmod * (p.m.used - (p.m.req - 2));
         if (g > p.credited) g = p.credited;
         p.m.used = p.m.req - 2; p.m.left += g; p.credited -= g; H->h -= g;
+        int64_t d[2] = {0, g};
+        uint8_t wk[2] = {0, 1};
+        un_sum(H, 2, d, d, wk);
     }
     p.vic = 1;
     if (s->let) p.let = s->let;
@@ -1280,16 +1321,19 @@ static void sit_start(Hunger *H, S what, int64_t now) {
    moves to its end (eat.c start_eating, eatfood: its bites and one more, or one bite alone) against the SPAN turns it took:
    a move a turn, a Fast hero's turn one or two (allmain.c moveloop). Stopped: SPAN turns of bites and one more left */
 enum { FAR = 1 << 20 };
-static int64_t fit_miss(Hunger *H, Piece p, int shift, int64_t span, int done) {
-    meal_begin(&p.m, shift);
+static int64_t time_miss(Hunger *H, int req, int64_t span, int done) {
     if (!done) {
         int64_t need = H->mlo >= 12 ? span : span * H->mlo / 12;
-        return p.m.req - 1 >= need ? 0 : FAR + need - (p.m.req - 1);
+        return req - 1 >= need ? 0 : FAR + need - (req - 1);
     }
-    int64_t n = p.m.req >= 2 ? p.m.req + 1 : 1, d = n * 12 - span * H->mv;
+    int64_t n = req >= 2 ? req + 1 : 1, d = n * 12 - span * H->mv;
     if (d < 0) d = -d;
     if (H->mhi > H->mlo) return n >= span * H->mlo / 12 && n <= (span * H->mhi + 11) / 12 + 1 ? d : FAR + d;
     return H->mv == 12 ? d ? FAR + d : 0 : d <= 12 ? d : FAR + d;
+}
+static int64_t fit_miss(Hunger *H, Piece p, int shift, int64_t span, int done) {
+    meal_begin(&p.m, shift);
+    return time_miss(H, p.m.req, span, done);
 }
 /* the bites a stopped sitting of SPAN turns had on M from the count BASE: the likeliest the status's range LO..HI allows
    (a move a turn; a Fast hero's turn one or two, allmain.c moveloop), -1 when none does */
@@ -1297,10 +1341,10 @@ static void stop_range(Hunger *H, Meal m, int64_t span, int64_t *k, int64_t *k0,
     int64_t mx = m.req - 1 - m.used;
     *k = H->mv == 12 && H->mhi == H->mlo ? span : (span * H->mv + 6) / 12;
     if (H->mhi > H->mlo) *k0 = span * H->mlo / 12, *k1 = (span * H->mhi + 11) / 12 + 1; /* a Fast hero's moves a turn, under a load too */
-    else if (H->mv == 12) *k0 = *k1 = span;
+    else if (H->mv == 12) *k0 = span - H->held, *k1 = span; /* a stop shown at --More--: the turn it counts may be one on */
     else *k0 = *k - 1, *k1 = *k + 1;
     if (mx < 1) mx = 1;
-    *k = *k > mx ? mx : *k < 1 ? 1 : *k; *k0 = *k0 < 1 ? 1 : *k0; *k1 = *k1 > mx ? mx : *k1;
+    *k = *k > mx ? mx : *k < 1 ? 1 : *k; *k0 = *k0 < 1 ? 1 : *k0 > mx ? mx : *k0; *k1 = *k1 > mx ? mx : *k1 < *k0 ? *k0 : *k1;
 }
 static int64_t stop_bites(Hunger *H, Meal m, int64_t span, int64_t base, int64_t lo, int64_t hi) {
     int64_t k, k0, k1;
@@ -1314,6 +1358,30 @@ static int64_t stop_bites(Hunger *H, Meal m, int64_t span, int64_t base, int64_t
             if (h >= lo && h <= hi) return c;
         }
     return -1;
+}
+/* a piece whose remainder is not known (less than its whole nutrition, then halved or quartered by SHIFT for rot): what a
+   sitting of SPAN turns gives over every remainder whose eating time (eat.c doeat: rounddiv(time x left / nutrition); 0 gives
+   nothing at all) the turns allow, the total of a finished meal or a stopped one's bites, GLO..GHI; 0 when none can */
+static int unk_gain(Hunger *H, Piece p, int shift, int64_t span, int done, int64_t *glo, int64_t *ghi) {
+    int64_t full = p.m.full, d = p.m.req0, top = (full - 1) >> shift;
+    int any = 0;
+    for (int64_t r = 0; r <= d && full > 0; r++) {
+        int64_t l0 = r ? ((2 * r - 1) * full + 2 * d - 1) / (2 * d) : 1, l1 = ((2 * r + 1) * full + 2 * d - 1) / (2 * d) - 1, a, b;
+        if (l0 < 1) l0 = 1;
+        if (l1 > top) l1 = top;
+        if (l0 > l1 || time_miss(H, (int) r, span, done) >= FAR) continue;
+        if (done) a = !r || l0 < r ? 0 : r * (l0 / r), b = !r ? 0 : l1 < r ? l1 : r * (l1 / r);
+        else {
+            int64_t k, k0, k1;
+            Meal m = {(int) full, (int) d, (int) l1, (int) r};
+            stop_range(H, m, span, &k, &k0, &k1);
+            a = k0 * (l0 / r); b = k1 * (l1 >= r ? l1 / r : 1);
+        }
+        if (!any || a < *glo) *glo = a;
+        if (!any || b > *ghi) *ghi = b;
+        any = 1;
+    }
+    return any;
 }
 /* whether a sitting on P agrees with the status's range LO..HI at its end */
 static int fit_status(Hunger *H, Piece p, int shift, int64_t span, int done, int64_t lo, int64_t hi) {
@@ -1333,28 +1401,41 @@ static void sit_fit(Hunger *H, int64_t span, int done, int64_t lo, int64_t hi) {
     int shift = s->rot ? s->pre.corpse ? 2 : 1 : 0, floor = s->pre.let == '@', npc = 0, nc = 0, from[NFIT];
     if (floor && !s->partial) return;
     Piece cand[NFIT];
+    uint8_t ext[NFIT] = {0}; /* a piece only the unechoed answer makes a candidate: open, never taken over the one the letter names */
     cand[nc] = s->pre; from[nc++] = -1;
+    int guess = s->guess || (!floor && !s->pre.let); /* the prompt's answer is not on the screen: any item alike can be it */
     int none = fit_miss(H, s->pre, shift, span, done) >= FAR || !fit_status(H, s->pre, shift, span, done, lo, hi);
     for (int q = 0; q < H->npart; q++)
         if (seq(H->part[q].base, s->pre.base) && (H->part[q].let == '@') == floor) {
             npc++;
-            if (s->had || none) cand[nc] = H->part[q], from[nc++] = q;
+            if (s->had || none || guess) ext[nc] = !s->had && !none, cand[nc] = H->part[q], from[nc++] = q;
         }
-    if (!floor && s->whole && s->pre.m.left != s->pre.m.full) cand[nc] = s->pre, cand[nc].m.left = s->pre.m.full, from[nc++] = -2;
+    if (!floor && s->whole && s->pre.m.left != s->pre.m.full) cand[nc] = s->pre, cand[nc].m.left = s->pre.m.full, cand[nc].unk = 0, from[nc++] = -2;
     int per = s->pre.m.req0 > 0 ? s->pre.m.full / s->pre.m.req0 : 0;
-    for (int j = s->pre.m.req0 - 1; per > 0 && j >= 1 && nc < NFIT && (s->partial || (!floor && s->pe > npc + s->had)); j--)
-        cand[nc] = s->pre, cand[nc].m.left = s->pre.m.full - j * per, from[nc++] = -3;
-    int best = 0, bok = fit_status(H, cand[0], shift, span, done, lo, hi);
-    int64_t bmiss = fit_miss(H, cand[0], shift, span, done);
-    for (int i = 1; i < nc && (bmiss || !bok); i++) {
-        int ok = fit_status(H, cand[i], shift, span, done, lo, hi);
-        int64_t miss = fit_miss(H, cand[i], shift, span, done);
-        if ((ok && !bok) || (ok == bok && miss < bmiss)) best = i, bok = ok, bmiss = miss;
+    int unk = per > 0 && (s->partial || (!floor && s->pe > npc + s->had)); /* a partly eaten one no piece is known for */
+    for (int j = s->pre.m.req0 - 1; unk && j >= 1 && nc < NFIT; j--)
+        cand[nc] = s->pre, cand[nc].m.left = s->pre.m.full - j * per, cand[nc].unk = 0, from[nc++] = -3;
+    if (unk && nc < NFIT) ext[nc] = 1, cand[nc] = s->pre, cand[nc].unk = 1, from[nc++] = -3; /* and whatever it has left */
+    int fast = H->mhi > H->mlo, best = 0, ok[NFIT];
+    int64_t miss[NFIT], gl[NFIT], gh[NFIT];
+    uint8_t late[NFIT] = {0};
+    for (int i = 0; i < nc; i++) {
+        ok[i] = fit_status(H, cand[i], shift, span, done, lo, hi), miss[i] = fit_miss(H, cand[i], shift, span, done);
+        late[i] = miss[i] >= FAR && fit_miss(H, cand[i], shift, span + 1, done) < FAR; /* the turn the end shows may be one behind */
+        if (cand[i].unk && (unk_gain(H, cand[i], shift, span, done, &gl[i], &gh[i]) || unk_gain(H, cand[i], shift, span + 1, done, &gl[i], &gh[i])))
+            ok[i] = 2; /* an unknown remainder: open as a span */
     }
-    s->nalt = 0;
-    for (int i = 0; i < nc && s->nalt < 8; i++) /* the others that fit as well: open until the status tells */
-        if (i != best && fit_status(H, cand[i], shift, span, done, lo, hi) == bok && fit_miss(H, cand[i], shift, span, done) == bmiss)
-            s->alt[s->nalt] = cand[i].m, meal_begin(&s->alt[s->nalt++], shift);
+    int bok = ok[0];
+    int64_t bmiss = miss[0];
+    for (int i = 1; i < nc && (!bok || (fast ? bmiss >= FAR : bmiss)); i++) /* a Fast hero's moves leave the time loose: the one taken stays while it can be */
+        if (!ext[i] && ((ok[i] && !bok) || (!ok[i] == !bok && miss[i] < bmiss))) best = i, bok = ok[i], bmiss = miss[i];
+    s->nalt = s->nasp = 0;
+    for (int i = 0; i < nc; i++) { /* the others that can be it too, and what an unknown remainder can give: open until the status tells */
+        if (ok[i] == 2) { if (s->nasp < NSALT) s->asl[s->nasp] = gl[i], s->ash[s->nasp] = gh[i], s->atop[s->nasp++] = (cand[i].m.full - 1) >> shift; continue; }
+        if (ext[i] && cand[i].unk) continue;
+        if (bok ? !ok[i] || (miss[i] >= FAR && !late[i]) : ok[i] || miss[i] != bmiss) continue;
+        if (i != best && s->nalt < NSALT) s->awk[s->nalt] = ext[i] || miss[i] != bmiss, s->alt[s->nalt] = cand[i].m, meal_begin(&s->alt[s->nalt++], shift); /* weak: not as good a fit */
+    }
     if (!best) return;
     Piece c = cand[best];
     if (from[best] >= 0 && s->had) H->part[from[best]] = s->pre, H->part[from[best]].vic = 0;
@@ -1381,15 +1462,17 @@ static void sit_end(Hunger *H, int done, int ko, int64_t span, int let, int64_t 
         meal_begin(&q.m, q.corpse ? 0 : 1); q.credited = 0;
     } else if (done) {
         g = q.m.nmod < 0 ? q.m.req * -q.m.nmod - q.credited : meal_bites(&q.m, 1, 1 << 20);
-        int64_t d[NALT] = {0};
+        int64_t d[NALT] = {0}, dh[NALT] = {0};
+        uint8_t wk[NALT] = {0};
         int nd = 1;
         for (int a = 0; a < s->nalt && nd < NALT; a++) {
             Meal m = s->alt[a];
             int64_t t = m.nmod < 0 ? (int64_t) m.req * -m.nmod : meal_bites(&m, 1, 1 << 20), dup = 0;
-            for (int b = 0; b < nd; b++) dup |= d[b] == t - (g + q.credited);
-            if (!dup) d[nd++] = t - (g + q.credited);
+            for (int b = 0; b < nd; b++) if (d[b] == t - (g + q.credited) && dh[b] == d[b]) dup = 1, wk[b] &= s->awk[a];
+            if (!dup) wk[nd] = s->awk[a], d[nd] = dh[nd] = t - (g + q.credited), nd++;
         }
-        un_sum(H, nd, d, d);
+        for (int a = 0; a < s->nasp && nd < NALT; a++) wk[nd] = 1, d[nd] = s->asl[a] - (g + q.credited), dh[nd++] = s->ash[a] - (g + q.credited);
+        un_sum(H, nd, d, dh, wk);
     } else {
         int64_t k = stop_bites(H, q.m, span, H->h - s->gain, lo, hi), k0, k1, kl;
         if (k < 0) k = stop_bites(H, q.m, span, 0, INT64_MIN, INT64_MAX);
@@ -1401,18 +1484,22 @@ static void sit_end(Hunger *H, int done, int ko, int64_t span, int let, int64_t 
         UEv v = {.id = q.id, .cid = q.id, .p0 = q0}; /* the other counts stay open until the status settles them */
         for (int64_t c = k0; c <= k1 && v.nd < NALT; c++) {
             Meal m = q0.m;
+            v.wk[v.nd] = H->held && H->mv == 12 && H->mhi == H->mlo && c < span; /* the bite one turn less a --More-- may hide */
             v.kk[v.nd] = (int) c; v.d[v.nd++] = meal_bites(&m, 1, (int) c) - g;
         }
-        for (int a = 0; a < s->nalt; a++) { /* and the other items that fit */
-            int64_t j, j0, j1;
+        int64_t tq = meal_total(q0.m);
+        for (int a = 0; a < s->nalt; a++) { /* and the other items that fit, each to its own total when the meal ends */
+            int64_t j, j0, j1, eo = meal_total(s->alt[a]) - tq;
             stop_range(H, s->alt[a], span, &j, &j0, &j1);
             for (int64_t c = j0; c <= j1 && v.nd < NALT; c++) {
                 Meal m = s->alt[a];
                 int64_t d = meal_bites(&m, 1, (int) c) - g, dup = 0;
-                for (int b = 0; b < v.nd; b++) dup |= v.d[b] == d;
-                if (!dup) v.kk[v.nd] = 0, v.d[v.nd++] = d;
+                for (int b = 0; b < v.nd; b++) if (v.d[b] == d && !v.w[b] && v.eo[b] == eo && !v.ew[b]) dup = 1, v.wk[b] &= s->awk[a];
+                if (!dup) v.kk[v.nd] = 0, v.wk[v.nd] = s->awk[a], v.eo[v.nd] = eo, v.d[v.nd++] = d;
             }
         }
+        for (int a = 0; a < s->nasp && v.nd < NALT; a++)
+            v.kk[v.nd] = 0, v.wk[v.nd] = 1, v.d[v.nd] = s->asl[a] - g, v.w[v.nd] = s->ash[a] - s->asl[a], v.eo[v.nd] = -tq, v.ew[v.nd++] = s->atop[a];
         un_meal(H, &v);
     }
     Unsure *u = &H->un;
@@ -1559,15 +1646,16 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
     for (int i = 0; i < nm; i++) ev[i] = evs[i].o;
     int64_t turn = 1, prayed = NONE, stomach = NONE, last_meal = NONE, pw_prev = NONE, int_prev = 10, pwmax_prev = NONE, light = NONE, una_t = NONE, una_n = 0, faint_t = NONE, faint_n = 0, sleep_t = NONE;
     int e = 0, pre = 0;
-    int64_t spent_t = 0;
+    int64_t spent_t = 0, end_t = NONE;
     Hunger H = {.a = a, .race = race, .h = 900, .mv = 12, .mlo = 12, .mhi = 12, .sit = {.pf = NONE}};
     H.un.t = aalloc(a, NHYP * NALT * sizeof *H.un.t);
     int64_t *up = aalloc(a, (n + 1) * sizeof *up), *rowT = aalloc(a, (n + 1) * sizeof *rowT); /* up: the status's raises at each row */
     int64_t *dlo = aalloc(a, (n + 1) * sizeof *dlo), *dhi = aalloc(a, (n + 1) * sizeof *dhi), bprev = H.h; /* what the count may have moved by into each row */
     uint8_t *dun = aalloc(a, n + 1); /* no bound on that: the status or a prayer set the count anew */
+    int64_t *slo = aalloc(a, (n + 1) * sizeof *slo), *shi = aalloc(a, (n + 1) * sizeof *shi); /* the range each row's status shows */
     memset(dun, 1, n + 1);
     Sitting *sit = &H.sit;
-    Spend sp = {0};
+    Spend sp = {0}, sp_t = {0}; /* sp_t: what the turn's spending was counted with */
     S word = {0};
     Jv *props = NULL, *inv = NULL, *v;
     for (int r = 0, i = -1; r < rows->n; r++) {
@@ -1581,14 +1669,19 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         /* the turns since the last row: one or two are the hero's action at the last, spent and moved as this row shows (what
            changed was its doing); a longer gap is a count or an occupation, which a change interrupts at its end */
         Spend sp_new = spend_of(a, jv_get(row, "stats"), props, inv);
-        int mlo, mhi, mv_new = moves_x12(jv_get(row, "stats"), props, &mlo, &mhi);
-        if (T - turn <= 2 || r == 0) sp = sp_new, H.mv = mv_new, H.mlo = mlo, H.mhi = mhi;
+        int mlo, mhi, mv_new = moves_x12(jv_get(row, "stats"), props, &mlo, &mhi), more = jv_truth(jv_get(row, "more"));
+        if (T - turn <= 2 || r == 0) H.mv = mv_new, H.mlo = mlo, H.mhi = mhi;
         for (int64_t m = turn + 1; m <= T && m - turn <= 100000; m++) {
+            /* a change at a frame stopped at --More-- in the turn's end (a polymorph, a lycanthrope's change) holds from that turn */
+            const Spend *u = r == 0 || (m == T && (T - turn <= 2 || more)) || (T - turn <= 2 && !more) ? &sp_new : &sp;
             if (sit->on) { sit_advance(&H, m); last_meal = m; }
-            if (light == NONE || m <= light || m > light + 3) spent = H.h, H.h = spend_turn(H.h, m, &sp), spent -= H.h;
+            if (light == NONE || m <= light || m > light + 3) spent = H.h, H.h = spend_turn(H.h, m, u), spent -= H.h, sp_t = *u;
         }
         if (gap > 0) spent_t = spent;
-        pre = jv_truth(jv_get(row, "more")) && (gap > 0 || pre);
+        else if (pre && memcmp(&sp_new, &sp_t, sizeof sp_t) && (light == NONE || T > light + 3)) { /* changed before the turn's gethungry */
+            H.h += spent_t; spent_t = H.h; H.h = spend_turn(H.h, T, &sp_new); spent_t -= H.h; sp_t = sp_new;
+        }
+        pre = more && (gap > 0 || pre);
         sp = sp_new; H.mv = mv_new; H.mlo = mlo; H.mhi = mhi;
         turn = T > turn ? T : turn;
         /* spells cast this turn: the power drop, unless the power was drained; a failed cast dropped half */
@@ -1614,6 +1707,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         word = st ? jv_s(jv_get(st, "hunger")) : (S){0};
         int64_t lo, hi;
         hunger_range(word, &lo, &hi);
+        if (i < n) slo[i] = lo, shi[i] = hi;
         if (pre) lo -= spent_t; /* a frame at --More-- after the turn began and before its gethungry (allmain.c moveloop: the
                                    timeouts, sounds and the like come first) shows the status of the count before it spent */
         for (; e < nm && (ev_s(ev[e]) < s || (ev_s(ev[e]) == s && ev_turn(ev[e]) <= T && ev_f(ev[e]) <= F)); e++) {
@@ -1628,7 +1722,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 for (int q = 0; nu && nu->t == J_ARR && q < nu->n && nd < 6; q++, nd++)
                     dl[nd] = jv_i(nu->v[q]->v[0], 0) - nt, dh[nd] = jv_i(nu->v[q]->v[1], 0) - nt;
                 H.h += nt;
-                un_sum(&H, nd, dl, dh);
+                un_sum(&H, nd, dl, dh, NULL);
                 continue;
             }
             if (seqc(k, "castfail") || seqc(k, "endrain")) continue;
@@ -1697,7 +1791,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 if (sit->prov && !sit->named) sit_unprov(&H, 1);
                 sit_close(&H);
                 *sit = (Sitting){.pf = pf, .t0 = t0 != NONE ? t0 : T, .rot = jv_truth(jv_get(o, "rot")), .res = (int) jv_i(jv_get(o, "res"), 0),
-                                 .partial = partial, .let = let, .i0 = i < n ? i : n - 1};
+                                 .partial = partial, .guess = jv_truth(jv_get(o, "guess")), .let = let, .i0 = i < n ? i : n - 1};
             }
             for (int q = e + 1; !sit->named && pf != NONE && q < nm && ev_s(ev[q]) == s && ev_turn(ev[q]) <= T && ev_f(ev[q]) <= F; q++)
                 if (seqc(get_s(ev[q], "k"), "mealitem") && jv_i(jv_get(ev[q], "pf"), NONE) == pf) { /* the same screen's pack names it */
@@ -1708,7 +1802,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             if (seqc(k, "bite")) { /* the meal begins (or begins again): the first bite now, one a move after */
                 if (sit->named || sit->ended) continue;
                 if (let) sit->let = let;
-                sit->partial |= partial;
+                sit->partial |= partial; sit->guess |= jv_truth(jv_get(o, "guess"));
                 sit_start(&H, what, T);
                 if (!sit->named && !sit->prov && sit->rot && !sit->res) sit_prov(&H, jv_get(o, "cands"));
                 last_meal = T; /* a meal, named or not */
@@ -1718,17 +1812,20 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             if (sit->ended) continue;
             int ko = jv_truth(jv_get(o, "ko"));
             if (ko && sit->prov) sit_unprov(&H, 0); /* knocked out: no bite at all */
-            if (ko && T > sit->t0 && T - sit->t0 <= 10) { /* Unaware from the bite to here, or to "You are conscious again." */
+            if (ko && T >= sit->t0 && T - sit->t0 <= 10) { /* Unaware from the bite to here, or to "You are conscious again." */
                 una_t = T; una_n = T - sit->t0;
                 if (!sp.slow) H.h += una_n - (una_n + 1) / 10, un_turns(&H, una_n, (una_n + 1) / 10);
             }
             if (!sit->named) { /* its first bite had no message that named it */
                 if (let) sit->let = let;
-                sit->partial |= partial;
+                sit->partial |= partial; sit->guess |= jv_truth(jv_get(o, "guess"));
                 sit_start(&H, what, T);
                 if (!sit->named) { sit->ended = ko; last_meal = T; continue; }
             }
-            sit_end(&H, jv_truth(jv_get(o, "done")), ko, T + jv_truth(jv_get(o, "held")) - sit->t0, let, lo, hi);
+            H.held = jv_truth(jv_get(o, "held"));
+            sit_end(&H, jv_truth(jv_get(o, "done")), ko, T + H.held - sit->t0, let, lo, INT64_MAX); /* the status shown may still be the meal's first */
+            H.held = 0;
+            end_t = T;
             last_meal = T;
         }
         /* the status line anchors the count. Weak or worse, then Not hungry within a few turns of a prayer with no meal between:
@@ -1736,8 +1833,10 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         if (was.p && (seqc(was, "Weak") || seqc(was, "Fainting") || seqc(was, "Fainted")) && (!word.p || !word.n || seqc(word, "Satiated"))
             && prayed != NONE && T - prayed <= 6 && (stomach == NONE || stomach < prayed) && (last_meal == NONE || last_meal < prayed))
             H.h = 900, H.un.on = 0, reset = 1;
+        while (H.h < lo && sit->on && sit->named && !sit->ended && sit_bite(&H)) ; /* a meal under way ran ahead of the moves counted (a Fast hero's) */
         int64_t h0 = H.h;
-        if (sit->pf != NONE && !sit->ended && (sit->on || !sit->named || T - sit->t0 <= sit->p.m.req + 1)) hi = INT64_MAX; /* mid-meal the status shown may lag: eat.c newuhs holds it while eating */
+        if ((sit->pf != NONE && !sit->ended && (sit->on || !sit->named || T - sit->t0 <= sit->p.m.req + 1)) || T == end_t)
+            hi = INT64_MAX; /* mid-meal and on the turn it ends the status shown may lag: eat.c newuhs holds it while eating */
         if (H.h < lo) H.h = lo;
         if (H.h > hi) H.h = hi;
         if (sit->pf != NONE && !sit->named && !sit->ended && H.h > h0) sit->clup += H.h - h0;
@@ -1748,7 +1847,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             for (int e = 0; e < u->ne; e++) if (u->e[e].i0 < 0) u->e[e].i0 = i;
             u->cl += H.h - h0;
             int64_t xs = H.h - u->cl, dl = INT64_MAX, dh = INT64_MIN;
-            int k = 0, best = -1;
+            int k = 0, best = -1, bweak = 0, anys = 0;
             int64_t boff = 0, bsc = 0;
             flo = INT64_MAX, fhi = INT64_MIN;
             for (int a = 0; a < u->nh; a++) {
@@ -1764,7 +1863,9 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 if (x.dlo < dl) dl = x.dlo;
                 if (x.dhi > dh) dh = x.dhi;
                 int64_t off = ch + (x.slo > 0 ? x.slo : x.shi < 0 ? x.shi : 0), sc = taken && x.slo <= 0 && x.shi >= 0 ? INT64_MAX : x.n; /* the outcome taken, while it holds */
-                if (best < 0 || sc > bsc || (sc == bsc && llabs(off) < llabs(boff))) best = k, bsc = sc, boff = off;
+                if (best < 0 || x.weak < bweak || (x.weak == bweak && (sc > bsc || (sc == bsc && llabs(off) < llabs(boff)))))
+                    best = k, bsc = sc, boff = off, bweak = x.weak; /* the outcomes kept for the bounds only, last */
+                anys |= !x.weak;
                 x.dlo = x.dhi = 0;
                 u->h[k++] = x;
             }
@@ -1773,11 +1874,11 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             else {
                 dlo[i] = xs - bprev + dl, dhi[i] = xs - bprev + dh, dun[i] = reset;
                 H.h = xs + boff; u->cl = boff;
-                for (int e = 0; e < u->ne; e++) { /* a stopped meal's piece by the bites all classes agree on */
+                for (int e = 0; e < u->ne; e++) { /* a stopped meal's piece by the bites all classes it was in agree on */
                     UEv *v = &u->e[e];
-                    int b = u->h[0].c[e], agree = 1;
-                    for (int a = 1; a < k; a++) agree &= u->h[a].c[e] == b;
-                    if (!agree || !v->d[b] || !v->kk[b]) continue;
+                    int b = -1, agree = 1;
+                    for (int a = 0; a < k; a++) if (v->kk[u->h[a].c[e]] && (!anys || !u->h[a].weak)) agree &= b < 0 || u->h[a].c[e] == b, b = u->h[a].c[e];
+                    if (b < 0 || !agree || !v->d[b]) continue;
                     Meal m = v->p0.m;
                     int g = meal_bites(&m, 1, v->kk[b]);
                     for (int j = v->i0; j < i; j++)
@@ -1813,7 +1914,11 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         if (h > out[j - 1].hi) h = out[j - 1].hi;
         if (l <= h) out[j - 1].lo = l, out[j - 1].hi = h;
     }
-    for (int j = 0; j < n; j++) out[j].nutrition = out[j].nutrition < out[j].lo ? out[j].lo : out[j].nutrition > out[j].hi ? out[j].hi : out[j].nutrition;
+    for (int j = 0; j < n; j++) { /* the count within its bounds, and the status its row shows where they allow it */
+        int64_t l = out[j].lo, h = out[j].hi;
+        if (out[j].ok && slo[j] <= h && shi[j] >= l) l = l > slo[j] ? l : slo[j], h = h < shi[j] ? h : shi[j];
+        out[j].nutrition = out[j].nutrition < l ? l : out[j].nutrition > h ? h : out[j].nutrition;
+    }
 }
 
 /* ---------------------------------------------------------------- genocides */

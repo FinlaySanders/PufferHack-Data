@@ -196,7 +196,8 @@ H(h_prinv) {
         return;
     }
     CtxCont *cc = &tr->container;
-    if (cc->on && cc->c.kind && tr->f - cc->f <= 6 && !pre && contents_remove(tr, cc->c, it->d))
+    /* a take-out prints a prefix when it burdens the hero (pickup.c out_container) */
+    if (cc->on && cc->c.kind && tr->f - cc->f <= 6 && (!pre || has(prefix, "removing")) && contents_remove(tr, cc->c, it->d))
         cc->f = tr->f;  /* the next item taken out prints a few frames on */
     int identifying = tr->identify != NONE && tr->f - tr->identify <= 3;
     /* invent.c identify_pack: a scroll that covers every unidentified object asks nothing, identify prints each right after the read */

@@ -590,8 +590,9 @@ static void tty_update(TtyMsgs *m, int64_t fi, int64_t t, int64_t turn, Scr *s, 
     }
     text = strip(text);
     if (endsc(text, " --More--") && nr > 1) text = replace(m->T, text, " --More--", "--More--");
-    int more = endsc(text, "--More--");
-    if (more) text = rstrip(sub(text, 0, text.n - 8));
+    int more = endsc(text, "--More--"), cm = !more && endsc(text, ">>");  /* curses with a one-line message window (cursmesg.c curses_block) */
+    if (more || cm) text = rstrip(sub(text, 0, text.n - (cm ? 2 : 8)));
+    more |= cm;
     if (!text.n) { tty_close(m); return; }
     int fresh = (s->smin ? s->smin[0] : s->tmin[0]) == 0;
     if (!m->has_page || fresh) {
@@ -1898,7 +1899,7 @@ static void fp_frame(FP *p, int64_t fi, int64_t t, int64_t rec, Scr *s) {
         level_frame(p, fi, s, is_curses, win, partial ? NULL : st);
     p->more_now = 0;
     if (p->started && !is_curses && !hide_msg)
-        p->more_now = has(row(s, 0), "--More--") || has(sub(row(s, 1), 0, 9), "--More--");
+        p->more_now = has(row(s, 0), "--More--") || has(sub(row(s, 1), 0, 9), "--More--") || endsc(rrow(s, 0), ">>");
     else if (p->started && is_curses && p->has_lay && isbox(p->lay.msg) && !occluded)
         for (int r = p->lay.msg.t + 1; r < p->lay.msg.b; r++)
             p->more_now |= endsc(rstrip(span(s, r, p->lay.msg.l + 1, p->lay.msg.r)), ">>");

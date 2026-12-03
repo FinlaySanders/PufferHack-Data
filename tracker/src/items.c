@@ -460,6 +460,16 @@ int cref_eq(const CRef *a, const CRef *b) {
     return a->kind == b->kind && (a->kind == 0 || (a->kind == 1 ? a->l == b->l : dn_base_key_eq(&a->k, &b->k)));
 }
 
+/* a type whose objects never stack (objects.c oc_merge 0: amulets, rings, wands, armor, spellbooks, most tools) keeps
+ * each one apart in a container too (invent.c mergable) */
+static int never_stacks(Tracker *tr, const Name *d) {
+    const Obj *t[64];
+    int n = dn_types_for(&tr->T, d->base, t, 64);
+    if (n <= 0) { int c = dn_classify(&tr->T, d->base); return c && strchr("\"=/+[", c); }
+    for (int i = 0; i < n && i < 64; i++) if (t[i]->merge) return 0;
+    return 1;
+}
+
 void contents_add(Tracker *tr, CRef c, S text) {
     Cont o;
     if (!cont(tr, c, &o)) return;
@@ -470,7 +480,7 @@ void contents_add(Tracker *tr, CRef c, S text) {
     dn_parse(&tr->T, text, &d);
     Key kd = dn_key(&tr->T, &d);
     int j;
-    for (j = 0; j < lst->n; j++) {
+    for (j = never_stacks(tr, &d) ? lst->n : 0; j < lst->n; j++) {
         dn_parse(&tr->T, lst->v[j], &xd);
         Key kx = dn_key(&tr->T, &xd);
         if (dn_key_eq(&kx, &kd)) {

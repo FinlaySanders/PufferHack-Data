@@ -38,7 +38,8 @@ From the frames, the frame layer reads:
   `Xp:`, `HD:` or `AC:`, leaves them as they were.
 - **tty message line.** A page is row 0; it continues onto rows 1-3 only when the next word could not have fitted
   (update_topl breaks at the last space before CO-1, topl.c:283-296) or after a hard wrap. A trailing `--More--`
-  (topl.c:212-221) sets `more`. A page is new when row 0 was written from column 0 since the previous frame, because
+  (topl.c:212-221) sets `more`, and so does a trailing `>>`: curses with a one-line message window and no borders
+  draws its More prompt there (cursmesg.c curses_block). A page is new when row 0 was written from column 0 since the previous frame, because
   redotoplin homes the cursor: the only way to see that `This door is locked.` was printed again. Writes past column 0
   extend the page: a two-space append adds messages (topl.c:257-262); anything else is a getlin edit (typed text,
   backspace), which ends up as one message marked `typed`.
@@ -587,7 +588,9 @@ health.
 - **Silent identifications and gains** (makeknown on wearing a cloak of protection, crowning's resistances, lycanthropy
   from eating) are missed until a listing or the dump.
 - **Container contents** are tracked from put-in and take-out messages and "Contents of" windows, and are often
-  partial; the dump's container blocks are the end truth.
+  partial; the dump's container blocks are the end truth. A take-out that burdens the hero carries the prefix "You
+  have a little/much trouble removing" (pickup.c out_container). A put-in joins a like stack inside only for a type
+  that stacks at all (objects.c oc_merge; invent.c mergable): amulets, rings, wands, armor and spellbooks never do.
 - **Before curses borders are drawn**, the welcome line can scroll away: a curses game without the hero from its
   xlogfile line reads the role from the rank title, but not the race. A curses game played without the inventory
   panel starts with no kit, so the inventory is empty until a listing.

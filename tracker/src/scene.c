@@ -1,5 +1,6 @@
 /* Discoveries the map shows and no message names (nethack/identify.json by_the_map_only): a monster reading an
- * unidentified scroll in view and vanishing (teleportation, muse.c mon_tele) or getting company (create monster), one
+ * unidentified scroll in view and vanishing (teleportation, muse.c mon_tele) or getting company (create monster, as one
+ * zapping an unidentified wand not at itself), one
  * zapping itself with an unidentified wand and vanishing (teleportation), one zapping such a wand and leaving a hole
  * where it stood (digging, when the ESC hid "has made a hole"), and the hero reading an unidentified scroll and standing
  * four or more cells away on the same level (teleportation, teleds learns the scroll when the jump is far). The frame
@@ -7,7 +8,7 @@
  * (docs/tracker.md 2.2): a type already known never changes look. */
 #include "track.h"
 
-enum { MI_TELE = 1, MI_CREATE, MI_SELFTELE, MI_DIG };
+enum { MI_TELE = 1, MI_CREATE, MI_SELFTELE, MI_DIG, MI_ZCREATE };
 
 static const Scene *scene(Tracker *tr, int64_t f) { return f >= 0 && f < tr->nscenes ? &tr->scenes[f] : NULL; }
 
@@ -94,11 +95,11 @@ void map_use_check(Tracker *tr, S text) {
     int gone = !is_mon(cell_at(a, rr, rc)) && !letter_near(a, rr, rc, sym, h);
     if (read && gone) { infer(tr, MI_TELE, look, "scroll of teleportation", f); return; }
     if (self && gone) { infer(tr, MI_SELFTELE, look, "wand of teleportation", f); return; }
-    if (read && cell_at(a, rr, rc) == sym) {
+    if ((read || (zap && !self)) && cell_at(a, rr, rc) == sym) {  /* muse.c use_defensive MUSE_WAN_CREATE_MONSTER: no message either */
         for (int r = rr - 2; r <= rr + 2; r++)
             for (int cc = rc - 2; cc <= rc + 2; cc++)
                 if (!(r == h->hy && cc == h->hx) && cell_at(a, r, cc) != '@' && is_mon(cell_at(a, r, cc)) && !is_mon(cell_at(b, r, cc))) {
-                    infer(tr, MI_CREATE, look, "scroll of create monster", f);
+                    infer(tr, read ? MI_CREATE : MI_ZCREATE, look, read ? "scroll of create monster" : "wand of create monster", f);
                     return;
                 }
     }
@@ -117,6 +118,8 @@ void map_resolve(Tracker *tr, S text) {
     m->on = 0;
     if (text.p && m->kind == MI_CREATE && startsc(text, "Call ")) return;  /* no created monster seen: read.c docall */
     if (text.p && m->kind == MI_SELFTELE && it_talk(text)) return;
+    Cap c;
+    if (text.p && m->kind == MI_ZCREATE && rx_match(&RX_disco_ZAPFX, text, 0, &c)) return;  /* another wand's effect: muse.c use_offensive */
     learn_type(tr, m->look, m->name, sc("map"));
 }
 

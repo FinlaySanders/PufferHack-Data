@@ -191,7 +191,9 @@ pending with its candidates flagged `u`; a later full or class-complete list set
     letter within 2 of the hero before the message) that is gone from its cell and its surroundings in the message's
     frame read teleportation (muse.c mon_tele: no message); one still there with a new monster glyph within 2 read
     create monster, unless the next message is the "Call a scroll ..." prompt (read.c docall: no created monster was
-    seen). One zapping itself with an unidentified wand and vanishing used teleportation, unless the next message
+    seen); one zapping an unidentified wand, not at itself, and getting such company zapped create monster (muse.c
+    use_defensive: no message), unless the next message is a ray's or striking's effect.
+    One zapping itself with an unidentified wand and vanishing used teleportation, unless the next message
     talks of "it" (make invisible, whose "Suddenly you cannot see" the ESC hid); one zapping such a wand and leaving a
     '^' where it stood by the hero's next move used digging ("has made a hole" hidden). The hero reading an
     unidentified scroll and standing 4 or more cells away on the same level by the next turn, with no Call prompt in

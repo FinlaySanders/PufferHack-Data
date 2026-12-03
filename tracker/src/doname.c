@@ -206,11 +206,12 @@ void dn_parse(Arena *a, S text, Name *d) {
     }
     int ns = 0;
     S t = s;
-    for (int k; (k = rx_paren(t)) >= 0; t = sub(t, 0, k)) ns++;
+    /* a group right after " named" is the name the player gave (objnam.c xname), not a suffix */
+    for (int k; (k = rx_paren(t)) >= 0 && !endsc(sub(t, 0, k), " named"); t = sub(t, 0, k)) ns++;
     if (ns) {
         d->sfx = aalloc(a, ns * sizeof(S)); d->other_sfx = aalloc(a, ns * sizeof(S)); d->worn = aalloc(a, ns);
         d->nsfx = ns;
-        for (int k, i = ns - 1; (k = rx_paren(s)) >= 0; s = sub(s, 0, k), i--) d->sfx[i] = sub(s, k + 2, s.n - 1);
+        for (int k, i = ns - 1; i >= 0 && (k = rx_paren(s)) >= 0; s = sub(s, 0, k), i--) d->sfx[i] = sub(s, k + 2, s.n - 1);
         for (int i = 0; i < ns; i++) suffix(d, d->sfx[i]);
     }
     int64_t v;

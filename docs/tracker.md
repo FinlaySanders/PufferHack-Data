@@ -82,7 +82,8 @@ and go through one state. A row is written each time the turn counter changes.
 
 ### 2.1 The inventory
 
-The inventory maps a letter to an item: the description as shown (article stripped), its parse (`doname.c`), class,
+The inventory maps a letter to an item: the description as shown (article stripped), its parse (`doname.c`; a
+parenthesised group right after `named` is the name, not a suffix), class,
 quantity, worn slots, where the description came from (`k`) and flags (`u`: may have changed unseen; `qu`: the count
 is a guess; `cut`; `rk`: the hero knows whether it is erodeproof, `idd`: identified, so the enchantment or charges are
 known even where none shows; the library passes them as the spec flags `rknown` and `known`). Both are set on the kit

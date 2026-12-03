@@ -75,7 +75,7 @@ extern const Rx RX_state_HANDLERS_68_4_0;
 extern const Rx RX_state_HANDLERS_69_0_0;
 extern const Rx RX_state_HANDLERS_70_0_0;
 extern const Rx RX_state_WISH_MAY;
-extern const Rx RX_state_SELF_TELE;
+extern const Rx RX_state_ZAP_TELE;
 extern const Rx RX_state_HELM_CURSE;
 extern const Rx RX_state_ALIGN_FLIP;
 extern const Rx RX_state_RECHARGED;

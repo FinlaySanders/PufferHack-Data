@@ -732,8 +732,9 @@ void wish_prompt(Tracker *tr, S t) {
 H(h_wish) { wish_prompt(tr, t); }
 
 /* zap.c zapyourself: a wand zapped at the hero that teleports her (teleport.c scrolltele) is teleportation, learned
-   under teleport control (the destination asked) */
-H(h_self_tele) {
+   under teleport control (the destination asked); so is one a temple priest resists or that frees the hero from an
+   engulfer (bhitm, teleport.c u_teleport_mon) */
+H(h_zap_tele) {
     Sel *s = tr->sel;
     Msg *p = tr->cur_i > 0 ? msg_at(tr, m, -1) : NULL;
     if (!s || s->stale || !seqc(s->verb, "zap") || s->n_after > 3 || !p || !seqc(p->text, "In what direction?")) return;
@@ -748,11 +749,11 @@ H(h_self_tele) {
             if (c->d && seq(dn_singular(&tr->T, c->d->base), name)) { nx++; x = h; }
         }
         if (nx == 1) n = 1, h = x;  /* a type shown by its name is discovered: one shown by its look is another (ident.c) */
-        if (n == 1) resolve_sel_letter(tr, l = h, sc("self-tele"));
+        if (n == 1) resolve_sel_letter(tr, l = h, sc("zap-tele"));
     }
     TItem *it = l ? inv_get(tr, l) : NULL;
     if (startsc(t, "Where ") && it && it->d && (it->d->called.n || !seq(dn_singular(&tr->T, it->d->base), name)))
-        learn_type(tr, it->d->base, name, sc("self-tele"));
+        learn_type(tr, it->d->base, name, sc("zap-tele"));
 }
 
 /* ---------------------------------------------------------------- throwing */
@@ -1029,7 +1030,7 @@ static void lamp_spent(Tracker *tr) {
 void rules_watch(Tracker *tr, S t, Msg *m) {
     Cap c;
     if (rx_match(&RX_state_WISH_MAY, t, 0, &c)) wish_prompt(tr, t);
-    else if (rx_match(&RX_state_SELF_TELE, t, 0, &c)) h_self_tele(tr, t, &c, m);
+    else if (rx_match(&RX_state_ZAP_TELE, t, 0, &c)) h_zap_tele(tr, t, &c, m);
     else if (rx_match(&RX_state_HELM_CURSE, t, 0, &c)) h_helm_curse(tr, t, &c, m);
     else if (rx_match(&RX_state_ALIGN_FLIP, t, 0, &c)) h_align_flip(tr, t, &c, m);
     else if (rx_match(&RX_state_RECHARGED, t, 0, &c)) h_recharged(tr, t, &c, m);

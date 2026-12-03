@@ -137,7 +137,8 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   The charge waits when the wand is settled later; a zap of an unsettled wand followed by anything but a direction or
   "Nothing happens." was a NODIR wand's, charged if the wand settled is one. A zap at the hero that teleports her ("Where
   do you want to be teleported?", "A mysterious force prevents you from teleporting!", "You feel disoriented for a
-  moment.", zap.c zapyourself) settles on the one candidate that can be teleportation, learned under control; a door
+  moment.", zap.c zapyourself), a temple priest resisting ("... resists your magic!") or the hero let out of an
+  engulfer (teleport.c u_teleport_mon) settles on the one candidate that can be teleportation, learned under control; a door
   razed or a wall or rock that glows then fades is digging (dig.c zap_dig), a door crashing open striking, unlocking
   opening, locking locking (lock.c doorlock), each learned (zap.c weffects, bhit learnwand). Engraving
   with a wand spends one too (engrave.c doengrave zappable) unless the engraving stops first (no free hand, an altar, a

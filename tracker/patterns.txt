@@ -68,7 +68,7 @@ state_HANDLERS_68_4_0	^This (.+) is a (wand of (?:digging|fire|lightning))[.!]$
 state_HANDLERS_69_0_0	^Call (?:an? |the )?(.+?):(.*)$
 state_HANDLERS_70_0_0	^For what do you wish\?
 state_WISH_MAY	^You may wish for an object\.?(?:>>)?$
-state_SELF_TELE	^(?:A mysterious force prevents you from teleporting!|You feel disoriented for a moment\.|Where do you (?:and .+ )?want to be teleported\?)
+state_ZAP_TELE	^(?:A mysterious force prevents you from teleporting!|You feel disoriented for a moment\.|Where do you (?:and .+ )?want to be teleported\?|.+ resists your magic!|You are no longer inside .+!)
 state_HELM_CURSE	^The (.+?) (?:glows .+|vibrates) for a moment\.$
 state_ALIGN_FLIP	^Your mind (?:oscillates (?:briefly|wildly)|is (?:back in sync with your body|much of a muchness))\.$
 state_RECHARGED	^Your (.+?) (glows [a-z ]+ for a moment|vibrates for a moment|glows briefly|vibrates briefly)\.$

@@ -451,15 +451,16 @@ def item_diff(sc, gid, x, y, disco, where):
     for k, what in (('bknown', 'knows blessed/cursed'), ('known', 'knows enchantment/charges/contents'), ('dknown', 'has seen'),
                     ('rknown', 'knows proofing')):
         sc.add(f'{where}: hero {what}', x[k], y[k], gid, note)
-    if where == 'item':
-        sc.add('item: worn/wielded', x['worn'], y['worn'], gid, note)
+    if where.startswith('item'):
+        sc.add(f'{where}: worn/wielded', x['worn'], y['worn'], gid, note)
 
 
-def hero_diff(sc, gid, t, b):
-    """the built hero b against the real hero t, every field of the export"""
+def hero_diff(sc, gid, t, b, unsure=()):
+    """the built hero b against the real hero t, every field of the export; items the tracker flags as maybe changed unseen
+    (unsure: their letters) are counted apart, as the record's unsettled steps are"""
     for l, x in t['items'].items():
         if l != '$':
-            item_diff(sc, gid, x, b['items'].get(l), t['disco'], 'item')
+            item_diff(sc, gid, x, b['items'].get(l), t['disco'], 'item (unsure)' if l in unsure else 'item')
     for l, y in b['items'].items():
         if l != '$' and l not in t['items']:
             sc.add('item: extra', False, True, gid, f"{l} {y['text']}")
@@ -549,7 +550,7 @@ def score_engine(d, out):
         sc.add('starts: built', True, ok, gid, built.get(name, 'no result')[-200:])
         if ok:
             t, b = parse_dump(tr[T][1]), parse_dump(open(f'{out}/{gid}/{name}.truth', errors='replace'))
-            hero_diff(sc, f'{gid} t{T}', t, b)
+            hero_diff(sc, f'{gid} t{T}', t, b, {i.get('l') for i in rec.get('inv') or [] if i.get('u')})
             # the record where the tracker holds it for certain, and where what the screen never told left it between bounds
             sc.add('align: unsettled' if rec.get('record_bounds') else 'align: settled', t.get('align'), b.get('align'), f'{gid} t{T}')
             if rec.get('record_bounds') and isinstance(t.get('align'), int) and isinstance(b.get('align'), int):

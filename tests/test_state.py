@@ -135,6 +135,26 @@ def test_corpse_intrinsic_and_level_loss():
     assert any('telepat' in p for p in seen) and 'telepat' not in tl.tracker.props.rows_dict()
 
 
+def test_pets_followed_from_messages():
+    pets = lambda tl: [r['pet'] for r in tl.rows if 'pet' in r]
+    tl = c.track(game([(b'You swap places with your kitten.', {}), (b'You see here a newt corpse.', {'turn': 90}),
+                       (b'You hit the kitten!', {'turn': 91}), (b'You kill the poor kitten!', {'turn': 92})]))
+    ps = pets(tl)
+    assert ps[0] == [{'species': None, 'name': None, 'seen': 1, 'sure': False}]  # a Valkyrie's starting pet: the game's coin
+    assert ps[1] == [{'species': 'kitten', 'name': None, 'seen': 2, 'sure': True}] and ps[-1] == []
+    tl = c.track(game([(b'Hachi yelps!', {}), (b'You swap places with your little dog.', {'turn': 5}), (b'You swap places with your dog.', {'turn': 9})],
+                      welcome=b'Hello Agent, welcome to NetHack!  You are a lawful male human Samurai.'))
+    ps = pets(tl)
+    assert ps[0] == [{'species': 'little dog', 'name': None, 'seen': 1, 'sure': False}]
+    assert ps[1] == [{'species': 'little dog', 'name': 'Hachi', 'seen': 2, 'sure': True}]
+    assert ps[-1] == [{'species': 'dog', 'name': 'Hachi', 'seen': 9, 'sure': True}]  # grown up, the same pet
+    tl = c.track(game([(b'You swap places with your kitten.', {}), (b'You hear the rumble of distant thunder...', {'turn': 3})]))
+    assert pets(tl)[-1] == []
+    tl = c.track(game([(b'The little dog picks up a gold piece.', {}), (b'You see here a newt corpse.', {'turn': 400})]))
+    ps = pets(tl)  # an early "The little dog" names the unconfirmed starting pet's species; unconfirmed, it is dropped after the window
+    assert ps[1] == [{'species': 'little dog', 'name': None, 'seen': 1, 'sure': False}] and ps[-1] == []
+
+
 def test_role_from_status_title():
     for title, role in ((b'StellaSchnella the Evoker', 'Wizard'), (b'Agent the Stripling', 'Valkyrie'), (b'Aoei the Acolyte', 'Priest')):
         assert c.track(game([(b'You see here a newt corpse.', {})], welcome=b'', title=title)).header['hero']['role'] == role

@@ -100,3 +100,13 @@ def test_later_evidence_unused():
     library.draw_unknown(rec)
     line = library.item_line(rec['inv'][0])
     assert 'unid' in line and library.CANON.get(rec['inv'][0]['drawn']) in line
+
+
+def test_pet_lines():
+    rec = {'gameid': 7, 'turn': 300, 'pet': [{'species': 'kitten', 'name': 'Fluffy', 'seen': 120, 'sure': True}]}
+    assert library.pet_lines(rec) == ['pet kitten name=Fluffy']
+    rec['pet'].append({'species': None, 'name': None, 'seen': 1, 'sure': False})  # the starting pet, long unconfirmed: left out
+    assert library.pet_lines(rec) == ['pet kitten name=Fluffy']
+    rec['turn'] = 40  # within the window, its species drawn on the game's coin
+    assert library.pet_lines(rec)[1] in ('pet kitten', 'pet little dog') and library.pet_lines(rec) == library.pet_lines(rec)
+    assert 'pet kitten name=Fluffy' in library.spec(rec)

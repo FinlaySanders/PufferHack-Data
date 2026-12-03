@@ -727,7 +727,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
      * the one before */
     Arena T[2] = {{0}}, R[2] = {{0}};
     int nres = 0;
-    Jv *inv = jv_arr(a), *props = jv_obj(a), *conduct = jv_obj(a), *disco = jv_obj(a), *res = NULL;
+    Jv *inv = jv_arr(a), *props = jv_obj(a), *conduct = jv_obj(a), *disco = jv_obj(a), *pet = jv_arr(a), *res = NULL;
     int j = -1, resj = -2, pi_ = 0;
     int64_t unrec = 0, seen_s = NONE, seen_t = 1;
     for (int i = 0; i < rows->n; i++) {
@@ -741,6 +741,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         if ((v = jv_get(r, "props"))) props = v;
         if ((v = jv_get(r, "conduct"))) conduct = v;
         if ((v = jv_get(r, "disco"))) disco = v;
+        if ((v = jv_get(r, "pet"))) pet = v;
         while (pi_ < np && pts[pi_].i < i) pi_++;
         int m0 = pi_, m1 = pi_;
         while (m1 < np && pts[m1].i == i) m1++;
@@ -783,6 +784,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         jv_set(a, b, "props", props);
         jv_set(a, b, "conduct", conduct);
         jv_set(a, b, "disco", disco);
+        jv_set(a, b, "pet", pet);
         jv_set(a, b, "ll", (v = jv_get(r, "ll")) ? v : &JNULL);
         jv_set(a, b, "inv", res);
         HungerAt *Hg = ai >= 0 ? &hu[ai] : NULL;

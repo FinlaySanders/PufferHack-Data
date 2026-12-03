@@ -31,6 +31,7 @@ replaced whole, except `stats`, which holds only the stats that changed (`null`:
 | `ll` | the turn of the last full inventory listing |
 | `record`, `record_known`, `prayer`, `anger` | the alignment record, whether it is settled, the prayer timeout and the god's anger (`ledger.c`) |
 | `genocided` | the species genocided by this step |
+| `pet` | the pets with the hero (`pets.c`): `species` (`null` when no message has named the starting pet and the role does not fix it), `name`, `seen` (the turn it was last named) and `sure` (a message named it as the hero's own; the starting pet is not sure until one does) |
 
 **Profile points.** A step where the hero first reaches something carries `marks`, a list of `[kind, value]`:
 `maxdepth` (a new deepest level, one mark per level), `level` (`branch:depth`, first arrival), `branch`, `special`

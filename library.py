@@ -266,6 +266,23 @@ def item_line(it, pre=()):
     return 'item ' + ' '.join(dict.fromkeys(flags)) + (' ' if flags else '') + ' '.join(words)
 
 
+PET_WINDOW = 50  # turns the starting pet is taken to be with the hero before a message names it
+
+
+def pet_lines(rec):
+    """`pet SPECIES [name=NAME]` for each pet the tracker holds with the hero (tracker/src/pets.c): the ones a message named
+    as the hero's own, and the starting pet within PET_WINDOW turns of the start. A starting pet the role does not fix and no
+    message has named is a kitten or a little dog on the game's coin (dog.c pet_type), drawn seeded by the game"""
+    out, turn = [], rec['turn'] if isinstance(rec.get('turn'), int) else 1
+    for p in rec.get('pet') or ():
+        if not p.get('sure') and turn - (p.get('seen') or 1) > PET_WINDOW:
+            continue
+        sp = p.get('species') or ('kitten', 'little dog')[random.Random(hashlib.sha1(f"{rec.get('gameid')}|pet".encode()).hexdigest()).randrange(2)]
+        if sp in MON:
+            out.append(f'pet {sp}' + (f" name={p['name']}" if p.get('name') else ''))
+    return out
+
+
 def skill_lines(props):
     """#enhance rows the tracker holds; an advance message for a skill no menu has shown is that many steps up"""
     sk = props.get('skills') or {}
@@ -406,6 +423,7 @@ def spec(rec, luck=None, align=None, prayer=None):
         out.append('anger 1')
     own = RACE_MON.get((rec.get('race') or '').lower()[:3])  # ph_build refuses the hero's own race
     out += [f'genocide {w}' for w in rec.get('genocided') or () if w != own and w in MON]
+    out += pet_lines(rec)
     # the types the hero had identified (at_known), the ones a fresh game does not already name
     out += [f'know {CANON[t]}' for t in rec.get('known') or () if t in CANON and t in BY_NLE and not BY_NLE[t]['known']]
     draw_unknown(rec)

@@ -180,6 +180,25 @@ written, fortune cookies); gnostic acts (prayers, every object but coins dropped
 a priest's donation prompt). The engine tier compares each count at every checkpoint; what an agent's ESC at --More--
 hid is the residue.
 
+### 2.5 Pets (`pets.c`)
+
+The starting pet is with the hero from turn 1 (dog.c makedog: a pony for a Knight, a little dog for a Samurai or Caveman, a
+kitten for a Wizard, otherwise the game's coin between kitten and little dog, which the library draws). A message that names
+a monster as the hero's own confirms a pet and its species: "You swap places with your kitten", "You stop.  Your little dog
+is in the way!", the default dog names of dog.c (Slasher, Hachi, Idefix, Sirius) and any name a swap shows, a djinni's
+"Thank you for freeing me!" (potion.c: tamed), and a named pet acting ("Hachi yelps!"). A grown form seen later is the same
+pet (little dog, dog, large dog; kitten, housecat, large cat; pony, horse, warhorse). A pet is dropped when the hero kills
+it ("You kill the poor kitten!", "You hear the rumble of distant thunder"), when it dies out of sight ("You have a sad
+feeling for a moment"), starves, or "is killed" in view, and when the hero's hits on it (uhitm.c hmon_hitmon abuse_dog:
+tameness falls by one per hit from 10, 5 for a wild species) have used up its tameness. A pet stays where it was last
+seen: it is dropped when the hero leaves that level (one that followed down the stairs is seen again at once), and it is
+exported only within PET_WINDOW turns of its last sighting, since a pet left behind on the same level drifts off and goes
+wild unseen. The window, 300, was learned on the 400 held-out engine replays (fp 22, fn 72 of 21,749 checkpoints;
+100 and 500 are worse, pets following on stairs and returns to a left pet's level do not help). An early "The kitten ..."
+or "The little dog ..." names the unconfirmed starting pet's species (78 of 78 right within 50 turns on the held-out
+replays). The library emits each exported pet as `pet SPECIES [name=NAME]`; the starting pet only within its first 50
+turns until a message confirms it.
+
 ## 3. The end of the game (`reconcile.c`)
 
 With a dump, the last state is compared with it: status fields, the inventory letter by letter (presence, type

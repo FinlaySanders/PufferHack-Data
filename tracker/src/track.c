@@ -10,7 +10,7 @@ typedef struct { const char *role, *race; uint8_t l, c; const char *text; int op
 
 typedef struct {
     Tracker tr;
-    Buf rows, sessions, lvmsgs, einv, tmp, sig, esig, probes, pscratch;
+    Buf rows, sessions, lvmsgs, einv, tmp, sig, esig, probes, pscratch, epet;
     int64_t *probe;
     uint8_t *probe_done;
     int nprobe, nprobes;
@@ -165,6 +165,7 @@ static void on_status(Tracker *tr, const Status *st) {
     if (tr->ended != NONE) return;  /* the end state is frozen at the first end message (disclosure windows cover the status lines) */
     if (HAS(st, K_XL)) props_level(tr, st->v[K_XL], 0);
     props_conditions(tr, st);
+    pt_level(tr);
     if (tr->ac_watch.on) check_ac(tr);
 }
 
@@ -195,6 +196,7 @@ static void on_message(Tracker *tr, Msg *m, int i) {
     }
     lk_observe(tr, t);
     pi_observe(tr, t);
+    pt_observe(tr, t);
     if (seqc(t, "In what direction?") && (!tr->sel || tr->sel->n_after > 1)) {
         uint8_t q[54];
         int n = 0;
@@ -349,6 +351,15 @@ static void emit(Tk *k, int64_t f, int64_t turn) {
             bs(b, "},\"called\":{");
             for (int i = 0; i < tr->called.n; i++) { if (i) bs(b, ","); bstr(b, tr->called.v[i].k); bs(b, ":"); nstr(b, tr->called.v[i].v); }
             bs(b, "}");
+        }
+    }
+    {
+        Buf *pb = &k->tmp;  /* the pets with the hero: a sighting's window runs out with the turns, so every row is checked */
+        pb->n = 0;
+        pt_json(tr, pb);
+        if (k->epet.n != pb->n || memcmp(k->epet.p, pb->p, pb->n)) {
+            bs(b, ",\"pet\":"); bput(b, pb->p, pb->n);
+            k->epet.n = 0; bput(&k->epet, pb->p, pb->n);
         }
     }
     if (tr->log.n) {
@@ -508,9 +519,11 @@ void *tk_new(const char *version, int wizard, int ll, const char *role, const ch
         tr->last_full = tr->score_ok = tr->maxdepth = NONE;
     tr->turn = tr->f = tr->lastinvnr = -1;
     tr->nalts = tr->ndrop_sel = tr->cur_i = -1;
+    tr->pets_ranged = NONE;
     tr->inv_changed = 1; tr->inv_ver = 1;
     props_new(tr);
     lk_new(tr);
+    pt_start(tr);
     return k;
 }
 
@@ -601,12 +614,13 @@ void tk_free(void *h) {
     Tk *k = h;
     Tracker *tr = &k->tr;
     props_free(tr); lk_free(tr);
+    free(tr->pets.v);
     free(k->probe); free(k->probe_done); free(k->probes.p); free(k->pscratch.p);
     for (int i = 0; i < k->keep.n; i++) afree(&k->keep.v[i]);
     free(k->keep.v);
     free(tr->stash.v); free(tr->pending.v); free(tr->log.v); free(tr->disco.v); free(tr->called.v); free(tr->disco_doubt.v);
     free(tr->final_identified.v); free(tr->final_contents.v); free(tr->final_attributes.v); free(tr->take_view.rows.v);
     afree(&tr->A); afree(&tr->T);
-    free(k->rows.p); free(k->sessions.p); free(k->lvmsgs.p); free(k->einv.p); free(k->tmp.p); free(k->sig.p); free(k->esig.p);
+    free(k->rows.p); free(k->sessions.p); free(k->lvmsgs.p); free(k->einv.p); free(k->tmp.p); free(k->epet.p); free(k->sig.p); free(k->esig.p);
     free(k);
 }

@@ -75,6 +75,7 @@ typedef struct { S k, name, called; } Disco;
 typedef struct { S k, v; } KV;
 
 typedef struct { S role, race, gender, align; } Hero;
+typedef struct { S species, name; int64_t seen, depth; const char *dungeon; int has_lvl, sure, tame; } Pet;  /* pets.c */
 struct Props;
 struct Luck;
 
@@ -121,6 +122,9 @@ typedef struct Tracker {
     VEC(FinalCont) final_contents;
     VEC(S) final_attributes;
     int has_final_identified, has_final_contents, has_final_attributes;
+    VEC(Pet) pets;
+    int pets_changed;
+    int64_t pets_ranged;  /* the turn of the last throw, fire or direction prompt: a missile landing then was the hero's */
     /* container_alts */
     uint8_t alts[54];
     int nalts;
@@ -228,6 +232,12 @@ int props_message(Tracker *tr, S t, Msg *m);
 void props_spells_forgotten(Tracker *tr);
 void props_spell_learned(Tracker *tr, S spell, int study);
 void props_skill_advanced(Tracker *tr, S skill);
+
+/* ---- pets.c */
+void pt_start(Tracker *tr);
+void pt_observe(Tracker *tr, S t);
+void pt_level(Tracker *tr);
+void pt_json(Tracker *tr, Buf *b);
 
 /* ---- track.c */
 void *tk_new(const char *version, int wizard, int ll, const char *role, const char *race, const char *gender, const char *align);

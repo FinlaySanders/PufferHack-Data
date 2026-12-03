@@ -1069,6 +1069,68 @@
    "jumping"
   ]
  },
+ "props_pantheons": {
+  "Archeologist": [
+   "Quetzalcoatl",
+   "Camaxtli",
+   "Huhetotl"
+  ],
+  "Barbarian": [
+   "Mitra",
+   "Crom",
+   "Set"
+  ],
+  "Caveman": [
+   "Anu",
+   "Ishtar",
+   "Anshar"
+  ],
+  "Healer": [
+   "Athena",
+   "Hermes",
+   "Poseidon"
+  ],
+  "Knight": [
+   "Lugh",
+   "Brigit",
+   "Manannan Mac Lir"
+  ],
+  "Monk": [
+   "Shan Lai Ching",
+   "Chih Sung-tzu",
+   "Huan Ti"
+  ],
+  "Rogue": [
+   "Issek",
+   "Mog",
+   "Kos"
+  ],
+  "Ranger": [
+   "Solonor Thelandira",
+   "Aerdrie Faenya",
+   "Lolth"
+  ],
+  "Samurai": [
+   "Amaterasu Omikami",
+   "Raijin",
+   "Susanowo"
+  ],
+  "Tourist": [
+   "Blind Io",
+   "The Lady",
+   "Offler"
+  ],
+  "Valkyrie": [
+   "Tyr",
+   "Odin",
+   "Loki"
+  ],
+  "Wizard": [
+   "Ptah",
+   "Thoth",
+   "Anhur"
+  ]
+ },
  "props_cond": {
   "Blind": "blinded",
   "Deaf": "deaf",

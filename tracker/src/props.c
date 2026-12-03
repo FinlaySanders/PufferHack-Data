@@ -458,6 +458,16 @@ void props_watch(Tracker *tr, S text) {
         if (i < 0) PUSH(P->timed, ((Timed){sc("see_while_blind"), 1, 0}));
     }
     if (rx_match(&RX_props_UNBLESSED, text, 0, &c)) unblessed(P);
+    /* mon.c xkilled: a priest of the hero's god killed (p_coaligned) zeroes u.ublessed; a temple's or a high priest is
+     * one (ispriest), the Astral Plane's other priests are minions; the god's alignment from the role's pantheon (role.c,
+     * a Priest's is drawn) against the status line's */
+    if (rx_match(&RX_props_PRIEST_KILL, text, 0, &c) && P->align && tr->hero.role.p &&
+        (rx_group(text, &c, 1).n || !tr->stats.has_loc || !startsc(tr->stats.loc, "Astral"))) {
+        S god = rx_group(text, &c, 2);
+        int al = !strcmp(P->align, "Lawful") ? 1 : !strcmp(P->align, "Neutral") ? 2 : !strcmp(P->align, "Chaotic") ? 3 : 0;
+        for (int i = 0; al && i < LEN(PANTHEONS); i++)
+            if (seqc(tr->hero.role, PANTHEONS[i][0]) && seqc(god, PANTHEONS[i][al])) unblessed(P);
+    }
     if (rx_match(&RX_props_EDIBLE, text, 0, &c)) intr(tr, sc("edibility"), SRC_OUTSIDE, 1);
     else if (rx_search(&RX_props_INEDIBLE, text, 0, &c)) intr(tr, sc("edibility"), SRC_OUTSIDE, 0);
     if (!rx_search(&RX_props_WERE, text, 0, &c)) return;

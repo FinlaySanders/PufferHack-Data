@@ -271,7 +271,9 @@ pending with its candidates flagged `u`; a later full or class-complete list set
 - Divine protection (a priest's or a prayer's, intrinsic `protection`) ends where u.ublessed is zeroed: an angry god
   (pray.c angrygods: "You feel that ... is displeased.", "Thou must relearn thy lessons!", "Thou hast angered me.",
   "Thou durst ... me?"), a change of alignment (attrib.c uchangealign: conversion, a helm of opposite alignment on or
-  off, and any change of the status line's alignment) and the quest's refusal of that helm (do_wear.c).
+  off, and any change of the status line's alignment), the quest's refusal of that helm (do_wear.c) and the killing of
+  a priest of the hero's god (mon.c xkilled: a temple's or a high priest, the god's alignment from the role's pantheon,
+  role.c).
 - Status-line conditions give blinded, deaf, confusion, stunned, halluc, stoned, slimed, strangled, sick, levitation
   and flying. While `HD:` shows, the status title names the polymorph form, whose properties (polyself.c:56-98
   set_uasmon, and youprop.h's breathing, `nethack/objdata.json forms`) are added with source `form`.

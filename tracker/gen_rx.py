@@ -375,6 +375,8 @@ def props_tab(rx):
         out += ['    {%s, %s, %d},' % (cstr(who), cstr(e['prop'].lower()), e['level']) for e in lst]
     out += ['};', 'static const char *const PROLE_OUT[][2] = {%s};' % ', '.join(
         '{%s, %s}' % (cstr(r), cstr(p)) for r, ps in RULES['props_role_outside'].items() for p in ps)]
+    out.append('static const char *const PANTHEONS[][4] = {%s};' % ', '.join(
+        '{%s}' % ', '.join(map(cstr, [r] + g)) for r, g in RULES['props_pantheons'].items()))
     out.append('static const char *const COND_PROP[] = {%s};' % ', '.join(cstr(RULES['props_cond'].get(c)) for c in CONDS))
     out.append('static const char *const STATUS_PROPS[] = {%s, NULL};' % ', '.join(map(cstr, RULES['props_status'])))
     out.append('static const char *const STATUS_PHRASES[][2] = {%s};' % ', '.join(

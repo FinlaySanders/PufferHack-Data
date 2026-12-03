@@ -256,7 +256,7 @@ static int gains(S what) {
     return d && !d->undead && !has_sub(what, "unicorn") && !has_sub(what, "partly eaten") && (d->diff + 1) * LUCKMAX / 48 >= 1;
 }
 
-void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const At *at, int n, LuckAt *out) {
+void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec, const At *at, int n, LuckAt *out) {
     memset(out, 0, n * sizeof *out);
     if (!obs || obs->t != J_ARR) return;
     int chaotic = align && !strcmp(align, "Cha");
@@ -291,6 +291,7 @@ void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const At *at, int n
     for (int k = 0; k < nlt; k++) ev[m++] = (Ev){lt_s[k], lt_t[k], INT64_MAX, P_END, 0, NULL};
     qsort(ev, m, sizeof *ev, cmp_ev);
     int64_t cur_s = 0, pray_turn = NONE, last_pray = NONE, prev_pray = NONE;
+    int pq = 0, naughty = 0;
     for (int e = 0; e < m; e++) {
         int64_t s = ev[e].s;
         Jv *o = ev[e].o;
@@ -340,16 +341,16 @@ void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const At *at, int n
         else if (seqc(k, "throne_curse")) { if (L.u + MORE() > 0) L.u = clamp(L.u - 1); }
         else if (seqc(k, "fullmoon")) { L.u = clamp(L.u + 1); L.base++; }
         else if (seqc(k, "friday13")) { L.u = clamp(L.u - 1); L.base--; }
-        else if (seqc(k, "pray")) { prev_pray = last_pray; last_pray = pray_turn = ot && ot->t == J_INT ? ot->i : NONE; }
+        else if (seqc(k, "pray")) { prev_pray = last_pray; last_pray = pray_turn = ot && ot->t == J_INT ? ot->i : NONE; naughty = prec && prec[pq] < 0; pq++; }
         else if (seqc(k, "pray_hell")) pray_turn = NONE;
         else if (seqc(k, "pray_ok")) { pray_turn = NONE; L.angry = 0; L.u = imax(L.u, -MORE()); }
         else if (seqc(k, "angry") || (seqc(k, "pray_end") && !outcome_follows(ev, e, m))) {
             /* the prayer failed (pray.c prayer_done): too soon (p_type 0) is -3 and anger, too naughty (p_type 1) anger's
-               smiting alone. With Luck and the record not negative and no anger it can only be too soon; otherwise it was too soon
-               when the last prayer was under 100 turns ago (groundtruth_rules: 11 of 16 such, 3 of 222 later) */
+               smiting alone. With Luck and the record (prec, when each prayer began) not negative and no anger it can only be too
+               soon; otherwise it was too soon when the last prayer was under 100 turns ago (groundtruth_rules: 11 of 16 such, 3 of 222 later) */
             int64_t t = ot && ot->t == J_INT ? ot->i : NONE;
             if (pray_turn != NONE && t != NONE && t - pray_turn <= 8) {
-                if ((!L.angry && L.u + MORE() >= 0) || (prev_pray != NONE && pray_turn - prev_pray < 100)) { L.u = clamp(L.u - 3); L.angry = 1; }
+                if ((!L.angry && L.u + MORE() >= 0 && !naughty) || (prev_pray != NONE && pray_turn - prev_pray < 100)) { L.u = clamp(L.u - 3); L.angry = 1; }
                 pray_turn = NONE;
             }
         }
@@ -434,9 +435,7 @@ static int malign_of(const MonDiff *d, int asgn, int peaceful) {
    anger and crowning as before. Lycanthropy ('lycn' with the species, 'lycn_off') is carried along: a prayer that can succeed
    (timeout <= 200 for a major trouble, no anger, record and Luck not negative: pray.c can_pray) cures it, as its "You feel
    purified." is behind the agents' ESC (groundtruth_rules: 101 of 111 such prayers cured it, none of the others). */
-void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, const At *at, int n, PietyAt *out) {
-    memset(out, 0, n * sizeof *out);
-    if (!obs || obs->t != J_ARR) return;
+static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, const int64_t *prec, const At *at, int n, PietyAt *out) {
     int chaotic = al && !strcmp(al, "Cha"), asgn = al ? (!strcmp(al, "Law") ? 1 : chaotic ? -1 : 0) : 0;
     Jv *rd = readings(a, obs);
     int np = 0, pq = 0;
@@ -446,7 +445,9 @@ void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, con
     memset(pl, 0, (np + 1) * sizeof *pl);
     np = 0;
     for (int i = 0; i < rd->n; i++) if (seqc(get_s(rd->v[i], "k"), "pray")) pat[np++] = (At){ev_s(rd->v[i]), ev_turn(rd->v[i]), ev_f(rd->v[i]) - 1};
-    if (np) lg_luck(a, obs, rows, al, pat, np, pl);  /* Luck when each prayer began: after the frames before its own */
+    if (np && prec) lg_luck(a, obs, rows, al, prec, pat, np, pl);  /* Luck when each prayer began: after the frames before its own */
+    int64_t *recs = aalloc(a, (np + 1) * sizeof *recs);
+    int pass = prec ? 2 : 1;
     S lycn = {0};
     int m = 0;
     Ev *ev = aalloc(a, (rd->n + n + 1) * sizeof *ev);
@@ -481,16 +482,16 @@ void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, con
     /* the same turn's later observations, from e: setmangry's bystanders (each "turns to flee." or exclamation of a peaceful that saw
        the attack is one more -1: 51 of 52 and 17 of 18 in the held-out replays), and whether the attack a prompt asked about followed */
     #define SAME_TURN(j_) for (int j_ = e + 1; j_ < m && ev[j_].s == ev[e].s && ev[j_].turn == turn; j_++) if (ev[j_].o)
-    #define BYSTANDERS() SAME_TURN(j) { Jv *b_ = ev[j].o; if (seqc(get_s(b_, "k"), "bystander") && !jv_truth(jv_get(b_, "used"))) { \
+    #define BYSTANDERS() SAME_TURN(j) { Jv *b_ = ev[j].o; if (seqc(get_s(b_, "k"), "bystander") && jv_i(jv_get(b_, "used"), 0) != pass) { \
                              S w_ = get_s(b_, "what"), bn_ = w_.n ? kill_species(a, w_) : sc("?"); \
-                             ADJ(-1); jv_set(a, b_, "used", jv_bool(1)); PEACE(bn_, 0, ANGERED); } }
+                             ADJ(-1); jv_set(a, b_, "used", jv_int(a, pass)); PEACE(bn_, 0, ANGERED); } }
     #define ANGER() do { ADJ(-1); hid_t = turn; BYSTANDERS(); } while (0)
     #define IT(q_) (seqc(peace[q_].name, "it") && peace[q_].kind <= ANGERED && !peace[q_].used && turn - peace[q_].turn <= 50)
     for (int e = 0; e < m; e++) {
         turn = ct = ev[e].turn;
         Jv *o = ev[e].o;
         if (turn > tt) { T = imax(0, T - (turn - tt)); tt = turn; }
-        if (!o) { out[ev[e].i] = (PietyAt){1, anger, lo == hi, devout, T, rec, lycn}; continue; }
+        if (!o) { out[ev[e].i] = (PietyAt){1, anger, devout, T, rec, lo, hi, lycn}; continue; }
         S k = get_s(o, "k");
         if (seqc(k, "kill")) {
             S name = kill_species(a, get_s(o, "what"));
@@ -587,6 +588,7 @@ void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, con
         else if (seqc(k, "lycn_off")) lycn = (S){0};
         else if (seqc(k, "pray")) {
             int lk_ok = pq < np ? !pl[pq].ok || pl[pq].uluck >= 0 : 1;
+            if (pq < np) recs[pq] = rec;
             pq++;
             if (lycn.p && T <= 200 && !anger && rec >= 0 && lk_ok) lycn = (S){0};
             has_pray = 1; prev_pray = pray_t; pray_t = turn; pray_T = T; pray_lk = lk_ok;
@@ -631,6 +633,9 @@ void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, con
             }
         }
         if (seqc(k, "helm_on") || seqc(k, "helm_off") || (seqc(k, "new_dir") && jv_truth(jv_get(o, "sudden")))) SET(0);
+        else if (seqc(k, "ascend")) ADJ(10);                           /* pray.c dosacrifice: the Amulet on the hero's own high altar */
+        else if (seqc(k, "defect")) ADJ(-99);                          /* on another god's */
+        else if (seqc(k, "moloch")) CLAMP(-INT32_MAX, -99);            /* on Moloch's */
         else if (seqc(k, "god_well")) CLAMP(14, INT32_MAX);            /* "well-pleased": DEVOUT or more */
         else if (seqc(k, "god_pleased")) CLAMP(4, 13);                 /* "pleased": STRIDENT .. FERVENT */
         else if (seqc(k, "god_sat")) CLAMP(0, 3);                      /* "satisfied": 0 .. 3 */
@@ -664,6 +669,15 @@ void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, con
     #undef BYSTANDERS
     #undef CLAMP
     #undef GOOD
+    return recs;
+}
+
+/* The record when each prayer began, which no Luck moves, first: Luck's ledger tells a prayer too soon from one too naughty
+   by it, and Luck at a prayer the anger of a failed one. Returns those records. */
+int64_t *lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, const At *at, int n, PietyAt *out) {
+    memset(out, 0, n * sizeof *out);
+    if (!obs || obs->t != J_ARR) return NULL;
+    return piety(a, obs, rows, al, role, piety(a, obs, rows, al, role, NULL, NULL, 0, NULL), at, n, out);
 }
 
 /* ---------------------------------------------------------------- nutrition */

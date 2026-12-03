@@ -9,6 +9,8 @@ static const char *const STATS[] = {"st", "st_raw", "dx", "co", "in", "wi", "ch"
     "exp", "gold", "depth", "dungeon", "hunger", "enc", "conds", "loc", "home", "branch", "special", "lv"};
 static const int64_t TURNS[] = {1000, 2000, 5000, 10000, 20000, 30000, 50000, 100000};
 #define BAG_MIS 20  /* health(): a bag's shown count may differ from the tracked list by this % of the stacks shown */
+#define PIOUS 20    /* pray.c: the highest record the game tests for (crowning, the quest's entry) */
+#define MISJUDGED 13 /* makemon.c set_malign: a weakly aligned species killed as a hostile (+3) that was born peaceful (-9, and the first blow's -1) */
 
 /* ---------------------------------------------------------------- a cache by text */
 
@@ -617,12 +619,12 @@ static Jv *health(Arena *a, Jv *rec) {
         shown += x0;
         mis += llabs(x0 - x1);
     }
-    Jv *fl = jv_arr(a), *ll = jv_get(rec, "ll"), *turn = jv_get(rec, "turn"), *rk = jv_get(rec, "record_known");
+    Jv *fl = jv_arr(a), *ll = jv_get(rec, "ll"), *turn = jv_get(rec, "turn"), *rb = jv_get(rec, "record_bounds");
     int no_ll = !ll || ll->t == J_NULL;
     if (no_ll) jv_push(a, fl, jv_strc(a, "no listing"));
     if (100 * mis > BAG_MIS * shown) jv_push(a, fl, jv_strc(a, "bag count"));
     if (jv_truth(jv_get(rec, "anger"))) jv_push(a, fl, jv_strc(a, "god angry"));
-    if (rk && rk->t == J_FALSE) jv_push(a, fl, jv_strc(a, "alignment unsettled"));
+    if (rb && rb->t == J_ARR && jv_i(jv_get(rec, "record"), 0) < PIOUS + MISJUDGED) jv_push(a, fl, jv_strc(a, "alignment unsettled"));
     Jv *h = jv_obj(a);
     jv_set(a, h, "stale", no_ll || !turn || turn->t == J_NULL ? &JNULL : jv_int(a, jv_i(turn, 0) - jv_i(ll, 0)));
     jv_set(a, h, "bag_shown", jv_int(a, shown));
@@ -705,8 +707,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         char role[8] = "";
         if (ro.p) { int k = ro.n < 7 ? ro.n : 7; memcpy(role, ro.p, k); role[k] = 0; }
         if (has_obs) {
-            lg_luck(&L, obs, rows, al, at, nat, luck);
-            lg_piety(&L, obs, rows, al, role, at, nat, pi);
+            lg_luck(&L, obs, rows, al, lg_piety(&L, obs, rows, al, role, at, nat, pi), at, nat, luck);
         }
         lg_hunger(&L, a, has_obs ? obs : NULL, rows, race, role, at, nat, hu);
         afree(&L);
@@ -790,7 +791,9 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         PietyAt *P = ai >= 0 ? &pi[ai] : NULL;
         if (P && P->ok) {
             jv_set(a, b, "record", jv_int(a, P->record));
-            jv_set(a, b, "record_known", jv_bool(P->known));
+            Jv *rb = &JNULL;
+            if (P->lo != P->hi) { rb = jv_arr(a); jv_push(a, rb, jv_int(a, P->lo)); jv_push(a, rb, jv_int(a, P->hi)); }
+            jv_set(a, b, "record_bounds", rb);
             jv_set(a, b, "prayer", jv_int(a, P->timeout));
             jv_set(a, b, "anger", jv_int(a, P->anger));
             jv_set(a, b, "devotion", jv_bool(P->devout));

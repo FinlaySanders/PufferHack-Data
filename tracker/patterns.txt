@@ -242,3 +242,6 @@ conduct_WRITE_UNKNOWN	^Unfortunately you don't have enough information to go on\
 props_WERE	\b(werejackal|wererat|werewolf)\b
 state_EAT_YUMMY	^My, this is an? (?:yummy|primo) (.+?)!$
 piety_P_13_1	^You feel guilty\.$
+piety_P_14_1	^An invisible choir sings, and you are bathed in radiance\.\.\.$
+piety_P_15_1	 accepts your gift, and gains dominion over 
+piety_P_16_1	 shrugs and retains dominion over 

@@ -1311,6 +1311,18 @@
   [
    "monk_meat",
    "piety_P_13_1"
+  ],
+  [
+   "ascend",
+   "piety_P_14_1"
+  ],
+  [
+   "defect",
+   "piety_P_15_1"
+  ],
+  [
+   "moloch",
+   "piety_P_16_1"
   ]
  ],
  "role_names": {

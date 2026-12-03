@@ -331,9 +331,15 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   fight on one is taken as the -1 and its kill as a peaceful's worth when |alignment| >= 3, and as a hostile's
   otherwise. What the screen cannot tell leaves the record between two bounds around that value: both cases of a
   silent species, any worth for a victim unseen ("You kill it!"), the draw of the Elbereth penalty when the record is
-  low. The cap closes the bounds again as kills raise both to it. `record_known` says the bounds meet; a step where
-  they do not carries the health flag "alignment unsettled" (on the first 60 engine games 82% of steps are settled and
-  99.4% of those exact, the rest 62%). A pet killed is "You kill poor X!" (-15 and the pet's worth
+  low. The cap closes the bounds again as kills raise both to it. `record_bounds` holds the two while they differ (on the
+  first 60 engine games 82% of steps are settled and 99.4% of those exact, the rest 62%). A step carries the health flag
+  "alignment unsettled" when the bounds differ and the record is under 33: 20 is the highest record the game tests for
+  (crowning in pray.c, the quest's entry in quest.h), and 13 is what one misjudged kill of a weakly aligned species
+  moves it (makemon.c set_malign: +3 as a hostile against -9 born peaceful and the first blow's -1). Above that the
+  record plays alike wherever it lies in the bounds, but for the odds of a coaligned monster born hostile (makemon.c
+  peace_minded, 1 in 16 + record) and of a minion at an altar's conversion. The lower bound itself is no guide: it
+  takes every unsure kill at its worst and runs far below the record. On the first 60 engine games the flag marks 2.5%
+  of steps, which hold every wrong band of an unsettled record (1,107); settled records have none. A pet killed is "You kill poor X!" (-15 and the pet's worth
   as a peaceful's, the pets' view naming a named one's species) or, when the kill message is hidden, "You hear the rumble
   of distant thunder" with the pet seen last, counted once; a pet gone wild and killed by its name is worth a peaceful's.
   A Monk's "You feel guilty." (eat.c violated_vegetarian), a Knight's "You caitiff!" and a Samurai's dishonour -1;

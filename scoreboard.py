@@ -550,7 +550,9 @@ def score_engine(d, out):
             t, b = parse_dump(tr[T][1]), parse_dump(open(f'{out}/{gid}/{name}.truth', errors='replace'))
             hero_diff(sc, f'{gid} t{T}', t, b)
             # the record where the tracker holds it for certain, and where what the screen never told left it between bounds
-            sc.add('align: settled' if rec.get('record_known') else 'align: unsettled', t.get('align'), b.get('align'), f'{gid} t{T}')
+            sc.add('align: unsettled' if rec.get('record_bounds') else 'align: settled', t.get('align'), b.get('align'), f'{gid} t{T}')
+            if isinstance(t.get('align'), int) and isinstance(b.get('align'), int):
+                sc.add('alignment record (band)', piety(t['align']), piety(b['align']), f'{gid} t{T}')
     return sc
 
 

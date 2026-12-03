@@ -522,6 +522,75 @@ int contents_remove(Tracker *tr, CRef c, const Name *d) {
     return 0;
 }
 
+/* a put-in or take-out menu's chosen rows (pickup.c menu_loot) are put in or taken out in turn, each with its message
+ * (in_container, out_container); rows left without one when the last message waited at --More-- and the next command
+ * began had them hidden by an ESC there (topl.c more: WIN_STOP until the next command) */
+void loot_mark(Tracker *tr, int put, const Name *d, const Msg *m) {
+    LootSel *ls = &tr->loot;
+    if (!ls->on || ls->put != put) return;
+    BaseKey k = dn_base_key(&tr->T, d);
+    for (int i = 0; i < ls->rows.n; i++) {
+        LootRow *r = &ls->rows.v[i];
+        if (!r->sel || r->done) continue;
+        Name x;
+        dn_parse(&tr->T, r->text, &x);
+        BaseKey kx = dn_base_key(&tr->T, &x);
+        if (dn_base_key_eq(&k, &kx)) { r->done = 1; break; }
+    }
+    ls->confirmed = 1; ls->open = 0; ls->more = m->more; ls->turn = tr->turn;
+}
+
+void loot_msg(Tracker *tr, const Msg *m) {
+    LootSel *ls = &tr->loot;
+    if (!ls->on) return;
+    ls->open = 0;
+    S t = m->text;
+    Cap c;
+    if (ls->put ? startsc(t, "You put ") && has(t, " into ") : rx_match(&RX_state_PRINV, t, 0, &c)) return;
+    if (has(t, "Continue?")) { ls->stop = 1; return; }  /* pickup.c lift_object: q stops the rest */
+    loot_settle(tr, tr->turn > ls->turn);
+}
+
+/* in_container refuses worn armor and accessories, the ball, the container itself, the invocation items, boxes and
+ * boulders; a bag of holding or wand of cancellation may blow up a bag of holding (mbag_explodes) */
+static int loot_refused(Tracker *tr, LootSel *ls, LootRow *r, TItem *it, const Name *x) {
+    static const char *const NO[] = {"Amulet of Yendor", "Candelabrum of Invocation", "Bell of Opening", "Book of the Dead",
+                                     "large box", "chest", "ice box", "boulder", "loadstone", "leash", NULL};
+    if (ls->c.kind == 1 && r->l == ls->c.l) return 1;
+    for (int i = 0; i < it->nw; i++) if (it->w[i] != W_WEAPON && it->w[i] != W_SWAPWEAPON && it->w[i] != W_QUIVER) return 1;
+    S b = dn_singular(&tr->T, x->base);
+    for (int i = 0; NO[i]; i++) if (has(b, NO[i])) return 1;
+    if (startsc(b, "statue")) return 1;
+    Cont o;
+    if (cont(tr, ls->c, &o) && o.it && o.it->d && has(o.it->d->base, "holding"))
+        if (is_container(tr, b) || has(b, "cancellation") || dn_classify(&tr->T, b) == '/') return 1;
+    return 0;
+}
+
+void loot_settle(Tracker *tr, int later) {
+    LootSel *ls = &tr->loot;
+    if (!ls->on) return;
+    ls->on = 0;
+    Cont o;
+    if (!later || !ls->confirmed || !ls->more || ls->stop || !cont(tr, ls->c, &o)) return;
+    for (int i = 0; i < ls->rows.n; i++) {
+        LootRow *r = &ls->rows.v[i];
+        if (r->sel != 1 || r->done) continue;
+        Name x;
+        dn_parse(&tr->A, r->text, &x);
+        if (!x.base.n) continue;
+        if (!ls->put) { contents_remove(tr, ls->c, &x); continue; }
+        if (r->l == '$') { contents_add(tr, ls->c, r->text); continue; }
+        TItem *it = inv_get(tr, r->l);
+        if (!it || !it->d) continue;
+        BaseKey a = dn_base_key(&tr->T, it->d), b = dn_base_key(&tr->T, &x);
+        if (!dn_base_key_eq(&a, &b) || loot_refused(tr, ls, r, it, &x)) continue;
+        x.sfx = NULL; x.nsfx = 0; x.worn = NULL; x.nworn = 0; x.has_worn = 0;  /* put away, it is no longer worn or lit */
+        contents_add(tr, ls->c, dn_render(&tr->A, &x, 1));
+        tr_remove(tr, r->l, sc("put_in-unseen"), NONE);
+    }
+}
+
 /* invent.c assigninvlet: the first free letter after lastinvnr, cyclic over a-zA-Z; 0 when none */
 int predict_letter(Tracker *tr) {
     int64_t i = tr->lastinvnr;

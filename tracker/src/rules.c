@@ -199,8 +199,10 @@ H(h_prinv) {
     }
     CtxCont *cc = &tr->container;
     /* a take-out prints a prefix when it burdens the hero (pickup.c out_container) */
-    if (cc->on && cc->c.kind && tr->f - cc->f <= 6 && (!pre || has(prefix, "removing")) && contents_remove(tr, cc->c, it->d))
+    if (cc->on && cc->c.kind && tr->f - cc->f <= 6 && (!pre || has(prefix, "removing")) && contents_remove(tr, cc->c, it->d)) {
         cc->f = tr->f;  /* the next item taken out prints a few frames on */
+        loot_mark(tr, 0, it->d, m);
+    }
     int identifying = tr->identify != NONE && tr->f - tr->identify <= 3;
     /* invent.c identify_pack: a scroll that covers every unidentified object asks nothing, identify prints each right after the read */
     if (!identifying && !pre && old && old->q == it->q && tr->cur_i > 0) {
@@ -363,6 +365,9 @@ H(h_put_in) {
         c = l ? (CRef){1, l, {{0}}} : (CRef){0};
     }
     if (c.kind && cont(tr, c, &o)) contents_add(tr, c, text);
+    Name pd;
+    dn_parse(&tr->T, text, &pd);
+    loot_mark(tr, 1, &pd, m);
     if (gold_count(text)) return;
     uint8_t hits[56], hs[56];
     Name d;

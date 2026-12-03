@@ -343,6 +343,21 @@ static void take_out(Tracker *tr, Win *w, S title, Item **items, int n) {
     if (!strs_same(old, new, nn)) { *o.in = strs_from(tr, new, nn); changed(tr); }
 }
 
+/* the rows of a put-in or take-out item menu by page, as last drawn: what is chosen when it closes */
+static void loot_menu(Tracker *tr, Win *w, Item **items, int n, int put) {
+    LootSel *ls = &tr->loot;
+    if (!ls->on || !ls->open || ls->put != put) {
+        ls->on = ls->open = 1; ls->put = put; ls->confirmed = ls->more = ls->stop = 0; ls->rows.n = 0;
+        ls->c = tr->container.c; ls->turn = tr->turn;
+    }
+    int pg = w->page == NONE || !w->page ? 1 : w->page, k = 0;
+    for (int i = 0; i < ls->rows.n; i++) if (ls->rows.v[i].pg != pg) ls->rows.v[k++] = ls->rows.v[i];
+    ls->rows.n = k;
+    for (int i = 0; i < n; i++)
+        if (!items[i]->kind && strip(items[i]->text).n)
+            PUSH(ls->rows, ((LootRow){pg, items[i]->sel, 0, items[i]->letter, sdup(&tr->A, strip(items[i]->text))}));
+}
+
 /* an untitled inventory window right after a getobj prompt whose letters it stays within is that prompt's '?' candidate
  * list (a subset), not a full listing; so is the class list after the `I` menu */
 static int candidate_list(Tracker *tr, Item **items, int n) {
@@ -456,7 +471,10 @@ void on_window(Tracker *tr, Win *w0) {
         }
     }
     if ((kind_is(kind, "take_out") || kind_is(kind, "put_in")) && has(title, "what type of objects?")) tr->take_view.type_menus = 1;
+    int loot = (kind_is(kind, "take_out") && seqc(title, "Take out what?")) || (kind_is(kind, "put_in") && seqc(title, "Put in what?"));
+    if (tr->loot.on && !(loot && tr->loot.open)) loot_settle(tr, tr->turn > tr->loot.turn);
     if (kind_is(kind, "take_out")) take_out(tr, w, title, items, n);
+    if (loot) loot_menu(tr, w, items, n, kind_is(kind, "put_in"));
     if (kind_is(kind, "inventory") || kind_is(kind, "select") || kind_is(kind, "identify") || kind_is(kind, "drop") ||
         kind_is(kind, "put_in") || kind_is(kind, "menu")) {
         Item **inv = aalloc(&tr->T, (n + 1) * sizeof *inv);

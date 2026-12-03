@@ -595,7 +595,12 @@ health.
   follows a type menu (pickup.c menu_loot; query_category skips only a single category), so when that menu was not
   captured the list may be filtered and only adds to the kept one. A container set down, or opened on the floor
   without having been carried, keeps a list from then on (partial unless its name said empty, objnam.c doname), so
-  put-ins through #loot reach it when it is picked up.
+  put-ins through #loot reach it when it is picked up. The rows chosen in a put-in or take-out menu are put in or
+  taken out one by one, each with its message (pickup.c menu_loot, in_container, out_container); when the last such
+  message waited at `--More--` and the next command began with rows still unaccounted, an ESC there hid their
+  messages (WIN_STOP), so those rows move too: not rows with a typed count (`#`), worn armor and accessories, the
+  container itself, boxes, boulders, statues, loadstones, leashes, the invocation items, or what could blow up a bag
+  of holding.
 - **Before curses borders are drawn**, the welcome line can scroll away: a curses game without the hero from its
   xlogfile line reads the role from the rank title, but not the race. A curses game played without the inventory
   panel starts with no kit, so the inventory is empty until a listing.

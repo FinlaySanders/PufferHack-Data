@@ -72,6 +72,8 @@ typedef struct { Strs **in; uint8_t *partial; TItem *it; int *into; } Cont;
 
 typedef struct { int on, page, npages, sub; S title; const char *kind; int16_t start[256]; uint8_t start_has[256]; int64_t f; } WinCont;
 typedef struct { int on, has_open; CRef c; int64_t f, open; } CtxCont;
+typedef struct { int pg, sel, done; uint8_t l; S text; } LootRow;  /* sel 2: a count was typed */
+typedef struct { int on, put, open, confirmed, more, stop; CRef c; int64_t turn; VEC(LootRow) rows; } LootSel;
 typedef struct { int pg, cls; S text; } TakeRow;
 typedef struct { int on, typed, types, type_menus; char set[24]; int64_t open; uint8_t page_has[256]; VEC(TakeRow) rows; } TakeView;  /* types 0 none, 1 all, 2 set; type_menus: one was seen */
 typedef struct { int on; int64_t f, n; uint8_t lets[56]; int nlets; S verb; } GetObj;
@@ -136,6 +138,7 @@ typedef struct Tracker {
     WinCont win_cont;
     CtxCont container;
     TakeView take_view;
+    LootSel loot;
     GetObj getobj;
     Listing listing;
     FloorOffer floor_offer;
@@ -183,6 +186,9 @@ int container_letter(Tracker *tr, S text, int empty);  /* empty: -1 unknown, 0, 
 CRef container_ref(Tracker *tr, S text, int empty);
 void contents_add(Tracker *tr, CRef c, S text);
 int contents_remove(Tracker *tr, CRef c, const Name *d);
+void loot_mark(Tracker *tr, int put, const Name *d, const Msg *m);
+void loot_msg(Tracker *tr, const Msg *m);
+void loot_settle(Tracker *tr, int later);
 int predict_letter(Tracker *tr);
 void set_quan(Tracker *tr, TItem *it, int64_t q);
 void spend_charge(Tracker *tr, Sel *s, int nodir);

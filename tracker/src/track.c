@@ -143,6 +143,7 @@ static void on_status(Tracker *tr, const Status *st, int partial) {
     static const int NUM[] = {K_DX, K_CO, K_IN, K_WI, K_CH, K_HP, K_HPMAX, K_PW, K_PWMAX, K_AC, K_XL, K_EXP, K_HD, K_TURN, K_DEPTH, K_HOME, K_GOLD};
     TStats *k = &tr->stats;
     k->any = 1;
+    if (tr->loot.on && !tr->loot.open && tr->turn > tr->loot.turn) loot_settle(tr, 1);
     for (int i = 0; i < LEN(NUM); i++) if (HAS(st, NUM[i])) SET(k, NUM[i], st->v[NUM[i]]);
     if (st->has_st) { k->has_st = 1; k->st = st->st; SET(k, K_ST_RAW, st->v[K_ST_RAW]); }
     if (st->align) {  /* u.ualign.type changed (a helm of opposite alignment, a conversion): attrib.c uchangealign wipes the record */
@@ -218,6 +219,7 @@ static void on_message(Tracker *tr, Msg *m, int i) {
         return;
     }
     if (tr->ended != NONE) return;
+    loot_msg(tr, m);
     map_resolve(tr, t);
     props_watch(tr, t);
     if (tr->ac_watch.on) check_ac(tr, 0);
@@ -675,7 +677,7 @@ void tk_free(void *h) {
     for (int i = 0; i < k->keep.n; i++) afree(&k->keep.v[i]);
     free(k->keep.v);
     free(tr->stash.v); free(tr->pending.v); free(tr->log.v); free(tr->disco.v); free(tr->called.v); free(tr->disco_doubt.v);
-    free(tr->final_identified.v); free(tr->final_contents.v); free(tr->final_attributes.v); free(tr->take_view.rows.v);
+    free(tr->final_identified.v); free(tr->final_contents.v); free(tr->final_attributes.v); free(tr->take_view.rows.v); free(tr->loot.rows.v);
     afree(&tr->A); afree(&tr->T);
     free(k->rows.p); free(k->sessions.p); free(k->lvmsgs.p); free(k->einv.p); free(k->tmp.p); free(k->epet.p); free(k->sig.p); free(k->esig.p);
     free(k);

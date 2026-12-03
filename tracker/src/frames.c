@@ -195,7 +195,7 @@ static int printable(int c) { return c >= '!' && c <= '~'; }
 static int tty_item(S ln, Item *it) {
     if (ln.n < 4 || !printable(ln.p[0]) || ln.p[1] != ' ' || !(ln.p[2] == '-' || ln.p[2] == '+' || ln.p[2] == '#') || ln.p[3] != ' ')
         return 0;
-    if (it) { it->kind = 0; it->letter = ln.p[0]; it->text = rstrip(sub(ln, 4, ln.n)); it->sel = ln.p[2] != '-'; it->cut = 0; }
+    if (it) { it->kind = 0; it->letter = ln.p[0]; it->text = rstrip(sub(ln, 4, ln.n)); it->sel = ln.p[2] == '#' ? 2 : ln.p[2] != '-'; it->cut = 0; }  /* '#': a count was typed (wintty.c) */
     return 1;
 }
 static int curses_item(S ln, Item *it) {

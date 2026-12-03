@@ -465,7 +465,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   more for regeneration not from an artifact and one for a load of Stressed or worse; on even turns one for the Hunger
   property, one for conflict not from an artifact, and every 20 turns one each for a left ring, an amulet, a right ring
   and the Amulet (rings only when charged or uncharged by nature); every melee attack spends a turn's worth again
-  (hack.c overexertion). Meals give it back bite by bite with eat.c's own arithmetic (doeat, start_eating, bite): a
+  (hack.c overexertion). The turns between two screens spend and move as the later one shows: a load, ring or property
+  the hero changed at the earlier one holds from the next turn (allmain.c moveloop: gethungry after the hero's move). Meals give it back bite by bite with eat.c's own arithmetic (doeat, start_eating, bite): a
   sitting begins at its prompt on what is left of the item (rotten food halved, a rotten corpse quartered), its time
   rounddiv(eating time x left / nutrition), each bite left / time; a finished meal gives exactly time x bite, never the
   remainder; a stopped one the bites its moves had time for, one a hero move from the prompt (a Fast hero's extra moves

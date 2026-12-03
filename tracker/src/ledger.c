@@ -1278,9 +1278,11 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         if ((v = jv_get(row, "inv"))) inv = v;
         if (!jv_isint(t)) continue;
         int64_t s = jv_i(jv_get(row, "s"), 0), T = t->i, F = ++i < n ? at[i].f : INT64_MAX;
-        if (r == 0) { sp = spend_of(a, jv_get(row, "stats"), props, inv); }
         int64_t gap = T - turn;
-        for (int64_t m = turn + 1; m <= T && m - turn <= 100000; m++) {  /* the turns since the last row, spent as it was then */
+        /* the turns since the last row, spent and moved as this one shows: what changed was the hero's doing at the last */
+        sp = spend_of(a, jv_get(row, "stats"), props, inv);
+        H.mv = moves_x12(jv_get(row, "stats"), props);
+        for (int64_t m = turn + 1; m <= T && m - turn <= 100000; m++) {
             if (sit->on) { sit_advance(&H, m); last_meal = m; }
             if (light == NONE || m <= light || m > light + 3) H.h = spend_turn(H.h, m, &sp);
         }
@@ -1401,8 +1403,6 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             H.h = 900;
         if (H.h < lo) H.h = lo;
         if (H.h > hi) H.h = hi;
-        sp = spend_of(a, st, props, inv);
-        H.mv = moves_x12(st, props);
         if (jv_get(row, "inv")) part_sync(&H, inv);
         if (i < n) { /* the stopped meals and the one under way: what is left on each partly eaten item */
             int under = sit->on && sit->named && !sit->ended;

@@ -17,6 +17,9 @@ typedef struct {
     int meal, done, let, partial; int64_t t0;  /* meal: a meal observation, done 1 finished 0 stopped, t0 the turn it began (NONE
                                                    unknown); let the item's letter ('@' the floor, 0 unknown); partial: partly eaten */
     int moloch, un;  /* altar_blood: said after "You'll regret", so on Moloch's altar; altar: described as unaligned */
+    int64_t pf;              /* the frame of the prompt that began the sitting */
+    int rot, ko, res, held;  /* the sitting's food was rotten; it knocked the hero out; the meal was resumed (2: its last bite);
+                                the frame stopped at a --More-- */
     int pet, attacked, hidden, hostile, far;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
                                             points, far: by a zap, a spell or a blast (the victim died as peaceful as it stood); growl: the
                                             hero's blow landed on it this turn; blow: the species had struck at the hero */
@@ -38,8 +41,10 @@ struct Luck {
     int blast;                /* an explosion of the hero's making went off in this command: the kills after it are its, no blows */
     int said;                 /* a blow of this command was told in words of its own: a kill after it is that blow's end */
     int poison;               /* the last message was "The poison was deadly..." */
-    int64_t eat_prompt;       /* the turn of the last prompt that began a meal (the frame before the meal's own) */
+    int64_t eat_prompt, eat_f; /* the turn and the frame of the last prompt that began a meal (the frame before the meal's own) */
     int eat_floor, eat_partial; /* that prompt offered a floor item; it was partly eaten */
+    S eat_what;                 /* the floor item as the prompt named it */
+    int eat_on, eat_rot, eat_ko; /* the meal that prompt began: a bite was seen and no end yet; rotten; knocked out by it */
     S hit_sp[4]; int64_t hit_t[4]; int nhit; /* the last monsters the hero's blows landed on or missed, with the turn */
     S blow_sp[4]; int64_t blow_t[4]; int nblow; /* the silent species the hero is fighting, with the turn of the last blow (one blow obs a fight) */
     S atk_sp[8]; int64_t atk_t[8]; int natk;    /* the monsters whose blows at the hero were last told, with the turn */
@@ -137,50 +142,65 @@ static void quiet_blow(Tracker *tr, S target) {
 void lk_obs_what(Tracker *tr, const char *k, S what) { int i = add(tr, k); tr->luck->obs.v[i].has_what = 1; tr->luck->obs.v[i].what = what; }
 
 /* the hunger ledger: a meal's end, WHAT was eaten as the messages name it, finished or stopped; and its first bite */
+/* the item the eat prompt chose, when the tracker can tell (the letter, or a single candidate): as it was before the bite */
+static TItem *eat_item(Tracker *tr) {
+    Sel *s = tr->sel;
+    if (!s || !seqc(s->verb, "eat")) return NULL;
+    if (s->has_removed && s->removed) return s->removed;
+    return s->letter ? inv_get(tr, s->letter) : s->ncands == 1 ? inv_get(tr, s->cands[0]) : NULL;
+}
+static int eat_recent(Tracker *tr) {
+    struct Luck *L = tr->luck;
+    return L->eat_prompt && (L->eat_on || tr->turn - L->eat_prompt <= 60);
+}
 /* the item a meal is of: its letter when the eat prompt's choice is known, '@' for a floor item; partly eaten from the
    item's text or the floor prompt */
 static void meal_item(Tracker *tr, LObs *o, S what) {
     struct Luck *L = tr->luck;
     Sel *s = tr->sel;
-    int recent = L->eat_prompt && tr->turn - L->eat_prompt <= 60;
-    if (recent && L->eat_floor) { o->let = '@'; o->partial = L->eat_partial; }
+    if (eat_recent(tr) && L->eat_floor) { o->let = '@'; o->partial = L->eat_partial; }
     else if (s && seqc(s->verb, "eat") && s->letter) {
-        TItem *it = inv_get(tr, s->letter);
+        TItem *it = eat_item(tr);
         o->let = s->letter;
         o->partial = it && it->d && it->d->partly_eaten;
     }
     if (what.p && has(what, "partly eaten")) o->partial = 1;
+    o->pf = NONE;
+    if (eat_recent(tr)) { o->rot = L->eat_rot; o->ko = L->eat_ko; o->pf = L->eat_f; }
+    if (!what.p && o->let == '@') o->what = L->eat_what;
 }
-void lk_meal(Tracker *tr, S what, int done, int64_t t0) {
+int lk_meal(Tracker *tr, S what, int done, int64_t t0) {
     struct Luck *L = tr->luck;
     int i = add(tr, "meal");
     LObs *o = &L->obs.v[i];
-    if (L->eat_prompt && tr->turn - L->eat_prompt <= 60 && (t0 == NONE || L->eat_prompt > t0)) t0 = L->eat_prompt;
+    if (eat_recent(tr) && (t0 == NONE || L->eat_prompt > t0)) t0 = L->eat_prompt;
     o->meal = 1; o->done = done; o->t0 = t0; o->has_what = 1; o->what = what;
     meal_item(tr, o, what);
+    int last = tr->cur_i;  /* the frame's last message: a --More-- there holds the turn counter at the turn of the message */
+    while (last >= 0 && last + 1 < tr->nmsgs && tr->msgs[last + 1]->f == tr->f) last++;
+    o->held = last >= 0 && tr->msgs[last]->more;
+    L->eat_on = 0;
+    return i;
 }
+void lk_meal_let(Tracker *tr, int i, int let) { if (let) tr->luck->obs.v[i].let = let; }
 
-/* the item an eat prompt chose, when the tracker can tell (the letter, or a single candidate) */
-static S eat_sel_text(Tracker *tr) {
-    Sel *s = tr->sel;
-    if (!s || !seqc(s->verb, "eat")) return (S){0};
-    TItem *it = s->letter ? inv_get(tr, s->letter) : s->ncands == 1 ? inv_get(tr, s->cands[0]) : NULL;
-    return it ? it->t : (S){0};
-}
-/* the item an eat prompt turns out to have chosen (select.c resolve_sel_letter, often from a later listing): its text, at the
-   prompt's turn, so the ledger knows whether that sitting was of a partly eaten item */
-void lk_mealitem(Tracker *tr, S text, int let, int64_t turn) {
+/* the item an eat prompt turns out to have chosen (select.c resolve_sel_letter, often from a later listing): its text, for the
+   sitting that prompt began */
+void lk_mealitem(Tracker *tr, S text, int let, int64_t pf) {
     int i = add(tr, "mealitem");
     LObs *o = &tr->luck->obs.v[i];
-    o->has_what = 1; o->what = text; o->let = let; o->partial = text.p && has(text, "partly eaten");
-    if (turn != NONE) o->turn = turn;
+    o->has_what = 1; o->what = text; o->let = let; o->partial = text.p && has(text, "partly eaten"); o->pf = pf;
 }
-void lk_bite(Tracker *tr, S what) {
+/* a meal's first bite of a sitting; RES 1 "You resume your meal.", 2 its last bite */
+static void bite(Tracker *tr, S what, int res) {
+    struct Luck *L = tr->luck;
     int i = add(tr, "bite");
-    LObs *o = &tr->luck->obs.v[i];
-    o->has_what = 1; o->what = what;
+    LObs *o = &L->obs.v[i];
+    o->has_what = 1; o->what = what; o->res = res; o->t0 = L->eat_prompt ? L->eat_prompt : NONE;
+    L->eat_on = 1;
     meal_item(tr, o, what);
 }
+void lk_bite(Tracker *tr, S what) { bite(tr, what, 0); }
 
 static int verb_in(S v, const char *a, const char *b) { return seqc(v, a) || (b && seqc(v, b)); }
 
@@ -273,20 +293,46 @@ void lk_observe(Tracker *tr, S t) {
     }
     if (startsc(t, "You feel guilty about losing your pet")) lk_obs(tr, "pet_lost"); /* hack.c: the pet died in a trap the hero moved it into, ugangr++ and -15 */
     if (has(t, "rewarded for thy devotion")) lk_obs(tr, "devotion"); /* priest.c: the only source of divine protection */
-    if (startsc(t, "You're having a hard time getting all of it down")) lk_obs(tr, "hardtime"); /* eat.c: u.uhunger >= 1500 */
-    if (startsc(t, "What do you want to eat")) { L->eat_prompt = tr->turn; L->eat_floor = 0; L->eat_partial = 0; }
+    if (startsc(t, "You're having a hard time getting all of it down")) { /* eat.c lesshungry: u.uhunger >= 1500 */
+        if (eat_recent(tr) && !L->eat_on) { /* a meal fprefx had no word for: its bites began at the prompt */
+            TItem *it = L->eat_floor ? NULL : eat_item(tr);
+            lk_bite(tr, L->eat_floor ? L->eat_what : it ? it->t : (S){0});
+        }
+        lk_obs(tr, "hardtime");
+    }
+    if (startsc(t, "You are surrounded by a shimmering light")) lk_obs(tr, "light"); /* pray.c dopray: u.uinvulnerable, no hunger while praying */
+    if (startsc(t, "You faint from lack of food")) lk_obs(tr, "faint");
+    if (startsc(t, "You regain consciousness") || startsc(t, "You are conscious again")) lk_obs(tr, "wake");
+    if (startsc(t, "What do you want to eat")) { L->eat_prompt = tr->turn; L->eat_f = tr->f; L->eat_floor = L->eat_partial = L->eat_on = L->eat_rot = L->eat_ko = 0; }
     else if ((startsc(t, "There is ") || startsc(t, "There are ")) && (has(t, "; eat it?") || has(t, "; eat one?"))) {
         L->eat_prompt = tr->turn; L->eat_floor = 1; L->eat_partial = has(t, "partly eaten"); /* the meal that follows began here */
+        L->eat_on = L->eat_rot = L->eat_ko = 0; L->eat_f = tr->f;
+        int a = startsc(t, "There is ") ? 9 : 10, z = sfind(t, sc(" here; eat "), 0);
+        L->eat_what = z > a ? sub(t, a, z) : (S){0};
     }
     if (startsc(t, "You fail to cast the spell correctly")) lk_obs(tr, "castfail"); /* spell.c: half the power, the whole hunger */
     if (has(t, "draining your energy") || startsc(t, "You feel drained")) lk_obs(tr, "endrain"); /* power lost, no spell cast */
-    if (startsc(t, "You resume the last bite")) lk_obs(tr, "lastbite"); /* the rest of a stopped meal, in one bite */
-    else if (startsc(t, "You resume your meal")) lk_bite(tr, (S){0});
+    if (startsc(t, "You resume the last bite")) bite(tr, (S){0}, 2);
+    else if (startsc(t, "You resume your meal")) bite(tr, (S){0}, 1);
+    /* eat.c doeat: a partly eaten item that is not the meal last stopped */
+    else if (startsc(t, "You begin eating ") && has(t, "partly eaten")) lk_bite(tr, sub(t, 17, t.n - 1));
+    else if (startsc(t, "You eat ") && has(t, "partly eaten")) lk_bite(tr, sub(t, 8, t.n - 1));
     else if (startsc(t, "This food really hits the spot") || startsc(t, "This satiates your ")) lk_bite(tr, sc("food ration"));
     else if (startsc(t, "Mmm, tripe") || startsc(t, "Yak - dog food")) lk_bite(tr, sc("tripe ration"));
     else if (startsc(t, "A little goes a long way") || startsc(t, "!#?&* elf kibble")) lk_bite(tr, sc("lembas wafer"));
     else if (startsc(t, "My, this is a ")) lk_bite(tr, sc("slime mold"));
-    else if (startsc(t, "Blecch!  Rotten food!") || startsc(t, "Blecch! Rotten food!")) lk_obs(tr, "rotten"); /* the meal's end names it */
+    else if (seqc(t, "Core dumped.")) lk_bite(tr, sc("apple")); /* an apple or a pear: objects.c, the same meal */
+    else if (startsc(t, "Blecch!  Rotten food!") || startsc(t, "Blecch! Rotten food!")) { /* eat.c rottenfood: no other first-bite message */
+        TItem *it = L->eat_floor ? NULL : eat_item(tr);
+        L->eat_rot = 1;
+        lk_bite(tr, L->eat_floor ? L->eat_what : it ? it->t : (S){0});
+    }
+    else if (startsc(t, "The world spins and ")) { /* ... and no bite at all; a pack meal's end is h_rotten_dark's */
+        L->eat_ko = 1;
+        if (L->eat_floor && L->eat_on) lk_meal(tr, L->eat_what, 0, NONE);
+    }
+    else if (startsc(t, "You're finally finished")) lk_meal(tr, (S){0}, 1, NONE); /* eat.c done_eating after the hard-time warning */
+    else if (seqc(t, "You vomit!")) lk_obs(tr, "vomit");
     /* the hunger ledger: each melee attack spends a turn's nutrition again (hack.c overexertion, called by attack()). A kill
        prints only "You kill": it was a melee attack unless a missile, ray or kick ("The dagger hits", "You kick") landed before
        it in the same command, or an explosion caught the monster */
@@ -579,8 +625,14 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->how) STR("how", sc(o->how));
         if (o->sudden) bs(b, ",\"sudden\":1");
         if (o->meal) { bs(b, ",\"done\":"); bi(b, o->done); NUM("t0", o->t0); }
+        else if (!strcmp(o->k, "bite")) NUM("t0", o->t0);
+        if (o->meal || !strcmp(o->k, "bite") || !strcmp(o->k, "mealitem")) NUM("pf", o->pf);
         if (o->let) { bs(b, ",\"let\":"); bi(b, o->let); }
         if (o->partial) bs(b, ",\"partial\":1");
+        if (o->rot) bs(b, ",\"rot\":1");
+        if (o->ko) bs(b, ",\"ko\":1");
+        if (o->res) { bs(b, ",\"res\":"); bi(b, o->res); }
+        if (o->held) bs(b, ",\"held\":1");
         if (o->prob) bs(b, ",\"prob\":1");
         if (o->enl) {
             NUM("band", o->band); NUM("more", o->more); NUM("good_stays", o->good_stays); NUM("bad_stays", o->bad_stays);

@@ -385,8 +385,8 @@ H(h_eat_yummy) { /* eat.c fprefx "My, this is a yummy <fruit>!": the ledger's bi
 
 H(h_finish_eating) {
     Sel *s = eat_sel(tr);
-    lk_meal(tr, G(1), 1, s ? s->turn : NONE);
-    if (s) resolve_sel(tr, G(1), sc("eat-name"), 1);
+    int mi = lk_meal(tr, G(1), 1, s ? s->turn : NONE);
+    if (s) { resolve_sel(tr, G(1), sc("eat-name"), 1); lk_meal_let(tr, mi, s->letter); }
 }
 
 /* an interrupted meal is not used up: a single item stays as 'partly eaten'; one eaten from a stack is split off and
@@ -395,11 +395,12 @@ static void stop_eating(Tracker *tr, S text) {
     Sel *s = eat_sel(tr);
     int eat = s != NULL;
     /* the hunger ledger: the meal stops, named when the message names it (a floor meal has no selection: "You stop eating.") */
-    lk_meal(tr, startsc(text, "You stop eating ") && text.n > 17 ? sub(text, 16, text.n - 1)
-            : eat && s->has_removed && s->removed ? s->removed->t : (S){0}, 0, eat ? s->turn : NONE);
+    int mi = lk_meal(tr, startsc(text, "You stop eating ") && text.n > 17 ? sub(text, 16, text.n - 1)
+                     : eat && s->has_removed && s->removed ? s->removed->t : (S){0}, 0, eat ? s->turn : NONE);
     if (!eat) return;
     if (startsc(text, "You stop eating ") && endsc(text, ".") && text.n > 17 && !s->letter)
         resolve_sel(tr, sub(text, 16, text.n - 1), sc("eat-name"), 1);
+    lk_meal_let(tr, mi, s->letter);
     for (int i = 0; i < tr->pending.n; i++)
         if (tr->pending.v[i]->sel == s) {
             memmove(&tr->pending.v[i], &tr->pending.v[i + 1], (tr->pending.n - i - 1) * sizeof *tr->pending.v);
@@ -429,6 +430,7 @@ static void stop_eating(Tracker *tr, S text) {
             memset(it, 0, sizeof *it);
             it->l = l2; it->t = dn_render(&tr->A, d, 1); it->d = d; it->c = snap->c; it->q = 1; it->k = K_PREDICTED; it->f = tr->f; it->u = 1;
             set_item(tr, it, sc("eat-split"));
+            lk_meal_let(tr, mi, l2); /* the ledger's piece is the one split off */
         }
     }
     changed(tr);

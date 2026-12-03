@@ -427,19 +427,27 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   more for regeneration not from an artifact and one for a load of Stressed or worse; on even turns one for the Hunger
   property, one for conflict not from an artifact, and every 20 turns one each for a left ring, an amulet, a right ring
   and the Amulet (rings only when charged or uncharged by nature); every melee attack spends a turn's worth again
-  (hack.c overexertion). Meals give it back bite by bite as eat.c bite does: from the first bite's message
-  (fprefx's texts, a corpse's taste, a tin consumed, spinach, rotten food halved), nutrition / eating time a turn, the
-  rest at "You finish eating"; a stopped meal keeps what it was credited and finishing it later credits the rest; a
-  race's lembas and cram modifiers. A prayer that fixes hunger ("Your stomach feels content.", or Weak to Not hungry
-  within a few turns of praying with no meal) sets 900. The hunger status on the status line is the anchor: whenever
+  (hack.c overexertion). Meals give it back bite by bite with eat.c's own arithmetic (doeat, start_eating, bite): a
+  sitting begins at its prompt on what is left of the item (rotten food halved, a rotten corpse quartered), its time
+  rounddiv(eating time x left / nutrition), each bite left / time; a finished meal gives exactly time x bite, never the
+  remainder; a stopped one the bites its moves had time for, one a hero move from the prompt (a Fast hero's extra moves
+  are a hidden draw: the count is then the likeliest, and the meal's end makes its total exact); "You resume your meal."
+  goes on with the same meal, another prompt on the item begins a new one on what is left; a race's lembas and cram
+  modifiers. A finished meal on a partly eaten item took the time its rest needed, which picks the piece among the
+  hero's partly eaten items of that name (the prompt's answer is not on the screen). A prayer that fixes hunger ("Your
+  stomach feels content.", or Weak to Not hungry within a few turns of praying with no meal) sets 900 as it ends, three
+  turns after it began, and a prayer in the shimmering light spends nothing for those turns (pray.c dopray:
+  u.uinvulnerable). A hero knocked out by rotten food or fainted spends a turn's first unit one turn in ten (gethungry:
+  Unaware, a hidden draw): the likeliest count is taken. The hunger status on the status line is the anchor: whenever
   the count leaves the status's range (newuhs: Satiated above 1000, Not hungry 151..1000, Hungry 51..150, Weak 1..50,
   Fainting at 0 and below) it is pulled back to the edge it crossed, so it is exact at every change of status. The
-  same ledger exports per step what is left on each partly eaten item (`eaten`: base, letter, left = its full
-  nutrition less the bites credited), which the library puts on the item as `left=N` so ph_build sets oeaten and the
-  weight to match (a lichen corpse of 200 nutrition, eating time 3: 134 left after one bite, weight 13 of 20). Most
-  stops are behind the agents' ESC at --More--, so the inventory says "partly eaten" of an item the ledger took for
-  finished: the library then draws the bites taken by their shares in the held-out replays (eating time 3: one bite
-  51, two 49; 5: 29/38/18/15), the game's odds for how far a meal gets before a monster interrupts it.
+  same ledger exports per step what is left on each partly eaten item (`eaten`: base, letter, left), its pieces kept
+  to the pack's partly eaten items row by row (a piece whose letter is gone goes to an item of its name that has none,
+  or is dropped), which the library puts on the item as `left=N` so ph_build sets oeaten and the weight to match (a
+  lichen corpse of 200 nutrition, eating time 3: 134 left after one bite, weight 13 of 20). A stop behind the agents'
+  ESC at --More-- is taken where the count had it when the next meal begins; an item the ledger holds no piece for
+  gets the bites drawn by their shares in the held-out replays (eating time 3: one bite 51, two 49; 5: 29/38/18/15),
+  the game's odds for how far a meal gets before a monster interrupts it.
 - **Genocides**: the species genocided by each point, from the genocide prompts and messages.
 
 ## 6. The trajectory (`snap.c`)

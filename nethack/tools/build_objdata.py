@@ -160,7 +160,8 @@ def monster_tables():
 
 
 def form_props():
-    """polyself.c set_uasmon PROPSET list evaluated per monster form (mondata.h macros) -> {name: [props]}"""
+    """polyself.c set_uasmon PROPSET list and the youprop.h macros that read the form, evaluated per monster form
+    (mondata.h macros) -> {name: [props]}"""
     out = {}
     for f in monsters():
         name, mlet, mr, f1, f2, f3 = f[1], int(f[2]), int(f[3]), int(f[4]), int(f[5]), int(f[6])
@@ -197,6 +198,8 @@ def form_props():
             p.append('swimming')
         if f1 & 0x8:
             p.append('passes_walls')
+        if f1 & (0x200 | 0x400):
+            p.append('magical_breathing')  # youprop.h Breathless, Amphibious: breathless(), amphibious() of the form
         if f1 & 0x00800000:
             p.append('regeneration')
         if name == 'silver dragon':

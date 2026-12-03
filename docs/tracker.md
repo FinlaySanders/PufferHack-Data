@@ -274,13 +274,14 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   off, and any change of the status line's alignment) and the quest's refusal of that helm (do_wear.c).
 - Status-line conditions give blinded, deaf, confusion, stunned, halluc, stoned, slimed, strangled, sick, levitation
   and flying. While `HD:` shows, the status title names the polymorph form, whose properties (polyself.c:56-98
-  set_uasmon, `nethack/objdata.json forms`) are added with source `form`.
+  set_uasmon, and youprop.h's breathing, `nethack/objdata.json forms`) are added with source `form`.
 - Timed conditions the status line never shows come from their messages (source `timed`): vomiting from the countdown's
   texts (timeout.c vomiting_dialogue: 14, 11, 8, 5 and 2 turns left), ended by "You vomit!" or a cure; wounded legs from
   each cause's message (a bear trap, a land mine, a xan's prick, a strained muscle, a fall from a steed), ended by "Your
   legs feel better."; see invisible from its potion (potion.c peffects), a drink that tastes like fruit juice and is
   named so, ends blindness at once ("You can see again.") or shows "You can see through yourself, but you are
-  visible!", for 750 to 849 turns each, or as an intrinsic when blessed. The agents' ESC hides many ends, so each
+  visible!", for 750 to 849 turns each, or as an intrinsic when blessed; clairvoyance from each priest's blessing
+  (priest.c priest_talk, 500 to 999 turns each). The agents' ESC hides many ends, so each
   lapses on its own once the longest duration its cause allows has passed (the catalogue effect's `max`, the
   countdown's turns left for vomiting), plus a few turns' slack for the status line's lag behind the messages.
 - Spells from the spell menu and study messages, with the turn each was learned (a spell is known for 20,000 turns,

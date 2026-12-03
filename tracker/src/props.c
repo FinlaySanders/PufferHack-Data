@@ -404,6 +404,12 @@ void props_watch(Tracker *tr, S text) {
         int i = timed_at(P, sc("fast"));
         if (i >= 0) DEL(P->timed, i);
     }
+    /* priest.c priest_talk: each blessing adds rn1(500, 500) turns of clairvoyance */
+    if (seqc(text, "\"I bestow upon thee a blessing.\"")) {
+        int i = timed_at(P, sc("clairvoyant"));
+        int64_t until = (i >= 0 && P->timed.v[i].until > tr->turn ? P->timed.v[i].until : tr->turn + TIMED_SLACK) + 999;
+        if (i < 0) PUSH(P->timed, ((Timed){sc("clairvoyant"), 1, until})); else { P->timed.v[i].msg = 1; P->timed.v[i].until = until; }
+    }
     /* eat.c cpostfx: telepathy is all a floating eye conveys, and givit always gives it (chance 1) */
     if (startsc(text, "You finish eating ") && has(text, "floating eye corpse")) intr(tr, sc("telepat"), SRC_OUTSIDE, 1);
     /* monmove.c dochug: a mind flayer's psychic blast names latent telepathy only when the hero has it (Blind_telepat) */

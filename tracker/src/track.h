@@ -26,9 +26,10 @@ typedef struct TItem {
     Name *d;
     int64_t q, f, in_seen[3];
     Strs *in;  /* shared with the stash entry or the slot it came from; NULL: contents never seen */
+    int cid;  /* the container's own number once something was put in it as a container, 0 before */
 } TItem;
 
-typedef struct { Strs *in; uint8_t in_partial; int into; } StashEnt;  /* into: the letter it sits in, 0 none */
+typedef struct { Strs *in; uint8_t in_partial; int into, cid; } StashEnt;  /* into: the cid of the container it sits in, 0 none */
 typedef struct { BaseKey k; StashEnt *v; int n, cap; } Stash;
 
 /* a container named by the game: an inventory letter, or the stash key of one on the floor */
@@ -68,7 +69,7 @@ typedef struct {
 typedef struct { int on, f_set; int64_t f, ac0; uint8_t cands[56]; int ncands, wear; } AcWatch;
 
 /* a container the game named, as the tracker holds it: the list is the item's or the kept one */
-typedef struct { Strs **in; uint8_t *partial; TItem *it; int *into; } Cont;
+typedef struct { Strs **in; uint8_t *partial; TItem *it; int *into, *cid; } Cont;
 
 typedef struct { int on, page, npages, sub; S title; const char *kind; int16_t start[256]; uint8_t start_has[256]; int64_t f; } WinCont;
 typedef struct { int on, has_open; CRef c; int64_t f, open; } CtxCont;
@@ -139,6 +140,7 @@ typedef struct Tracker {
     CtxCont container;
     TakeView take_view;
     LootSel loot;
+    int ncid;
     GetObj getobj;
     Listing listing;
     FloorOffer floor_offer;
@@ -184,6 +186,7 @@ TItem *tr_remove(Tracker *tr, int l, S why, int64_t n);
 void restore(Tracker *tr, TItem *snap, int64_t n, S why);
 int container_letter(Tracker *tr, S text, int empty);  /* empty: -1 unknown, 0, 1; returns a letter or 0 */
 CRef container_ref(Tracker *tr, S text, int empty);
+S drop_the(S t, int *mine);
 void contents_add(Tracker *tr, CRef c, S text);
 int contents_remove(Tracker *tr, CRef c, const Name *d);
 void loot_mark(Tracker *tr, int put, const Name *d, const Msg *m);

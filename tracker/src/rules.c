@@ -112,7 +112,7 @@ static void adjust(Tracker *tr, S prefix, int l, TItem *it, Msg *m) {
     if (moving && src) { tr_remove(tr, src, sc("adjust-move"), NONE); tr->recent_removed[letord(src)] = NULL; }
     else if (swapping && src && old) {
         TItem *s = inv_get(tr, src);
-        if (s->in && !it->in) { it->in = s->in; it->in_partial = s->in_partial; }  /* a container keeps its contents */
+        if (s->in && !it->in) { it->in = s->in; it->in_partial = s->in_partial; it->cid = s->cid; }  /* a container keeps its contents */
         TItem *o = copy_item(tr, old);
         o->l = src; o->why = sc("adjust-swap");
         inv_put(tr, o);
@@ -352,12 +352,25 @@ H(h_stolen) {
 
 /* ---------------------------------------------------------------- containers */
 
+/* the put-in message names its container (pickup.c in_container: the(xname(current_container))): an open menu's
+ * container unless the names differ, as when the menu that opened another went unseen */
+static int names_ctx(Tracker *tr, CRef c, S text) {
+    int mine;
+    Name d;
+    dn_parse(&tr->T, drop_the(text, &mine), &d);
+    BaseKey k = dn_base_key(&tr->T, &d), x;
+    if (c.kind == 2) x = c.k;
+    else if (c.kind == 1 && inv_get(tr, c.l) && inv_get(tr, c.l)->d) x = dn_base_key(&tr->T, inv_get(tr, c.l)->d);
+    else return 1;
+    return dn_base_key_eq(&k, &x) || !seq(k.base, x.base);
+}
+
 H(h_put_in) {
     S text = G(1);
     CtxCont *cc = &tr->container;
     CRef c;
     Cont o;
-    if (cc->on && 0 <= tr->f - cc->f && tr->f - cc->f <= 10) {
+    if (cc->on && 0 <= tr->f - cc->f && tr->f - cc->f <= 10 && names_ctx(tr, cc->c, G(2))) {
         c = cc->c;       /* the container whose menu is open (one on the floor that was carried before has a kept list) */
         cc->f = tr->f;   /* the next item put in prints a few frames on */
     } else {
@@ -376,12 +389,12 @@ H(h_put_in) {
     int l = rank(tr, hs, nh, &d, 0, 0);
     if (!l) { unmatched(tr, text); return; }
     TItem *snap = tr_remove(tr, l, sc("put_in"), quan1(&d));
-    if (snap && snap->in && snap->d && !inv_get(tr, l)) {
+    Cont po;
+    if (snap && snap->d && is_container(tr, snap->d->base) && !inv_get(tr, l) && c.kind && cont(tr, c, &po)) {
         CRef k = {2, 0, dn_base_key(&tr->T, snap->d)};
-        if (cont(tr, k, &o)) {  /* a container put inside another: its list goes with it (a floor one: a number for its key) */
-            uint32_t h = 2166136261u;
-            if (c.kind == 2) for (int q = 0; q < 3; q++) { S x = q == 0 ? c.k.base : q == 1 ? c.k.called : c.k.named; h = (h ^ (x.p ? 1 : 2)) * 16777619u; for (int i = 0; i < x.n; i++) h = (h ^ x.p[i]) * 16777619u; }
-            *o.into = c.kind == 1 ? c.l : c.kind == 2 ? -1 - (int)(h >> 2) : 0;
+        if (cont(tr, k, &o)) {  /* a container put inside another: its list goes with it, kept under the outer one's number */
+            if (!*po.cid) *po.cid = ++tr->ncid;
+            *o.into = *po.cid;
         }
     }
 }

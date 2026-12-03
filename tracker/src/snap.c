@@ -155,9 +155,15 @@ static Jv *canon_in(Ctx *x, S t, Jv *inside) {
         *slot = c;
     }
     if (!inside) return c;
+    Jv *lst = inside->t == J_ARR ? inside : jv_get(inside, "in"), *nest = inside->t == J_OBJ ? jv_get(inside, "nest") : NULL;
+    if (!lst || lst->t != J_ARR) return c;
     Arena *ao = x->o;
     Jv *o = jv_copy(ao, c), *in = jv_arr(ao);
-    for (int i = 0; i < inside->n; i++) jv_push(ao, in, canon_in(x, jv_s(inside->v[i]), NULL));
+    for (int i = 0; i < lst->n; i++) {
+        Jv *deeper = NULL;  /* a container inside this one, with its own list */
+        for (int q = 0; nest && nest->t == J_OBJ && q < nest->n; q++) if (toint(nest->k[q]) == i) deeper = nest->v[q];
+        jv_push(ao, in, canon_in(x, jv_s(lst->v[i]), deeper));
+    }
     jv_set(ao, o, "in", in);
     return o;
 }
@@ -184,7 +190,7 @@ static Jv *canon(Ctx *x, Jv *it) {
             Jv *inside = NULL;
             for (int q = 0; nest && nest->t == J_OBJ && q < nest->n; q++)
                 if (toint(nest->k[q]) == j) inside = nest->v[q];
-            jv_push(a, lst, canon_in(x, jv_s(in->v[j]), inside && inside->t == J_ARR ? inside : NULL));
+            jv_push(a, lst, canon_in(x, jv_s(in->v[j]), inside && (inside->t == J_ARR || inside->t == J_OBJ) ? inside : NULL));
         }
         jv_set(a, out, "in", lst);
         if (jv_truth(jv_get(it, "in_partial"))) jv_set(a, out, "in_partial", jv_int(a, 1));

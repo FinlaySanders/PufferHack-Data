@@ -285,14 +285,13 @@ static void stats_json(Tracker *tr, Buf *b, int all) {
 
 static void nstr(Buf *b, S s) { if (s.p) bstr(b, s); else bs(b, "null"); }
 
-/* a container put inside this one: its own contents, by position in 'in' */
-static void nest_json(Tracker *tr, TItem *it, Buf *b) {
-    StashEnt *used[64];
-    int nused = 0, any = 0;
-    for (int j = 0; j < it->in->n; j++) {
+/* the containers put inside one (cid): their own contents by position in its list, and theirs in turn */
+static int nest_json(Tracker *tr, const Strs *in, int cid, Buf *b, StashEnt **used, int *nused, int depth) {
+    int any = 0;
+    for (int j = 0; cid && depth < 16 && j < in->n; j++) {
         Name xd;
-        dn_parse(&tr->T, it->in->v[j], &xd);
-        if (xd.contains == NONE || !xd.contains || !xd.base.p || !xd.base.n || !is_container(tr, xd.base)) continue;
+        dn_parse(&tr->T, in->v[j], &xd);
+        if (!xd.contains || xd.empty || !xd.base.p || !xd.base.n || !is_container(tr, xd.base)) continue;
         BaseKey k = dn_base_key(&tr->T, &xd);
         StashEnt *best = NULL;
         int64_t bd = 0;
@@ -302,20 +301,25 @@ static void nest_json(Tracker *tr, TItem *it, Buf *b) {
             for (int e = 0; e < st->n; e++) {
                 StashEnt *x = &st->v[e];
                 int u = 0;
-                for (int q = 0; q < nused; q++) u |= used[q] == x;
-                if (u || !x->in || !x->in->n || x->into != it->l) continue;
-                int64_t d = llabs(x->in->n - xd.contains);
+                for (int q = 0; q < *nused; q++) u |= used[q] == x;
+                if (u || !x->in || !x->in->n || x->into != cid) continue;
+                int64_t d = xd.contains == NONE ? 0 : llabs(x->in->n - xd.contains);
                 if (!best || d < bd) { best = x; bd = d; }
             }
         }
         if (!best) continue;
-        if (nused < 64) used[nused++] = best;
-        bs(b, any ? ",\"" : ",\"nest\":{\""); bi(b, j); bs(b, "\":[");
+        if (*nused < 256) used[(*nused)++] = best;
+        bs(b, any ? ",\"" : "{\""); bi(b, j); bs(b, "\":{\"in\":[");
         for (int q = 0; q < best->in->n; q++) { if (q) bs(b, ","); bstr(b, best->in->v[q]); }
         bs(b, "]");
+        int64_t n0 = b->n;
+        bs(b, ",\"nest\":");
+        if (!nest_json(tr, best->in, best->cid, b, used, nused, depth + 1)) b->n = n0;
+        bs(b, "}");
         any = 1;
     }
     if (any) bs(b, "}");
+    return any;
 }
 
 /* the inventory as a row gives it; key: the part of it whose change makes a row carry the inventory again */
@@ -354,7 +358,13 @@ static void inv_json(Tracker *tr, Buf *b, Buf *key) {
         if (it->has_seen) {
             bs(b, ",\"in_seen\":["); bin(b, it->in_seen[0]); bs(b, ","); bin(b, it->in_seen[1]); bs(b, ","); bin(b, it->in_seen[2]); bs(b, "]");
         }
-        if (it->in && it->in->n && tr->stash.n) nest_json(tr, it, b);
+        if (it->in && it->in->n && tr->stash.n && it->cid) {
+            StashEnt *used[256];
+            int nused = 0;
+            int64_t n0 = b->n;
+            bs(b, ",\"nest\":");
+            if (!nest_json(tr, it->in, it->cid, b, used, &nused, 0)) b->n = n0;
+        }
         if (it->cut) bs(b, ",\"cut\":1");
         if (it->rk) bs(b, ",\"rk\":1");
         if (it->idd) bs(b, ",\"idd\":1");

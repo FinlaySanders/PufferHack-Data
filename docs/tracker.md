@@ -600,7 +600,9 @@ health.
   message waited at `--More--` and the next command began with rows still unaccounted, an ESC there hid their
   messages (WIN_STOP), so those rows move too: not rows with a typed count (`#`), worn armor and accessories, the
   container itself, boxes, boulders, statues, loadstones, leashes, the invocation items, or what could blow up a bag
-  of holding.
+  of holding. A container put into another keeps its list under the outer one's number, so bags nested in bags are
+  listed to any depth; a put-in message names its container (in_container: the(xname)), so a differently named one
+  overrides the open menu's.
 - **Before curses borders are drawn**, the welcome line can scroll away: a curses game without the hero from its
   xlogfile line reads the role from the rank title, but not the race. A curses game played without the inventory
   panel starts with no kit, so the inventory is empty until a listing.

@@ -154,7 +154,7 @@ static int unstash(Tracker *tr, const BaseKey *k, int64_t n, StashEnt *out) {
     if (e < 0) return 0;
     *out = s->v[e];
     int j = 0;  /* list.remove: the first entry equal to it */
-    while (!(strs_eq(s->v[j].in, out->in) && s->v[j].in_partial == out->in_partial && s->v[j].into == out->into)) j++;
+    while (!(strs_eq(s->v[j].in, out->in) && s->v[j].in_partial == out->in_partial && s->v[j].into == out->into && s->v[j].cid == out->cid)) j++;
     memmove(s->v + j, s->v + j + 1, (s->n - j - 1) * sizeof *s->v);
     s->n--;
     return 1;
@@ -267,16 +267,16 @@ void set_item(Tracker *tr, TItem *it, S why) {
     if (old && old->qu && seqc(why, "prinv") && it->k == K_LINEP) it->qu = 1;
     if (it->d && is_container(tr, it->d->base)) {
         Strs *src_in = NULL;
-        int src = 0, src_partial = 0, src_old = 0;
-        if (old && old->in && old->d && is_container(tr, old->d->base)) { src = src_old = 1; src_in = old->in; src_partial = old->in_partial; }
+        int src = 0, src_partial = 0, src_old = 0, cid = 0;
+        if (old && old->in && old->d && is_container(tr, old->d->base)) { src = src_old = 1; src_in = old->in; src_partial = old->in_partial; cid = old->cid; }
         int64_t n = it->d->empty ? 0 : it->d->contains;
         if (!src && (!old || !old->in)) {
             BaseKey k = dn_base_key(&tr->T, it->d);
             StashEnt e;
-            if (unstash(tr, &k, n, &e)) { src = 1; src_in = e.in; src_partial = e.in_partial; }
+            if (unstash(tr, &k, n, &e)) { src = 1; src_in = e.in; src_partial = e.in_partial; cid = e.cid; }
         }
         if (src && !it->in) {
-            it->in = src_in;
+            it->in = src_in; it->cid = cid;
             if (src_partial || (!src_old && n != NONE && n != src_in->n)) it->in_partial = 1;
         }
         if (n == 0 && (!it->in || (it->f == tr->f && it->in->n))) { it->in = strs_new(&tr->A); it->in_partial = 0; }  /* objnam.c doname: "empty" */
@@ -356,7 +356,7 @@ TItem *tr_remove(Tracker *tr, int l, S why, int64_t n) {
         if (snap->d && snap->c != ')' && (snap->rk || (snap->idd && snap->c != '['))) tr->lost[tr->nlost++ & 7] = snap;  /* shown +N tells the rest */
         if (it->d && (it->in || is_container(tr, it->d->base))) {  /* a container set down keeps a list for what goes in later */
             BaseKey k = dn_base_key(&tr->A, it->d);
-            stash_push(tr, stash_of(tr, &k, 1), (StashEnt){it->in ? it->in : strs_new(&tr->A), it->in ? it->in_partial : !it->d->empty, 0});
+            stash_push(tr, stash_of(tr, &k, 1), (StashEnt){it->in ? it->in : strs_new(&tr->A), it->in ? it->in_partial : !it->d->empty, 0, it->cid});
         }
     }
     changed(tr);
@@ -378,7 +378,7 @@ void restore(Tracker *tr, TItem *snap, int64_t n, S why) {
     changed(tr);
 }
 
-static S drop_the(S t, int *mine) {
+S drop_the(S t, int *mine) {
     t = strip(t);
     *mine = startsc(t, "your ") || startsc(t, "Your ");
     if (*mine || startsc(t, "the ") || startsc(t, "The ")) t = sub(t, sfind(t, sc(" "), 0) + 1, t.n);
@@ -436,7 +436,7 @@ CRef container_ref(Tracker *tr, S text, int empty) {
         Stash *s = stash_of(tr, &k, 0);
         if ((!s || !s->n) && is_container(tr, d.base)) {  /* one on the floor not carried before: its list starts here */
             k = key_keep(tr, k);
-            stash_push(tr, s = stash_of(tr, &k, 1), (StashEnt){strs_new(&tr->A), !d.empty, 0});
+            stash_push(tr, s = stash_of(tr, &k, 1), (StashEnt){strs_new(&tr->A), !d.empty, 0, 0});
         }
         return s && s->n ? (CRef){2, 0, key_keep(tr, k)} : (CRef){0};
     }
@@ -449,13 +449,13 @@ int cont(Tracker *tr, CRef c, Cont *o) {
     if (c.kind == 1) {
         TItem *it = inv_get(tr, c.l);
         if (!it) return 0;
-        *o = (Cont){&it->in, &it->in_partial, it, NULL};
+        *o = (Cont){&it->in, &it->in_partial, it, NULL, &it->cid};
         return 1;
     }
     if (c.kind == 2) {
         Stash *s = stash_of(tr, &c.k, 0);
         if (!s || !s->n) return 0;
-        *o = (Cont){&s->v[s->n - 1].in, &s->v[s->n - 1].in_partial, NULL, &s->v[s->n - 1].into};
+        *o = (Cont){&s->v[s->n - 1].in, &s->v[s->n - 1].in_partial, NULL, &s->v[s->n - 1].into, &s->v[s->n - 1].cid};
         return 1;
     }
     return 0;

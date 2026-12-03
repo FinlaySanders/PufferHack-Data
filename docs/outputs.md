@@ -95,6 +95,7 @@ changed, with `turn: null`.
 | `in` | container contents seen (put in / take out messages, "Contents of" windows), descriptions without articles |
 | `in_partial` | 1: `in` is known to be incomplete (contents never listed, or the "containing N items" count differs) |
 | `in_seen` | [the count the game last showed ("containing N items"), the count listed then, that turn] |
+| `nest` | the containers put inside this one with their own contents: `{position in in: {"in": [...], "nest": {...}}}`, to any depth |
 
 `binding.doname(t)` gives the item-name grammar's reading of a description (`doname.c`): `parse` (`quan`, `buc`, `spe`,
 `eros1`/`eros2` with their words, `proof`, `greased`, `poisoned`, `partly_eaten`, `diluted`, `empty`, `lock`, `base`

@@ -173,6 +173,13 @@ H(h_prinv) {
     if (cc->on && cc->c.kind && tr->f - cc->f <= 6 && !pre && contents_remove(tr, cc->c, it->d))
         cc->f = tr->f;  /* the next item taken out prints a few frames on */
     int identifying = tr->identify != NONE && tr->f - tr->identify <= 3;
+    /* invent.c identify_pack: a scroll that covers every unidentified object asks nothing, identify prints each right after the read */
+    if (!identifying && !pre && old && old->q == it->q && tr->cur_i > 0) {
+        Msg *p = tr->msgs[tr->cur_i - 1];
+        Cap c;
+        identifying = (p->f == m->f || (p->more && m->f - p->f <= 2)) &&
+            (rx_match(&RX_state_HANDLERS_64_0_0, p->text, 0, &c) || rx_match(&RX_state_HANDLERS_68_1_0, p->text, 0, &c));
+    }
     int by_prompt = s && in_list(s->verb, DISPLAY_VERBS) && s->n_after <= 2 && !s->displayed;
     int display = seqc(prefix, "You ready:") || by_prompt || identifying || weapon_pair(tr, m, it);
     if (by_prompt) {

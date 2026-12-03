@@ -97,7 +97,8 @@ the like). What sets an item, strongest first:
    under a class header, never floor or container lists).
 3. **`x - item.` lines** (prinv, invent.c:2440). The count shown depends on the caller (`docs/messages.md` section 2):
    a pick-up prints the count picked up; wield, quiver, put on and identify print the whole stack. A line is taken as
-   the whole stack when it follows a wield, ready, put on or adjust prompt, comes during identification, carries an
+   the whole stack when it follows a wield, ready, put on or adjust prompt, comes during identification (a scroll that
+   covers every unidentified object asks nothing: its lines follow the read, invent.c identify_pack), carries an
    #adjust prefix, or pairs with another weapon line. Otherwise, if the letter already holds the same object (same
    description apart from count and worn suffix: mergable() needs equal knowledge), the count is added; a pick-up
    merged into the wielded stack prints no suffix (objnam.c:1186 mrg_to_wielded), so the stack keeps its worn state.

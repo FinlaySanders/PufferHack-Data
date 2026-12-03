@@ -240,3 +240,4 @@ conduct_READ_ITEM	^(?:You read:|It reads:|The wrapper reads: ".*"\.|It is signed
 conduct_WRITE	^What type of scroll do you want to write\?
 conduct_WRITE_UNKNOWN	^Unfortunately you don't have enough information to go on\.$
 props_WERE	\b(werejackal|wererat|werewolf)\b
+state_EAT_YUMMY	^My, this is an? (?:yummy|primo) (.+?)!$

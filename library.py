@@ -258,7 +258,7 @@ def item_line(it, pre=()):
             # a bag with things in it is not a bag of tricks; a well filled one is a bag of holding four times in five
             name = 'bag of holding' if n_in >= BAG_FULL or HOLDING.search(it.get('called') or '') else 'sack'
     words.append(name)
-    if it.get('chg'):
+    if it.get('chg') is not None:  # 0 charges are shown charges
         words.append(f"({it['chg']})")
     if it.get('named') and not art and it['named'].lower() != base.lower() and '(' not in it['named']:  # the wish parser cuts at '('
         words.append(f"named {it['named']}")

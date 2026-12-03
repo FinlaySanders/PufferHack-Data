@@ -117,6 +117,11 @@ is the only non-gold or the only missile; the dip prompt `What do you want to di
 wearing; a thrown object picked back up into its letter. A use-up whose item stays unknown is kept pending with its
 candidates flagged `u`; a later full or class-complete list settles it.
 
+- **Zap** spends one charge of a wand whose count shows, none below 0 (zap.c zappable; a worn-out wand's zap does
+  nothing), once "In what direction?" follows the prompt or the wand needs no direction (objects.c NODIR: light, secret
+  door detection, create monster, enlightenment, wishing); a cancelled prompt prints nothing, so no other message counts.
+  The charge waits when the wand is settled later. **Apply** spends one the same way when a direction is asked of a
+  tool whose charges show (apply.c use_camera, dohorn).
 - **Quaff** removes one potion when the prompt is answered (potion.c:585 useup); **read** on "As you read the scroll,
   it disappears." (read.c:387); **eat** removes one item, and an interrupted meal ("You stop eating") leaves a single
   item partly eaten or splits a stack, the partly eaten piece taking the letter invent.c:585 assigninvlet gives it
@@ -302,7 +307,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
 
 Each row becomes a step of the trajectory (`docs/outputs.md`): items canonicalised by the item-name grammar (the BUC a
 listing implies when it shows none: "uncursed" is left out of a charged item whose enchantment or charges show, except
-armour and rings; holy water blessed), each unidentified item annotated with the type it turns out to be (from its own
+armour and rings; holy water blessed; a priest's listing shows every BUC, so an item of theirs without the word is
+uncursed), each unidentified item annotated with the type it turns out to be (from its own
 identification later, another item with the same name, the player's own name for it, or the dump; the start-state
 library does not use it), the identifications learned so far, the ledgers' values, the profile points and each one's
 health.

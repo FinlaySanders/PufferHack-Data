@@ -567,10 +567,25 @@ static int missile(Tracker *tr, TItem *it) {
 }
 
 void after_answer(Tracker *tr, Msg *m) {
+/* the selected wand is one zap.c zaps without a direction (objects.c NODIR) */
+static int nodir_wand(Tracker *tr, Sel *s) {
+    TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
+    if (!it || !it->d) return 0;
+    S b = dn_singular(&tr->T, it->d->base);
+    return seqc(b, "wand of light") || seqc(b, "wand of secret door detection") || seqc(b, "wand of create monster")
+        || seqc(b, "wand of enlightenment") || seqc(b, "wand of wishing");
+}
+
     Sel *s = tr->sel;
     Cap c;
     if (seqc(s->verb, "drink")) use_selected(tr, sc("quaff"), 1, "drink");
     else if (seqc(s->verb, "eat")) {
+    else if (seqc(s->verb, "zap")) {
+        /* a cancelled prompt prints nothing: the zap is real once a direction is asked, or a wand needing none acts */
+        if (seqc(m->text, "In what direction?") || nodir_wand(tr, s)) spend_charge(tr, s);
+    } else if (seqc(s->verb, "use or apply")) {
+        if (seqc(m->text, "In what direction?")) spend_charge(tr, s); /* a camera or horn with its charges shown (apply.c) */
+    }
         if (rx_match(&RX_state_TIN_START, m->text, 0, &c)) {
             /* a tin is used up only once opened and eaten or discarded (eat.c consume_tin use_up_tin) */
             Tin tn = {.on = 1, .f = tr->f};

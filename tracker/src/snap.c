@@ -46,7 +46,7 @@ static void *mfind(const Map *m, S k, int *found) {  /* lookup only */
 }
 static int64_t imax0(int64_t x) { return x > 0 ? x : 0; }
 
-typedef struct { Arena *a, *o; Map canon, cin, pp, cands, label, ikey; } Ctx;  /* a: the game's caches; o: the step's output */
+typedef struct { Arena *a, *o; Map canon, cin, pp, cands, label, ikey; int priest; } Ctx;  /* a: the game's caches; o: the step's output */
 
 /* ---------------------------------------------------------------- items */
 
@@ -83,12 +83,13 @@ static void put_num(Arena *a, Jv *o, const char *k, int64_t v) { if (v != NONE) 
    never left out for one); holy water is blessed water, unholy water cursed */
 static int has_sub(S s, const char *c) { return s.p && sfind(s, sc(c), 0) >= 0; }
 
-static S implied_buc(Arena *a, const Name *d) {
+static S implied_buc(Arena *a, const Name *d, int priest) {
     if (d->buc.p && d->buc.n) return d->buc;
     S b = dn_singular(a, d->base);
     if (has_sub(b, "unholy water")) return sc("cursed");
     if (has_sub(b, "holy water")) return sc("blessed");
     int cls = d->base.p && d->base.n ? dn_classify(a, d->base) : 0;
+    if (priest && cls && cls != '$') return sc("uncursed");
     if ((d->spe != NONE || d->charges != NONE) && cls && cls != '[' && cls != '=') return sc("uncursed");
     return (S){NULL, 0};
 }
@@ -106,7 +107,7 @@ static Jv *canon_c(Ctx *x, S t) {  /* the part of canon() that depends on the te
         jv_set(a, c, "base", jv_str(a, dn_base_key(a, &d).base));
         put_num(a, c, "otyp", dn_nle_otyp(a, d.base));
     }
-    put_opt(a, c, "buc", implied_buc(a, &d));
+    put_opt(a, c, "buc", implied_buc(a, &d, x->priest));
     put_num(a, c, "spe", d.spe);
     put_num(a, c, "chg", d.charges);
     put_opt(a, c, "named", d.named);
@@ -133,7 +134,7 @@ static Jv *canon_in(Ctx *x, S t, Jv *inside) {
         jv_set(a, c, "q", jv_int(a, d.quan));
         if (has) jv_set(a, c, "base", jv_str(a, dn_base_key(a, &d).base));
         if (has) put_num(a, c, "otyp", dn_nle_otyp(a, d.base));
-        put_opt(a, c, "buc", implied_buc(a, &d));
+        put_opt(a, c, "buc", implied_buc(a, &d, x->priest));
         put_num(a, c, "spe", d.spe);
         put_num(a, c, "chg", d.charges);
         put_opt(a, c, "named", d.named);
@@ -651,6 +652,9 @@ typedef void (*StateFn)(void *ud, Arena *a, Jv *row, Jv *st, Pt *marks, int nmar
 static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, int only_last) {
     Ctx X = {a, a};
     Ctx *x = &X;
+    S ro = jv_s(jv_get(head, "role"));
+    if (!ro.p) ro = jv_s(jv_get(jv_get(sm, "hero"), "role"));
+    x->priest = ro.p && startsc(ro, "Pri");
     Jv *rows = jv_arr(a);
     for (int i = 0; i < rows0->n; i++) {
         S ty = jv_s(jv_get(rows0->v[i], "type"));

@@ -117,6 +117,24 @@ def test_quaff_removes_single_candidate_and_call_names_type():
     assert tl.tracker.disco.get('pink potion') == 'potion of extra healing'
 
 
+def test_zap_spends_a_shown_charge():
+    tl = c.track(game([(b'f - a wand of digging (0:1).', {}), (b'What do you want to zap? [f or ?*]', {'turn': 3}),
+                       (b'In what direction?', {'turn': 3}), (b'What do you want to zap? [f or ?*]', {'turn': 4}),
+                       (b'In what direction?', {'turn': 4}), (b'What do you want to zap? [f or ?*]', {'turn': 5}),
+                       (b'Nothing happens.', {'turn': 5})]))
+    assert inv(tl)['f'] == 'wand of digging (0:0)'  # zap.c zappable: one a zap, none below 0
+    tl = c.track(game([(b'g - an expensive camera (0:3).', {}), (b'What do you want to use or apply? [g or ?*]', {'turn': 3}),
+                       (b'In what direction?', {'turn': 3}), (b'What do you want to zap? [h or ?*]', {'turn': 5}),
+                       (b'x - 2 darts.', {'turn': 6})]))
+    assert inv(tl)['g'] == 'expensive camera (0:2)' and 'x' in inv(tl)  # a cancelled prompt prints nothing: no charge
+
+
+def test_yummy_fruit_names_the_eaten_stack():
+    tl = c.track(game([(b'z - 2 slime molds.', {}), (b'What do you want to eat? [dz or ?*]', {'turn': 3}),
+                       (b'My, this is a yummy slime mold!', {'turn': 4})]))
+    assert inv(tl)['z'] == 'slime mold' and inv(tl)['d'] == 'uncursed food ration'
+
+
 def test_wear_ac_gives_enchantment():
     tl = c.track(game([(b'f - a pair of jungle boots.', {}), (b'What do you want to wear? [f or ?*]', {'turn': 3}),
                        (b'You finish your dressing maneuver.', {'turn': 5, 'ac': 3})]))
@@ -199,6 +217,22 @@ def test_trajectory_roundtrip(tmp_path):
     assert head['id'] == 'test/g' and head['tracker'] == 'test' and len(steps) == q['steps']
     inv = [{x['l']: x for x in st.get('inv') or ()} for st in steps]
     assert any(i.get('e', {}).get('q') == 2 for i in inv) and 'e' not in inv[-1]
+
+
+@pytest.mark.parametrize('welcome,buc', [(b'Hello Agent, welcome to NetHack!  You are a lawful female human Valkyrie.', None),
+                                         (b'Hello Agent, welcome to NetHack!  You are a neutral female human Priestess.', 'uncursed')])
+def test_priest_sees_every_buc(tmp_path, welcome, buc):
+    """objnam.c doname_base: a priest's listing shows every item's BUC, so one without the word is uncursed"""
+    d = tmp_path / 'g'
+    d.mkdir()
+    (d / 's.ttyrec.bz2').write_bytes(bz2.compress(game([(b'e - a clay ring.', {})], welcome=welcome)))
+    (d / 'game.json').write_text(json.dumps({'id': 'test/g', 'version': '3.6.6', 'sessions': ['s.ttyrec.bz2']}))
+    out = str(tmp_path / 'g.jsonl.gz')
+    subprocess.run([os.path.join(ROOT, 'build/phtrack'), str(d), out, 'test'], capture_output=True, text=True, check=True)
+    it = trajectory.read(out)
+    next(it)
+    last = {x['l']: x for x in [st for _, st in it][-1]['inv']}
+    assert last['e'].get('buc') == buc
 
 
 # ---------------------------------------------------------------- local NAO games and the ground truth corpus

@@ -107,6 +107,7 @@ def test_knowledge_flags():
     assert library.item_line({'l': 'a', 'cls': ')', 'q': 1, 'base': 'long sword', 'otyp': 37, 'buc': 'uncursed', 'spe': 1, 'rk': 1}) == 'item rknown let=a uncursed +1 long sword'
     assert library.item_line({'l': 'b', 'cls': '%', 'q': 3, 'base': 'egg', 'otyp': 241, 'buc': 'uncursed', 'rk': 1, 'idd': 1}) == 'item rknown known let=b 3 uncursed egg'
     assert library.item_line({'l': 'c', 'cls': '/', 'q': 1, 'base': 'wand of sleep', 'otyp': 404, 'chg': 4}) == 'item nobuc let=c wand of sleep (4)'
+    assert library.item_line({'l': 'c', 'cls': '/', 'q': 1, 'base': 'wand of sleep', 'otyp': 404, 'chg': 0}) == 'item nobuc let=c wand of sleep (0)'  # worn out, charges known
 
 
 def test_eaten_left():

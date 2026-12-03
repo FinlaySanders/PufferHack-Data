@@ -340,6 +340,11 @@ H(h_eat_name) {
     lk_bite(tr, G(1)); /* the first bite: the meal begins (the item now resolved, if it could be) */
 }
 
+H(h_eat_yummy) { /* eat.c fprefx "My, this is a yummy <fruit>!": the ledger's bite is lk_observe's */
+    Sel *s = tr->sel;
+    if (s && seqc(s->verb, "eat") && !s->letter) resolve_sel(tr, G(1), sc("eat-name"), 1);
+}
+
 H(h_finish_eating) {
     Sel *s = tr->sel;
     lk_meal(tr, G(1), 1, s && seqc(s->verb, "eat") ? s->turn : NONE);

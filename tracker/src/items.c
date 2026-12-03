@@ -249,6 +249,24 @@ void set_quan(Tracker *tr, TItem *it, int64_t q) {
     changed(tr);
 }
 
+/* a zap or an apply spends a charge of an item whose count shows (zap.c zappable, apply.c consume_obj_charge: none below 0,
+   a worn-out one does nothing) */
+void spend_charge(Tracker *tr, Sel *s) {
+    TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
+    s->zap_pending = !it;
+    if (!it || !it->t.p) return;
+    Name d;
+    dn_parse(&tr->A, it->t, &d);
+    if (d.charges == NONE || d.charges <= 0) return;
+    char o[32], n[32];
+    snprintf(o, sizeof o, "%lld:%lld", (long long)d.recharged, (long long)d.charges);
+    snprintf(n, sizeof n, "%lld:%lld", (long long)d.recharged, (long long)d.charges - 1);
+    for (int i = 0; i < d.nsfx; i++) if (seqc(d.sfx[i], o)) d.sfx[i] = sdup(&tr->A, sc(n)); /* the render keeps the suffixes as read */
+    it->t = dn_render(&tr->A, &d, 1);
+    if (it->d) it->d->charges = d.charges - 1;
+    changed(tr);
+}
+
 /* remove n (all if NONE) from slot l; returns a copy of the slot before the change */
 TItem *tr_remove(Tracker *tr, int l, S why, int64_t n) {
     TItem *it = inv_get(tr, l);

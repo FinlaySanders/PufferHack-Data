@@ -42,6 +42,7 @@ typedef struct Sel {
     TItem *removed;
     S learned; /* the type an identifying message named before the choice was known (ident.c) */
     int meal_pending; /* an eat answered, its item not yet known: the food conducts wait for it (meal_counted) */
+    int zap_pending; /* a zap answered, its wand not yet known: the charge waits for it (spend_charge) */
 } Sel;
 typedef struct { Sel *sel; int64_t n, f; S why; } Pending;
 
@@ -155,6 +156,7 @@ void contents_add(Tracker *tr, CRef c, S text);
 int contents_remove(Tracker *tr, CRef c, const Name *d);
 int predict_letter(Tracker *tr);
 void set_quan(Tracker *tr, TItem *it, int64_t q);
+void spend_charge(Tracker *tr, Sel *s);
 TItem *copy_item(Tracker *tr, const TItem *it);
 int is_container(Tracker *tr, S base);
 int find(Tracker *tr, S text, const uint8_t *cands, int ncands, int loose, int xname, uint8_t *hits, Name *d);

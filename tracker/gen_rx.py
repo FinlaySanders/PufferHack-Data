@@ -337,7 +337,7 @@ def ident_tab():
     out += ['    {%s, &RX_%s, %s},' % (cstr(verb), pat, cstr(nm)) for verb, pat, nm in corpus_ident_rules()]
     out.append('};')
     out.append('static const DRule DRULES[] = {')
-    out += ['    {&RX_%s, %s, %d},' % (pat, cstr(nm), after) for pat, nm, after in corpus_disco_rules()]
+    out += ['    {&RX_%s, %s, %d},' % (pat, cstr(nm), after) for pat, nm, after in RULES['disco'] + corpus_disco_rules()]
     out.append('};')
     open(os.path.join(OUT, 'ident_tab.h'), 'w').write('\n'.join(out) + '\n')
 

@@ -5,7 +5,7 @@
 #include "track.h"
 
 typedef struct { const char *verb; const Rx *rx; const char *name; } IRule;
-typedef struct { const Rx *rx; const char *name; int after_use; } DRule;  /* after_use: only in a turn a monster used or threw an item in view */
+typedef struct { const Rx *rx; const char *name; int after_use; } DRule;  /* after_use 1: only in a turn a monster used or threw an item in view, 2: after a monster's zap */
 #include "ident_tab.h"
 
 static int monster_zap(Tracker *tr) {
@@ -77,16 +77,29 @@ const char *ident_check(Tracker *tr, S text) {
 }
 
 /* the look of the item a monster used or threw this turn ("The hill orc drinks a swirly potion!", "The orange potion
-   evaporates."), or none */
-static S used_look(Tracker *tr) {
+   evaporates."), or none; zap: a monster zapped, seen or heard (muse.c mzapwand). A --More-- holds the next message in
+   the same action whatever turn the status line showed */
+static S used_look(Tracker *tr, int *zap) {
     Cap c;
+    S look = {0};
+    int chain = 1;
+    *zap = 0;
     for (int j = tr->cur_i - 1; j >= 0 && j >= tr->cur_i - 8; j--) {
         Msg *m = tr->msgs[j];
-        if (tr->cur_msg && m->turn >= 0 && tr->cur_msg->turn >= 0 && m->turn < tr->cur_msg->turn - 1) break;
-        if (rx_match(&RX_disco_MONUSE, m->text, 0, &c) && c.v[4] >= 0) return sub(m->text, c.v[4], c.v[5]);
-        if (rx_match(&RX_disco_THROWN, m->text, 0, &c) && c.v[2] >= 0) return sub(m->text, c.v[2], c.v[3]);
+        chain &= m->more;
+        if (!chain && tr->cur_msg && m->turn >= 0 && tr->cur_msg->turn >= 0 && m->turn < tr->cur_msg->turn - 1) break;
+        *zap |= rx_match(&RX_ident_MZAP, m->text, 0, &c);
+        if (look.p) continue;
+        if (rx_match(&RX_disco_MONUSE, m->text, 0, &c) && c.v[4] >= 0) look = sub(m->text, c.v[4], c.v[5]);
+        else if (rx_match(&RX_disco_THROWN, m->text, 0, &c) && c.v[2] >= 0) look = sub(m->text, c.v[2], c.v[3]);
     }
-    return (S){0};
+    return look;
+}
+
+/* zap.c learnwand: a wand never seen is not learned blind */
+static int blind(Tracker *tr) {
+    for (int i = 0; i < tr->stats.nconds; i++) if (tr->stats.conds[i] == COND_BLIND) return 1;
+    return 0;
 }
 
 /* the look can be the type (a wand's look cannot be a potion) */
@@ -103,15 +116,17 @@ static int look_can_be(Tracker *tr, S look, S name) {
 /* a message the engine showed only as a type became known (nethack/discovery.json, from replays with exact truth): the
    hero knows that type now. When a monster used or threw an item of some look this turn, the look is the type. A rule
    marked after_use holds only right after such a use, of an item whose look can be the type ("Suddenly you cannot see
-   the leprechaun." after she zapped a wand is make invisible, after she drank is invisibility). The type the hero's own
-   use identified is handled by ident_check first. */
+   the leprechaun." after she zapped a wand is make invisible, after she drank is invisibility). The rules of rules.json
+   disco come from the engine source (patterns.txt names each). The type the hero's own use identified is handled by
+   ident_check first. */
 const char *discovery_check(Tracker *tr, S text) {
     Cap c;
     for (int i = 0; i < (int)(sizeof DRULES / sizeof *DRULES); i++) {
         if (!rx_match(DRULES[i].rx, text, 0, &c)) continue;
-        S name = sc(DRULES[i].name), look = used_look(tr);
+        int zap;
+        S name = sc(DRULES[i].name), look = used_look(tr, &zap);
         int fits = look.n && look_can_be(tr, look, name);
-        if (DRULES[i].after_use && !fits) continue;
+        if (DRULES[i].after_use == 2 ? !zap || blind(tr) : DRULES[i].after_use && !fits) continue;
         known_type(tr, name);
         if (fits) learn_type(tr, look, name, sc("disco"));
         return DRULES[i].name;

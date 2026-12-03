@@ -207,7 +207,7 @@ ident_RULES_48_1	^You feel that monsters have difficulty pinpointing your locati
 ident_RULES_49_1	^Suddenly you can(?:'t| no longer) see yourself\.$
 ident_RULES_52_1	^It constricts your throat!$
 ident_RULES_53_1	^You are suddenly very (?:feminine|masculine)!$
-ident_MZAP	^(?:You hear a (?:nearby )?zap\.|(?!You ).+ zaps (?:a|an|the|her|his|its) .+!)$
+ident_MZAP	^(?:You hear a (?:nearby|distant) zap\.|(?!You ).+ zaps (?:a|an|the|her|his|its) .+!)$
 levels_MSG_valley	You arrive at the Valley of the Dead
 levels_MSG_gehennom_entry	It is hot here\.  You smell smoke
 levels_MSG_sanctum	you have entered Moloch's Sanctum|Moloch's Sanctum
@@ -232,6 +232,17 @@ snap_HEDGE	[?/]|\b(?:not?|non|or|maybe)\b|!\w
 # a monster's use or throw of an item in view, and a thrown potion breaking: the item's look (ident.c discovery_check)
 disco_MONUSE	^(?:[Tt]he )?(.+) (?:drinks|reads|throws|hurls|zaps(?: (?:him|her|it)self with)?) (?:a|an|the|\d+) (.+)!$
 disco_THROWN	^(?:A|An|The) (.+ potions?) (?:shatters|evaporates|breaks)
+# discoveries taken from the engine source (rules.json disco; ident.c discovery_check): muse.c use_misc MUSE_POT_POLYMORPH;
+# worn.c mon_adjust_speed (learnwand) after muse.c MUSE_WAN_SPEED_MONSTER; muse.c use_offensive MUSE_SCR_EARTH; muse.c
+# use_defensive mon_tele (tele_restrict); potion.c potionbreathe POT_INVISIBILITY, POT_PARALYSIS; zap.c bhito WAN_STRIKING
+# (learnwand when a monster's zap breaks something, dothrow.c breakmsg)
+disco_RULES_0	^.+ suddenly mutates!$
+disco_RULES_1	^.+ is suddenly moving (?:much )?faster\.$
+disco_RULES_2	^The .+ rumbles (?:above|around) (?!you!).+!$
+disco_RULES_3	^A mysterious force prevents .+ from teleporting!$
+disco_RULES_4	^For an instant you (?:couldn't see yourself|could see right through yourself)!$
+disco_RULES_5	^You stiffen momentarily\.$
+disco_RULES_6	^(?:You hear (?:something shatter!|a crumbling sound\.)|The (?:boulder falls apart|statue shatters)\.|(?:A|An|The|\d+) (?!.* and shatters?!).+ shatters?(?: into a thousand pieces)?!)$
 # the conducts (rules.c): #turn, a priest's donation prompt, a spellbook's study, reading an item that is no scroll, writing
 conduct_TURN	^Calling upon .+, you chant an arcane formula\.$
 conduct_OFFER	^How much will you offer\?

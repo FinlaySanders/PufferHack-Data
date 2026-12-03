@@ -267,6 +267,14 @@ static const IRule IRULES[] = {
     {"zap", &RX_ident_CORPUS_215, "wand of wishing"},
 };
 static const DRule DRULES[] = {
+    {&RX_disco_RULES_0, "potion of polymorph", 0},
+    {&RX_disco_RULES_1, "wand of speed monster", 1},
+    {&RX_disco_RULES_2, "scroll of earth", 1},
+    {&RX_disco_RULES_3, "scroll of teleportation", 1},
+    {&RX_disco_RULES_3, "wand of teleportation", 1},
+    {&RX_disco_RULES_4, "potion of invisibility", 1},
+    {&RX_disco_RULES_5, "potion of paralysis", 1},
+    {&RX_disco_RULES_6, "wand of striking", 2},
     {&RX_disco_CORPUS_0, "amulet of life saving", 0},
     {&RX_disco_CORPUS_1, "amulet of life saving", 0},
     {&RX_disco_CORPUS_2, "amulet of life saving", 0},

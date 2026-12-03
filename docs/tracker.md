@@ -177,6 +177,14 @@ pending with its candidates flagged `u`; a later full or class-complete list set
     not; "Suddenly you cannot see the leprechaun." after a wand is make invisible, after a potion is invisibility),
     and the look learns the type. The hero's own use says the same as a spell would, so those messages stay with the
     prompt-gated rules.
+  - `rules.json` `disco`: the same kind of rule read off the engine source, for what the replays lacked: a monster
+    that "suddenly mutates" drank polymorph (muse.c use_misc); "is suddenly moving faster" after zapping itself is
+    speed monster (worn.c mon_adjust_speed); the ceiling that "rumbles above" a reader in view is earth (muse.c
+    use_offensive); "A mysterious force prevents ... from teleporting!" is teleportation (muse.c mon_tele); a broken
+    potion's vapors, "For an instant you couldn't see yourself!" and "You stiffen momentarily.", are invisibility and
+    paralysis (potion.c potionbreathe); something shattering or crumbling after a monster's zap, seen or heard, is
+    striking unless the hero is blind (zap.c bhito, learnwand). The use and its effect are one action when --More--
+    joins them, whatever turn the status line showed.
   - What the map shows (`scene.c`): the frame layer keeps a `Scene` per frame (the hero's cell when the cursor sat on
     the '@', the 7x7 of map cells around the last such cell, the turn and depth shown). A monster reading an
     unidentified scroll in view ("The gnome lord reads a scroll labeled ZELGO MER!", its class letter the one such

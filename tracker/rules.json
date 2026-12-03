@@ -933,6 +933,48 @@
    "amulet of change"
   ]
  ],
+ "disco": [
+  [
+   "disco_RULES_0",
+   "potion of polymorph",
+   0
+  ],
+  [
+   "disco_RULES_1",
+   "wand of speed monster",
+   1
+  ],
+  [
+   "disco_RULES_2",
+   "scroll of earth",
+   1
+  ],
+  [
+   "disco_RULES_3",
+   "scroll of teleportation",
+   1
+  ],
+  [
+   "disco_RULES_3",
+   "wand of teleportation",
+   1
+  ],
+  [
+   "disco_RULES_4",
+   "potion of invisibility",
+   1
+  ],
+  [
+   "disco_RULES_5",
+   "potion of paralysis",
+   1
+  ],
+  [
+   "disco_RULES_6",
+   "wand of striking",
+   2
+  ]
+ ],
  "props_extra": [
   [
    "props_EXTRA_RULES_0_0",

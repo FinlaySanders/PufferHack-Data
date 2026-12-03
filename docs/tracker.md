@@ -145,8 +145,8 @@ candidates flagged `u`; a later full or class-complete list settles it.
     scare monster, 38 in all) keeps no rule, hand-written or not. 13 types become known only by what the map shows
     (teleportation, create monster, digging...) and have no message rule.
   - `nethack/discovery.json` (`build_discovery.py`): from 1,500 engine replays with exact truth (`groundtruth/corpus.py
-    1500 60 PHDATA/groundtruth_rules`, logs 60-1559 of the agent corpus, apart from the scoreboard's 60; logs 1560-1699
-    are kept untouched for a final tier), the messages
+    1500 60 PHDATA/groundtruth_rules`, logs 60-1559 of the agent corpus, apart from the scoreboard's 200: logs 0-59 and
+    1560-1699), the messages
     shown as a type became known and otherwise only where it was already known: a monster drinking, zapping or
     reading in view, a potion thrown at the hero. A rule marked after_use holds only right after such a use of an
     item whose look can be the type ("The gnome lord looks better." after it drank is healing, after a spell it is

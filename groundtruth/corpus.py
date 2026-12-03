@@ -5,7 +5,7 @@
 # ttyrec less its key and score records, each key's output one burst 0.1 ms apart and the keys 200 ms apart, records of at
 # most 4095 bytes), and truth.txt.gz, the hero's truth at the end of every turn (replay.c). START and ROOT take another slice of
 # the corpus into another directory: nethack/tools/build_discovery.py learns the tracker's discovery rules from logs 60-1559 in
-# PHDATA/groundtruth_rules (1,500 games), apart from the 60 the scoreboard measures; logs 1560-1699 stay untouched for a final tier.
+# PHDATA/groundtruth_rules (1,500 games), apart from the 200 the scoreboard measures: these 60 and logs 1560-1699 (`corpus.py 140 1560`).
 import os, sys, bz2, json, struct, hashlib, tarfile, subprocess, calendar, time
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

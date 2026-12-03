@@ -14,7 +14,8 @@ per field; every disagreement is kept in `PHDATA/scoreboard/TIER.json`, `--show 
   state against every section of the end-of-game dump: items and bag stacks (type, count, blessed/cursed, enchantment,
   charges, erosion, worn), HP, energy, AC, gold, level, attributes and their bases, hunger, encumbrance, Luck and
   alignment bands, properties, genocides, wishes.
-- **Engine games, against exact truth** (`engine`: 60 games in a minute). `groundtruth/replay.c` plays recorded
+- **Engine games, against exact truth** (`engine`: 200 games in four minutes, logs 0-59 and 1560-1699 of the
+  trained-agent corpus; the night of 2026-12-02/03 was run on the first 60). `groundtruth/replay.c` plays recorded
   trained-agent games again on PufferHack, with an inventory or spell-menu view every 25 keys as human players look at
   their pack, and writes the recording (NAO's format) and the hero's true state at the end of every turn
   (`ph_hero_dump`: every object's true fields, nutrition, timeouts, base attributes, Luck, alignment, prayer, flags,
@@ -29,7 +30,7 @@ The engine tier is the complete check: it covers fields no dump shows, and a gap
 The baseline before the fixes (2026-12-02, tracker f40edd2) is in `PHDATA/scoreboard/engine_diff_baseline.json`.
 Sources and checks stay apart: the tracker's identification rules are learned from other engine replays (logs 60-1559,
 1,500 games in `PHDATA/groundtruth_rules`, `nethack/tools/build_discovery.py`) and from the engine using each type
-(`identify_corpus.c`), never from the 60 games the tier measures. The same replays give the odds a start state draws
+(`identify_corpus.c`), never from the 200 games the tier measures. The same replays give the odds a start state draws
 from where the game shows a fact but not its number: the time left on a timed condition (`nethack/timeouts.json`,
 `build_timeouts.py`; the row `property timed` checks that the condition runs, `property timeout (drawn)` is the draw).
 Three build-side artefacts the tier found (2026-12-03) are handled in `ph_build`: the spec's attributes are the status

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # build_discovery.py GROUNDTRUTH_DIR [OUT.json]: the messages that mark a type discovered, learned from engine replays with exact
-# truth (groundtruth/corpus.py: PHDATA/groundtruth_rules, logs 60-1559 of the trained-agent corpus, apart from the 60 the
-# scoreboard measures). A discovery is a type new in the hero's truth (ph_hero_dump's disco lines) at the end of a turn; the
+# truth (groundtruth/corpus.py: PHDATA/groundtruth_rules, logs 60-1559 of the trained-agent corpus, apart from the 200 the
+# scoreboard measures, logs 0-59 and 1560-1699). A discovery is a type new in the hero's truth (ph_hero_dump's disco lines) at the end of a turn; the
 # messages the tracker read in that turn and the one before are its candidates, in the tracker's own splitting
 # (tracker/binding.py split_parts), with numbers, monster names and unidentified appearances generalised. A message becomes a
 # rule for a type when it was shown at least three times as that type was discovered and otherwise only where the type was

@@ -472,6 +472,13 @@ static void ac_watch(Tracker *tr, const uint8_t *cands, int n, int on) {
     check_ac(tr, 0);
 }
 
+/* do_wear.c Helmet_on/Helmet_off: a helm of opposite alignment changes the alignment (uchangealign), which wipes the record,
+   whether or not its message is seen */
+static int hooa(Tracker *tr, int l, TItem *it) {
+    const Obj *ts[2];
+    return l == tr->hooa || (it && it->d && dn_types_for(&tr->T, it->d->base, ts, 2) == 1 && !strcmp(ts[0]->name, "helm of opposite alignment"));
+}
+
 void wear(Tracker *tr, int l, int live) {
     TItem *it = inv_get(tr, l);
     uint8_t c = l;
@@ -480,8 +487,9 @@ void wear(Tracker *tr, int l, int live) {
     Name *d = it->d;
     int worn = 0;
     for (int i = 0; i < d->nsfx; i++) worn |= seqc(d->sfx[i], "being worn");
-    if (!worn) { sfx_add(tr, d, "being worn"); worn_add(tr, d, W_WORN); }
+    if (!worn) { sfx_add(tr, d, "being worn"); worn_add(tr, d, W_WORN); if (live && hooa(tr, l, it)) lk_obs(tr, "helm_on"); }
     slots(tr, d, it->c, it->w, &it->nw);
+    for (int k = 0; tr->hooa_t > 0 && tr->hooa_t == tr->turn && k < it->nw; k++) if (it->w[k] == S_HELMET) tr->hooa = l;
     if (it->c == '[') it->idd = 1;  /* do_wear.c Armor_on, Helmet_on...: known is set once the armor is on */
     it->t = dn_render(&tr->A, d, 1);
     it->k = K_MSG;
@@ -497,6 +505,7 @@ void unwear(Tracker *tr, int l, int live) {
     if (it->c == '[' && live) { ac_watch(tr, &c, 1, 0); it = inv_get(tr, l); }
     Name *d = it->d;
     int k = 0;
+    for (int i = 0; live && i < d->nsfx; i++) if (seqc(d->sfx[i], "being worn") && hooa(tr, l, it)) { lk_obs(tr, "helm_off"); break; }
     for (int i = 0; i < d->nsfx; i++)
         if (!startsc(d->sfx[i], "being worn") && !startsc(d->sfx[i], "being d") && !startsc(d->sfx[i], "on left") && !startsc(d->sfx[i], "on right"))
             d->sfx[k++] = d->sfx[i];

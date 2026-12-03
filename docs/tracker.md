@@ -385,7 +385,11 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   Tourist, Valkyrie and Wizard, 10 for the rest) by attrib.c adjalign's rule: a gain never takes it past
   ALIGNLIM (10 + turn / 200), a loss is plain. Each kill ("You kill the X!") is worth what makemon.c set_malign gave the
   monster when it was made: its alignment against the hero's, always-hostile and always-peaceful species, Moloch's;
-  the quest leader, nemesis and guardians as mon.c xkilled has them. A monster the hero attacked while it was peaceful
+  the quest leader, nemesis and guardians as mon.c xkilled has them. A change of the hero's alignment wipes it to 0
+  (attrib.c uchangealign): a conversion, and a helm of opposite alignment put on or taken off, told by its message, by
+  the status line's alignment changing, or by that helm (the one "Your mind oscillates" was said of) coming off when the
+  message was lost. Offering the Amulet on the high altar of the alignment the status line shows ascends (+10, pray.c
+  dosacrifice) even when the recording ends before the choir. A monster the hero attacked while it was peaceful
   is known from the "Really attack?" prompt, from "gets angry!" and from the growl sounds.c prints (hiss, growl, roar,
   buzz, squeal, screech, neigh, wail, scream): each "gets angry!" is setmangry's -1, a growl only when the hero's blow
   landed on or missed that monster within the turn (a growl with no blow is a bystander's or a pet's: 599 of 610 growls

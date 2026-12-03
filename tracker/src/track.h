@@ -100,6 +100,8 @@ typedef struct Tracker {
     Msg **msgs;
     int nmsgs;
     Inv inv;
+    int hooa; int64_t hooa_t;  /* the letter of the helm a "Your mind oscillates" was said of (a helm of opposite alignment,
+                                  known or not); the turn it was said while the wear was open */
     TItem *recent_removed[54], *lost[8];  /* lost: the last known items (rk, idd) that left the pack */
     int nlost;
     uint8_t ever[54], held[54], shown;  /* held: a real item was at the letter; shown: the line being set displays an item */

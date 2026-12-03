@@ -16,7 +16,8 @@ typedef struct {
     int64_t band, more, good_stays, bad_stays, pray, anger, crowned, page, npages;
     int meal, done, let, partial; int64_t t0;  /* meal: a meal observation, done 1 finished 0 stopped, t0 the turn it began (NONE
                                                    unknown); let the item's letter ('@' the floor, 0 unknown); partial: partly eaten */
-    int moloch, un;  /* altar_blood: said after "You'll regret", so on Moloch's altar; altar: described as unaligned */
+    int moloch, un, same;  /* altar_blood: said after "You'll regret", so on Moloch's altar; altar: described as unaligned;
+                              amulet_offer: the altar under the hero is of the alignment the status line shows */
     int64_t pf;              /* the frame of the prompt that began the sitting */
     int rot, ko, res, held;  /* the sitting's food was rotten; it knocked the hero out; the meal was resumed (2: its last bite);
                                 the frame stopped at a --More-- */
@@ -52,6 +53,7 @@ struct Luck {
                                                      "You feel more experienced." on this frame: a rise with no kill message is a hidden kill;
                                                      exp_hd: HD stood in for them since (polymorphed), so the next reading's rise is the form's unseen gains */
     int64_t regret_t;         /* the turn of "You'll regret this infamous offense!" */
+    const char *altar_al;     /* the alignment of the altar last described under the hero */
     int64_t pray_t; int pray_major, pray_done; /* the prayer under way: its turn, the major trouble the status line showed at it (1 Weak or
                                                   worse, 2 HP low), whether its outcome is settled (a message, or the status line after it) */
 };
@@ -279,6 +281,22 @@ void lk_observe(Tracker *tr, S t) {
         L->obs.v[i].un = un;
     }
     if (has(t, "Thou shalt pay, infidel!")) add(tr, "infidel");  /* pray.c altar_wrath */
+    if (has(t, "altar to ") && endsc(t, ") here.")) {
+        static const char *const AL[] = {"lawful", "neutral", "chaotic", "unaligned"};
+        L->altar_al = NULL;
+        for (int q = 0; q < 4; q++) if (has(t, AL[q])) L->altar_al = AL[q];
+    }
+    if (startsc(t, "You offer the Amulet of Yendor to ")) {  /* pray.c dosacrifice: the god of the hero's own alignment grants ascension */
+        int i = add(tr, "amulet_offer");
+        L->obs.v[i].same = L->altar_al && tr->stats.align && !strcasecmp(L->altar_al, tr->stats.align);
+    }
+    if (startsc(t, "Your mind oscillates ")) {  /* do_wear.c Helmet_on: the helm being worn is one of opposite alignment */
+        tr->hooa_t = tr->turn;
+        for (int i = 0; i < tr->inv.n; i++) {
+            TItem *it = inv_get(tr, tr->inv.order[i]);
+            for (int k = 0; it && k < it->nw; k++) if (it->w[k] == S_HELMET) tr->hooa = tr->inv.order[i];
+        }
+    }
     if (startsc(t, "Your stomach feels content")) lk_obs(tr, "stomach"); /* a prayer fixed hunger: pray.c fix_worst_trouble, 900 */
     /* the prayer's outcome when its messages are hidden: pray.c dopray says "shimmering light" at once only when the prayer will
        succeed (p_type 3, not blind); "You finish your prayer." then stands alone before a hidden failure */
@@ -606,6 +624,7 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->hostile) bs(b, ",\"hostile\":true");
         if (o->far) bs(b, ",\"far\":true");
         if (o->moloch) bs(b, ",\"moloch\":true");
+        if (o->same) bs(b, ",\"same\":true");
         if (!strcmp(o->k, "altar")) { bs(b, ",\"un\":"); bs(b, o->un ? "true" : "false"); }
         if (!strcmp(o->k, "kill") && o->pt != o->turn) { bs(b, ",\"pt\":"); bin(b, o->pt); }
         if (o->has_cands) {

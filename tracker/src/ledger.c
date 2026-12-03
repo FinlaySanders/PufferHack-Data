@@ -766,8 +766,13 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                 if (hi < 0) hi = imin(0, hi + v);
             }
         }
-        if (seqc(k, "helm_on") || seqc(k, "helm_off") || (seqc(k, "new_dir") && jv_truth(jv_get(o, "sudden")))) SET(0);
+        if (seqc(k, "helm_on") || seqc(k, "helm_off") || seqc(k, "align_change") || (seqc(k, "new_dir") && jv_truth(jv_get(o, "sudden")))) SET(0);
         else if (seqc(k, "ascend")) ADJ(10);                           /* pray.c dosacrifice: the Amulet on the hero's own high altar */
+        else if (seqc(k, "amulet_offer") && jv_truth(jv_get(o, "same"))) {  /* ... when the recording ends before the choir */
+            int told = 0;
+            SAME_TURN(j) { S kk = get_s(ev[j].o, "k"); if (seqc(kk, "ascend") || seqc(kk, "defect")) told = 1; }
+            if (!told) ADJ(10);
+        }
         else if (seqc(k, "defect")) ADJ(-99);                          /* on another god's */
         else if (seqc(k, "moloch")) CLAMP(-INT32_MAX, -99);            /* on Moloch's */
         else if (seqc(k, "god_well")) CLAMP(14, INT32_MAX);            /* "well-pleased": DEVOUT or more */

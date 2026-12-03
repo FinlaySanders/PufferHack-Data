@@ -128,7 +128,10 @@ static void on_status(Tracker *tr, const Status *st) {
     k->any = 1;
     for (int i = 0; i < LEN(NUM); i++) if (HAS(st, NUM[i])) SET(k, NUM[i], st->v[NUM[i]]);
     if (st->has_st) { k->has_st = 1; k->st = st->st; SET(k, K_ST_RAW, st->v[K_ST_RAW]); }
-    if (st->align) k->align = st->align;
+    if (st->align) {  /* u.ualign.type changed (a helm of opposite alignment, a conversion): attrib.c uchangealign wipes the record */
+        if (k->align && strcmp(k->align, st->align)) lk_obs(tr, "align_change");
+        k->align = st->align;
+    }
     if (st->has_loc) { k->has_loc = 1; k->loc = st->loc; }
     if (st->dungeon) k->dungeon = st->dungeon;
     if (st->has_title) { k->has_title = 1; k->title = st->title; }

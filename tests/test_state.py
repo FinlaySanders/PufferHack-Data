@@ -36,7 +36,8 @@ def status(turn, ac=6, gold=0, hp=14, xl=1, title=b'Agent the Stripling', align=
 
 def game(pages, welcome=b'Hello Agent, welcome to NetHack!  You are a lawful female human Valkyrie.', title=b'Agent the Stripling'):
     """24x80 tty stream: the welcome line at turn 1, then one page per item: (message bytes, status kwargs)"""
-    ch = [(0.0, b'\x1b[2J\x1b[H' + welcome + status(1, title=title))]
+    al = {k: v for k, v in (pages[0][1] if pages else {}).items() if k == 'align'}  # the status shows the hero's alignment from the start
+    ch = [(0.0, b'\x1b[2J\x1b[H' + welcome + status(1, title=title, **al))]
     t = 1.0
     for i, (msg, kw) in enumerate(pages):
         kw = dict(kw)

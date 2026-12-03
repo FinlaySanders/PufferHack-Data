@@ -175,6 +175,37 @@ def test_lycanthropy_species_from_the_nearest_were(tmp_path):
     assert (110, 'werejackal') in lycn and all(v is None for t, v in lycn if t >= 121), lycn
 
 
+def test_alignment_record_from_kills_growls_and_meals(tmp_path):
+    """the ledger's record (ledger.c lg_piety): a pet killed is -15 and its worth, once even when the thunder follows; a growl
+    is setmangry's -1 only with the hero's blow on that monster in the turn; a Monk's "You feel guilty." -1; the prompt and
+    the "gets angry!" of one monster charge once; a kill's turn holds it"""
+    def records(pages, **kw):
+        d = tmp_path / str(len(list(tmp_path.iterdir())))
+        d.mkdir()
+        (d / 's.ttyrec.bz2').write_bytes(bz2.compress(game(pages, **kw)))
+        (d / 'game.json').write_text(json.dumps({'id': 'test/g', 'version': '3.6.6', 'sessions': ['s.ttyrec.bz2']}))
+        subprocess.run([os.path.join(ROOT, 'build/phtrack'), str(d), str(d / 'g.jsonl.gz'), 'test'], capture_output=True, text=True, check=True)
+        it = trajectory.read(str(d / 'g.jsonl.gz'))
+        next(it)
+        return {st.get('turn'): st.get('record') for _, st in it}
+    sam = b'Hello Agent, welcome to NetHack!  You are a lawful male human Samurai.'
+    r = records([(b'You swap places with your kitten.', {}), (b'You kill the poor kitten!', {'turn': 50}), (b'You see here a newt corpse.', {'turn': 60})])
+    assert r[50] == -5 and r[60] == -5
+    r = records([(b'Hachi yelps!', {}), (b'You kill poor Hachi!', {'turn': 30}), (b'You hear the rumble of distant thunder...', {'turn': 30}),
+                 (b'You see here a newt corpse.', {'turn': 31})], welcome=sam)
+    assert r[31] == -5
+    r = records([(b'Hachi yelps!', {}), (b'You hear the rumble of distant thunder...', {'turn': 30}), (b'You see here a newt corpse.', {'turn': 31})], welcome=sam)
+    assert r[31] == -5
+    r = records([(b'The pony neighs!', {'turn': 20}), (b'The dagger hits the pony.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 30}),
+                 (b'The pony neighs!', {'turn': 40}), (b'You see here a newt corpse.', {'turn': 41})])
+    assert r[20] == 9 and r[30] == 9 and r[41] == 9
+    r = records([(b'You feel guilty.', {'turn': 20}), (b'You feel guilty.', {'turn': 21}), (b'You see here a newt corpse.', {'turn': 30})])
+    assert r[21] == 8
+    r = records([(b'Really attack the watchman? [yn] (n)', {'turn': 30}), (b'The watchman gets angry!', {'turn': 30}),
+                 (b'The watch captain gets angry!', {'turn': 30}), (b'You see here a newt corpse.', {'turn': 31})])
+    assert r[30] == 8
+
+
 def test_pets_followed_from_messages():
     pets = lambda tl: [r['pet'] for r in tl.rows if 'pet' in r]
     tl = c.track(game([(b'You swap places with your kitten.', {}), (b'You see here a newt corpse.', {'turn': 90}),

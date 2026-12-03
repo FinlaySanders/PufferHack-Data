@@ -432,16 +432,21 @@ void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const At *at, int n, 
     int m = 0;
     Ev *ev = aalloc(a, (rd->n + n + 1) * sizeof *ev);
     for (int i = 0; i < rd->n; i++) ev[m++] = (Ev){ev_s(rd->v[i]), ev_turn(rd->v[i]), 1, i, rd->v[i]};
-    for (int i = 0; i < n; i++) ev[m++] = (Ev){at[i].s, at[i].turn, 0, i, NULL};
+    for (int i = 0; i < n; i++) ev[m++] = (Ev){at[i].s, at[i].turn, 2, i, NULL}; /* a step's state holds its turn's events (the
+                                                                                    kill message and the status line's new T come together) */
     qsort(ev, m, sizeof *ev, cmp_ev);
-    int64_t T = 300, tt = 1, rec = 10, gifts = 0, pray_t = NONE, pray_T = NONE, peace_t = NONE, turn = 1;
-    int anger = 0, crowned = 0, demigod = 0, has_pray = 0, npeace = 0;
+    int64_t T = 300, tt = 1, rec = 10, gifts = 0, pray_t = NONE, pray_T = NONE, pet_t = NONE, charged_t = NONE, turn = 1;
+    int anger = 0, crowned = 0, demigod = 0, has_pray = 0, npeace = 0, ncharged = 0;
     struct { S name; int64_t turn; int owed; } peace[8]; /* species seen to be peaceful: the prompt, "gets angry", a growl (owed: the
                                                           setmangry -1 still to apply, when a kill confirms the growl was an attack) */
+    S charged[8]; /* the species charged setmangry's -1 this turn: the prompt and its "gets angry!" are one monster */
     #define ADJ(n_) do { int64_t nn_ = rec + (n_); if ((n_) < 0) { if (nn_ < rec) rec = nn_; } \
                          else if (nn_ > rec) { rec = nn_; if (rec > cap(turn)) rec = cap(turn); } } while (0)
     #define CLAMP(lo_, hi_) do { if (rec < (lo_)) rec = (lo_); if (rec > (hi_)) rec = (hi_); } while (0)
     #define GOOD() (anger = 0, rec < 0 ? (rec = 0) : 0)
+    #define CHARGE(name_) do { if (charged_t != turn) { charged_t = turn; ncharged = 0; } int dup_ = 0; \
+                               for (int c_ = 0; c_ < ncharged; c_++) if (seq(charged[c_], name_)) dup_ = 1; \
+                               if (!dup_) { ADJ(-1); if (ncharged < 8) charged[ncharged++] = name_; } } while (0)
     for (int e = 0; e < m; e++) {
         turn = ev[e].turn;
         Jv *o = ev[e].o;
@@ -451,8 +456,10 @@ void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const At *at, int n, 
         if (seqc(k, "kill")) {
             S name = kill_species(a, get_s(o, "what"));
             const MonDiff *d = name.p && name.n ? diff_of(name) : NULL;
+            int pet = (int) jv_i(jv_get(o, "pet"), 0);  /* 1 "You kill poor X!" (mon.c xkilled: tame, -15), 2 a pet gone wild by its name */
+            if (pet == 1) { ADJ(-15); pet_t = turn; }
             if (d) {
-                int peaceful = d->peaceful;
+                int peaceful = d->peaceful || pet;  /* a pet's worth was set when it was tamed, as a peaceful's */
                 for (int q = 0; q < npeace; q++)
                     if (seq(peace[q].name, name) && turn - peace[q].turn <= 50) {
                         peaceful = 1;
@@ -468,17 +475,24 @@ void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const At *at, int n, 
         }
         else if (seqc(k, "peace_attack") || seqc(k, "growl")) {
             S name = kill_species(a, get_s(o, "what"));
-            int growl = seqc(k, "growl");
+            int growl = seqc(k, "growl"), attacked = !growl || jv_truth(jv_get(o, "attacked"));
             if (name.p && name.n) {
                 if (npeace == 8) { memmove(peace, peace + 1, 7 * sizeof *peace); npeace = 7; }
-                peace[npeace].name = name; peace[npeace].turn = turn; peace[npeace].owed = growl; npeace++;
+                peace[npeace].name = name; peace[npeace].turn = turn; peace[npeace].owed = !attacked; npeace++;
             }
-            if (!growl && peace_t != turn) ADJ(-1); /* setmangry, once for the attack */
-            if (!growl) peace_t = turn;
+            if (attacked) CHARGE(name); /* setmangry: the hero's blow landed on it this turn (a growl with no blow is a bystander's or a pet's) */
         }
-        else if (seqc(k, "gets_angry")) { if (peace_t != turn) ADJ(-1); peace_t = turn; }
-        else if (seqc(k, "pet_killed")) ADJ(-15);
-        else if (seqc(k, "caitiff") || seqc(k, "dishonor")) ADJ(-1);
+        else if (seqc(k, "gets_angry")) {} /* luck.c's peace_attack carries the same message with its name */
+        else if (seqc(k, "pet_killed")) {
+            if (pet_t == NONE || turn - pet_t > 1) {  /* the kill message itself was hidden: -15 and the pet's worth */
+                ADJ(-15);
+                S name = kill_species(a, get_s(o, "what"));
+                const MonDiff *d = name.p && name.n ? diff_of(name) : NULL;
+                if (d) ADJ(malign_of(d, asgn, 1));
+            }
+            pet_t = turn;
+        }
+        else if (seqc(k, "monk_meat") || seqc(k, "caitiff") || seqc(k, "dishonor")) ADJ(-1); /* eat.c violated_vegetarian "You feel guilty." */
         else if (seqc(k, "hypocrite")) ADJ(rec > 5 ? -5 : -3);
         else if (seqc(k, "lycn")) { S w = get_s(o, "what"); lycn = w.p ? w : sc(""); }
         else if (seqc(k, "lycn_off")) lycn = (S){0};
@@ -541,6 +555,7 @@ void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const At *at, int n, 
         }
     }
     #undef ADJ
+    #undef CHARGE
     #undef CLAMP
     #undef GOOD
 }

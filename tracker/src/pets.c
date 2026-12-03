@@ -184,3 +184,19 @@ void pt_json(Tracker *tr, Buf *b) {
     }
     bs(b, "]");
 }
+
+/* the species of the pet a message names ("Sirius", "little dog"), else what the words themselves say (a default dog name,
+   a species), empty when neither */
+S pt_species(Tracker *tr, S who) {
+    S species, name;
+    whom(tr, who, &species, &name);
+    Pet *p = victim(tr, who);
+    return p && p->species.n ? p->species : species;
+}
+
+/* the species of the pet seen last, empty when none or unknown */
+S pt_last_species(Tracker *tr) {
+    Pet *last = NULL;
+    for (int i = 0; i < tr->pets.n; i++) if (!last || tr->pets.v[i].seen >= last->seen) last = &tr->pets.v[i];
+    return last ? last->species : (S){0};
+}

@@ -296,10 +296,18 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   monster when it was made: its alignment against the hero's, always-hostile and always-peaceful species, Moloch's;
   the quest leader, nemesis and guardians as mon.c xkilled has them. A monster the hero attacked while it was peaceful
   is known from the "Really attack?" prompt, from "gets angry!" and from the growl sounds.c prints (hiss, growl, roar,
-  buzz, squeal, screech, neigh, wail), each worth the -1 of setmangry; a pet killed -15; a Knight's "You caitiff!" and
-  a Samurai's dishonour -1; attacking from an engraved Elbereth -5 (or less when the record is low); an alignment
-  change resets it to 0. The god's answers to prayer (well-pleased, pleased, satisfied) and the enlightenment bands
-  anchor it. Unseen kills ("You kill it!") and silent peacefuls killed without the prompt are the residue.
+  buzz, squeal, screech, neigh, wail): the prompt and the anger are setmangry's -1 (once per monster and turn), a growl
+  only when the hero's blow landed on or missed that monster within the turn (a growl with no blow is a bystander's or a
+  pet's: 599 of 610 growls with a blow moved the record by -1 in the held-out replays, 11 of 12 without did not), and a
+  growl without a blow is still charged if the kill follows. A pet killed is "You kill poor X!" (-15 and the pet's worth
+  as a peaceful's, the pets' view naming a named one's species) or, when the kill message is hidden, "You hear the rumble
+  of distant thunder" with the pet seen last, counted once; a pet gone wild and killed by its name is worth a peaceful's.
+  A Monk's "You feel guilty." (eat.c violated_vegetarian), a Knight's "You caitiff!" and a Samurai's dishonour -1;
+  attacking from an engraved Elbereth -5 (or less when the record is low); an alignment change resets it to 0. The
+  god's answers to prayer (well-pleased, pleased, satisfied) and the enlightenment bands anchor it. A step's state holds
+  the events of its own turn (the kill message and the status line's new T arrive on one frame; the engine's dump at that
+  key has the kill: 44,083 of 45,228 record moves in the held-out replays sit on the message's turn). Unseen kills ("You
+  kill it!") and silent species (acid blob, gas spore) angered and killed without a prompt or growl are the residue.
 - **Nutrition** (u.uhunger) is counted as eat.c gethungry spends it: one a turn unless slow digestion; on odd turns one
   more for regeneration not from an artifact and one for a load of Stressed or worse; on even turns one for the Hunger
   property, one for conflict not from an artifact, and every 20 turns one each for a left ring, an amulet, a right ring

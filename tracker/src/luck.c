@@ -16,6 +16,7 @@ typedef struct {
     int64_t band, more, good_stays, bad_stays, pray, anger, crowned, page, npages;
     int meal, done, let, partial; int64_t t0;  /* meal: a meal observation, done 1 finished 0 stopped, t0 the turn it began (NONE
                                                    unknown); let the item's letter ('@' the floor, 0 unknown); partial: partly eaten */
+    int pet, attacked;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name; growl: the hero's blow landed on it this turn */
 } LObs;
 
 struct Luck {
@@ -27,6 +28,7 @@ struct Luck {
     int missile_resolved;     /* ... unless the missile already landed ("The dagger hits the gnome."): a kill after that is melee */
     int64_t eat_prompt;       /* the turn of the last prompt that began a meal (the frame before the meal's own) */
     int eat_floor, eat_partial; /* that prompt offered a floor item; it was partly eaten */
+    S hit_sp[4]; int64_t hit_t[4]; int nhit; /* the last monsters the hero's blows landed on or missed, with the turn */
 };
 
 void lk_new(Tracker *tr) {
@@ -208,13 +210,25 @@ void lk_observe(Tracker *tr, S t) {
         S what = sub(t, startsc(t, "You kill ") ? 9 : 12, t.n - 1);
         int i = add(tr, "kill");
         L->obs.v[i].has_what = 1; L->obs.v[i].what = what;
+        S who = startsc(what, "the ") ? sub(what, 4, what.n) : what;
+        if (startsc(who, "poor ")) { /* mon.c xkilled names a tame victim so: the pets' view gives a named one's species */
+            S sp = pt_species(tr, sub(who, 5, who.n));
+            L->obs.v[i].pet = 1;
+            if (sp.n) L->obs.v[i].what = sp;
+        } else if (who.n && who.p[0] >= 'A' && who.p[0] <= 'Z' && !mon_sym(who)) { /* a name: a pet of the hero's gone wild */
+            S sp = pt_species(tr, who);
+            if (sp.n) { L->obs.v[i].pet = 2; L->obs.v[i].what = sp; }
+        }
     } else if (startsc(t, "Really attack ") && t.n > 15) {
         int e = t.n;
         while (e > 14 && t.p[e - 1] != '?') e--;
         int i = add(tr, "peace_attack");
         L->obs.v[i].has_what = 1; L->obs.v[i].what = sub(t, 14, e > 14 ? e - 1 : t.n);
-    } else if (startsc(t, "You hear the rumble of distant thunder")) add(tr, "pet_killed");
-    else if (t.n > 12 && endsc(t, " gets angry!")) { /* mon.c setmangry: a peaceful the hero attacked (humanoids, shopkeepers, guards) */
+    } else if (startsc(t, "You hear the rumble of distant thunder")) { /* a pet killed, its kill message hidden: the pet seen last */
+        int i = add(tr, "pet_killed");
+        S sp = pt_last_species(tr);
+        if (sp.n) { L->obs.v[i].has_what = 1; L->obs.v[i].what = sp; }
+    } else if (t.n > 12 && endsc(t, " gets angry!")) { /* mon.c setmangry: a peaceful the hero attacked (humanoids, shopkeepers, guards) */
         int i = add(tr, "peace_attack");
         L->obs.v[i].has_what = 1; L->obs.v[i].what = sub(t, startsc(t, "The ") ? 4 : 0, t.n - 12);
     } else if (startsc(t, "The ") && t.n > 8 && t.p[t.n - 1] == '!') { /* or an animal's growl (sounds.c growl_sound) */
@@ -222,9 +236,30 @@ void lk_observe(Tracker *tr, S t) {
         for (int v = 0; V[v]; v++)
             if (endsc(t, V[v]) && t.n > 4 + (int) strlen(V[v])) {
                 int i = add(tr, "growl");
-                L->obs.v[i].has_what = 1; L->obs.v[i].what = sub(t, 4, t.n - (int) strlen(V[v]));
+                S sp = sub(t, 4, t.n - (int) strlen(V[v]));
+                L->obs.v[i].has_what = 1; L->obs.v[i].what = sp;
+                for (int h = 0; h < L->nhit && h < 4; h++) if (L->hit_t[h] >= tr->turn - 1 && seq(L->hit_sp[h], sp)) L->obs.v[i].attacked = 1;
                 break;
             }
+    }
+    {
+        /* the monster the hero's blow landed on or missed ("You hit the pony!", "The dagger misses the pony."): a growl of its
+           within the turn is setmangry's (-1); one with no blow is a bystander's or a pet's */
+        S target = {0};
+        if (startsc(t, "You hit ") || startsc(t, "You miss ") || startsc(t, "You just miss ") || startsc(t, "You smite ")) {
+            int off = startsc(t, "You hit ") ? 8 : startsc(t, "You miss ") ? 9 : startsc(t, "You just miss ") ? 14 : 10;
+            target = sub(t, off, t.n - 1);
+        } else if (startsc(t, "The ") && t.n > 8 && (t.p[t.n - 1] == '.' || t.p[t.n - 1] == '!')) {
+            static const char *const HV[] = {" hits the ", " misses the ", " hit the ", " miss the ", NULL};
+            for (int v = 0; HV[v]; v++) { int j = sfind(t, sc(HV[v]), 0); if (j > 0) { target = sub(t, j + (int) strlen(HV[v]), t.n - 1); break; } }
+        }
+        if (startsc(target, "the ")) target = sub(target, 4, target.n);
+        if (target.n) {
+            int h = L->nhit % 4;
+            L->hit_sp[h] = target; L->hit_t[h] = tr->turn; L->nhit++;
+            for (int i = L->obs.n - 1; i >= 0 && L->obs.v[i].turn >= tr->turn - 1; i--)
+                if (!strcmp(L->obs.v[i].k, "growl") && L->obs.v[i].has_what && seq(L->obs.v[i].what, target)) L->obs.v[i].attacked = 1;
+        }
     }
     Cap cs, cc, cn, c;
     int sac = rx_match(&RX_luck_SAC, t, 0, &cs), catch = rx_search(&RX_luck_CATCH, t, 0, &cc), cons = rx_search(&RX_luck_CONSUMED, t, 0, &cn);
@@ -335,6 +370,8 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->by.p) STR("by", o->by);
         if (o->gem.p) STR("gem", o->gem);
         if (o->has_what) STR("what", o->what);
+        if (o->pet) { bs(b, ",\"pet\":"); bi(b, o->pet); }
+        if (o->attacked) bs(b, ",\"attacked\":true");
         if (o->has_cands) {
             bs(b, ",\"cands\":");
             if (o->ncands < 0) bs(b, "null");

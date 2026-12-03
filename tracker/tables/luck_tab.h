@@ -49,4 +49,5 @@ static const LKind PIETY_P[] = {
     {"dishonor", &RX_piety_P_10_1, 0, NULL},
     {"hypocrite", &RX_piety_P_11_1, 0, NULL},
     {"bad_idea", &RX_piety_P_12_1, 0, NULL},
+    {"monk_meat", &RX_piety_P_13_1, 0, NULL},
 };

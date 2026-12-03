@@ -254,6 +254,8 @@ void pt_start(Tracker *tr);
 void pt_observe(Tracker *tr, S t);
 void pt_level(Tracker *tr);
 void pt_json(Tracker *tr, Buf *b);
+S pt_species(Tracker *tr, S who);         /* pets.c: the species a pet message names, empty unknown */
+S pt_last_species(Tracker *tr);           /* pets.c: the species of the pet seen last */
 
 /* ---- track.c */
 void *tk_new(const char *version, int wizard, int ll, const char *role, const char *race, const char *gender, const char *align);

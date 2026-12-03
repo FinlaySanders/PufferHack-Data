@@ -661,7 +661,7 @@ H(h_multishot) {
         return;
     }
     Pending *p = pending_of(tr, s);
-    if (p) { p->n = n; resolve_sel(tr, G(3), sc("throw-name"), 0); return; }
+    if (p) { p->n = n; resolve_sel(tr, G(3), sc("throw-name"), 1); return; }
     if (s->letter && seqc(s->verb, "throw")) {
         tr_remove(tr, s->letter, sc("multishot"), n - 1);
         s->removed_n = n;

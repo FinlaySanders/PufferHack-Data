@@ -127,9 +127,10 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   it disappears." (read.c:387); **eat** removes one item, and an interrupted meal ("You stop eating") leaves a single
   item partly eaten or splits a stack, the partly eaten piece taking the letter invent.c:585 assigninvlet gives it
   (eat.c:341 touchfood).
-- **Throw and fire**: one item leaves the stack per throw; "You throw/shoot N X." gives N (dothrow.c:208). A bare "In
-  what direction?" with a quivered stack is a fire, confirmed by a missile line naming the quiver's item. The last
-  dozen throws are kept with the stacks each may have left (`Toss`). At the next throw prompt a candidate no longer
+- **Throw and fire**: one item leaves the stack per throw; "You throw/shoot N X." gives N and, like a hit or miss
+  line, only X's type (dothrow.c:208 throw_obj prints xname: no erosion, BUC or enchantment). A bare "In what
+  direction?" with a quivered stack is a fire, confirmed by a missile line naming the quiver's item. The last dozen
+  throws are kept with the stacks each may have left (`Toss`). At the next throw prompt a candidate no longer
   listed was the one thrown, and a listed stack no larger than the throw with no pick-up since was not; a throw still
   open among several is charged to a guess (the stack thrown last, else the one picked up last, else for a named
   throw the largest) and flagged `u`. An object picked back up returns to the stack it left (invent.c addinv,

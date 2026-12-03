@@ -254,15 +254,21 @@ static void pending_from_brackets(Tracker *tr, S verb, const uint8_t *lets, int 
     if (np) memcpy(ps, tr->pending.v, np * sizeof *ps);
     for (int k = 0; k < np; k++) {
         Sel *s = ps[k]->sel;
-        int gone = 0;
+        int gone = 0, gl = 0;
         for (int i = 0; i < s->ncands; i++) {
             int c = s->cands[i];
             if (memchr(lets, c, n)) continue;
             TItem *it = inv_get(tr, c);
+            if (!it && seqc(verb, "eat")) it = tr->recent_removed[letord(c)]; /* this very prompt's resync took it */
             int cls = it ? it->c : single_class(s->verb);
-            gone += !cls_full || (cls_full[0] && cls && strchr(cls_full, cls));
+            int g = !cls_full || (cls_full[0] && cls && strchr(cls_full, cls));
+            gone += g;
+            if (g) gl = c;
         }
         if (gone == 1 && seq(verb, s->verb)) {
+            TItem *it = gl ? inv_get(tr, gl) : NULL;
+            if (!it && gl) it = tr->recent_removed[letord(gl)];
+            if (seqc(verb, "eat") && it) lk_mealitem(tr, it->t, gl, s->f); /* the hunger ledger: what an earlier meal was */
             pending_del(tr, ps[k]);
             for (int i = 0; i < s->ncands; i++) { TItem *it = inv_get(tr, s->cands[i]); if (it) it->u = 0; }
         }

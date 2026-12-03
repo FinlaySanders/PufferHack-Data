@@ -952,7 +952,7 @@ static int meal_bites(Meal *m, int first, int k) {
 typedef struct { S base; int let, credited, vic, corpse, id; Meal m; } Piece;
 /* the sitting under way or last ended, by the frame of the prompt that began it: the piece before it began, as it began
    and now; on: bites still to come; named: the piece is known; ended: its end message was seen */
-typedef struct { int64_t pf, t0, clup; int on, named, ended, had, bites, gain, rot, res, partial, let, whole, pe, moved, nalt; Piece pre, p0, p; Meal alt[8]; } Sitting;
+typedef struct { int64_t pf, t0, clup; int on, named, ended, had, bites, gain, rot, res, partial, let, whole, pe, moved, nalt, i0; Piece pre, p0, p; Meal alt[8]; } Sitting;
 enum { NPART = 24 };
 /* what a hidden draw left open (a Fast hero's bites, an unaware hero's turns): from the row it happened at, the count each
    other outcome would give as an offset D from the one taken; for a stopped meal its piece ID as it began (P0) and the
@@ -1374,7 +1374,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
     int64_t turn = 1, prayed = NONE, stomach = NONE, last_meal = NONE, pw_prev = NONE, int_prev = 10, pwmax_prev = NONE, light = NONE, una_t = NONE, una_n = 0, faint_t = NONE, faint_n = 0, sleep_t = NONE;
     int e = 0;
     Hunger H = {.a = a, .race = race, .h = 900, .mv = 12, .sit = {.pf = NONE}};
-    int64_t *xs = aalloc(a, (n + 1) * sizeof *xs);
+    int64_t *xs = aalloc(a, (n + 1) * sizeof *xs), *up = aalloc(a, (n + 1) * sizeof *up), *rowT = aalloc(a, (n + 1) * sizeof *rowT); /* up: the status's raises at each row */
     Sitting *sit = &H.sit;
     Spend sp = {0};
     S word = {0};
@@ -1470,6 +1470,12 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 if (sit->named) { if (!sit->p.let) sit->p.let = let; continue; }
                 sit->let = let; sit->partial |= partial;
                 if (what.p && what.n && !sit->ended) sit_start(&H, what, T);
+                for (int64_t j = sit->i0, r = 0; sit->named && j < i; j++) { /* the rows since it began: its bites by then, less the status's raises */
+                    Meal m = sit->p0.m;
+                    int64_t k0 = (rowT[j] - sit->t0) * H.mv / 12;
+                    r += up[j];
+                    out[j].nutrition += meal_bites(&m, 1, (int) (k0 < 1 ? 1 : k0)) - r;
+                }
                 continue;
             }
             if (seqc(k, "meal") && what.p && (has_sub(what, " meat") || has_sub(what, "spinach"))) { /* a tin's contents, at once */
@@ -1480,7 +1486,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             if (pf == NONE || sit->pf != pf) { /* another sitting */
                 sit_close(&H);
                 *sit = (Sitting){.pf = pf, .t0 = t0 != NONE ? t0 : T, .rot = jv_truth(jv_get(o, "rot")), .res = (int) jv_i(jv_get(o, "res"), 0),
-                                 .partial = partial, .let = let};
+                                 .partial = partial, .let = let, .i0 = i < n ? i : n - 1};
             }
             for (int q = e + 1; !sit->named && pf != NONE && q < nm && ev_s(ev[q]) == s && ev_turn(ev[q]) <= T && ev_f(ev[q]) <= F; q++)
                 if (seqc(get_s(ev[q], "k"), "mealitem") && jv_i(jv_get(ev[q], "pf"), NONE) == pf) { /* the same screen's pack names it */
@@ -1522,6 +1528,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         if (H.h < lo) H.h = lo;
         if (H.h > hi) H.h = hi;
         if (sit->pf != NONE && !sit->named && !sit->ended && H.h > h0) sit->clup += H.h - h0;
+        if (i < n) up[i] = H.h > h0 ? H.h - h0 : 0, rowT[i] = T;
         Unsure *u = &H.un;
         if (u->on && i < n) { /* the outcomes the status still allows; a row the one taken no longer fits is set by the offset most give */
             int fresh = 0;

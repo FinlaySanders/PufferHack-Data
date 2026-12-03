@@ -3,17 +3,20 @@
   "after_use": [
    0,
    0,
+   0,
    0
   ],
   "hits": [
-   85,
-   77,
-   19
+   86,
+   86,
+   84,
+   83
   ],
   "patterns": [
    "^But wait\\.\\.\\.$",
-   "^The .+'s medallion begins to glow!$",
-   "^The .+ looks much better!$"
+   "^The medallion crumbles to dust!$",
+   "^The .+ looks much better!$",
+   "^The .+'s medallion begins to glow!$"
   ]
  },
  "bag of tricks": {
@@ -54,7 +57,7 @@
    0
   ],
   "hits": [
-   7
+   9
   ],
   "patterns": [
    "^You walk very quietly\\.$"
@@ -76,7 +79,7 @@
    0
   ],
   "hits": [
-   90
+   293
   ],
   "patterns": [
    "^It suddenly gets .+\\.$"
@@ -87,7 +90,7 @@
    0
   ],
   "hits": [
-   193
+   267
   ],
   "patterns": [
    "^The .+ looks much better\\.$"
@@ -98,7 +101,7 @@
    0
   ],
   "hits": [
-   161
+   237
   ],
   "patterns": [
    "^The .+ looks completely healed\\.$"
@@ -121,15 +124,21 @@
  "potion of gain level": {
   "after_use": [
    0,
+   0,
+   0,
    0
   ],
   "hits": [
-   150,
-   3
+   211,
+   13,
+   10,
+   4
   ],
   "patterns": [
    "^The .+ seems more experienced\\.$",
-   "^The .+ becomes a .+\\.$"
+   "^The .+ becomes a .+\\.$",
+   "^The .+ becomes an .+\\.$",
+   "^The .+ changes into a male .+\\.$"
   ]
  },
  "potion of healing": {
@@ -137,7 +146,7 @@
    1
   ],
   "hits": [
-   204
+   248
   ],
   "patterns": [
    "^The .+ looks better\\.$"
@@ -146,14 +155,26 @@
  "potion of invisibility": {
   "after_use": [
    1,
+   0,
+   1,
+   1,
+   1,
    0
   ],
   "hits": [
-   69,
+   114,
+   21,
+   17,
+   13,
+   12,
    3
   ],
   "patterns": [
    "^Suddenly you cannot see the .+\\.$",
+   "^For an instant you couldn't see yourself!$",
+   "^For some reason, the invisible .+'s presence is known to you\\.$",
+   "^You feel aggravated at the invisible .+\\.$",
+   "^The .+'s body takes on a strange transparency\\.$",
    "^For some reason, you feel your presence is known\\.$"
   ]
  },
@@ -193,15 +214,29 @@
  "potion of paralysis": {
   "after_use": [
    0,
+   0,
    0
   ],
   "hits": [
-   77,
-   8
+   315,
+   5,
+   4
   ],
   "patterns": [
    "^Something seems to be holding you\\.$",
-   "^Your feet are frozen to the ground!$"
+   "^Your feet are frozen to the ground!$",
+   "^The potion of paralysis evaporates\\.$"
+  ]
+ },
+ "potion of polymorph": {
+  "after_use": [
+   0
+  ],
+  "hits": [
+   38
+  ],
+  "patterns": [
+   "^The .+ suddenly mutates!$"
   ]
  },
  "potion of see invisible": {
@@ -218,15 +253,24 @@
  "potion of sickness": {
   "after_use": [
    0,
+   0,
+   0,
+   0,
    0
   ],
   "hits": [
-   3,
+   10,
+   5,
+   5,
+   5,
    3
   ],
   "patterns": [
    "^You feel weaker\\.$",
-   "^You break out in hives\\.$"
+   "^You are shocked back to your senses!$",
+   "^Your brain is on fire\\.$",
+   "^You break out in hives\\.$",
+   "^Fortunately, you have been immunized\\.$"
   ]
  },
  "potion of sleeping": {
@@ -235,8 +279,8 @@
    1
   ],
   "hits": [
-   65,
-   19
+   244,
+   66
   ],
   "patterns": [
    "^You feel rather tired\\.$",
@@ -248,7 +292,7 @@
    1
   ],
   "hits": [
-   84
+   130
   ],
   "patterns": [
    "^The .+ is suddenly moving faster\\.$"
@@ -290,13 +334,34 @@
  },
  "scroll of earth": {
   "after_use": [
+   1,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0,
    0
   ],
   "hits": [
-   7
+   23,
+   20,
+   20,
+   18,
+   15,
+   8,
+   7,
+   5
   ],
   "patterns": [
-   "^The rock cavern rumbles above you!$"
+   "^The .+ is hit by a boulder!$",
+   "^Fortunately, the .+ is wearing a hard .+\\.$",
+   "^You are hit by a boulder!$",
+   "^Fortunately, you are wearing a hard .+\\.$",
+   "^The rock cavern rumbles above the .+!$",
+   "^The ceiling rumbles above the .+!$",
+   "^The rock cavern rumbles above you!$",
+   "^The .+ is killed\\.$"
   ]
  },
  "scroll of enchant armor": {
@@ -304,7 +369,7 @@
    0
   ],
   "hits": [
-   6
+   7
   ],
   "patterns": [
    "^Your .+ glows .+ for a while\\.$"
@@ -319,17 +384,6 @@
   ],
   "patterns": [
    "^Your \\d+ .+ glow blue for a moment\\.$"
-  ]
- },
- "scroll of fire": {
-  "after_use": [
-   0
-  ],
-  "hits": [
-   3
-  ],
-  "patterns": [
-   "^One of your scrolls of identify catches fire and burns!$"
   ]
  },
  "scroll of food detection": {
@@ -402,17 +456,23 @@
   "after_use": [
    1,
    1,
+   1,
+   1,
    1
   ],
   "hits": [
-   18,
-   6,
-   6
+   38,
+   14,
+   12,
+   7,
+   5
   ],
   "patterns": [
    "^The bolt of cold hits you!$",
    "^The bolt of cold bounces!$",
-   "^You don't feel cold\\.$"
+   "^You don't feel cold\\.$",
+   "^Your .+ potion freezes and shatters!$",
+   "^One of your .+ potions freezes and shatters!$"
   ]
  },
  "wand of digging": {
@@ -420,44 +480,68 @@
    0,
    0,
    0,
+   1,
+   0,
+   1,
    0
   ],
   "hits": [
-   81,
-   72,
-   3,
+   225,
+   122,
+   114,
+   22,
+   11,
+   5,
    3
   ],
   "patterns": [
+   "^The .+ falls through\\.\\.\\.$",
    "^The .+ has made a hole in the ground\\.$",
    "^The .+ has made a hole in the floor\\.$",
-   "^The .+ falls through\\.\\.\\.$",
+   "^There's a gaping hole under you!$",
+   "^The .+ dives through\\.\\.\\.$",
+   "^The adjacent object falls through the hole\\.$",
    "^The wall glows then fades\\.$"
   ]
  },
  "wand of fire": {
   "after_use": [
    1,
-   0
+   1,
+   1,
+   0,
+   1,
+   1
   ],
   "hits": [
-   17,
+   33,
+   8,
+   7,
+   7,
+   5,
    5
   ],
   "patterns": [
    "^The bolt of fire hits you!$",
-   "^The bolt of fire hits the .+!$"
+   "^The bolt of fire bounces!$",
+   "^Your cloak smoulders!$",
+   "^The bolt of fire hits the .+!$",
+   "^Your wrapping smoulders!$",
+   "^Your gloves smoulder!$"
   ]
  },
  "wand of lightning": {
   "after_use": [
+   1,
    1
   ],
   "hits": [
-   15
+   31,
+   27
   ],
   "patterns": [
-   "^The bolt of lightning hits you!$"
+   "^The bolt of lightning hits you!$",
+   "^You are blinded by the flash!$"
   ]
  },
  "wand of magic missile": {
@@ -465,30 +549,42 @@
    1,
    1,
    1,
+   1,
+   1,
+   1,
    1
   ],
   "hits": [
-   110,
-   46,
+   268,
+   98,
+   38,
+   35,
+   26,
    14,
-   9
+   6
   ],
   "patterns": [
    "^The magic missile hits you!$",
    "^The magic missile bounces!$",
+   "^The magic missile hits the .+!$",
+   "^The .+ is killed by the magic missile!$",
    "^The magic missile whizzes by you!$",
-   "^The .+ is killed by the magic missile!$"
+   "^The missiles bounce off!$",
+   "^The magic missile hits it\\.$"
   ]
  },
  "wand of make invisible": {
   "after_use": [
+   1,
    1
   ],
   "hits": [
-   22
+   48,
+   5
   ],
   "patterns": [
-   "^Suddenly you cannot see the .+\\.$"
+   "^Suddenly you cannot see the .+\\.$",
+   "^The .+'s body takes on a strange transparency\\.$"
   ]
  },
  "wand of polymorph": {
@@ -496,7 +592,7 @@
    0
   ],
   "hits": [
-   3
+   5
   ],
   "patterns": [
    "^You feel shuddering vibrations\\.$"
@@ -515,26 +611,36 @@
  },
  "wand of sleep": {
   "after_use": [
+   1,
+   1,
    1
   ],
   "hits": [
-   20
+   34,
+   15,
+   11
   ],
   "patterns": [
-   "^The sleep ray hits you!$"
+   "^The sleep ray hits you!$",
+   "^The sleep ray bounces!$",
+   "^You don't feel sleepy\\.$"
   ]
  },
  "wand of striking": {
   "after_use": [
    1,
    1,
+   1,
    0,
+   1,
    1,
    0
   ],
   "hits": [
-   85,
-   42,
+   163,
+   98,
+   36,
+   15,
    8,
    6,
    6
@@ -542,8 +648,10 @@
   "patterns": [
    "^The wand hits you!$",
    "^The wand misses you\\.$",
+   "^The wand hits the .+!$",
    "^The wand misses the .+\\.$",
    "^Boing!$",
+   "^Splat!$",
    "^\"How dare you break my door\\?\"$"
   ]
  },
@@ -557,8 +665,8 @@
    3
   ],
   "patterns": [
-   "^The .+ is resurrected!$",
-   "^The .+ .+ glows iridescently\\.$"
+   "^The .+ .+ glows iridescently\\.$",
+   "^The .+ is resurrected!$"
   ]
  }
 }

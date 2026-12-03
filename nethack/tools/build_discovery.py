@@ -2,7 +2,8 @@
 # build_discovery.py GROUNDTRUTH_DIR [OUT.json]: the messages that mark a type discovered, learned from engine replays with exact
 # truth (groundtruth/corpus.py: PHDATA/groundtruth_rules, logs 60-1559 of the trained-agent corpus, apart from the 200 the
 # scoreboard measures, logs 0-59 and 1560-1699). A discovery is a type new in the hero's truth (ph_hero_dump's disco lines) at the end of a turn; the
-# messages the tracker read in that turn and the one before are its candidates, in the tracker's own splitting
+# messages the tracker read in that turn and the one before are its candidates (the truth is written at each turn the hero
+# acts in: after turns a paralysed or sleeping hero had no key in, every message since the truth before), in the tracker's own splitting
 # (tracker/binding.py split_parts), with numbers, monster names and unidentified appearances generalised. A message becomes a
 # rule for a type when it was shown at least three times as that type was discovered and otherwise only where the type was
 # already known, allowing one showing in ten that fits neither (the turn a message belongs to is read off the status line,
@@ -76,7 +77,8 @@ def regex(m):
 
 
 def one(dd):
-    """(events [(turn, otyp)], known {turn: set}, messages {turn: [templated]}) of one replay; the first two turns' knowledge is the start's"""
+    """(events [(turn, otyp, turn of the truth before)], known {turn: set}, messages {turn: [templated]}) of one replay; the
+    first two turns' knowledge is the start's"""
     blocks, cur, disco = [], None, set()
     for ln in gzip.open(dd + '/truth.txt.gz', 'rt'):
         if ln.startswith('K '):
@@ -87,11 +89,11 @@ def one(dd):
             disco.add(int(ln.split()[1]))
     if cur is not None:
         blocks.append((cur, disco))
-    events, prev, known = [], set(), {}
+    events, prev, known, t0 = [], set(), {}, 0
     for t, d in blocks:
         if blocks and t > blocks[0][0] + 1:
-            events += [(t, o) for o in d - prev]
-        known[t], prev = d, d
+            events += [(t, o, t0) for o in d - prev]
+        known[t], prev, t0 = d, d, t
     g = binding.process(glob.glob(dd + '/*.ttyrec.bz2')[0])
     msgs, used, named, hero = collections.defaultdict(set), collections.defaultdict(set), collections.defaultdict(set), set()
     last = max(known) if known else 0  # the last turn's own discoveries are never dumped (replay.c stops at the game's end)
@@ -130,9 +132,10 @@ def main(gdir, out):
     newhits = collections.defaultdict(collections.Counter)
     hero = set().union(*(h for *_, h in games))
     for events, known, msgs, used, named, _ in games:
-        new = collections.defaultdict(set)   # messages at t or t-1 explain a discovery at t
-        for t, o in events:
-            new[t].add(o); new[t - 1].add(o)
+        new = collections.defaultdict(set)   # messages since the truth before explain a discovery at t
+        for t, o, t0 in events:
+            for x in range(min(t0, t - 1), t + 1):
+                new[x].add(o)
         turns = sorted(known)
         for t, ms in msgs.items():
             k = known.get(t) or known.get(max((x for x in turns if x <= t), default=turns[0]), set())
@@ -167,7 +170,7 @@ def main(gdir, out):
            for name, v in sorted(rules.items())}
     json.dump(res, open(out, 'w'), indent=1, sort_keys=True)
     total = sum(len(ev) for ev, *_ in games)
-    covered = sum(1 for ev, known, msgs, *_ in games for t, o in ev if o in OBJ and any(m in (msgs.get(t, set()) | msgs.get(t - 1, set())) for m, _, _, _ in rules.get(full_name(OBJ[o]), ())))
+    covered = sum(1 for ev, known, msgs, *_ in games for t, o, t0 in ev if o in OBJ and any(m in msgs.get(x, ()) for x in range(min(t0, t - 1), t + 1) for m, _, _, _ in rules.get(full_name(OBJ[o]), ())))
     print(f'{len(games)} games, {total} discoveries after the start, {covered} with a rule message ({100 * covered / max(1, total):.1f}%); {len(res)} types, {sum(len(v["patterns"]) for v in res.values())} patterns')
     return res, games
 

@@ -313,7 +313,9 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   `"lycanthropy": SPECIES` (`true` while no message named one) in `props`. The ledger (`lg_piety`) carries it through
   prayers as the step's `lycn`: a prayer that can succeed (timeout <= 200, no anger, record and Luck not negative, pray.c
   can_pray) cures it, since its "You feel purified." is behind the agents' ESC (groundtruth_rules: 101 of 111 such prayers
-  cured it, none of the others). Eating a were corpse gives it silently: left to the data.
+  cured it, none of the others), unless the god's anger answers it (pray.c prayer_done: only pleased fixes a trouble).
+  Eating up a were's corpse or tin gives that were's, silently ("You finish eating the werejackal corpse.", "You consume
+  ... werejackal."; eat.c cpostfx: only the human forms leave a corpse, monst.c), unless hallucinating.
 
 ### 2.4 The conducts (`u.uconduct`)
 

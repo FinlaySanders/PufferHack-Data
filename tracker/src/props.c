@@ -535,6 +535,11 @@ void props_watch(Tracker *tr, S text) {
     if (rx_match(&RX_props_FUMBLE, text, 0, &c)) fumbled(tr);
     if (rx_match(&RX_props_EDIBLE, text, 0, &c)) intr(tr, sc("edibility"), SRC_OUTSIDE, 1);
     else if (rx_search(&RX_props_INEDIBLE, text, 0, &c)) intr(tr, sc("edibility"), SRC_OUTSIDE, 0);
+    /* eat.c cpostfx: PM_HUMAN_WERE*, the only were forms that leave a corpse (monst.c G_NOCORPSE); a hallucinated name is any */
+    if (rx_match(&RX_props_WERE_EATEN, text, 0, &c) && timed_at(P, sc("halluc")) < 0) {
+        P->lycanthropy = 1; P->lycn = sdup(&tr->A, rx_group(text, &c, 1));
+        lk_obs_what(tr, "lycn", P->lycn);
+    }
     if (!rx_search(&RX_props_WERE, text, 0, &c)) return;
     P->were = sdup(&tr->A, rx_group(text, &c, 1)); P->were_turn = tr->turn;
     if (P->lycanthropy && startsc(text, "You turn into ")) { P->lycn = P->were; lk_obs_what(tr, "lycn", P->lycn); }  /* were.c you_were: the hero's own species */

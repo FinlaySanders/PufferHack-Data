@@ -268,6 +268,7 @@ extern const Rx RX_conduct_READ_ITEM;
 extern const Rx RX_conduct_WRITE;
 extern const Rx RX_conduct_WRITE_UNKNOWN;
 extern const Rx RX_props_WERE;
+extern const Rx RX_props_WERE_EATEN;
 extern const Rx RX_props_UNBLESSED;
 extern const Rx RX_props_PRIEST_KILL;
 extern const Rx RX_props_EDIBLE;

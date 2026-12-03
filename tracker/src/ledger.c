@@ -597,7 +597,8 @@ static int malign_of(const MonDiff *d, int asgn, int peaceful) {
    The cap closes the bounds again as kills raise both to it; 'known' is lo == hi. The prayer timeout, the god's
    anger and crowning as before. Lycanthropy ('lycn' with the species, 'lycn_off') is carried along: a prayer that can succeed
    (timeout <= 200 for a major trouble, no anger, record and Luck not negative: pray.c can_pray) cures it, as its "You feel
-   purified." is behind the agents' ESC (groundtruth_rules: 101 of 111 such prayers cured it, none of the others). */
+   purified." is behind the agents' ESC (groundtruth_rules: 101 of 111 such prayers cured it, none of the others), unless
+   the god's anger answers it (pray.c prayer_done: only pleased fixes a trouble). */
 static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, const int64_t *prec, uint8_t *pk, const At *at, int n, PietyAt *out) {
     int chaotic = al && !strcmp(al, "Cha"), asgn = al ? (!strcmp(al, "Law") ? 1 : chaotic ? -1 : 0) : 0;
     Jv *rd = readings(a, obs);
@@ -611,7 +612,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
     if (np && prec) luck(a, obs, rows, al, prec, NULL, pat, np, 0, NULL, pl);  /* Luck when each prayer began: after the frames before its own */
     int64_t *recs = aalloc(a, (2 * np + 2) * sizeof *recs);  /* the record and the anger as each prayer began */
     int pass = prec ? 2 : 1;
-    S lycn = {0};
+    S lycn = {0}, lycn_pray = {0};  /* lycn_pray: what the last prayer took as cured */
     int m = 0;
     Ev *ev = aalloc(a, (rd->n + n + 1) * sizeof *ev);
     for (int i = 0; i < rd->n; i++) ev[m++] = (Ev){ev_s(rd->v[i]), ev_turn(rd->v[i]), ev_f(rd->v[i]), P_OBS, i, rd->v[i]};
@@ -765,7 +766,8 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             int lk_ok = pq < np ? !pl[pq].ok || pl[pq].uluck >= 0 : 1;
             if (pq < np) { recs[2 * pq] = rec; recs[2 * pq + 1] = anger; }
             pq++;
-            if (lycn.p && T <= 200 && !anger && rec >= 0 && lk_ok) lycn = (S){0};
+            lycn_pray = lycn.p && T <= 200 && !anger && rec >= 0 && lk_ok ? lycn : (S){0};
+            if (lycn_pray.p) lycn = (S){0};
             has_pray = 1; prev_pray = pray_t; pray_t = turn; pray_T = T; pray_lk = lk_ok; pray_drawn = drawn;
         }
         else if (seqc(k, "pray_ok")) { /* an outcome inferred (hidden) leaves the timeout: the truth is a draw (rnz(350)) the fixed value matches less often than the run-out does */
@@ -788,6 +790,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                 if (sure) { alo += soon; ahi += soon; } else ahi++;
             }
             if (seqc(k, "angry")) T = SMITE; /* inferred (pray_end): the timeout stays, as for a hidden pray_ok */
+            if (seqc(k, "angry") && has_pray && turn - pray_t <= 8 && lycn_pray.p) lycn = lycn_pray;  /* pray.c: only pleased fixes troubles */
             has_pray = 0; devout = 0; drawn = 1;
         }
         else if (seqc(k, "reject") || seqc(k, "own_race")) { if (!anger) anger = 1; alo = imax(alo, 1); ahi = imax(ahi, 1); devout = 0; }

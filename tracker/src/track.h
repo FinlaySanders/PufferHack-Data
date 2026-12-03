@@ -73,7 +73,7 @@ typedef struct { int on, f_set; int64_t f, ac0; uint8_t cands[56]; int ncands, w
 typedef struct { Strs **in; uint8_t *partial; TItem *it; int *into, *cid; } Cont;
 
 typedef struct { int on, page, npages, sub; S title; const char *kind; int16_t start[256]; uint8_t start_has[256]; int64_t f; } WinCont;
-typedef struct { int on, has_open; CRef c; int64_t f, open; } CtxCont;
+typedef struct { int on, has_open; CRef c; int64_t f, open, turn; } CtxCont;  /* turn: when it opened */
 typedef struct { int pg, sel, done; uint8_t l; S text; } LootRow;  /* sel 2: a count was typed */
 typedef struct { int on, put, open, confirmed, more, stop; CRef c; int64_t turn; VEC(LootRow) rows; } LootSel;
 typedef struct { int pg, cls; S text; } TakeRow;

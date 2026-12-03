@@ -289,7 +289,7 @@ static void take_out(Tracker *tr, Win *w, S title, Item **items, int n) {
         for (int i = 0; i < tr->nalts; i++) if (inv_get(tr, tr->alts[i])) cands[nc++] = tr->alts[i];
         c.l = pick_container(tr, cands, nc, c.l, title, items, n, w);
     }
-    tr->container = (CtxCont){1, 1, c, tr->f, opened};  /* the menu stays up while the player picks */
+    tr->container = (CtxCont){1, 1, c, tr->f, opened, tr->turn};  /* the menu stays up while the player picks */
     cont(tr, c, &o);
     Strs *old = *o.in;
     if (has(title, "type of objects")) {
@@ -466,8 +466,8 @@ void on_window(Tracker *tr, Win *w0) {
             CRef c = container_ref(tr, rx_group(title, &cp, 1), !startsc(title, "Do what with "));
             CtxCont *cc = &tr->container;
             if (!cc->on || !cref_eq(&cc->c, &c) || !cc->has_open || !(0 <= tr->f - cc->f && tr->f - cc->f <= 10))
-                *cc = (CtxCont){1, 1, c, tr->f, tr->f};
-            else *cc = (CtxCont){1, 1, c, tr->f, cc->open};
+                *cc = (CtxCont){1, 1, c, tr->f, tr->f, tr->turn};
+            else *cc = (CtxCont){1, 1, c, tr->f, cc->open, tr->turn};
             Cont o;
             if (c.kind && has(title, " is ") && cont(tr, c, &o) && !(*o.in && !(*o.in)->n)) {
                 *o.in = strs_new(&tr->A); *o.partial = 0;
@@ -478,6 +478,7 @@ void on_window(Tracker *tr, Win *w0) {
     if ((kind_is(kind, "take_out") || kind_is(kind, "put_in")) && has(title, "what type of objects?")) tr->take_view.type_menus = 1;
     int loot = (kind_is(kind, "take_out") && seqc(title, "Take out what?")) || (kind_is(kind, "put_in") && seqc(title, "Put in what?"));
     if (tr->loot.on && !(loot && tr->loot.open)) loot_settle(tr, tr->turn > tr->loot.turn);
+    if (kind_is(kind, "pickup")) tr->container.on = 0;  /* picking up from the floor: another command */
     if (kind_is(kind, "take_out")) take_out(tr, w, title, items, n);
     if (loot) loot_menu(tr, w, items, n, kind_is(kind, "put_in"));
     if (kind_is(kind, "inventory") || kind_is(kind, "select") || kind_is(kind, "identify") || kind_is(kind, "drop") ||

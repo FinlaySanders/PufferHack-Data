@@ -178,12 +178,26 @@ static int lifted_load(Tracker *tr, Msg *m, TItem *it, int pre, S text) {
     return same && pp.n && tr->pb1;
 }
 
+/* the items a container command takes out are listed within the turn it takes (pickup.c out_container; the status
+ * line may show the next turn by the frame they are seen in); a line later, such as gold picked up walking on, is not
+ * one of them */
+static int same_turn(Tracker *tr) { return tr->turn < 0 || tr->container.turn < 0 || tr->turn <= tr->container.turn + 1; }
+
 H(h_prinv) {
     static const char *const ADJUST[] = {"Moving:", "Splitting:", "Merging:", "Swapping:", "Splitting and merging:", "Collecting", NULL};
     static const char *const DISPLAY_VERBS[] = {"wield", "ready", "put on", "adjust", "identify", "rub", "call", "name", NULL};
     S prefix = G(RX_state_PRINV__prefix), text = G(RX_state_PRINV__item);
     int l = G(RX_state_PRINV__letter).p[0], pre = prefix.p && prefix.n;
-    if (l == '$') return;
+    if (l == '$') {  /* gold taken out prints its line too (pickup.c out_container); the status line counts the purse */
+        CtxCont *cc = &tr->container;
+        Name gd;
+        dn_parse(&tr->T, text, &gd);
+        if (cc->on && cc->c.kind && tr->f - cc->f <= 6 && same_turn(tr) && (!pre || has(prefix, "removing")) && contents_remove(tr, cc->c, &gd)) {
+            cc->f = tr->f;
+            loot_mark(tr, 0, &gd, m);
+        }
+        return;
+    }
     TItem *it = mk_item(tr, l, text, K_LINE, 0, 0, NONE);
     Sel *s = tr->sel;
     if (pre && in_list(prefix, ADJUST)) { adjust(tr, prefix, l, it, m); return; }
@@ -207,7 +221,7 @@ H(h_prinv) {
             (rx_match(&RX_state_HANDLERS_64_0_0, p->text, 0, &c) || rx_match(&RX_state_HANDLERS_68_1_0, p->text, 0, &c));
     }
     /* a take-out prints a prefix when it burdens the hero (pickup.c out_container) */
-    if (cc->on && cc->c.kind && tr->f - cc->f <= 6 && (!pre || has(prefix, "removing")) && !identifying &&
+    if (cc->on && cc->c.kind && tr->f - cc->f <= 6 && same_turn(tr) && (!pre || has(prefix, "removing")) && !identifying &&
         contents_remove(tr, cc->c, it->d)) {
         cc->f = tr->f;  /* the next item taken out prints a few frames on */
         loot_mark(tr, 0, it->d, m);
@@ -435,7 +449,7 @@ H(h_put_in) {
 }
 
 /* 'Do what with your X?' (pickup.c use_container) / 'You open your X...': take-outs that follow come from X */
-H(h_container_ctx) { tr->container = (CtxCont){1, 0, container_ref(tr, G(1), -1), tr->f, 0}; }
+H(h_container_ctx) { tr->container = (CtxCont){1, 0, container_ref(tr, G(1), -1), tr->f, 0, tr->turn}; }
 
 H(h_container_empty) {
     CtxCont *cc = &tr->container;

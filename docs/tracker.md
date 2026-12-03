@@ -593,8 +593,9 @@ health.
   from eating) are missed until a listing or the dump.
 - **Container contents** are tracked from put-in and take-out messages and "Contents of" windows, and are often
   partial; the dump's container blocks are the end truth. A take-out that burdens the hero carries the prefix "You
-  have a little/much trouble removing" (pickup.c out_container). Item lines are take-outs only while the container
-  is open: not during an identification, nor after a getobj prompt of another command (apply and stash aside). A put-in joins a like stack inside only for a type
+  have a little/much trouble removing" (pickup.c out_container). Item lines (gold's `$ - N gold pieces.` too) are
+  take-outs only while the container is open: within the turn after it opened, not during an identification, nor
+  after a pick-up menu or a getobj prompt of another command (apply and stash aside). A put-in joins a like stack inside only for a type
   that stacks at all (objects.c oc_merge; invent.c mergable): amulets, rings, wands, armor and spellbooks never do.
   An #adjust swap carries a container's list to its new letter. With menustyle full a take-out list of several classes
   follows a type menu (pickup.c menu_loot; query_category skips only a single category), so when that menu was not

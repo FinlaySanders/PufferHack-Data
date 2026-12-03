@@ -1496,7 +1496,7 @@ enum { C_T, C_REC, C_TURN, C_TURN_SEEN, C_STATUS_OK, C_WIN, C_MORE, C_KIND, NCOL
 
 typedef struct {
     int rows, cols, curses, has_lay, has_srows, sr0, sr1, sc0, sc1, has_key, nkey, st_cut, more_now, started, ended;
-    int snapshots, cap_overflow, meta_first, has_panel, npanel, has_pc;
+    int snapshots, cap_overflow, meta_first, has_panel, npanel, has_pc, shy, shx, sdepth;
     Levels *lv;
     Layout lay;
     Boxes popups;
@@ -1513,6 +1513,7 @@ typedef struct {
     VEC(Panel) panels;
     VEC(Event) events;
     VEC(StEnt) status;
+    VEC(Scene) scenes;
     Arena A, T;
 } FP;
 
@@ -1823,11 +1824,31 @@ static void level_frame(FP *p, int64_t fi, Scr *s, int is_curses, Win *win, Stat
     map_unref(mp);
 }
 
+/* the frame's Scene: the map rows r0..r1-1, cols c0..c1-1 (none when a window covers the map) */
+static void scene_push(FP *p, Scr *s, int r0, int r1, int c0, int c1, Status *st) {
+    if (st && HAS(st, K_DEPTH)) p->sdepth = (int)st->v[K_DEPTH];
+    Scene sn = {(int32_t)p->turn, -1, -1, -1, -1, (int16_t)p->sdepth, {0}};
+    if (s && s->cur && r1 > r0) {
+        int cy = s->cur[0], cx = s->cur[1];
+        if (cy >= r0 && cy < r1 && cx >= c0 && cx < c1 && cell(s, cy, cx) == '@' && !dec(s, cy, cx)) { sn.hy = cy; sn.hx = cx; p->shy = cy; p->shx = cx; }
+        if (p->shy >= 0) {
+            sn.cy = p->shy; sn.cx = p->shx;
+            for (int dr = -3; dr <= 3; dr++)
+                for (int dc = -3; dc <= 3; dc++) {
+                    int r = p->shy + dr, c = p->shx + dc;
+                    if (r >= r0 && r < r1 && c >= c0 && c < c1) sn.c[(dr + 3) * 7 + dc + 3] = dec(s, r, c) ? '|' : cell(s, r, c);
+                }
+        }
+    }
+    PUSH(p->scenes, sn);
+}
+
 static void fp_frame(FP *p, int64_t fi, int64_t t, int64_t rec, Scr *s) {
-    if (p->ended) { fp_append(p, t, rec, NULL, 0, -1); return; }
+    if (p->ended) { scene_push(p, NULL, 0, 0, 0, 0, NULL); fp_append(p, t, rec, NULL, 0, -1); return; }
     if ((s->ev & EV_ALT_OFF) && p->started) {
         p->ended = 1;
         PUSH(p->events, ((Event){fi, 0, 0, {NOBOX, NOBOX, NOBOX, NOBOX}}));
+        scene_push(p, NULL, 0, 0, 0, 0, NULL);
         fp_append(p, t, rec, NULL, 0, -1);
         return;
     }
@@ -1881,6 +1902,14 @@ static void fp_frame(FP *p, int64_t fi, int64_t t, int64_t rec, Scr *s) {
         PUSH(p->status, ((StEnt){fi, st, partial}));
         p->last_status = st;
     }
+    Status *sst = partial ? NULL : st;
+    if (is_curses) {
+        int cov = !p->has_lay || !isbox(p->lay.map);
+        for (int i = 0; !cov && i < p->popups.n; i++) cov = overlap(p->popups.v[i], p->lay.map);
+        if (cov) scene_push(p, NULL, 0, 0, 0, 0, sst);
+        else scene_push(p, s, p->lay.map.t + 1, p->lay.map.b, p->lay.map.l + 1, p->lay.map.r, sst);
+    } else if (win || p->rows < 23 || !p->started) scene_push(p, NULL, 0, 0, 0, 0, sst);
+    else scene_push(p, s, 1, 22, 0, p->cols < 80 ? p->cols : 80, sst);
     fp_append(p, t, rec, st, partial, wid);
 }
 
@@ -2018,12 +2047,13 @@ static void fp_game(FP *p, Game *g) {
     g->wins = p->windows.v; g->nwins = p->windows.n;
     g->panels = p->panels.v; g->npanels = p->panels.n;
     g->status = p->status.v; g->nstatus = p->status.n;
+    g->scenes = p->scenes.v;
     g->A = p->A;
 }
 
 static void fp_free(FP *p) {
     for (int i = 0; i < NCOL; i++) free(p->col[i].v);
-    free(p->popups.v); free(p->msgs.v); free(p->windows.v); free(p->panels.v); free(p->events.v); free(p->status.v);
+    free(p->popups.v); free(p->msgs.v); free(p->windows.v); free(p->panels.v); free(p->events.v); free(p->status.v); free(p->scenes.v);
     free(p->tty.page.parts.v); free(p->cur.prevbuf); free(p->cur.prev);
     afree(&p->A); afree(&p->T);
 }
@@ -2123,7 +2153,7 @@ static CtOut *process(const uint8_t *buf, int64_t n, int64_t max_frames, int cap
         if (k == 0) break;
         if (!p) {
             p = calloc(1, sizeof(FP));
-            p->rows = R; p->cols = C; p->lv = lv; p->curses = -1; p->st_cut = -1; p->turn = -1;
+            p->rows = R; p->cols = C; p->lv = lv; p->curses = -1; p->st_cut = -1; p->turn = -1; p->shy = p->shx = p->sdepth = -1;
             p->tty.out = p->cur.out = &p->msgs;
             p->tty.A = p->cur.A = &p->A; p->tty.T = p->cur.T = &p->T;
             p->cur.last = -1;

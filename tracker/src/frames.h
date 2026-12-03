@@ -32,6 +32,9 @@ typedef struct {
 extern const char *const COND_NAMES[13];
 
 typedef struct { int64_t f, turn; int type; Layout lay; } Event;  /* 0 end, 1 layout, 2 restore, 3 new_game */
+/* one per frame: the hero's cell when the cursor sat on the '@' in the map (else -1), and the 7x7 of map cells around
+   the last such cell (cy, cx; 0 outside the map, a DEC wall as '|'), with the turn and depth shown then */
+typedef struct { int32_t turn; int16_t hy, hx, cy, cx, depth; uint8_t c[49]; } Scene;
 typedef struct { int64_t f, turn; Item *items; int n, full, width; } Panel;
 typedef struct { int64_t f; Status *st; int partial; } StEnt;
 
@@ -44,6 +47,7 @@ typedef struct {
     Panel *panels;
     StEnt *status;
     Event **events;           /* by frame */
+    Scene *scenes;            /* per frame */
     int nmsgs, nwins, npanels, nstatus, nevents;
     Arena A;                  /* owns every string above; the receiver may take it (and zero it here) to keep them */
 } Game;

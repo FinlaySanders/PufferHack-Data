@@ -182,6 +182,12 @@ void resfx(Tracker *tr, TItem *o) {
     o->t = dn_render(&tr->A, d, 1);
 }
 
+static int kit_lamp_letter(S role) {
+    static const struct { const char *role; int l; } T[] = {{"Archeologist", 'i'}, {"Barbarian", 'e'}, {"Healer", 'k'}, {"Priest", 'i'}, {"Valkyrie", 'e'}};
+    for (int i = 0; i < 5; i++) if (seqc(role, T[i].role)) return T[i].l;
+    return 0;
+}
+
 void set_item(Tracker *tr, TItem *it, S why) {
     int l = it->l, kit = seqc(why, "kit") || seqc(why, "status");
     TItem *old = inv_get(tr, l);
@@ -203,8 +209,9 @@ void set_item(Tracker *tr, TItem *it, S why) {
         S b = dn_singular(&tr->T, it->d->base);
         const Obj *x = dn_obj_lookup(&tr->T, b);
         if (x && x->desc && x->full && !dn_is_desc(b)) known_type(tr, sc(x->full));
-        /* u_init.c: a Barbarian's kit has an oil lamp one time in six, at letter e, and it pre-identifies oil */
-        if (seqc(b, "oil lamp") && l == 'e' && seqc(tr->hero.role, "Barbarian")) known_type(tr, sc("potion of oil"));
+        /* u_init.c ini_inv: a kit oil lamp pre-identifies oil; it takes the letter after the role's kit (Archeologist 1 in 4 at i,
+           Barbarian and Valkyrie 1 in 6 at e, Priest 1 in 10 at i, Healer 1 in 25 at k) */
+        if (seqc(b, "oil lamp") && (kit || l == kit_lamp_letter(tr->hero.role) || (tr->turn >= 0 && tr->turn <= 10))) known_type(tr, sc("potion of oil"));
     }
     for (int i = 0; i < it->nw; i++) {
         int w = it->w[i];

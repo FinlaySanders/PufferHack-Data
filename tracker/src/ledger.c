@@ -921,6 +921,7 @@ static const MonClass *mon(S name) {
     for (int i = 0; i < NMON; i++) if (seqc(name, MON_CLASS[i].name)) return &MON_CLASS[i];
     return NULL;
 }
+int mon_sym(S name) { const MonClass *m = mon(name); return m ? m->sym : 0; }
 
 typedef struct { int64_t s, turn; int cls; S name; const MonClass *mon; } GenoEv;
 struct Geno { GenoEv *v; int n; };

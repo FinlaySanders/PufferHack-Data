@@ -57,6 +57,7 @@ int armor_ac(Tracker *tr, TItem *it) {
 }
 
 void set_sel(Tracker *tr, S verb, const uint8_t *cands, int n, int64_t f, int ans) {
+    if (tr->sel) map_sel_done(tr, tr->sel);
     Sel *s = tr->sel = aalloc(&tr->A, sizeof *s);
     memset(s, 0, sizeof *s);
     s->answered = -1;

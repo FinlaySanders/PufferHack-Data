@@ -152,10 +152,26 @@ candidates flagged `u`; a later full or class-complete list settles it.
     not; "Suddenly you cannot see the leprechaun." after a wand is make invisible, after a potion is invisibility),
     and the look learns the type. The hero's own use says the same as a spell would, so those messages stay with the
     prompt-gated rules.
+  - What the map shows (`scene.c`): the frame layer keeps a `Scene` per frame (the hero's cell when the cursor sat on
+    the '@', the 7x7 of map cells around the last such cell, the turn and depth shown). A monster reading an
+    unidentified scroll in view ("The gnome lord reads a scroll labeled ZELGO MER!", its class letter the one such
+    letter within 2 of the hero before the message) that is gone from its cell and its surroundings in the message's
+    frame read teleportation (muse.c mon_tele: no message); one still there with a new monster glyph within 2 read
+    create monster, unless the next message is the "Call a scroll ..." prompt (read.c docall: no created monster was
+    seen). One zapping itself with an unidentified wand and vanishing used teleportation, unless the next message
+    talks of "it" (make invisible, whose "Suddenly you cannot see" the ESC hid); one zapping such a wand and leaving a
+    '^' where it stood by the hero's next move used digging ("has made a hole" hidden). The hero reading an
+    unidentified scroll and standing 4 or more cells away on the same level by the next turn, with no Call prompt in
+    between, read teleportation (teleport.c teleds learns the scroll when the jump is far); when the prompt's letter
+    is unknown the type is known and the look follows the choice, as ident.c does. Designed on the 400 held-out
+    replays: 94/94 monster reads that vanished, 54/55 that got company, 24/27 self-zaps, 24/24 holes, 21/22 hero reads
+    were the truth's new discovery; a type already known never changes look. Not inferred (too often wrong there): a
+    monster's create monster wand (other monsters walk up during fights), the hero's create monster scroll or wand
+    (the agents cancel prompts), the hero's digging (dug cells beyond its sight stay dark).
   A carried item showing its own name is a type the hero knows (objnam.c xname), kept as a name -> name entry of the
-  discoveries, and a Barbarian's kit oil lamp (letter e, one game in six) pre-identifies oil as u_init.c does. What is
-  still missed: a monster reading teleportation or create monster (the map shows it, no message does), and effects an
-  agent's ESC at --More-- hid.
+  discoveries, and a kit oil lamp (u_init.c ini_inv: Archeologist 1 in 4 at letter i, Barbarian and Valkyrie 1 in 6
+  at e, Priest 1 in 10 at i, Healer 1 in 25 at k, the letter after the role's kit) pre-identifies oil. What is still
+  missed: effects an agent's ESC at --More-- hid.
 
 ### 2.3 Properties, spells and skills (`props.c`, `luck.c`)
 

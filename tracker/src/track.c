@@ -180,6 +180,7 @@ static void on_message(Tracker *tr, Msg *m, int i) {
         return;
     }
     if (tr->ended != NONE) return;
+    map_resolve(tr, t);
     props_watch(tr, t);
     if (tr->ac_watch.on) check_ac(tr);
     if (tr->floor_offer.on && tr->floor_offer.m != m) floor_answer(tr, t);
@@ -193,7 +194,8 @@ static void on_message(Tracker *tr, Msg *m, int i) {
                 if (tr->wear_last.on && seq(tr->wear_last.verb, s->verb)) tr->wear_last.answered = 1;
                 after_answer(tr, m);
             }
-        } else if (rx_match(&RX_state_NEW_COMMAND, t, 0, &c)) s->stale = 1;  /* another command began: no later message belongs to this selection */
+        } else if (rx_match(&RX_state_NEW_COMMAND, t, 0, &c)) { map_sel_done(tr, s); s->stale = 1; }  /* another command began: no later message belongs to this selection */
+        else if (tr->turn > s->turn + 1) map_sel_done(tr, s);
     }
     lk_observe(tr, t);
     pi_observe(tr, t);
@@ -206,7 +208,7 @@ static void on_message(Tracker *tr, Msg *m, int i) {
         tr->sel->answered = 1; tr->sel->how = sc("quiver");
         return;
     }
-    if (!(tr->sel && ident_check(tr, t))) discovery_check(tr, t);
+    if (!(tr->sel && ident_check(tr, t)) && !discovery_check(tr, t)) map_use_check(tr, t);
     if ((m->prompt || endsc(t, "]") || rx_match(&RX_state_GETOBJ, t, 0, &c)) && prompt(tr, m, t)) return;
     if (rules_apply(tr, t, m) || cops_apply(tr, t)) return;
     props_message(tr, t, m);
@@ -448,6 +450,7 @@ static void session(void *ud, Game *g) {
         bstr(&k->lvmsgs, g->msgs[i]->text); bs(&k->lvmsgs, "]");
     }
     tr->msgs = g->msgs; tr->nmsgs = g->nmsgs;
+    tr->scenes = g->scenes; tr->nscenes = g->nframes;
     lk_session(tr, k->si);
 
     int n = 0, nev = g->nmsgs + g->nwins + g->npanels + g->nstatus + g->nevents;
@@ -501,6 +504,9 @@ static void session(void *ud, Game *g) {
         }
     }
     if (k->nprobe && last_f >= 0) probe_range(k, last_f, nfr - 1 > last_f ? nfr - 1 : last_f);
+    map_resolve(tr, (S){0});
+    if (tr->sel) map_sel_done(tr, tr->sel);
+    tr->scenes = NULL; tr->nscenes = 0;
     if (has_cur && cur_turn >= 0 && nfr) emit(k, nfr - 1, cur_turn);
     else if (no_clock && last_f >= 0 && tr->stats.any) emit_untimed(k, last_f);
     free(ev);

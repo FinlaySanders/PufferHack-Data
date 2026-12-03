@@ -306,3 +306,27 @@ def test_vomiting_and_wounded_legs_timed_by_their_messages():
                        (b'You see here a newt corpse.', {'turn': 100})]))
     seen = [(r['turn'], r['props']['p'].get('wounded_legs')) for r in tl.rows if 'props' in r]
     assert (10, ['timed']) in seen and (100, None) in seen and not any(v is None for t, v in seen if 10 < t <= 80), seen
+
+
+def test_discoveries_the_map_shows():
+    # scene.c: a monster reading an unidentified scroll in view vanishes (teleportation) or gets company (create monster, unless
+    # a Call prompt says no created monster was seen); the hero reading one lands far away (teleportation)
+    def page(t, msg, turn, draw):
+        return (t, b'\x1b[H' + msg + b'\x1b[K' + status(turn) + draw + b'\x1b[11;41H')
+    def run(pages):
+        welcome = b'Hello Agent, welcome to NetHack!  You are a lawful female human Valkyrie.'
+        return c.track(ttyrec([(0.0, b'\x1b[2J\x1b[H' + welcome + status(1))] + pages + [(10.0, b'\x1b[24;79H')])).tracker.disco
+    see = b'You see here a newt corpse.'
+    d = run([page(1.0, see, 2, b'\x1b[11;41H@G'), page(2.0, b'The gnome lord reads a scroll labeled ZELGO MER!', 3, b'\x1b[11;42H.'),
+             page(3.0, see, 4, b'')])
+    assert d.get('scroll labeled ZELGO MER') == 'scroll of teleportation'
+    d = run([page(1.0, see, 2, b'\x1b[11;41H@G'), page(2.0, b'The gnome lord reads a scroll labeled FOOBIE BLETCH!', 3, b'\x1b[12;43Hd'),
+             page(3.0, see, 4, b'')])
+    assert d.get('scroll labeled FOOBIE BLETCH') == 'scroll of create monster'
+    d = run([page(1.0, see, 2, b'\x1b[11;41H@G'), page(2.0, b'The gnome lord reads a scroll labeled FOOBIE BLETCH!', 3, b'\x1b[12;43Hd'),
+             page(3.0, b'Call a scroll labeled FOOBIE BLETCH:', 4, b'')])
+    assert 'scroll labeled FOOBIE BLETCH' not in d
+    d = run([page(1.0, b'f - a scroll labeled ELAM EBOW.', 2, b'\x1b[11;41H@'), (2.0, b'\x1b[HWhat do you want to read? [f or ?*]\x1b[K' + status(3)),
+             (3.0, b'\x1b[HAs you read the scroll, it disappears.\x1b[K' + status(4) + b'\x1b[11;41H.\x1b[11;61H@\x1b[11;61H'),
+             (4.0, b'\x1b[H' + see + b'\x1b[K' + status(6) + b'\x1b[11;61H')])
+    assert d.get('scroll labeled ELAM EBOW') == 'scroll of teleportation'

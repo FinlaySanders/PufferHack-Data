@@ -43,8 +43,10 @@ typedef struct Sel {
     S learned; /* the type an identifying message named before the choice was known (ident.c) */
     int meal_pending; /* an eat answered, its item not yet known: the food conducts wait for it (meal_counted) */
     int zap_pending; /* a zap answered, its wand not yet known: the charge waits for it (spend_charge) */
+    int map_done; /* scene.c looked at what the map showed of this read */
 } Sel;
 typedef struct { Sel *sel; int64_t n, f; S why; } Pending;
+typedef struct { int on, kind; S look, name; int64_t f; } MapInf;  /* scene.c: a type the map showed, committed at the next message unless it contradicts */
 
 /* the status values kept (Tracker.stats): numbers by the K_* of frames.h, has = which are set */
 typedef struct {
@@ -126,6 +128,9 @@ typedef struct Tracker {
     int has_final_identified, has_final_contents, has_final_attributes;
     VEC(Pet) pets;
     int pets_changed;
+    const Scene *scenes;  /* this session's, by frame (frames.c) */
+    int64_t nscenes;
+    MapInf mapinf;
     int64_t pets_ranged;  /* the turn of the last throw, fire or direction prompt: a missile landing then was the hero's */
     /* container_alts */
     uint8_t alts[54];
@@ -231,6 +236,12 @@ const char *cops_apply(Tracker *tr, S t);  /* a catalogue entry with an inventor
 int armed(Tracker *tr, Sel *s, int n);
 const char *ident_check(Tracker *tr, S text);
 const char *discovery_check(Tracker *tr, S text);
+
+/* ---- scene.c: discoveries the map shows and no message names */
+void map_use_check(Tracker *tr, S text);  /* a monster reading or zapping an unidentified scroll or wand in view */
+void map_resolve(Tracker *tr, S text);    /* the pending inference: dropped when this next message contradicts it, else learned (text.p NULL: session end) */
+void map_sel_done(Tracker *tr, Sel *s);   /* a read whose effect no message named: the hero's cell before and after */
+int mon_sym(S name);                      /* ledger.c: a monster's map letter, 0 unknown */
 int props_message(Tracker *tr, S t, Msg *m);
 void props_watch(Tracker *tr, S t);
 void lk_obs_what(Tracker *tr, const char *k, S what);

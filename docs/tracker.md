@@ -345,7 +345,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   the hero's own throw, kick, zap or spell costs 2 (dothrow.c breakobj). What the screen does not settle is a draw the
   ledger takes by its likeliest value, with `luck_bounds` holding the worst and the best until they meet again (the
   timeout brings both to the base): cannibalism costs 2 to 5 (eat.c, taken as 3), a failed prayer is too soon (-3) or
-  too naughty by a timeout drawn in secret, and "You hear something shatter!" after the hero's own kick or zap names
+  too naughty by a timeout drawn in secret (too naughty costs nothing, so the best bound takes none when the worst had Luck
+  below zero: pray.c can_pray), and "You hear something shatter!" after the hero's own kick or zap names
   no mirror. A throne's curse costs 1 or 2 (sit.c), a gem of unsure worth given to a unicorn of another alignment adds
   or takes up to 3 (dothrow.c), and a sacrifice whose corpse went unnamed gains by the least and the most of the corpses
   it could have been. Killing a monster still peaceful costs 1 on a coin flip (mon.c xkilled), which only the lower bound

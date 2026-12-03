@@ -309,7 +309,7 @@ static int gains(S what) {
 }
 
 /* var: each draw nothing showed by its likeliest value (0), by its worst for the hero (-1) or its best (1) */
-static void luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec, const uint8_t *pk, const At *at, int n, int var, LuckAt *out) {
+static void luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec, const uint8_t *pk, const At *at, int n, int var, int64_t *plk, LuckAt *out) {
     memset(out, 0, n * sizeof *out);
     if (!obs || obs->t != J_ARR) return;
     int chaotic = align && !strcmp(align, "Cha");
@@ -453,6 +453,8 @@ static void luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *
             int64_t t = ot && ot->t == J_INT ? ot->i : NONE;
             if (pray_turn != NONE && t != NONE && t - pray_turn <= 8) {
                 int sure = !L.angry && L.u + MORE() >= 0 && !naughty, soon = prev_pray != NONE && pray_turn - prev_pray < 100;
+                if (plk && var < 0 && pq > 0) plk[pq - 1] = L.u + MORE();
+                if (plk && var > 0 && pq > 0 && plk[pq - 1] < 0) sure = 0;  /* the worst pass's Luck was negative: too naughty may cost nothing */
                 if (sure || var < 0 || (soon && !var)) { L.u = clamp(L.u - 3); L.angry = 1; }
                 pray_turn = NONE;
             }
@@ -485,9 +487,11 @@ static void luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *
    given to a unicorn, a sacrifice whose end went unseen, a luck item cursed with others unnamed, turns not recorded */
 void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec, const uint8_t *pk, const At *at, int n, LuckAt *out) {
     LuckAt *b = aalloc(a, (n + 1) * sizeof *b);
-    luck(a, obs, rows, align, prec, pk, at, n, 0, out);
+    int64_t *plk = aalloc(a, (obs->n + 1) * sizeof *plk);  /* each failed prayer's Luck in the worst pass, for the best pass */
+    for (int i = 0; i <= obs->n; i++) plk[i] = 0;
+    luck(a, obs, rows, align, prec, pk, at, n, 0, plk, out);
     for (int var = -1; var <= 1; var += 2) {
-        luck(a, obs, rows, align, prec, pk, at, n, var, b);
+        luck(a, obs, rows, align, prec, pk, at, n, var, plk, b);
         for (int i = 0; i < n; i++) {
             if (!out[i].ok || !b[i].ok) continue;
             out[i].lo = imin(out[i].lo, b[i].uluck); out[i].hi = imax(out[i].hi, b[i].uluck);
@@ -566,7 +570,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
     memset(pl, 0, (np + 1) * sizeof *pl);
     np = 0;
     for (int i = 0; i < rd->n; i++) if (seqc(get_s(rd->v[i], "k"), "pray")) pat[np++] = (At){ev_s(rd->v[i]), ev_turn(rd->v[i]), ev_f(rd->v[i]) - 1};
-    if (np && prec) luck(a, obs, rows, al, prec, NULL, pat, np, 0, pl);  /* Luck when each prayer began: after the frames before its own */
+    if (np && prec) luck(a, obs, rows, al, prec, NULL, pat, np, 0, NULL, pl);  /* Luck when each prayer began: after the frames before its own */
     int64_t *recs = aalloc(a, (np + 1) * sizeof *recs);
     int pass = prec ? 2 : 1;
     S lycn = {0};

@@ -594,6 +594,7 @@ void learn_type(Tracker *tr, S appearance, S name, S why) {
     const Obj *x = dn_obj_lookup(&tr->T, name), *ts[64];
     int n = dn_types_for(&tr->T, ap, ts, 64), in = 0;
     for (int i = 0; i < n && i < 64; i++) in |= ts[i] == x;
+    if (n == 1 && in && x->desc && x->full) known_type(tr, sc(x->full));  /* a fixed look (unlabeled, clear) is discovered too: o_init.c discover_object */
     if (n <= 1 || (x && !in)) return;
     disco_set(tr, ap, name, (S){0});
     EACH(tr, it)

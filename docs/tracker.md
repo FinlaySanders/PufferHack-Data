@@ -159,7 +159,9 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   canletgo) rules them out, and the only one left is the piece and takes the AC change of its wear.
 - **Identification** renames every item with that appearance: engrave-ID (engrave.c:754/777/788), "This is an
   identify scroll.", spellbook study (spell.c:380-420 makeknown), effect messages (`ident.c`), and listings that
-  show a new name for the same letter. `Call X: name` gives that appearance the player's name. The effect messages
+  show a new name for the same letter. `Call X: name` gives that appearance the player's name. A type with a fixed
+  look ("This tastes like water." for a clear potion, "This scroll seems to be blank." for an unlabeled one) has
+  nothing to rename but is a discovery all the same (o_init.c discover_object). The effect messages
   come from the engine, not from reading its source:
   - `nethack/identify.json` (`nethack/tools/identify_corpus.c` + `build_identify.py`): a hero drinks, reads, zaps,
     puts on or studies every potion, scroll, wand, ring, amulet and spellbook type, 60 trials each under varied

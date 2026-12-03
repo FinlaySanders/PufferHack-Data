@@ -1518,6 +1518,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             && prayed != NONE && T - prayed <= 6 && (stomach == NONE || stomach < prayed) && (last_meal == NONE || last_meal < prayed))
             H.h = 900, H.un.on = 0;
         int64_t h0 = H.h;
+        if (sit->pf != NONE && !sit->ended && (sit->on || !sit->named || T - sit->t0 <= sit->p.m.req + 1)) hi = INT64_MAX; /* mid-meal the status shown may lag: eat.c newuhs holds it while eating */
         if (H.h < lo) H.h = lo;
         if (H.h > hi) H.h = hi;
         if (sit->pf != NONE && !sit->named && !sit->ended && H.h > h0) sit->clup += H.h - h0;

@@ -262,7 +262,7 @@ void props_conditions(Tracker *tr, const Status *st) {
         int i = timed_at(P, sc(p));
         /* a property a message timed and the status line now shows is the status line's */
         if (i < 0) { PUSH(P->timed, ((Timed){sc(p), 0})); i = P->timed.n - 1; }
-        else if (P->timed.v[i].msg) P->timed.v[i].msg = 0;
+        else if (P->timed.v[i].msg) P->timed.v[i].msg = P->timed.v[i].end = 0;
         /* timeout.c nh_timeout: the condition ends as its timeout runs out, when a later status line first shows it gone */
         if (P->timed.v[i].end >= 0 && P->timed.v[i].end <= tr->turn) { int64_t e = cond_end(tr, st->conds[k]); P->timed.v[i].end = e == NONE ? -1 : e; }
     }
@@ -388,6 +388,18 @@ static int permanent_invis(Tracker *tr) {
     return it && it->d && seqc(it->d->buc, "blessed");
 }
 
+/* the turn a later message of this session within `within` turns first ends timed property p (a catalogue rule that takes
+ * it away), NONE if none */
+static int64_t msg_end(Tracker *tr, S p, int64_t within) {
+    Cap c;
+    const Rx *rx[8];
+    int n = 0;
+    for (int k = 0; k < LEN(PRULES) && n < 8; k++) if (PRULES[k].op == PO_timed && !PRULES[k].value && seqc(p, PRULES[k].prop)) rx[n++] = PRULES[k].rx;
+    for (int i = tr->cur_i + 1; n && tr->cur_i >= 0 && i < tr->nmsgs && tr->msgs[i]->turn <= tr->turn + within; i++)
+        for (int k = 0; k < n; k++) if (rx_match(rx[k], tr->msgs[i]->text, 0, &c)) return tr->msgs[i]->turn;
+    return NONE;
+}
+
 static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
     struct Props *P = tr->props;
     S p = e->prop ? sc(e->prop) : (S){0};
@@ -424,10 +436,13 @@ static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
     case PO_timed: {
         int i = timed_at(P, p);
         if (e->value) {
-            int64_t until = e->max ? tr->turn + e->max + TIMED_SLACK : 0, end = 0;
-            if (seqc(p, "vomiting")) for (int k = 0; k < LEN(VOMIT_LEFT); k++) if (has(text, VOMIT_LEFT[k].text)) until = (end = tr->turn + VOMIT_LEFT[k].left) + TIMED_SLACK;
-            /* each text shows at most when its turns left say (the screen's turn lags the game's): the earliest end they give */
-            if (end && i >= 0 && P->timed.v[i].end > tr->turn && P->timed.v[i].end < end) until = (end = P->timed.v[i].end) + TIMED_SLACK;
+            int64_t until = e->max ? tr->turn + e->max + TIMED_SLACK : 0, end = msg_end(tr, p, e->max ? e->max + TIMED_SLACK : 1000);
+            end = end == NONE ? 0 : end;
+            /* a later message that ends it, and vomiting's countdown texts: each shows at most when the end is (the screen's
+             * turn lags the game's), so the earliest */
+            for (int k = 0; seqc(p, "vomiting") && k < LEN(VOMIT_LEFT); k++)
+                if (has(text, VOMIT_LEFT[k].text)) { until = tr->turn + VOMIT_LEFT[k].left + TIMED_SLACK; if (!end || tr->turn + VOMIT_LEFT[k].left < end) end = tr->turn + VOMIT_LEFT[k].left; }
+            if (end && i >= 0 && P->timed.v[i].end > tr->turn && P->timed.v[i].end < end) end = P->timed.v[i].end;
             if (i < 0) PUSH(P->timed, ((Timed){p, 1, until, end})); else { P->timed.v[i].msg = 1; P->timed.v[i].until = until; P->timed.v[i].end = end; }
         } else if (i >= 0) DEL(P->timed, i);
         break;

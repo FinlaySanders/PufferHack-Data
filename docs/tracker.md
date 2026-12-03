@@ -300,9 +300,11 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   lapses on its own once the longest duration its cause allows has passed (the catalogue effect's `max`, the
   countdown's turns left for vomiting), plus a few turns' slack for the status line's lag behind the messages.
 - The turn a timed condition ends, where the recording shows it, is exported as `props.ends`: a status-line condition's
-  is the first later status line of the session without it (timeout.c nh_timeout clears it as its timeout runs out);
-  vomiting's the earliest its countdown's texts give (each shows at most when its turns left say, as the screen's turn
-  lags the game's). `library.py` sets the time left to it; a cure or a longer dose in between is not followed.
+  is the first later status line of the session without it (timeout.c nh_timeout clears it as its timeout runs out); a
+  message-timed one's the first later message of the session that ends it, within its longest duration (speed's "You
+  feel yourself slowing down", "Your legs feel better.", "You vomit!"), and for vomiting the earliest its countdown's
+  texts give too (each shows at most when its turns left say, as the screen's turn lags the game's). `library.py` sets
+  the time left to it; a cure or a longer dose in between is not followed.
 - Spells from the spell menu and study messages, with the turn each was learned (a spell is known for 20,000 turns,
   spell.c); skills from #enhance. The kit's spellbooks are spells known from turn 1 (u_init.c ini_inv initialspell): a
   listing that fills a kit template's letter with a "spellbook of X" names one, since a found book shows its type only

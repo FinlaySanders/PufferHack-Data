@@ -429,6 +429,7 @@ static void stop_eating(Tracker *tr, S text) {
             TItem *it = aalloc(&tr->A, sizeof *it);
             memset(it, 0, sizeof *it);
             it->l = l2; it->t = dn_render(&tr->A, d, 1); it->d = d; it->c = snap->c; it->q = 1; it->k = K_PREDICTED; it->f = tr->f; it->u = 1;
+            it->rk = snap->rk; it->idd = snap->idd;  /* mkobj.c splitobj copies the whole object, the hero's knowledge with it */
             set_item(tr, it, sc("eat-split"));
             lk_meal_let(tr, mi, l2); /* the ledger's piece is the one split off */
         }

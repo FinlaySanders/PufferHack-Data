@@ -132,7 +132,7 @@ pending with its candidates flagged `u`; a later full or class-complete list set
 - **Quaff** removes one potion when the prompt is answered (potion.c:585 useup); **read** on "As you read the scroll,
   it disappears." (read.c:387); **eat** removes one item, and an interrupted meal ("You stop eating") leaves a single
   item partly eaten or splits a stack, the partly eaten piece taking the letter invent.c:585 assigninvlet gives it
-  (eat.c:341 touchfood).
+  (eat.c:341 touchfood) and the stack's `rk` and `idd` (mkobj.c splitobj copies the whole object).
 - **Throw and fire**: one item leaves the stack per throw; "You throw/shoot N X." gives N and, like a hit or miss
   line, only X's type (dothrow.c:208 throw_obj prints xname: no erosion, BUC or enchantment). A bare "In what
   direction?" with a quivered stack is a fire, confirmed by a missile line naming the quiver's item. The last dozen

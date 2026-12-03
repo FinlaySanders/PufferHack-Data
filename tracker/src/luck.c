@@ -306,6 +306,8 @@ void lk_observe(Tracker *tr, S t) {
             L->ranged = 1; /* a killing throw prints only "You kill": the prompt is its sign */
             L->missile_resolved = landed && !ray && !volley;
         }
+        /* dothrow.c breakobj: a mirror the hero's own throw, kick or force bolt broke (hero_breaks), as breakmsg tells one seen */
+        if (L->ranged && endsc(t, " into a thousand pieces!") && (has(t, "mirror") || has(t, "looking glass"))) add(tr, "mirror");
         int kill = startsc(t, "You kill ") || startsc(t, "You destroy ");
         int melee_kill = kill && !blast && !(L->ranged && !L->missile_resolved);
         /* uhitm.c hmon_hitmon: a blow told in words of its own has no "You hit", and the "You kill" after it is the same blow: a

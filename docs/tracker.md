@@ -293,7 +293,12 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   mirrors...) is applied from the game's start, with the base from the moon phase and Friday the 13th of the day it
   began; Luck times out toward the base every 300 turns as nh_timeout does, unless a carried luckstone holds it, and
   stays within -10..10. Enlightenment lines and prayer outcomes bound the account. The trajectory's `luck` is the
-  account at each step, `null` where it cannot be settled.
+  account at each step, `null` where it cannot be settled. A gray stone of no known type counts as a luckstone only
+  alone: flint and touchstones are made in twos, a luckstone never (mkobj.c mksobj). A mirror seen to shatter after
+  the hero's own throw, kick, zap or spell costs 2 (dothrow.c breakobj). What the screen does not settle stays wrong:
+  cannibalism costs 2 to 5 by a hidden draw (eat.c, taken as 3), killing a peaceful costs 1 on a hidden coin flip
+  (mon.c xkilled, taken as none), a failed prayer is too soon or too naughty by a timeout drawn in secret, and
+  "You hear something shatter!" names no mirror.
 - **Piety**: the prayer timeout starts at 300 and falls by one a turn; a successful prayer resets it (to 350, more once
   crowned or after killing the Wizard), a smiting to 299, a wish adds 100 and a conversion 300, and sacrifices change
   it as pray.c does. The god's anger (u.ugangr, counted) comes from failed prayers, a pet lost in a trap the hero moved

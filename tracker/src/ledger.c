@@ -130,7 +130,7 @@ static int is_luck_item(Arena *a, S t, int gray) {
     }
     if (pos < j.n) bput(&nm, (const char *)j.p + pos, j.n - pos);
     S n = {(uint8_t *)(nm.p ? nm.p : ""), (int)nm.n};
-    int r = has_sub(n, "luck") ? 1 : srch(&RX_luck_FTL, n) ? 0 : gray;
+    int r = has_sub(n, "luck") ? 1 : srch(&RX_luck_FTL, n) ? 0 : gray ? 2 : 0;  /* 2: a gray stone of no known type */
     free(nm.p);
     return r;
 }
@@ -146,9 +146,11 @@ static Carry carried(Arena *a, Jv *inv, int gray) {
         S t = get_s(it, "t");
         if (!t.p) t = S0;
         if (srch(&RX_luck_AMULET, t) && !has_sub(t, "cheap plastic")) r.amulet = 1;
-        if (is_luck_item(a, t, gray)) {
+        int k = is_luck_item(a, t, gray);
+        if (k) {
             int64_t q = jv_i(jv_get(it, "q"), 0);
             if (!q) q = 1;
+            if (k == 2 && q > 1) continue;  /* mkobj.c mksobj: flint and touchstones are made in twos, a luckstone never */
             int64_t d = srch(&RX_luck_CURSED, t) ? -q : srch(&RX_luck_BLESSED, t) ? q : 0;
             r.have = 1; bl += d; al += d ? d : q;
         }

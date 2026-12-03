@@ -604,7 +604,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
     #define PEACE(name_, owed_, kind_) do { if ((name_).p && (name_).n) { if (npeace == 8) { memmove(peace, peace + 1, 7 * sizeof *peace); npeace = 7; } \
                                      memset(&peace[npeace], 0, sizeof *peace); peace[npeace].name = name_; peace[npeace].turn = turn; \
                                      peace[npeace].owed = owed_; peace[npeace].kind = kind_; npeace++; } } while (0)
-    #define LIVE(q_) (peace[q_].kind <= ANGERED && (turn - peace[q_].turn <= 50 || (peace[q_].kind == ANGERED && !peace[q_].used && turn - peace[q_].turn <= 1000)))
+    #define LIVE(q_) (peace[q_].kind <= ANGERED && !peace[q_].used && (turn - peace[q_].turn <= 50 || (peace[q_].kind == ANGERED && turn - peace[q_].turn <= 1000)))  /* one peaceful answers for one kill */
     /* the same turn's later observations, from e: setmangry's bystanders (each "turns to flee." or exclamation of a peaceful that saw
        the attack is one more -1: 51 of 52 and 17 of 18 in the held-out replays), and whether the attack a prompt asked about followed */
     #define SAME_TURN(j_) for (int j_ = e + 1; j_ < m && ev[j_].s == ev[e].s && ev[j_].turn == turn; j_++) if (ev[j_].o)

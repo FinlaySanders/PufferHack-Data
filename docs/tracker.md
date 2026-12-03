@@ -471,8 +471,7 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   rounddiv(eating time x left / nutrition), each bite left / time; a finished meal gives exactly time x bite, never the
   remainder; a stopped one the bites its moves had time for, one a hero move from the prompt (a Fast hero's extra moves
   are a hidden draw: the count is then the likeliest the status's range allows, and the meal's end makes its total
-  exact; the other counts are followed row by row while the status allows them, and when one is left the rows since
-  the stop and the piece's rest are set by it); "You're having a hard time getting all of it down." is the bite that reached 1500; "You resume your meal."
+  exact); "You're having a hard time getting all of it down." is the bite that reached 1500; "You resume your meal."
   goes on with the same meal, another prompt on the item begins a new one on what is left; a race's lembas and cram
   modifiers. Where the prompt's answer is not on the screen, a meal's end picks its item: the one taken for it, and
   when that was a known piece the hero's other pieces of that name, a whole one the pack holds, or whole bites of a
@@ -481,7 +480,11 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   stomach feels content.", or Weak to Not hungry within a few turns of praying with no meal) sets 900 as it ends, three
   turns after it began, and a prayer in the shimmering light spends nothing for those turns (pray.c dopray:
   u.uinvulnerable). A hero knocked out by rotten food or fainted spends a turn's first unit one turn in ten (gethungry:
-  Unaware, a hidden draw): the likeliest count is taken. The hunger status on the status line is the anchor: whenever
+  Unaware, a hidden draw): the likeliest count is taken. The other outcomes of these hidden draws (a Fast hero's
+  bites, an unaware hero's spends) are followed as offsets from the one taken, several draws together while there is
+  room, each dropped when a later row's status range rules it out (an offset ends when the meal it is on finishes,
+  which makes the count whole); the rows all outcomes left agree on are set by them, and a stopped meal's piece by the
+  bites they agree on. The hunger status on the status line is the anchor: whenever
   the count leaves the status's range (newuhs: Satiated above 1000, Not hungry 151..1000, Hungry 51..150, Weak 1..50,
   Fainting at 0 and below) it is pulled back to the edge it crossed, so it is exact at every change of status. The
   same ledger exports per step what is left on each partly eaten item (`eaten`: base, letter, left), its pieces kept

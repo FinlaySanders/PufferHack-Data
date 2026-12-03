@@ -954,11 +954,39 @@ typedef struct { S base; int let, credited, vic, corpse, id; Meal m; } Piece;
    and now; on: bites still to come; named: the piece is known; ended: its end message was seen */
 typedef struct { int64_t pf, t0; int on, named, ended, had, bites, gain, rot, res, partial, let, whole, pe, moved; Piece pre, p0, p; } Sitting;
 enum { NPART = 24 };
-/* a stopped sitting whose bites a Fast hero's moves leave open: from the row it ended at, the counts each other number of
-   bites would give (offsets D from the one taken) while the status's range allows them, the clamps since (CL), its piece
-   (ID) as it began (P0) */
-typedef struct { int on, i0, nd, id, kk[24]; int64_t d[24], cl; Piece p0; } Unsure;
+/* what a hidden draw left open (a Fast hero's bites, an unaware hero's turns): from the row it happened at, the count each
+   other outcome would give as an offset D from the one taken; for a stopped meal its piece ID as it began (P0) and the
+   bites KK. The outcomes of the draws open at once are followed together (H, an outcome of each) while the status's range
+   allows them, the clamps since (CL) */
+enum { NALT = 24, NEV = 6, NHYP = 512 };
+typedef struct { int i0, i1, in, nd, id, kk[NALT]; int64_t d[NALT]; Piece p0; } UEv;  /* I0..I1 its rows; IN: its piece is being eaten */
+typedef struct { int on, ne, nh; UEv e[NEV]; uint8_t h[NHYP][NEV]; int64_t cl; } Unsure;
 typedef struct { Arena *a; const char *race; int64_t h; int mv, npart, nid; Piece part[NPART]; Sitting sit; Jv *inv; Unsure un; } Hunger;
+
+/* a draw left open: with the ones still open, while there is room */
+static void un_add(Hunger *H, UEv *v) {
+    Unsure *u = &H->un;
+    if (v->nd < 2) return;
+    v->i0 = v->i1 = -1; v->in = 0;
+    if (u->on && (u->ne == NEV || u->nh * v->nd > NHYP)) return; /* no room: this one is taken as it was */
+    if (!u->on) {
+        u->on = 1; u->ne = 1; u->nh = v->nd; u->cl = 0; u->e[0] = *v;
+        for (int k = 0; k < v->nd; k++) u->h[k][0] = (uint8_t) k;
+        return;
+    }
+    int n = 0, e = u->ne++;
+    u->e[e] = *v;
+    uint8_t h[NHYP][NEV];
+    for (int a = 0; a < u->nh; a++)
+        for (int k = 0; k < v->nd; k++) memcpy(h[n], u->h[a], NEV), h[n++][e] = (uint8_t) k;
+    memcpy(u->h, h, sizeof h); u->nh = n;
+}
+/* D unaware turns that spent S0: each spent one in ten (eat.c gethungry: Unaware and rn2(10)) */
+static void un_turns(Hunger *H, int64_t d, int64_t s0) {
+    UEv v = {0};
+    for (int64_t c = 0; c <= d && v.nd < NALT; c++) v.d[v.nd++] = s0 - c;
+    un_add(H, &v);
+}
 
 static S meal_base(Arena *a, S what) {
     Name d;
@@ -1050,7 +1078,7 @@ static void sit_start(Hunger *H, S what, int64_t now) {
     s->had = pi >= 0;
     if (pi >= 0) {
         p = H->part[pi];
-        if (H->un.on && p.id == H->un.id) H->un.on = 0;
+        for (int e = 0; H->un.on && e < H->un.ne; e++) if (H->un.e[e].id && p.id == H->un.e[e].id) H->un.e[e].in = 1, H->un.e[e].id = 0;
         memmove(H->part + pi, H->part + pi + 1, (H->npart - pi - 1) * sizeof *H->part); H->npart--;
     } else {
         int req = 1, full = base.p ? meal_value(H->a, what, H->race, &req) : 0;
@@ -1184,15 +1212,16 @@ static void sit_end(Hunger *H, int done, int ko, int64_t span, int let, int64_t 
         stop_range(H, q0.m, span, &kl, &k0, &k1);
         q.id = ++H->nid;
         if (k1 > k0) { /* the other counts stay open until the status settles them */
-            Unsure *u = &H->un;
-            *u = (Unsure){1, -1, 0, q.id};
-            u->p0 = q0;
-            for (int64_t c = k0; c <= k1 && u->nd < 24; c++) {
+            UEv v = {.id = q.id, .p0 = q0};
+            for (int64_t c = k0; c <= k1 && v.nd < NALT; c++) {
                 Meal m = q0.m;
-                u->kk[u->nd] = (int) c; u->d[u->nd++] = meal_bites(&m, 1, (int) c) - g;
+                v.kk[v.nd] = (int) c; v.d[v.nd++] = meal_bites(&m, 1, (int) c) - g;
             }
+            un_add(H, &v);
         }
     }
+    for (int e = 0; H->un.on && e < H->un.ne; e++) /* a meal the open draws were on: its end makes the count whole */
+        if (H->un.e[e].in) { H->un.e[e].in = 0; if (done || ko) H->un.e[e].i1 = -2; }
     if (g < 0) g = 0;
     H->h += g - s->gain;
     s->gain = g; s->on = 0; s->ended = 1;
@@ -1396,7 +1425,11 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 int64_t d = 0;
                 if (faint_t != NONE) d = T > faint_t ? T - faint_t : faint_n, una_n = 0;
                 else if (una_t != NONE && T > una_t && T - una_t + una_n <= 10) d = T - una_t; /* the rest of a knock-out (eat.c rottenfood: at most 10 turns) */
-                if (d > 0 && d < 60 && !sp.slow) H.h += d - ((d + una_n + 1) / 10 - (una_n + 1) / 10);
+                if (d > 0 && d < 60 && !sp.slow) {
+                    int64_t s0 = (d + una_n + 1) / 10 - (una_n + 1) / 10;
+                    H.h += d - s0;
+                    un_turns(&H, d, s0);
+                }
                 una_t = faint_t = NONE;
                 continue;
             }
@@ -1439,7 +1472,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             int ko = jv_truth(jv_get(o, "ko"));
             if (ko && T > sit->t0 && T - sit->t0 <= 10) { /* Unaware from the bite to here, or to "You are conscious again." */
                 una_t = T; una_n = T - sit->t0;
-                if (!sp.slow) H.h += una_n - (una_n + 1) / 10;
+                if (!sp.slow) H.h += una_n - (una_n + 1) / 10, un_turns(&H, una_n, (una_n + 1) / 10);
             }
             if (!sit->named) { /* its first bite had no message that named it */
                 if (let) sit->let = let;
@@ -1459,25 +1492,53 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         if (H.h < lo) H.h = lo;
         if (H.h > hi) H.h = hi;
         Unsure *u = &H.un;
-        if (u->on && i < n) { /* the counts the status still allows; one left: the rows since it ended are set by it */
-            if (u->i0 < 0) u->i0 = i;
+        if (u->on && i < n) { /* the outcomes the status still allows; rows all left agree on are set by them */
+            int fresh = 0;
+            for (int e = 0; e < u->ne; e++) {
+                if (u->e[e].i0 < 0) u->e[e].i0 = i, fresh = 1;
+                if (u->e[e].i1 == -2) u->e[e].i1 = i;
+            }
             u->cl += H.h - h0;
             xs[i] = H.h - u->cl;
             int k = 0;
-            for (int j = 0; j < u->nd; j++) if (xs[i] + u->d[j] >= lo && xs[i] + u->d[j] <= hi) u->kk[k] = u->kk[j], u->d[k++] = u->d[j];
-            u->nd = k;
-            if (k == 1 && u->d[0]) {
-                Meal m = u->p0.m;
-                int g = meal_bites(&m, 1, u->kk[0]);
-                for (int j = u->i0; j < i; j++) {
-                    out[j].nutrition = xs[j] + u->d[0];
-                    for (int q = 0; q < out[j].neat; q++) if (out[j].eat[q].id == u->id) out[j].eat[q].left = m.left;
-                }
-                H.h = xs[i] + u->d[0];
-                for (int q = 0; q < H.npart; q++)
-                    if (H.part[q].id == u->id) H.part[q].m = m, H.part[q].credited = u->p0.credited + g;
+            for (int a = 0; a < u->nh; a++) {
+                int64_t off = 0;
+                for (int e = 0; e < u->ne; e++) if (u->e[e].i1 < 0) off += u->e[e].d[u->h[a][e]];
+                if (xs[i] + off >= lo && xs[i] + off <= hi) memcpy(u->h[k++], u->h[a], NEV);
             }
-            if (k <= 1) u->on = 0;
+            int shrunk = k < u->nh;
+            u->nh = k;
+            int same = k > 0;
+            for (int a = 1; a < k && same; a++)
+                for (int e = 0; e < u->ne; e++) if (u->e[e].i1 < 0 && u->e[e].d[u->h[a][e]] != u->e[e].d[u->h[0][e]]) same = 0;
+            if (k && (shrunk || same || fresh)) {
+                int j0 = i;
+                for (int e = 0; e < u->ne; e++) if (u->e[e].i0 < j0) j0 = u->e[e].i0;
+                for (int j = j0; j <= i; j++) {
+                    int64_t off = 0, agree = 1;
+                    for (int a = 0; a < k && agree; a++) {
+                        int64_t o = 0;
+                        for (int e = 0; e < u->ne; e++) if (u->e[e].i0 <= j && (u->e[e].i1 < 0 || j < u->e[e].i1)) o += u->e[e].d[u->h[a][e]];
+                        if (!a) off = o; else agree = o == off;
+                    }
+                    if (!agree) continue;
+                    if (j < i) out[j].nutrition = xs[j] + off;
+                    else H.h = xs[i] + off, u->cl = off; /* the count goes on from the outcome agreed */
+                }
+                for (int e = 0; e < u->ne; e++) { /* a stopped meal's piece by the bites all left agree on */
+                    UEv *v = &u->e[e];
+                    int b = u->h[0][e], agree = 1;
+                    for (int a = 1; a < k; a++) agree &= u->h[a][e] == b;
+                    if (!agree || !v->d[b] || !v->kk[b]) continue;
+                    Meal m = v->p0.m;
+                    int g = meal_bites(&m, 1, v->kk[b]);
+                    for (int j = v->i0; j < i; j++)
+                        for (int q = 0; v->id && q < out[j].neat; q++) if (out[j].eat[q].id == v->id) out[j].eat[q].left = m.left;
+                    for (int q = 0; v->id && q < H.npart; q++)
+                        if (H.part[q].id == v->id) H.part[q].m = m, H.part[q].credited = v->p0.credited + g;
+                }
+            }
+            if (same || !k) u->on = 0;
         }
         if (jv_get(row, "inv")) part_sync(&H, inv);
         H.inv = inv;

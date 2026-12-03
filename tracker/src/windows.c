@@ -600,6 +600,8 @@ int prompt(Tracker *tr, Msg *m, S t) {
         uint8_t lets[56];
         int hands, n = expand_letters(rx_group(t, &g, RX_state_GETOBJ__list), lets, &hands), ans = a.p ? a.p[0] : 0;
         tr->getobj = (GetObj){.on = 1, .f = tr->f, .n = tr->n_msgs, .nlets = n, .verb = verb};
+        /* another command began: what follows is not taken out of the container last opened */
+        if (!seqc(verb, "use or apply") && !seqc(verb, "stash")) tr->container.on = 0;
         memcpy(tr->getobj.lets, lets, n);
         if (rx_match(&RX_state_DIP_VERB, verb, 0, &dip)) {
             /* dodip (potion.c): the object dipped is named in the second prompt; the potion dipped into is the answer

@@ -198,11 +198,6 @@ H(h_prinv) {
         return;
     }
     CtxCont *cc = &tr->container;
-    /* a take-out prints a prefix when it burdens the hero (pickup.c out_container) */
-    if (cc->on && cc->c.kind && tr->f - cc->f <= 6 && (!pre || has(prefix, "removing")) && contents_remove(tr, cc->c, it->d)) {
-        cc->f = tr->f;  /* the next item taken out prints a few frames on */
-        loot_mark(tr, 0, it->d, m);
-    }
     int identifying = tr->identify != NONE && tr->f - tr->identify <= 3;
     /* invent.c identify_pack: a scroll that covers every unidentified object asks nothing, identify prints each right after the read */
     if (!identifying && !pre && old && old->q == it->q && tr->cur_i > 0) {
@@ -210,6 +205,12 @@ H(h_prinv) {
         Cap c;
         identifying = (p->f == m->f || (p->more && m->f - p->f <= 2)) &&
             (rx_match(&RX_state_HANDLERS_64_0_0, p->text, 0, &c) || rx_match(&RX_state_HANDLERS_68_1_0, p->text, 0, &c));
+    }
+    /* a take-out prints a prefix when it burdens the hero (pickup.c out_container) */
+    if (cc->on && cc->c.kind && tr->f - cc->f <= 6 && (!pre || has(prefix, "removing")) && !identifying &&
+        contents_remove(tr, cc->c, it->d)) {
+        cc->f = tr->f;  /* the next item taken out prints a few frames on */
+        loot_mark(tr, 0, it->d, m);
     }
     int by_prompt = s && in_list(s->verb, DISPLAY_VERBS) && s->n_after <= 2 && !s->displayed;
     int display = seqc(prefix, "You ready:") || by_prompt || identifying || weapon_pair(tr, m, it);

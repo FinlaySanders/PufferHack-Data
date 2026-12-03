@@ -212,6 +212,9 @@ void set_item(Tracker *tr, TItem *it, S why) {
         /* u_init.c ini_inv: a kit oil lamp pre-identifies oil; it takes the letter after the role's kit (Archeologist 1 in 4 at i,
            Barbarian and Valkyrie 1 in 6 at e, Priest 1 in 10 at i, Healer 1 in 25 at k) */
         if (seqc(b, "oil lamp") && (kit || l == kit_lamp_letter(tr->hero.role) || (tr->turn >= 0 && tr->turn <= 10))) known_type(tr, sc("potion of oil"));
+        /* u_init.c ini_inv initialspell: a kit spellbook (a listing filling a kit template's letter, its type shown as a kit
+           book's is) is a spell known from turn 1 */
+        if (old && old->k == K_TEMPLATE && it->k != K_TEMPLATE && b.n > 13 && !memcmp(b.p, "spellbook of ", 13)) props_kit_spell(tr, sub(b, 13, b.n));
     }
     for (int i = 0; i < it->nw; i++) {
         int w = it->w[i];

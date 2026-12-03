@@ -249,6 +249,7 @@ void props_watch(Tracker *tr, S t);
 void lk_obs_what(Tracker *tr, const char *k, S what);
 void props_spells_forgotten(Tracker *tr);
 void props_spell_learned(Tracker *tr, S spell, int study);
+void props_kit_spell(Tracker *tr, S spell);
 void props_skill_advanced(Tracker *tr, S skill);
 
 /* ---- pets.c */

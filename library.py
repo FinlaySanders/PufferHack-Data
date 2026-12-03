@@ -259,8 +259,8 @@ def item_line(it, pre=()):
         flags.append('unid')
         m = re.match(r'^(\w+) (gem|stone)$', base)
         name = f'worthless piece of {m.group(1)} glass' if m and m.group(2) == 'gem' else base  # mostly glass, unidentified
-        if base == 'gray stone':
-            name = 'luckstone'  # what a carried one mostly is; the wish parser would make a loadstone one time in four
+        if base == 'gray stone':  # a single one is mostly a luckstone (the wish parser would make a loadstone one time in four);
+            name = 'luckstone' if (it.get('q') or 1) == 1 else 'flint'  # mkobj.c mksobj never makes a stack of luckstones
         n_in = it.get('n_in') or len(it.get('in') or []) or (it.get('in_seen') or [0])[0]
         if base == 'bag' and n_in:
             # a bag with things in it is not a bag of tricks; a well filled one is a bag of holding four times in five
@@ -369,10 +369,11 @@ def _band(ret):
 def spell_lines(props, turn):
     """the spells the tracker holds, each with the turns it is still known for: KEEN from the turn its book was read (a
     spell never seen studied: from turn 1); where the spell menu's retention band disagreed with that count when it was
-    shown, the middle of the band, aged since. No spell tracked: the fresh hero's own, aged by the game's turns."""
+    shown, the middle of the band, aged since. No spell tracked: the fresh hero's own, aged once per turn after the first
+    (spell.c age_spells: a hero at the end of turn T has aged T - 1 times, as KEEN - (T - 1) above)."""
     sp = props.get('spells') or {}
     if not sp:
-        return [f'spellage {turn}'] if turn > 1 else []
+        return [f'spellage {turn - 1}'] if turn > 1 else []
     out = ['nospells']
     for name, v in sp.items():
         t0 = v['t'] if isinstance(v.get('t'), int) else 1

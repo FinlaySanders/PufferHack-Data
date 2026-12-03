@@ -155,6 +155,39 @@ def test_corpse_intrinsic_and_level_loss():
     assert any('telepat' in p for p in seen) and 'telepat' not in tl.tracker.props.rows_dict()
 
 
+def test_level_and_points_kept_while_polymorphed(tmp_path):
+    """HD: in place of Xp: leaves u.ulevel and u.uexp as they were; the status line shows them again when the form ends"""
+    hd = (b'\x1b[23;1HAgent the wererat            St:16 Dx:12 Co:18 In:9 Wi:10 Ch:7 Lawful\x1b[K'
+          b'\x1b[24;1HDlvl:1 $:0 HP:12(12) Pw:1(1) AC:6 HD:2 T:101\x1b[K')
+    ch = [(0.0, b'\x1b[2J\x1b[H' + b'Hello Agent, welcome to NetHack!  You are a lawful female human Valkyrie.' + status(1)),
+          (1.0, b'\x1b[HYou feel more experienced.\x1b[K' + status(100, xl=6)),
+          (2.0, b'\x1b[HYou turn into a wererat!\x1b[K' + hd),
+          (3.0, b'\x1b[24;79H')]
+    d = tmp_path / 'g'
+    d.mkdir()
+    (d / 's.ttyrec.bz2').write_bytes(bz2.compress(ttyrec(ch)))
+    (d / 'game.json').write_text(json.dumps({'id': 'test/g', 'version': '3.6.6', 'sessions': ['s.ttyrec.bz2']}))
+    out = str(tmp_path / 'g.jsonl.gz')
+    subprocess.run([os.path.join(ROOT, 'build/phtrack'), str(d), out, 'test'], capture_output=True, text=True, check=True)
+    it = trajectory.read(out)
+    next(it)
+    last = [st for _, st in it][-1]
+    s = last['stats']
+    assert last['turn'] == 101 and s.get('xl') == 6 and s.get('exp') == 100 and 'wererat' in json.dumps(last.get('props'))
+
+
+def test_meal_conducts_with_the_item_unseen():
+    """eat.c doeat counts the conducts before the first bite: a floor meal whose first bite reveals a hider (the reveal speaks
+    before "You stop eating"), and a meal whose letter never shows (rotten food) when every candidate breaks the same conducts"""
+    tl = c.track(game([(b'There is a food ration here; eat it? [ynq] (n)', {'turn': 10}),
+                       (b'A garter snake was hidden under an iguana corpse!', {'turn': 10}), (b'The garter snake bites!', {'turn': 10}),
+                       (b'You stop eating the food ration.', {'turn': 10}),
+                       (b'f - a tripe ration.', {'turn': 20}), (b'g - 2 tripe rations.', {'turn': 21}),
+                       (b'What do you want to eat? [fg or ?*]', {'turn': 30}), (b'Blecch!  Rotten food!', {'turn': 30})]))
+    cd = tl.tracker.conduct
+    assert cd['ate'] == 2 and cd['unvegan'] == 1 and cd['unvegetarian'] == 1
+
+
 def test_lycanthropy_species_from_the_nearest_were(tmp_path):
     tl = c.track(game([(b'You hit the wererat!', {'turn': 100}), (b'You feel feverish.', {'turn': 100}),
                        (b'You turn into a werewolf!', {'turn': 160}), (b'You feel purified.', {'turn': 200})]))

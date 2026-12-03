@@ -110,6 +110,15 @@ def test_knowledge_flags():
     assert library.item_line({'l': 'c', 'cls': '/', 'q': 1, 'base': 'wand of sleep', 'otyp': 404, 'chg': 0}) == 'item nobuc let=c wand of sleep (0)'  # worn out, charges known
 
 
+def test_gray_stones_and_spell_ages():
+    """mkobj.c never stacks luckstones, so two unidentified gray stones are flint; a hero with no spell tracked has the fresh
+    hero's spells aged once per turn after the first (spell.c age_spells: 20,000 - (T - 1) at the end of turn T)"""
+    assert library.item_line({'l': 'E', 'cls': '*', 'q': 1, 'base': 'gray stone'}) == 'item nobuc unid let=E luckstone'
+    assert library.item_line({'l': 'E', 'cls': '*', 'q': 2, 'base': 'gray stone'}) == 'item nobuc unid let=E 2 flint'
+    assert library.spell_lines({}, 50) == ['spellage 49'] and library.spell_lines({}, 1) == []
+    assert library.spell_lines({'spells': {'light': {'t': 1}}}, 50) == ['nospells', 'spell light 19951']
+
+
 def test_eaten_left():
     """the ledger's nutrition left reaches the partly eaten item by letter, else by name, as left=N; an item the ledger never saw
     stop is left after a drawn number of bites (a lichen corpse: 134 or 68 of 200); a one-bite food and a whole one get no flag"""

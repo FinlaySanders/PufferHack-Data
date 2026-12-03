@@ -235,10 +235,11 @@ Jv *rc_reconcile(Arena *a, Jv *c, Jv *rows, Jv *d) {
     }
     Jv *ts = final ? jv_copy(a, jv_get(final, "stats") && jv_get(final, "stats")->t == J_OBJ ? jv_get(final, "stats") : jv_obj(a)) : jv_obj(a);
     if (final) jv_set(a, ts, "turn", ft ? ft : &JNULL);
-    int fields = 0, equal = 0;
+    int fields = 0, equal = 0, hd = jv_get(st, "hd") != NULL;
     for (int i = 0; i < (int)(sizeof STATUS_FIELDS / sizeof *STATUS_FIELDS); i++) {
         Jv *x = jv_get(ts, STATUS_FIELDS[i]), *y = jv_get(st, STATUS_FIELDS[i]);
         if (!x && !y) continue;
+        if (hd && (!strcmp(STATUS_FIELDS[i], "xl") || !strcmp(STATUS_FIELDS[i], "exp"))) continue;  /* HD stands in for Xp on the dump's line; the tracker keeps the hero's own */
         fields++;
         equal += jv_eq(x ? x : &JNULL, y ? y : &JNULL);
     }

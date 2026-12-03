@@ -31,8 +31,9 @@ struct Luck {
     int eat_floor, eat_partial; /* that prompt offered a floor item; it was partly eaten */
     S hit_sp[4]; int64_t hit_t[4]; int nhit; /* the last monsters the hero's blows landed on or missed, with the turn */
     S blow_sp[4]; int64_t blow_t[4]; int nblow; /* the silent species the hero's blows opened a fight with (one blow obs a fight) */
-    int64_t exp_seen, exp_f, kill_f; int exp_msg; /* the experience points last read and their frame, the last kill message's frame,
-                                                     "You feel more experienced." on this frame: a rise with no kill message is a hidden kill */
+    int64_t exp_seen, exp_f, kill_f; int exp_msg, exp_hd; /* the experience points last read and their frame, the last kill message's frame,
+                                                     "You feel more experienced." on this frame: a rise with no kill message is a hidden kill;
+                                                     exp_hd: HD stood in for them since (polymorphed), so the next reading's rise is the form's unseen gains */
     int64_t pray_t; int pray_major, pray_done; /* the prayer under way: its turn, the major trouble the status line showed at it (1 Weak or
                                                   worse, 2 HP low), whether its outcome is settled (a message, or the status line after it) */
 };
@@ -78,8 +79,9 @@ void lk_frame(Tracker *tr) {
     struct Luck *L = tr->luck;
     pray_status(tr);
     if (!HAS(&tr->stats, K_EXP)) return;
+    if (HAS(&tr->stats, K_HD)) { L->exp_hd = 1; return; } /* polymorphed: the points shown are the ones kept from before */
     int64_t exp = tr->stats.v[K_EXP];
-    if (L->exp_seen != NONE && exp > L->exp_seen && L->kill_f < L->exp_f && !L->exp_msg && tr->ended == NONE) {
+    if (L->exp_seen != NONE && exp > L->exp_seen && L->kill_f < L->exp_f && !L->exp_msg && !L->exp_hd && tr->ended == NONE) {
         int i = add(tr, "kill");
         L->obs.v[i].hidden = 1;
         S best = {0};
@@ -93,7 +95,7 @@ void lk_frame(Tracker *tr) {
             }
         }
     }
-    L->exp_seen = exp; L->exp_f = tr->f; L->exp_msg = 0;
+    L->exp_seen = exp; L->exp_f = tr->f; L->exp_msg = 0; L->exp_hd = 0;
 }
 void lk_free(Tracker *tr) { free(tr->luck->obs.v); }
 void lk_session(Tracker *tr, int si) { tr->luck->s = si; }

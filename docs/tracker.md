@@ -193,7 +193,12 @@ candidates flagged `u`; a later full or class-complete list settles it.
   allows has passed (the catalogue effect's `max`, the countdown's turns left for vomiting), plus a few turns' slack for
   the status line's lag behind the messages.
 - Spells from the spell menu and study messages, with the turn each was learned (a spell is known for 20,000 turns,
-  spell.c); skills from #enhance.
+  spell.c); skills from #enhance. The kit's spellbooks are spells known from turn 1 (u_init.c ini_inv initialspell): a
+  listing that fills a kit template's letter with a "spellbook of X" names one, since a found book shows its type only
+  once read, which is a study message. The spell is aged once per turn after the first (age_spells), so a hero at the end
+  of turn T has it at 20,000 - (T - 1); `library.py` writes the same for a hero with no spell tracked (`spellage T - 1`).
+- While `HD:` stands in for `Xp:` (polymorphed), the hero's own level and points are kept as last shown: u.ulevel and
+  u.uexp do not change with the form, only gains made in it go unseen until it ends.
 - Luck and alignment: the messages that move or show Luck, the alignment record and the prayer timeout are collected
   (`luck.c`); `ledger.c` turns them into values at any point (section 5).
 - Lycanthropy: "You feel feverish." (mhitu.c) sets it, "You feel purified." and holy water's "Your affinity to ... disappears!"

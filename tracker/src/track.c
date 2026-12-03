@@ -141,7 +141,8 @@ static void on_status(Tracker *tr, const Status *st) {
         if (!HAS(st, K_HOME)) k->has &= ~(1u << K_HOME);
         if (!st->dungeon) k->dungeon = NULL;
     }
-    if (HAS(st, K_XL) || HAS(st, K_EXP) || HAS(st, K_HD))
+    /* HD in place of Xp: polymorphed, the hero's own level and points stay (u.ulevel, u.uexp), gains go unseen */
+    if (HAS(st, K_XL) || HAS(st, K_EXP))
         for (int i = K_XL; i <= K_HD; i++) if (!HAS(st, i)) k->has &= ~(1u << i);
     if (HAS(st, K_DEPTH) && st->dungeon && !strcmp(st->dungeon, "main") && (tr->maxdepth == NONE || st->v[K_DEPTH] > tr->maxdepth))
         tr->maxdepth = st->v[K_DEPTH] > 1 ? st->v[K_DEPTH] : 1;

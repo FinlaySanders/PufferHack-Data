@@ -32,6 +32,12 @@ Sources and checks stay apart: the tracker's identification rules are learned fr
 (`identify_corpus.c`), never from the 60 games the tier measures. The same replays give the odds a start state draws
 from where the game shows a fact but not its number: the time left on a timed condition (`nethack/timeouts.json`,
 `build_timeouts.py`; the row `property timed` checks that the condition runs, `property timeout (drawn)` is the draw).
+Three build-side artefacts the tier found (2026-12-03) are handled in `ph_build`: the spec's attributes are the status
+line's values, so a Weak hero's St and a wounded-legged one's Dx are set one above them (the game shows ATEMP -1 on
+the base); the build's own u_init rolls the role's kit, whose weapons start at Basic for free, so a skill the spec sets
+below that level gives its slots back (a Barbarian's two-handed sword kit against the real battle-axe one, 117 wrong
+`slots` rows in one game); and the arrival on the built level runs the game's autopickup, so it is off while the hero is
+placed (gold and `$?!/` items lying on the arrival square were picked up, 15 wrong `gold` rows).
 
 ## 2. The end state against the dump
 

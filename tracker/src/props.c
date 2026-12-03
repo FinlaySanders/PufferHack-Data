@@ -433,6 +433,13 @@ void props_spell_learned(Tracker *tr, S name, int study) {
     *(study ? &s->t : &s->well) = tr->turn;
 }
 
+/* u_init.c ini_inv initialspell: a kit spellbook's spell is known from turn 1 (the kit's books differ from game to game) */
+void props_kit_spell(Tracker *tr, S name) {
+    Spell *s = spell(tr, name);
+    if (s->t != NONE || s->well != NONE) return;
+    s->t = 1; s->learned_f = tr->f;
+}
+
 void props_spells_forgotten(Tracker *tr) {
     if (tr->props->spells.n) tr->props->spells_doubt = tr->turn;
 }

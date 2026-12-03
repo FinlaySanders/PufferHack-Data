@@ -535,10 +535,12 @@ int prompt(Tracker *tr, Msg *m, S t) {
 }
 
 /* 'There is X here; eat it?' (eat.c floorfood): the answer is not shown; the eat prompt follows a 'n', the meal follows
- * a 'y' */
+ * a 'y'; a hider the first bite revealed (mon.c "was hidden under") and its attack speak before the meal's own message */
 void floor_answer(Tracker *tr, S t) {
     FloorOffer fo = tr->floor_offer;
     Cap g;
+    if (seqc(fo.verb, "eat") && tr->f - fo.f <= 4 && (has(t, " was hidden under ") || has(t, " hiding under ") || startsc(t, "The ")
+                                                    || startsc(t, "A ") || startsc(t, "An ") || startsc(t, "It ") || startsc(t, "Wait!"))) return;
     tr->floor_offer.on = 0;
     if (!seqc(fo.verb, "eat")) return;
     if (rx_match(&RX_state_GETOBJ, t, 0, &g) && seqc(rx_group(t, &g, RX_state_GETOBJ__verb), "eat")) return;
@@ -557,7 +559,23 @@ void meal_breaks_count(Tracker *tr, S what) {
 void meal_counted(Tracker *tr, Sel *s) {
     TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
     if (!it && s->has_removed && s->removed && s->removed->l == s->letter) it = s->removed; /* already eaten up */
-    if (!it || !s->meal_pending) return;
+    if (!s->meal_pending) return;
+    if (!it) {
+        /* the letter never shown ("Blecch!  Rotten food!"): what every candidate of the prompt breaks alike is broken */
+        int lo = 3, hi = -1;
+        for (int i = 0; i < s->ncands; i++) {
+            TItem *c = inv_get(tr, s->cands[i]);
+            if (!c) continue;
+            int br = meal_breaks(&tr->T, c->t.p && c->t.n ? c->t : c->d ? c->d->base : (S){0});
+            if (br < lo) lo = br;
+            if (br > hi) hi = br;
+        }
+        if (hi < 0 || lo != hi) return;
+        s->meal_pending = 0;
+        tr->conduct[CD_UNVEGAN] += lo > 0;
+        tr->conduct[CD_UNVEGETARIAN] += lo > 1;
+        return;
+    }
     s->meal_pending = 0;
     meal_breaks_count(tr, it->t.p && it->t.n ? it->t : it->d ? it->d->base : (S){0});
 }

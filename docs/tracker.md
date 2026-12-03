@@ -473,9 +473,10 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   are a hidden draw: the count is then the likeliest the status's range allows, and the meal's end makes its total
   exact); "You're having a hard time getting all of it down." is the bite that reached 1500; "You resume your meal."
   goes on with the same meal, another prompt on the item begins a new one on what is left; a race's lembas and cram
-  modifiers. A meal on a partly eaten item, finished or stopped, took time its rest allowed, which picks the piece
-  among the hero's partly eaten items of that name, else the item's whole bites that fit (the prompt's answer is not
-  on the screen). A spell spends its hunger by the power it dropped (spell.c), not a drop with a level lost (exper.c losexp). A prayer that fixes hunger ("Your
+  modifiers. Where the prompt's answer is not on the screen, a meal's end picks its item: the one taken for it, and
+  when that was a known piece the hero's other pieces of that name, a whole one the pack holds, or whole bites of a
+  partly eaten one no piece is known for; the first whose total keeps the count in the status's range, by the time it
+  took. A spell spends its hunger by the power it dropped (spell.c), not a drop with a level lost (exper.c losexp). A prayer that fixes hunger ("Your
   stomach feels content.", or Weak to Not hungry within a few turns of praying with no meal) sets 900 as it ends, three
   turns after it began, and a prayer in the shimmering light spends nothing for those turns (pray.c dopray:
   u.uinvulnerable). A hero knocked out by rotten food or fainted spends a turn's first unit one turn in ten (gethungry:
@@ -483,8 +484,9 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   the count leaves the status's range (newuhs: Satiated above 1000, Not hungry 151..1000, Hungry 51..150, Weak 1..50,
   Fainting at 0 and below) it is pulled back to the edge it crossed, so it is exact at every change of status. The
   same ledger exports per step what is left on each partly eaten item (`eaten`: base, letter, left), its pieces kept
-  to the pack's partly eaten items row by row (a piece whose letter is gone goes to an item of its name that has none,
-  or is dropped), which the library puts on the item as `left=N` so ph_build sets oeaten and the weight to match (a
+  to the pack's partly eaten items row by row (a piece whose letter is gone goes to an item of its name that has none;
+  else it waits with no letter while its letter holds a whole one of its name or it is the meal "You resume your meal."
+  goes on with, or is dropped), which the library puts on the item as `left=N` so ph_build sets oeaten and the weight to match (a
   lichen corpse of 200 nutrition, eating time 3: 134 left after one bite, weight 13 of 20). A stop behind the agents'
   ESC at --More-- is taken where the count had it when the next meal begins; an item the ledger holds no piece for
   gets the bites drawn by their shares in the held-out replays (eating time 3: one bite 51, two 49; 5: 29/38/18/15),

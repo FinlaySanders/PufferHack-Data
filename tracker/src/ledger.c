@@ -1493,7 +1493,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 if (let) sit->let = let;
                 sit->partial |= partial;
                 sit_start(&H, what, T);
-                if (sit->named) last_meal = T;
+                last_meal = T; /* a meal, named or not */
                 continue;
             }
             /* the meal's end */
@@ -1507,7 +1507,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 if (let) sit->let = let;
                 sit->partial |= partial;
                 sit_start(&H, what, T);
-                if (!sit->named) { sit->ended = ko; continue; }
+                if (!sit->named) { sit->ended = ko; last_meal = T; continue; }
             }
             sit_end(&H, jv_truth(jv_get(o, "done")), ko, T + jv_truth(jv_get(o, "held")) - sit->t0, let, lo, hi);
             last_meal = T;

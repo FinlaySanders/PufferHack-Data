@@ -412,8 +412,9 @@ void lk_observe(Tracker *tr, S t) {
         int kill = startsc(t, "You kill ") || startsc(t, "You destroy ");
         int melee_kill = kill && !blast && !(L->ranged && !L->missile_resolved);
         /* uhitm.c hmon_hitmon: a blow told in words of its own has no "You hit", and the "You kill" after it is the same blow: a
-           two-handed one shattering the monster's weapon, a Rogue's from behind, a joust, a boomerang breaking */
-        int said = endsc(t, " from the force of your blow!") || (startsc(t, "You strike ") && endsc(t, " from behind!"))
+           two-handed one shattering the monster's weapon, a bare-handed one staggering it, a Rogue's from behind, a joust, a
+           boomerang breaking */
+        int said = endsc(t, " from the force of your blow!") || endsc(t, " from your powerful strike!") || (startsc(t, "You strike ") && endsc(t, " from behind!"))
                    || startsc(t, "You joust ") || (startsc(t, "As you hit ") && has(t, " breaks into splinters"));
         int divide = has(t, " divides as you hit it"); /* ... as a pudding dividing has none, and lives */
         int same = melee_kill && L->said;

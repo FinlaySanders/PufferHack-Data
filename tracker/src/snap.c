@@ -719,7 +719,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         S ro = jv_s(jv_get(head, "role"));
         char role[8] = "";
         if (ro.p) { int k = ro.n < 7 ? ro.n : 7; memcpy(role, ro.p, k); role[k] = 0; }
-        lg_hunger(&L, has_obs ? obs : NULL, rows, race, role, at, nat, hu);
+        lg_hunger(&L, a, has_obs ? obs : NULL, rows, race, role, at, nat, hu);
         afree(&L);
     }
     Geno *geno = lg_geno(a, has_obs ? obs : NULL);
@@ -789,6 +789,15 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         jv_set(a, b, "inv", res);
         HungerAt *Hg = ai >= 0 ? &hu[ai] : NULL;
         jv_set(a, b, "nutrition", Hg && Hg->ok ? jv_int(a, Hg->nutrition) : &JNULL);
+        Jv *ea = jv_arr(a);
+        for (int q = 0; Hg && Hg->ok && q < Hg->neat; q++) {
+            Jv *e = jv_obj(a);
+            jv_set(a, e, "base", jv_str(a, Hg->eat[q].base));
+            if (Hg->eat[q].let) { uint8_t l = (uint8_t) Hg->eat[q].let; jv_set(a, e, "let", jv_str(a, (S){&l, 1})); }
+            jv_set(a, e, "left", jv_int(a, Hg->eat[q].left));
+            jv_push(a, ea, e);
+        }
+        jv_set(a, b, "eaten", ea);
         PietyAt *P = ai >= 0 ? &pi[ai] : NULL;
         if (P && P->ok) {
             jv_set(a, b, "record", jv_int(a, P->record));

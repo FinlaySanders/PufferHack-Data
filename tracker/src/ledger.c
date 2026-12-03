@@ -737,7 +737,7 @@ static void hunger_range(S word, int64_t *lo, int64_t *hi) {
     else if (seqc(word, "Fainting") || seqc(word, "Fainted")) *lo = -1000, *hi = 0;
 }
 
-void lg_hunger(Arena *a, Jv *obs, Jv *rows, const char *race, const char *role, const At *at, int n, HungerAt *out) {
+void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const char *role, const At *at, int n, HungerAt *out) {
     memset(out, 0, n * sizeof *out);
     if (!rows || rows->t != J_ARR || !rows->n) return;
     /* meals and prayers in order; the rows in order; a row is the end of its turn */
@@ -894,7 +894,12 @@ void lg_hunger(Arena *a, Jv *obs, Jv *rows, const char *race, const char *role, 
         mx3 = moves_x3(row);
         int i = -1;
         for (int k = 0; k < n; k++) if (at[k].s == s && at[k].turn == T) { i = k; break; }
-        if (i >= 0) out[i] = (HungerAt){1, h};
+        if (i >= 0) { /* the stopped meals and the one under way: what is left on each partly eaten item */
+            int ne = npart + (eating && meal.base.p && meal.credited > 0 && meal.credited < meal.full);
+            out[i] = (HungerAt){1, h, 0, ne ? aalloc(o, ne * sizeof(Eaten)) : NULL};
+            for (int q = 0; q < npart; q++) out[i].eat[out[i].neat++] = (Eaten){sdup(o, part[q].base), part[q].let, part[q].full - part[q].credited};
+            if (ne > npart) out[i].eat[out[i].neat++] = (Eaten){sdup(o, meal.base), meal.let, meal.full - meal.credited};
+        }
     }
 }
 

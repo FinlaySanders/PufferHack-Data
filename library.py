@@ -263,7 +263,50 @@ def item_line(it, pre=()):
             flags.append(WEAR[s])
     if it.get('l') and it['l'].isalpha():
         flags.append('let=' + it['l'])
+    if it.get('left') and 'partly eaten' in (it.get('pre') or ''):
+        flags.append(f"left={it['left']}")
     return 'item ' + ' '.join(dict.fromkeys(flags)) + (' ' if flags else '') + ' '.join(words)
+
+
+MON_DIFF = {k.lower(): v for k, v in json.load(open(f'{paths.REPO}/nethack/mon_difficulty.json')).items()}  # monst.c: [difficulty, undead, nutrition, align, weight, ...]
+FOOD = {o['nle_otyp']: (o['nutrition'], o['delay']) for o in json.load(open(f'{paths.REPO}/nethack/objdata.json'))['objects'] if o.get('cls') == '%'}
+BITES_ODDS = {2: (1,), 3: (51, 49), 5: (29, 38, 18, 15)}  # the 400 held-out replays: bites taken before a meal stopped, by eating time
+
+
+def meal_of(it, race=None):
+    """a food's full nutrition and eating time (eat.c obj_nutrition with the races' lembas and cram, doeat's reqtime): a corpse
+    by its monster, else by its type; (0, 1) when unknown"""
+    base = (it.get('base') or '').lower()
+    if base.endswith(' corpse'):
+        d = MON_DIFF.get(base[:-7])
+        return (d[2], 3 + (d[4] >> 6)) if d else (0, 1)
+    nut, delay = FOOD.get(it['otyp'] if it.get('otyp') is not None else it.get('drawn'), (0, 1))
+    r = (race or '')[:3]
+    if base == 'lembas wafer' and r in ('Elf', 'Orc'):
+        nut += nut // 4 if r == 'Elf' else -(nut // 4)
+    elif base == 'cram ration' and r == 'Dwa':
+        nut += nut // 6
+    return nut, max(delay, 1)
+
+
+def eaten_left(rec):
+    """the nutrition left on each partly eaten item, from the hunger ledger's record of the hero's stopped meals (the step's
+    `eaten`: base, letter, left), put on the item (`left`) by its letter, else by its name; item_line builds it with left=N.
+    An item the ledger never saw stop (the message behind the agents' ESC) is left after a number of bites drawn by their
+    shares in the held-out replays (BITES_ODDS; uniform for other eating times), each bite nutrition / eating time as eat.c
+    bite takes it, seeded by the game, the turn and the letter"""
+    items = [it for it in _walk(rec.get('inv') or []) if 'partly eaten' in (it.get('pre') or '')]
+    for e in rec.get('eaten') or ():
+        a = (e.get('base') or '').lower()
+        same = [it for it in items if 'left' not in it and a and (a in (it.get('base') or '').lower() or (it.get('base') or '').lower() in a)]
+        if same and e.get('left'):
+            next((it for it in same if it.get('l') == e.get('let')), same[0])['left'] = e['left']
+    for it in items:
+        full, req = meal_of(it, rec.get('race'))
+        if 'left' not in it and full and req > 1:
+            seed = hashlib.sha1(f"{rec.get('gameid')}|{rec.get('turn')}|eaten|{it.get('l')}".encode()).hexdigest()
+            bites = random.Random(seed).choices(range(1, req), weights=BITES_ODDS.get(req) or (1,) * (req - 1))[0]
+            it['left'] = max(1, full - bites * (full // req))
 
 
 PET_WINDOW = 50  # turns the starting pet is taken to be with the hero before a message names it
@@ -441,6 +484,7 @@ def spec(rec, luck=None, align=None, prayer=None):
     # the types the hero had identified (at_known), the ones a fresh game does not already name
     out += [f'know {CANON[t]}' for t in rec.get('known') or () if t in CANON and t in BY_NLE and not BY_NLE[t]['known']]
     draw_unknown(rec)
+    eaten_left(rec)
     lines = []
     for it in inv:
         ln = item_line(it)

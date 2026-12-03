@@ -102,6 +102,29 @@ def test_later_evidence_unused():
     assert 'unid' in line and library.CANON.get(rec['inv'][0]['drawn']) in line
 
 
+def test_eaten_left():
+    """the ledger's nutrition left reaches the partly eaten item by letter, else by name, as left=N; an item the ledger never saw
+    stop is left after a drawn number of bites (a lichen corpse: 134 or 68 of 200); a one-bite food and a whole one get no flag"""
+    ration, apple = library.BY_NAME['food ration'], library.BY_NAME['apple']
+    inv = [{'l': 'a', 'cls': '%', 'q': 1, 'base': 'lichen corpse', 'pre': 'partly eaten'},
+           {'l': 'b', 'cls': '%', 'q': 1, 'base': 'lichen corpse', 'pre': 'partly eaten'},
+           {'l': 'c', 'cls': '%', 'q': 1, 'base': 'food ration', 'otyp': ration, 'pre': 'partly eaten'},
+           {'l': 'd', 'cls': '%', 'q': 1, 'base': 'apple', 'otyp': apple, 'pre': 'partly eaten'},
+           {'l': 'e', 'cls': '%', 'q': 1, 'base': 'food ration', 'otyp': ration},
+           {'l': 'f', 'cls': '%', 'q': 1, 'base': 'lichen corpse', 'pre': 'partly eaten'}]
+    rec = {'gameid': 4, 'turn': 500, 'inv': inv, 'eaten': [{'base': 'lichen corpse', 'let': 'b', 'left': 68}, {'base': 'lichen corpse', 'let': 'x', 'left': 134},
+                                                            {'base': 'food ration', 'left': 640}, {'base': 'food ration', 'let': 'e', 'left': 100}]}
+    assert library.meal_of(inv[0]) == (200, 3) and library.meal_of(inv[2]) == (800, 5) and library.meal_of(inv[3])[1] == 1
+    library.eaten_left(rec)
+    lines = [library.item_line(it) for it in inv]
+    assert 'left=134 partly eaten lichen corpse' in lines[0] and 'let=a' in lines[0]
+    assert 'left=68 partly eaten lichen corpse' in lines[1]
+    assert 'left=640 partly eaten' in lines[2]
+    assert 'left=' not in lines[3] and 'partly eaten apple' in lines[3]
+    assert 'left=' not in lines[4]
+    assert inv[5]['left'] in (134, 68) and f"left={inv[5]['left']} partly eaten lichen corpse" in lines[5]
+
+
 def test_pet_lines():
     rec = {'gameid': 7, 'turn': 300, 'pet': [{'species': 'kitten', 'name': 'Fluffy', 'seen': 120, 'sure': True}]}
     assert library.pet_lines(rec) == ['pet kitten name=Fluffy']

@@ -27,6 +27,7 @@ replaced whole, except `stats`, which holds only the stats that changed (`null`:
 | `disco` | appearance -> identified type, the identifications learned in play so far |
 | `luck` | the Luck the messages account for (`ledger.c`), -10..10; `null` when it cannot be accounted |
 | `nutrition` | u.uhunger as `ledger.c lg_hunger` counts it: NetHack's per-turn spending, meals, and the hunger status as the anchor |
+| `eaten` | the hero's partly eaten items by the same ledger, each `{base, let, left}`: what it is, its letter at the meal's prompt (absent when unknown) and the nutrition left on it (obj->oeaten) |
 | `unrec` | turns not covered by any recording so far (sessions missing between those kept) |
 | `ll` | the turn of the last full inventory listing |
 | `record`, `record_known`, `prayer`, `anger` | the alignment record, whether it is settled, the prayer timeout and the god's anger (`ledger.c`) |

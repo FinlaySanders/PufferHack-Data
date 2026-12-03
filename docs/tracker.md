@@ -286,7 +286,13 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   race's lembas and cram modifiers. A prayer that fixes hunger ("Your stomach feels content.", or Weak to Not hungry
   within a few turns of praying with no meal) sets 900. The hunger status on the status line is the anchor: whenever
   the count leaves the status's range (newuhs: Satiated above 1000, Not hungry 151..1000, Hungry 51..150, Weak 1..50,
-  Fainting at 0 and below) it is pulled back to the edge it crossed, so it is exact at every change of status.
+  Fainting at 0 and below) it is pulled back to the edge it crossed, so it is exact at every change of status. The
+  same ledger exports per step what is left on each partly eaten item (`eaten`: base, letter, left = its full
+  nutrition less the bites credited), which the library puts on the item as `left=N` so ph_build sets oeaten and the
+  weight to match (a lichen corpse of 200 nutrition, eating time 3: 134 left after one bite, weight 13 of 20). Most
+  stops are behind the agents' ESC at --More--, so the inventory says "partly eaten" of an item the ledger took for
+  finished: the library then draws the bites taken by their shares in the held-out replays (eating time 3: one bite
+  51, two 49; 5: 29/38/18/15), the game's odds for how far a meal gets before a monster interrupts it.
 - **Genocides**: the species genocided by each point, from the genocide prompts and messages.
 
 ## 6. The trajectory (`snap.c`)

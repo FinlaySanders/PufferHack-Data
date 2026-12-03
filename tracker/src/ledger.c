@@ -952,7 +952,7 @@ static int meal_bites(Meal *m, int first, int k) {
 typedef struct { S base; int let, credited, vic, corpse, id; Meal m; } Piece;
 /* the sitting under way or last ended, by the frame of the prompt that began it: the piece before it began, as it began
    and now; on: bites still to come; named: the piece is known; ended: its end message was seen */
-typedef struct { int64_t pf, t0; int on, named, ended, had, bites, gain, rot, res, partial, let, whole, pe, moved, nalt; Piece pre, p0, p; Meal alt[8]; } Sitting;
+typedef struct { int64_t pf, t0, clup; int on, named, ended, had, bites, gain, rot, res, partial, let, whole, pe, moved, nalt; Piece pre, p0, p; Meal alt[8]; } Sitting;
 enum { NPART = 24 };
 /* what a hidden draw left open (a Fast hero's bites, an unaware hero's turns): from the row it happened at, the count each
    other outcome would give as an offset D from the one taken; for a stopped meal its piece ID as it began (P0) and the
@@ -1087,6 +1087,8 @@ static void sit_start(Hunger *H, S what, int64_t now) {
         p = (Piece){base, s->let, 0, 0, corpse(what, &(S){0}), 0, {full, req, left}};
         if (s->res) meal_begin(&p.m, 0);
     }
+    H->h -= s->clup; /* the status's raises while the meal had no name were its bites */
+    s->clup = 0;
     s->pre = p;
     s->whole = s->pe = 0;
     for (int i = 0; p.let != '@' && H->inv && H->inv->t == J_ARR && i < H->inv->n; i++) { /* the pack's items of its kind */
@@ -1512,6 +1514,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         int64_t h0 = H.h;
         if (H.h < lo) H.h = lo;
         if (H.h > hi) H.h = hi;
+        if (sit->pf != NONE && !sit->named && !sit->ended && H.h > h0) sit->clup += H.h - h0;
         Unsure *u = &H.un;
         if (u->on && i < n) { /* the outcomes the status still allows; rows all left agree on are set by them */
             int fresh = 0;

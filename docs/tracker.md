@@ -472,7 +472,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   remainder; a stopped one the bites its moves had time for, one a hero move from the prompt (a Fast hero's extra moves
   are a hidden draw: the count is then the likeliest the status's range allows, and the meal's end makes its total
   exact); "You're having a hard time getting all of it down." is the bite that reached 1500; "You resume your meal."
-  goes on with the same meal, another prompt on the item begins a new one on what is left; a race's lembas and cram
+  goes on with the same meal, another prompt on the item begins a new one on what is left; a meal whose item is named
+  only at its end gives its bites then, less what the status line had already raised the count by meanwhile; a race's lembas and cram
   modifiers. Where the prompt's answer is not on the screen, a meal's end picks its item: the one taken for it, and
   when that was a known piece the hero's other pieces of that name, a whole one the pack holds, or whole bites of a
   partly eaten one no piece is known for; the first whose total keeps the count in the status's range, by the time it

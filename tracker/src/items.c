@@ -534,11 +534,25 @@ int contents_remove(Tracker *tr, CRef c, const Name *d) {
     Strs **in = o.in;
     Strs *lst = *in;
     BaseKey kd = dn_base_key(&tr->T, d);
+    Key fk = dn_key(&tr->T, d);
+    /* the object leaves as it is described inside (knowledge does not change on the way out): the stack described
+     * alike first, then one of that kind with that count, then any of that kind */
+    int pick[3] = {-1, -1, -1};
     for (int j = 0; j < lst->n; j++) {
         Name xd;
         dn_parse(&tr->T, lst->v[j], &xd);
         BaseKey kx = dn_base_key(&tr->T, &xd);
         if (!dn_base_key_eq(&kx, &kd)) continue;
+        Key xk = dn_key(&tr->T, &xd);
+        if (pick[0] < 0 && dn_key_eq(&xk, &fk)) pick[0] = j;
+        if (pick[1] < 0 && xd.quan == d->quan) pick[1] = j;
+        if (pick[2] < 0) pick[2] = j;
+    }
+    for (int p = 0; p < 3; p++) {
+        if (pick[p] < 0) continue;
+        int j = pick[p];
+        Name xd;
+        dn_parse(&tr->T, lst->v[j], &xd);
         int64_t q = xd.quan - d->quan;
         if (q <= 0) strs_del(lst, j);
         else {

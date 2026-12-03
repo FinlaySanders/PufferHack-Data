@@ -595,7 +595,9 @@ health.
   partial; the dump's container blocks are the end truth. A take-out that burdens the hero carries the prefix "You
   have a little/much trouble removing" (pickup.c out_container). Item lines (gold's `$ - N gold pieces.` too) are
   take-outs only while the container is open: within the turn after it opened, not during an identification, nor
-  after a pick-up menu or a getobj prompt of another command (apply and stash aside). A put-in joins a like stack inside only for a type
+  after a pick-up menu or a getobj prompt of another command (apply and stash aside). An object taken out leaves as
+  described inside, so it comes off the stack described alike (blessed/cursed, enchantment) before another of its
+  kind; a filtered take-out list gives the stacks it shows their present counts. A put-in joins a like stack inside only for a type
   that stacks at all (objects.c oc_merge; invent.c mergable): amulets, rings, wands, armor and spellbooks never do.
   An #adjust swap carries a container's list to its new letter. With menustyle full a take-out list of several classes
   follows a type menu (pickup.c menu_loot; query_category skips only a single category), so when that menu was not

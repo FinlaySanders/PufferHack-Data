@@ -340,9 +340,26 @@ static void take_out(Tracker *tr, Win *w, S title, Item **items, int n) {
             if (!old) *o.partial = 1;
         }
     } else {
+        /* a part of the contents: a listed row is that stack as it is now (a kept row described alike but for the
+         * count takes its count); a kind not kept is added */
         BaseKey *have = old ? keys_of(tr, old->v, old->n) : NULL;
         for (int i = 0; old && i < old->n; i++) new[nn++] = old->v[i];
-        for (int i = 0; i < nl; i++) if (!old || !has_key(tr, have, old->n, listed[i].text)) new[nn++] = listed[i].text;
+        uint8_t took[nn + nl + 1];
+        memset(took, 0, nn + nl + 1);
+        for (int i = 0; i < nl; i++) {
+            Name ld, xd;
+            dn_parse(&tr->T, listed[i].text, &ld);
+            Key lk = dn_key(&tr->T, &ld);
+            int j;
+            for (j = 0; j < nn; j++) {
+                if (took[j]) continue;
+                dn_parse(&tr->T, new[j], &xd);
+                Key xk = dn_key(&tr->T, &xd);
+                if (dn_key_eq(&lk, &xk)) break;
+            }
+            if (j < nn) { new[j] = listed[i].text; took[j] = 1; }
+            else if (!old || !has_key(tr, have, old->n, listed[i].text)) new[nn++] = listed[i].text;
+        }
         if (!old) *o.partial = 1;
     }
     if (!strs_same(old, new, nn)) { *o.in = strs_from(tr, new, nn); changed(tr); }

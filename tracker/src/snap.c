@@ -162,8 +162,8 @@ static Jv *canon(Ctx *x, Jv *it) {
         for (int i = 0; i < c->n; i++) jv_setS(a, out, c->k[i], c->v[i]);
     }
     if (jv_truth(v = jv_get(it, "w"))) jv_set(a, out, "worn", v);
-    static const char *const KEEP[] = {"k", "u", "qu", "id", "cut"};
-    for (int i = 0; i < 5; i++) if (jv_truth(v = jv_get(it, KEEP[i]))) jv_set(a, out, KEEP[i], v);
+    static const char *const KEEP[] = {"k", "u", "qu", "id", "cut", "rk", "idd"};
+    for (int i = 0; i < 7; i++) if (jv_truth(v = jv_get(it, KEEP[i]))) jv_set(a, out, KEEP[i], v);
     Jv *in = jv_get(it, "in");
     if (in && in->t != J_NULL) {
         jv_set(a, out, "n_in", jv_int(a, in->n));

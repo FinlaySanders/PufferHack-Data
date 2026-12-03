@@ -190,6 +190,14 @@ void set_item(Tracker *tr, TItem *it, S why) {
         tr->ever[letord(l)] = 1;
     }
     tr->recent_removed[letord(l)] = NULL;
+    /* u_init.c sets rknown on the kit, identify.c fully_identify_obj on an identified item; the flags stay with the letter
+       while the same item is shown there (same class, a template or the same base) */
+    if (kit) it->rk = 1;
+    if (seqc(why, "prinv-identify")) it->rk = it->idd = 1;
+    if (old && (old->rk || old->idd) && (!old->c || !it->c || old->c == it->c)
+        && (!old->d || !it->d || seqc(why, "prinv-identify") || seq(dn_singular(&tr->T, old->d->base), dn_singular(&tr->T, it->d->base)))) {
+        it->rk |= old->rk; it->idd |= old->idd;
+    }
     if (old && old->d && it->d && !seq(old->d->base, it->d->base) && seqc(why, "prinv-identify")) learn_rename(tr, old, it);
     if (it->d && !it->d->called.n) { /* a carried item showing its own name is a type the hero knows (objnam.c xname: nn) */
         S b = dn_singular(&tr->T, it->d->base);

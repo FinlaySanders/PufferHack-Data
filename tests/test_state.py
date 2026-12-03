@@ -97,6 +97,7 @@ def test_kit_pickup_drop_and_gold():
     assert i['a'] == '+1 long sword (weapon in hand)' and i['c'].startswith('uncursed +3 small shield')
     assert i['e'] == 'dagger' and tl.tracker.inv['e']['q'] == 1  # 2 picked up, 1 merged in, 2 dropped
     assert i['$'] == '12 gold pieces'
+    assert tl.tracker.inv['a'].get('rk') == 1 and not tl.tracker.inv['e'].get('rk')  # u_init.c: the kit's proofing is known
     p = tl.tracker.props.rows_dict()
     assert p['cold_res'] == ['exper'] and p['stealth'] == ['exper']  # Valkyrie level 1, silent (attrib.c)
 

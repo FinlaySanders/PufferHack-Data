@@ -313,6 +313,8 @@ static void inv_json(Tracker *tr, Buf *b, Buf *key) {
         }
         if (it->in && it->in->n && tr->stash.n) nest_json(tr, it, b);
         if (it->cut) bs(b, ",\"cut\":1");
+        if (it->rk) bs(b, ",\"rk\":1");
+        if (it->idd) bs(b, ",\"idd\":1");
         bs(b, "}");
     }
     bs(b, "]");

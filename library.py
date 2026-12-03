@@ -225,8 +225,12 @@ def item_line(it, pre=()):
         words += it['pre'].split()
     if it.get('spe') is not None:
         words.append(f"{it['spe']:+d}")
-    elif it.get('cls') in ('[', ')', '=', '/') and it.get('otyp') is not None:
+    elif it.get('cls') in ('[', ')', '=', '/') and it.get('otyp') is not None and it.get('chg') is None:
         flags.append('noench')
+    if it.get('rk'):
+        flags.append('rknown')  # a kit or identified item: the hero knows its proofing though the text names none
+    if it.get('idd'):
+        flags.append('known')
     base = re.sub(r' (?:named|called)$', '', it.get('base') or '')  # a text cut just after the word
     if not base or base.startswith('(') or it.get('k') == 'placeholder' or base.startswith('cheap plastic imitation'):
         return None
@@ -588,7 +592,7 @@ def build(out, pt, pv, n=0, *levels):
 TIERS = (1.0, 0.75, 0.5, 0.25, 0.0)
 DRAWS = 8
 QUEST = re.compile(r'Amulet of Yendor|Bell of Opening|Candelabrum of Invocation|Book of the Dead')
-FLAG = re.compile(r'^(?:worn|wield|swap|twoweap|quiver|lring|rring|unid|nobuc|noench|(let|in)=(.))$')
+FLAG = re.compile(r'^(?:worn|wield|swap|twoweap|quiver|lring|rring|unid|nobuc|noench|rknown|known|(let|in)=(.))$')
 
 
 def flags(ln):

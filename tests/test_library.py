@@ -102,6 +102,13 @@ def test_later_evidence_unused():
     assert 'unid' in line and library.CANON.get(rec['inv'][0]['drawn']) in line
 
 
+def test_knowledge_flags():
+    """a kit item passes rknown, an identified one known too; shown charges are known (no noench)"""
+    assert library.item_line({'l': 'a', 'cls': ')', 'q': 1, 'base': 'long sword', 'otyp': 37, 'buc': 'uncursed', 'spe': 1, 'rk': 1}) == 'item rknown let=a uncursed +1 long sword'
+    assert library.item_line({'l': 'b', 'cls': '%', 'q': 3, 'base': 'egg', 'otyp': 241, 'buc': 'uncursed', 'rk': 1, 'idd': 1}) == 'item rknown known let=b 3 uncursed egg'
+    assert library.item_line({'l': 'c', 'cls': '/', 'q': 1, 'base': 'wand of sleep', 'otyp': 404, 'chg': 4}) == 'item nobuc let=c wand of sleep (4)'
+
+
 def test_eaten_left():
     """the ledger's nutrition left reaches the partly eaten item by letter, else by name, as left=N; an item the ledger never saw
     stop is left after a drawn number of bites (a lichen corpse: 134 or 68 of 200); a one-bite food and a whole one get no flag"""

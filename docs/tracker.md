@@ -77,7 +77,10 @@ and go through one state. A row is written each time the turn counter changes.
 
 The inventory maps a letter to an item: the description as shown (article stripped), its parse (`doname.c`), class,
 quantity, worn slots, where the description came from (`k`) and flags (`u`: may have changed unseen; `qu`: the count
-is a guess; `cut`). What sets an item, strongest first:
+is a guess; `cut`; `rk`: the hero knows whether it is erodeproof, set on the kit as u_init.c does and on an identified
+item as fully_identify_obj does, `idd`: identified, so the enchantment or charges are known even where none shows; both
+stay with the letter while the same item is shown there: same class, and a template or the same base; the library passes
+them as the spec flags `rknown` and `known`). What sets an item, strongest first:
 
 1. **Full listings.** An `i` menu with all its pages: listed letters are set exactly and other letters removed. The
    curses perm_invent panel: the same, except when the panel is full (cursinvt.c:86-87), where only letters of

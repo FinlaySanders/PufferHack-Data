@@ -20,6 +20,7 @@ typedef struct { S *v; int n, cap; } Strs;
 typedef struct TItem {
     uint8_t l, c, k, nw, w[8];
     uint8_t u, qu, cut, in_partial, has_seen;
+    uint8_t rk, idd;  /* the hero knows its proofing (kit item, identified); fully identified (enchantment/charges known too) */
     S t, why, rwhy;
     Name *d;
     int64_t q, f, in_seen[3];

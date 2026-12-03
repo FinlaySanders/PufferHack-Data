@@ -100,8 +100,10 @@ typedef struct Tracker {
     Msg **msgs;
     int nmsgs;
     Inv inv;
-    TItem *recent_removed[54];
-    uint8_t ever[54];
+    TItem *recent_removed[54], *lost[8];  /* lost: the last known items (rk, idd) that left the pack */
+    int nlost;
+    uint8_t ever[54], held[54], shown;  /* held: a real item was at the letter; shown: the line being set displays an item */
+    int kit_min, kit_lo, kit_n;  /* letters every kit fills, letters seen to be kit, the first letter assigned after it (-1 unknown) */
     VEC(Stash) stash;
     Sel *sel;
     VEC(Pending *) pending;

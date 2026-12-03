@@ -188,6 +188,18 @@ static int kit_lamp_letter(S role) {
     return 0;
 }
 
+/* one object under two names: the same base, or an appearance and a type that can have it (learned or forgotten in between) */
+static int same_thing(Tracker *tr, const Name *a, const Name *b) {
+    S x = dn_singular(&tr->T, a->base), y = dn_singular(&tr->T, b->base);
+    const Obj *ts[64], *o;
+    if (seq(x, y)) return 1;
+    for (int k = 0; k < 2; k++) {
+        int n = dn_types_for(&tr->T, k ? y : x, ts, 64);
+        if ((o = dn_obj_lookup(&tr->T, k ? x : y))) for (int i = 0; i < n && i < 64; i++) if (ts[i] == o) return 1;
+    }
+    return 0;
+}
+
 void set_item(Tracker *tr, TItem *it, S why) {
     int l = it->l, kit = seqc(why, "kit") || seqc(why, "status");
     TItem *old = inv_get(tr, l);
@@ -197,17 +209,40 @@ void set_item(Tracker *tr, TItem *it, S why) {
     }
     TItem *gone = old ? NULL : tr->recent_removed[letord(l)];
     tr->recent_removed[letord(l)] = NULL;
-    /* u_init.c sets rknown on the kit, identify.c fully_identify_obj on an identified item; the flags stay with the letter
-       while the same item is shown there (same class, a template or the same base) */
+    /* u_init.c ini_inv: the hero knows each kit object (known, rknown) and the kit fills the letters from a on, so a letter
+       first shown below the first one a pick-up was given (invent.c assigninvlet) holds a kit object */
+    int got = it->k == K_LINE && seqc(why, "prinv") && !tr->shown;  /* an object arriving, not one displayed */
+    int i52 = let52(l), fresh = tr->kit_min >= 0 && i52 >= 0 && !kit && !tr->held[letord(l)] && (!old || old->k == K_TEMPLATE), mine = 0, new_ = 0;
+    if (fresh && (it->k == K_SEEN || it->k == K_SEEN_CUT || it->k == K_PLACEHOLDER || (it->k == K_LINE && tr->shown)))
+        mine = tr->kit_n < 0 || i52 < tr->kit_n;
+    else if (fresh && got) {
+        mine = i52 < (tr->kit_min > tr->kit_lo ? tr->kit_min : tr->kit_lo);
+        new_ = !mine;
+        if (new_ && (tr->kit_n < 0 || i52 < tr->kit_n)) tr->kit_n = i52;
+    }
+    if (mine && i52 >= tr->kit_lo) tr->kit_lo = i52 + 1;
+    if (i52 >= 0 && !kit) tr->held[letord(l)] = 1;
+    /* invent.c fully_identify_obj sets both on an identified item; the flags stay with the letter while the same item is shown there */
     if (kit) it->rk = 1;
+    if (mine || seqc(why, "kit")) it->rk = it->idd = 1;
     if (seqc(why, "prinv-identify")) it->rk = it->idd = 1;
-    if (old && (old->rk || old->idd) && (!old->c || !it->c || old->c == it->c)
-        && (!old->d || !it->d || seqc(why, "prinv-identify") || seq(dn_singular(&tr->T, old->d->base), dn_singular(&tr->T, it->d->base)))) {
+    if (old && !new_ && (old->rk || old->idd) && (!old->c || !it->c || old->c == it->c)
+        && (!old->d || !it->d || seqc(why, "prinv-identify") || (got ? seq(dn_singular(&tr->T, old->d->base), dn_singular(&tr->T, it->d->base)) : same_thing(tr, old->d, it->d)))) {
         it->rk |= old->rk; it->idd |= old->idd;
     }
+    /* an object picked up that reads exactly as a known one that left the pack is taken for that object */
+    if (!old && it->d && got)
+        for (int i = 0; i < 8; i++) {
+            TItem *o = tr->lost[i];
+            if (!o || o->c != it->c) continue;
+            Key a = dn_key(&tr->T, o->d), b = dn_key(&tr->T, it->d);
+            if (dn_key_eq(&a, &b)) { it->rk |= o->rk; it->idd |= o->idd; break; }
+        }
     /* an object keeps its letter while that is free (invent.c assigninvlet): the same thing back at the letter it left is taken for that object */
     if (gone && (gone->rk || gone->idd) && gone->d && it->d && gone->c == it->c
         && seq(dn_singular(&tr->T, gone->d->base), dn_singular(&tr->T, it->d->base))) { it->rk |= gone->rk; it->idd |= gone->idd; }
+    /* a weapon shows its enchantment iff known (objnam.c doname); on a weapon only ini_inv and fully_identify_obj set it, with rknown */
+    if (it->c == ')' && it->d) it->rk = it->idd = it->d->spe != NONE;
     if (old && old->d && it->d && !seq(old->d->base, it->d->base) && seqc(why, "prinv-identify")) learn_rename(tr, old, it);
     if (it->d && !it->d->called.n) { /* a carried item showing its own name is a type the hero knows (objnam.c xname: nn) */
         S b = dn_singular(&tr->T, it->d->base);
@@ -293,6 +328,7 @@ TItem *tr_remove(Tracker *tr, int l, S why, int64_t n) {
         snap->rwhy = why;
         if (has(why, "-absent")) meal_gone(tr, snap);
         tr->recent_removed[letord(l)] = snap;
+        if ((snap->rk || snap->idd) && snap->d && snap->c != ')') tr->lost[tr->nlost++ & 7] = snap;
         if (it->in && it->d) {
             BaseKey k = dn_base_key(&tr->A, it->d);
             stash_push(tr, stash_of(tr, &k, 1), (StashEnt){it->in, it->in_partial, 0});

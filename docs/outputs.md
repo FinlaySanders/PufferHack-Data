@@ -87,8 +87,8 @@ changed, with `turn: null`.
 | `u` | 1: the item may have changed without a visible message (an unresolved use, a random starting count, ...) |
 | `qu` | 1: the count is a guess (random starting count); it is never taken below 1 |
 | `cut` | 1: the panel row was cut |
-| `rk` | 1: the hero knows whether the item is erodeproof though its text names no proofing (a starting-kit item, u_init.c; an identified one). The flag stays with the letter while the same item is shown there |
-| `idd` | 1: the item was identified (identify.c prinv): the enchantment, charges or contents are known even where the text shows none (eggs) |
+| `rk` | 1: the hero knows whether the item is erodeproof though its text names no proofing (a starting-kit item, u_init.c; an identified one; a weapon showing its enchantment). The flag stays with the letter while the same item is shown there |
+| `idd` | 1: the item is a kit object or was identified (invent.c fully_identify_obj): the enchantment, charges or contents are known even where the text shows none (eggs) |
 | `id` | the true type, added after the game from the dumplog's identified inventory (`reconcile.c rc_annotate`): an appearance or "called" name maps to the type it had in this game |
 | `in` | container contents seen (put in / take out messages, "Contents of" windows), descriptions without articles |
 | `in_partial` | 1: `in` is known to be incomplete (contents never listed, or the "containing N items" count differs) |

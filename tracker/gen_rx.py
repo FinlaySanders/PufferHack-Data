@@ -430,7 +430,7 @@ def track_tab():
     for role, k in json.load(open(os.path.join(DATA, 'kits.json'))).items():
         for race, tm in k.items():
             out += ['    {%s, %s, %d, %d, %s, %d, %d, %d},' % (
-                cstr(role), cstr(race), ord(e['l']), ord(e['c']) if e.get('c') else 0, cstr(e.get('text')), bool(e.get('opt')),
+                cstr(role), cstr(race), ord(e['l']), ord(e['c']) if e.get('c') else 0, cstr(e.get('text')), 0 if not e.get('opt') else 1 if e['opt'] >= 1 else 2,
                 e.get('text_share', 1) < 1, bool(e.get('quan_var'))) for e in tm]
     out.append('};')
     open(os.path.join(OUT, 'track_tab.h'), 'w').write('\n'.join(out) + '\n')

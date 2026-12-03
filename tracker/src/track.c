@@ -84,6 +84,7 @@ static void seed_kit(Tracker *tr) {
             if (pass == 2 || (pass == 0 ? tr->hero.race.p && seqc(tr->hero.race, KITS[i].race) : !strcmp(KITS[i].race, "human"))) race = KITS[i].race;
         }
     if (!race) return;
+    int sure = 0;  /* opt 2: a letter some kits of the role and race lack */
     for (int i = 0; i < LEN(KITS); i++) {
         const Kit *e = &KITS[i];
         if (!seqc(tr->hero.role, e->role) || strcmp(e->race, race) || inv_get(tr, e->l)) continue;
@@ -100,7 +101,9 @@ static void seed_kit(Tracker *tr) {
         set_item(tr, it, sc("kit"));
         if (let52(e->l) > tr->lastinvnr) tr->lastinvnr = let52(e->l);
         tr->ever[letord(e->l)] = 1;
+        if (e->opt != 2 && let52(e->l) == sure) sure++;
     }
+    tr->kit_min = sure;
 }
 
 /* ---------------------------------------------------------------- events */
@@ -504,7 +507,7 @@ static void session(void *ud, Game *g) {
             if (x->type != 2 && x->type != 3) break;
             for (int i = 0; i < g->nmsgs; i++)
                 if (g->msgs[i]->f == x->f && has(g->msgs[i]->text, "NetHack!")) { hero_from_welcome(tr, g->msgs[i]->text); break; }
-            if (x->type == 3 && !k->kit_seeded && g->curses != 1) { seed_kit(tr); k->kit_seeded = 1; }
+            if (x->type == 3 && !k->kit_seeded && g->curses != 1) { tr->kit_min = 0; seed_kit(tr); k->kit_seeded = 1; }
             props_seed(tr);
             break;
         }
@@ -538,6 +541,7 @@ void *tk_new(const char *version, int wizard, int ll, const char *role, const ch
     tr->ended = tr->end_f = tr->type_inventory = tr->resume = tr->whole_bite = tr->identify = tr->adjust_bumped = tr->poly_f = tr->poly_turn = tr->ac_at_prompt =
         tr->last_full = tr->score_ok = tr->maxdepth = NONE;
     tr->turn = tr->f = tr->lastinvnr = -1;
+    tr->kit_min = tr->kit_n = -1;
     tr->nalts = tr->ndrop_sel = tr->cur_i = -1;
     tr->pets_ranged = NONE;
     tr->inv_changed = 1; tr->inv_ver = 1;

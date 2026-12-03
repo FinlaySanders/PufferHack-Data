@@ -77,10 +77,15 @@ and go through one state. A row is written each time the turn counter changes.
 
 The inventory maps a letter to an item: the description as shown (article stripped), its parse (`doname.c`), class,
 quantity, worn slots, where the description came from (`k`) and flags (`u`: may have changed unseen; `qu`: the count
-is a guess; `cut`; `rk`: the hero knows whether it is erodeproof, set on the kit as u_init.c does and on an identified
-item as fully_identify_obj does, `idd`: identified, so the enchantment or charges are known even where none shows; both
-stay with the letter while the same item is shown there: same class, and a template or the same base; the library passes
-them as the spec flags `rknown` and `known`). What sets an item, strongest first:
+is a guess; `cut`; `rk`: the hero knows whether it is erodeproof, `idd`: identified, so the enchantment or charges are
+known even where none shows; the library passes them as the spec flags `rknown` and `known`). Both are set on the kit
+(u_init.c ini_inv) and on an identified item (invent.c fully_identify_obj). The kit fills the letters from a on, so in a
+game seen from its start a letter first shown by a listing or prompt below the first letter a pick-up was given
+(invent.c assigninvlet) holds a kit object; a pick-up at a letter every kit of the role and race fills has joined one.
+Both stay with the letter while the same thing is shown there (same class, and a template, the same base, or an
+appearance and a type that can have it), and return with an object that reads exactly as a known one that left the
+pack. A weapon has both exactly when it shows its enchantment (objnam.c doname: on a weapon only those two functions
+set `known`, and both set `rknown`). What sets an item, strongest first:
 
 1. **Full listings.** An `i` menu with all its pages: listed letters are set exactly and other letters removed. The
    curses perm_invent panel: the same, except when the panel is full (cursinvt.c:86-87), where only letters of

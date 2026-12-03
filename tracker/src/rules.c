@@ -196,7 +196,9 @@ H(h_prinv) {
             if (old->u) it->u = 1;
         }
     }
+    tr->shown = display;
     set_item(tr, it, sc(identifying ? "prinv-identify" : "prinv"));
+    tr->shown = 0;
     if (identifying) tr->identify = tr->f;
 }
 

@@ -344,9 +344,10 @@ Jv *rc_reconcile(Arena *a, Jv *c, Jv *rows, Jv *d) {
         }
     }
     Jv *tp = jv_obj(a), *all = jv_obj(a), *rp = jv_get(jv_get(jv_get(c, "end_props"), "rows"), "p");
+    int defense = jv_truth(jv_get(jv_get(c, "end_props"), "defense"));  /* protection is reported only as a defense bonus */
     for (int i = 0; rp && i < rp->n; i++) {
         jv_setS(a, all, rp->k[i], jv_bool(1));
-        if (props_reported(rp->k[i])) jv_setS(a, tp, rp->k[i], jv_bool(1));
+        if (props_reported(rp->k[i]) || (defense && seqc(rp->k[i], "protection"))) jv_setS(a, tp, rp->k[i], jv_bool(1));
     }
     Jv *po = jv_obj(a);
     jv_set(a, po, "dumplog", sorted_keys(a, dp, NULL, NULL));

@@ -40,6 +40,7 @@ struct Props {
     VEC(Spell) spells;
     VEC(Proof) proof_worn;
     S form, lycn, were;  /* lycn: the lycanthropy's species; were: the last were named by a message, at were_turn */
+    const char *align;  /* the status line's */
     int lycanthropy;
     int64_t were_turn;
     int64_t spells_doubt, skills_lost, xl, xl_max, ext_ver;
@@ -148,8 +149,16 @@ static S form_name(Tracker *tr, S part) {
     return n == 1 ? sc(one) : (S){0};
 }
 
+/* u.ublessed = 0: divine protection is gone, as enlightenment reports it */
+static void unblessed(struct Props *P) {
+    int i = intr_at(P, sc("protection"));
+    if (i >= 0 && !(P->intr.v[i].src &= ~(SRC_OUTSIDE | SRC_ENLIGHT))) DEL(P->intr, i);
+}
+
 void props_conditions(Tracker *tr, const Status *st) {
     struct Props *P = tr->props;
+    /* attrib.c uchangealign, the only change of u.ualign.type, zeroes u.ublessed */
+    if (st->align) { if (P->align && strcmp(P->align, st->align)) unblessed(P); P->align = st->align; }
     for (int i = P->timed.n - 1; i >= 0; i--) {
         if (P->timed.v[i].msg) { if (P->timed.v[i].until && tr->turn > P->timed.v[i].until) DEL(P->timed, i); continue; }
         int k;
@@ -345,6 +354,7 @@ void props_watch(Tracker *tr, S text) {
     Cap c;
     struct Props *P = tr->props;
     see_invis_potion(tr, text);
+    if (rx_match(&RX_props_UNBLESSED, text, 0, &c)) unblessed(P);
     if (!rx_search(&RX_props_WERE, text, 0, &c)) return;
     P->were = sdup(&tr->A, rx_group(text, &c, 1)); P->were_turn = tr->turn;
     if (P->lycanthropy && startsc(text, "You turn into ")) { P->lycn = P->were; lk_obs_what(tr, "lycn", P->lycn); }  /* were.c you_were: the hero's own species */
@@ -641,11 +651,25 @@ int props_rows(Tracker *tr, Buf *out) {
     return 1;
 }
 
-/* the props as they stand, for a probe (track.c tk_probe): {rows: what a row would show, timed: prop -> msg | status} */
+/* cmd.c attributes_enlightenment: protection shows only as a defense bonus, the worn rings of protection's enchantment plus
+ * u.ublessed while HProtection is intrinsic plus u.uspellprot; held for certain with divine protection (priest.c, pray.c
+ * pleased: u.ublessed from rn1(3, 2)) or a worn ring whose enchantment is known and not 0 */
+static int defense(Tracker *tr) {
+    int i = intr_at(tr->props, sc("protection"));
+    if (i >= 0 && tr->props->intr.v[i].src & (SRC_OUTSIDE | SRC_ENLIGHT)) return 1;
+    EACH(tr, it)
+        if ((has_slot(it, W_LEFT_RING) || has_slot(it, W_RIGHT_RING)) && it->d && it->d->spe != NONE && it->d->spe &&
+            seqc(dn_singular(&tr->T, it->d->base), "ring of protection")) return 1;
+    return 0;
+}
+
+/* the props as they stand, for a probe (track.c tk_probe): {rows: what a row would show, timed: prop -> msg | status,
+ * defense: a defense bonus enlightenment would show} */
 void props_state(Tracker *tr, Buf *out) {
     struct Props *P = tr->props;
     props_build(tr);
     bs(out, "{\"rows\":"); bput(out, P->cur.p, P->cur.n);
+    if (defense(tr)) bs(out, ",\"defense\":true");
     bs(out, ",\"timed\":{");
     for (int i = 0; i < P->timed.n; i++) { if (i) bs(out, ","); bstr(out, P->timed.v[i].p); bs(out, P->timed.v[i].msg ? ":\"msg\"" : ":\"status\""); }
     bs(out, "}}");

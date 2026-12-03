@@ -254,6 +254,10 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   `proof` or `enlight`; if unidentified equipment was worn then, it lapses when the equipment changes.
 - Extrinsics from worn armor and accessories whose type is known (objects.c oc_oprop, and the alchemy smock's acid
   resistance) and from artifacts wielded or carried (artilist.h).
+- Divine protection (a priest's or a prayer's, intrinsic `protection`) ends where u.ublessed is zeroed: an angry god
+  (pray.c angrygods: "You feel that ... is displeased.", "Thou must relearn thy lessons!", "Thou hast angered me.",
+  "Thou durst ... me?"), a change of alignment (attrib.c uchangealign: conversion, a helm of opposite alignment on or
+  off, and any change of the status line's alignment) and the quest's refusal of that helm (do_wear.c).
 - Status-line conditions give blinded, deaf, confusion, stunned, halluc, stoned, slimed, strangled, sick, levitation
   and flying. While `HD:` shows, the status title names the polymorph form, whose properties (polyself.c:56-98
   set_uasmon, `nethack/objdata.json forms`) are added with source `form`.
@@ -320,8 +324,9 @@ turns until a message confirms it.
 
 With a dump, the last state is compared with it: status fields, the inventory letter by letter (presence, type
 relation, quantity, BUC and enchantment where the tracker had them, worn state), the Final Attributes and Final Status
-(only properties enlightenment can report: no energy regeneration line exists, and divine protection shows only as a
-defense bonus, cmd.c:2847-2858), and the wish count. The appearance-to-type pairs found this way are written into
+(only properties enlightenment can report: no energy regeneration line exists, and protection shows only as a
+defense bonus, cmd.c attributes_enlightenment, so the tracker's counts while it holds divine protection or a worn ring
+of protection whose enchantment is known and not 0), and the wish count. The appearance-to-type pairs found this way are written into
 every row as `id`: shuffled appearances are fixed for the whole game, so this holds for items held earlier too. The
 end-of-game disclosure on screen is kept apart (`final_identified`, `final_attributes`) and never applied to the state.
 The state is frozen at the first end message; life saving ("But wait...", "Your medallion begins to glow!", end.c

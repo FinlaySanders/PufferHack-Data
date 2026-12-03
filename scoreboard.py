@@ -187,8 +187,9 @@ def num(s):
 
 
 def attr_value(s, strength=False):
-    """strength on the tracker's st_raw scale: 3..18, 18/xx = 18 + xx, 18/** = 118, 19..25 = 119..125"""
-    m = re.match(r'^(\d+)(?:/(\d\d|\*\*))?$', s or '')
+    """strength on the tracker's st_raw scale: 3..18, 18/xx = 18 + xx, 18/** = 118, 19..25 = 119..125 (a dump writes 18/** as
+    18/100, cmd.c attrval)"""
+    m = re.match(r'^(\d+)(?:/(\d\d|100|\*\*))?$', s or '')
     if not m:
         return None
     v = int(m.group(1))

@@ -96,7 +96,7 @@ static void upsert_listed(Tracker *tr, const Item *x, const char *why) {
     set_item(tr, it, sc(why));
 }
 
-static void clear_pending(Tracker *tr) { tr->pending.n = 0; }
+static void clear_pending(Tracker *tr) { tr->pending.n = tr->ntoss = 0; }
 
 /* a full inventory listing ('i'): every listed item is exact; with all pages seen, other letters are gone */
 static void listing(Tracker *tr, Win *w, Item **items, int n) {

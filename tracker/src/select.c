@@ -72,9 +72,90 @@ static void pending_del(Tracker *tr, Pending *p) {
     for (int i = 0; i < tr->pending.n; i++) if (tr->pending.v[i] != p) tr->pending.v[n++] = tr->pending.v[i];
     tr->pending.n = n;
 }
-static int pending_has(Tracker *tr, Pending *p) {
-    for (int i = 0; i < tr->pending.n; i++) if (tr->pending.v[i] == p) return 1;
-    return 0;
+Pending *pending_of(Tracker *tr, Sel *s) {
+    for (int i = 0; i < tr->pending.n; i++) if (tr->pending.v[i]->sel == s) return tr->pending.v[i];
+    return NULL;
+}
+
+Toss *toss_of(Tracker *tr, Sel *s) {
+    for (int i = tr->ntoss - 1; i >= 0; i--) if (tr->toss[i].sel == s) return &tr->toss[i];
+    return NULL;
+}
+
+/* note the throw of a selection and the stacks it may have left (none given: the one charged) */
+Toss *toss_set(Tracker *tr, Sel *s, const uint8_t *cands, int n) {
+    Toss *t = toss_of(tr, s);
+    Pending *p = pending_of(tr, s);
+    if (!t) {
+        if (tr->ntoss == 12) memmove(tr->toss, tr->toss + 1, --tr->ntoss * sizeof *t);
+        t = &tr->toss[tr->ntoss++];
+        *t = (Toss){.sel = s, .f = tr->f, .turn = tr->turn};
+    }
+    t->letter = s->letter; t->snap = s->removed; t->n = t->out = p ? p->n : s->has_removed ? s->removed_n : 1;
+    t->ncands = 0;
+    if (!n && s->letter) t->cands[t->ncands++] = s->letter;
+    for (int i = 0; i < n; i++) if (letord(cands[i]) > 0) t->cands[t->ncands++] = cands[i];
+    return t;
+}
+
+/* the throw left stack l (0: not known) and not the one charged */
+void toss_charge(Tracker *tr, Toss *t, int l, S how) {
+    Pending *p = pending_of(tr, t->sel);
+    if (t->letter == l) return;
+    if (t->letter && t->snap) restore(tr, t->snap, t->n, sc("throw-undo"));
+    t->sel->letter = l; t->sel->how = how;
+    if (p && l) apply_pending(tr, p, l);
+    else { t->sel->removed = l ? tr_remove(tr, l, sc("throw"), t->n) : NULL; t->sel->removed_n = t->n; t->sel->has_removed = l != 0; }
+    t->letter = l; t->snap = t->sel->removed;
+    if (l) tr->last_throw = l;
+}
+
+/* a guess among several stacks: mode 1 the one thrown last, else the one picked up last; mode 2 (after it) the largest */
+static int toss_guess(Tracker *tr, const uint8_t *c, int n, int mode) {
+    int best = 0;
+    if (mode & 1) {
+        if (tr->last_throw && memchr(c, tr->last_throw, n) && inv_get(tr, tr->last_throw)) return tr->last_throw;
+        for (int i = 0; i < n; i++) if (tr->back_f[letord(c[i])] > (best ? tr->back_f[letord(best)] : 0)) best = c[i];
+    }
+    if (!best && (mode & 2))
+        for (int i = 0; i < n; i++) {
+            TItem *a = inv_get(tr, c[i]), *b = best ? inv_get(tr, best) : NULL;
+            if (a && (!b || (a->q == NONE ? 0 : a->q) > (b->q == NONE ? 0 : b->q))) best = c[i];
+        }
+    return best;
+}
+
+/* the throws since the last throw prompt that the screen did not tie to one stack (dothrow.c throwit: the object leaves
+ * the inventory): a stack no longer listed is the one thrown, a listed one no larger than the throw is not */
+static void toss_prompt(Tracker *tr, const uint8_t *lets, int n) {
+    for (int i = 0; i < tr->ntoss; i++) {
+        Toss *t = &tr->toss[i];
+        int gone = 0, ng = 0, k = 0, seen = t->seen;
+        t->seen = 1;
+        if (seen || t->ncands < 2) continue;
+        if (t->letter && !memchr(lets, t->letter, n)) { t->cands[0] = t->letter; t->ncands = 1; continue; }
+        for (int j = 0; j < t->ncands; j++)
+            if (!memchr(lets, t->cands[j], n) && inv_get(tr, t->cands[j])) { gone = t->cands[j]; ng++; }
+        if (ng) {
+            toss_charge(tr, t, ng == 1 ? gone : 0, sc("prompt-absent"));
+            t->cands[0] = gone; t->ncands = 1;
+            continue;
+        }
+        for (int j = 0; j < t->ncands; j++) {
+            int c = t->cands[j];
+            TItem *it = inv_get(tr, c);
+            if (!memchr(lets, c, n)) continue;
+            if (tr->back_f[letord(c)] <= t->f && (c == t->letter ? !it : it && it->q != NONE && it->q <= t->n)) continue;
+            t->cands[k++] = c;
+        }
+        t->ncands = k;
+        if (t->letter && !memchr(t->cands, t->letter, k)) toss_charge(tr, t, 0, S0);
+        if (!t->letter && k) {
+            int l = k == 1 ? t->cands[0] : toss_guess(tr, t->cands, k, t->named ? 3 : 1);
+            toss_charge(tr, t, l, sc(k == 1 ? "listed" : "repeat"));
+            if (k > 1 && inv_get(tr, l)) inv_get(tr, l)->u = 1;
+        }
+    }
 }
 
 void apply_pending(Tracker *tr, Pending *p, int l) {
@@ -92,7 +173,7 @@ void resolve_sel_letter(Tracker *tr, int l, S how) {
     s->letter = l; s->how = how;
     if (seqc(s->verb, "eat")) { TItem *it = inv_get(tr, l); if (it) lk_mealitem(tr, it->t, l, s->turn); meal_counted(tr, s); } /* the hunger ledger, the food conducts */
     if (s->learned.p) { TItem *it = inv_get(tr, l); if (it && it->d) learn_type(tr, it->d->base, s->learned, sc("ident-late")); }
-    if (seqc(s->verb, "throw")) { tr->last_throw = l; tr->last_throw_f = tr->f; }
+    if (seqc(s->verb, "throw")) tr->last_throw = l;
     if (s->zap_pending) spend_charge(tr, s);
     Pending *ps[64];
     int n = tr->pending.n < 64 ? tr->pending.n : 64;
@@ -113,7 +194,7 @@ int resolve_sel(Tracker *tr, S text, S how, int xname) {
     if (!s || s->letter) return s ? s->letter : 0;
     uint8_t hits[56];
     Name d;
-    int n = find(tr, text, s->cands, s->ncands, 1, xname, hits, &d);
+    int n = find(tr, text, s->cands, s->ncands, 1, xname, hits, &d), tie = 0;
     if (!n) return 0;
     if (n > 1) {
         TItem *its[56];
@@ -139,26 +220,31 @@ int resolve_sel(Tracker *tr, S text, S how, int xname) {
             if (k == 1) { hits[0] = its[0]->l; n = 1; how = scat(&tr->A, how, sc("-spare")); }
         }
         if (n > 1) {
-            int best = 0;
-            for (int i = 1; i < ni; i++)
-                if ((its[i]->q == NONE ? 0 : its[i]->q) > (its[best]->q == NONE ? 0 : its[best]->q)) best = i;
-            hits[0] = its[best]->l;
+            for (int i = 0; i < ni; i++) hits[i] = its[i]->l;
+            int l = toss_guess(tr, hits, ni, seqc(s->verb, "throw") ? 3 : 2);
+            for (int i = 0; i < ni; i++) if (hits[i] == l) { hits[i] = hits[0]; hits[0] = l; }
             how = scat(&tr->A, how, sc("-tie"));
+            tie = ni;
         }
     }
     resolve_sel_letter(tr, hits[0], how);
+    if (seqc(s->verb, "throw") && s->has_removed) toss_set(tr, s, hits, tie)->named = 1;
     return hits[0];
 }
 
 void use_selected(Tracker *tr, S why, int64_t n, const char *verb) {
     Sel *s = tr->sel;
     if (!s || (verb && !seqc(s->verb, verb))) { log_ev(tr, "use_unknown", "why", why); return; }
-    if (s->letter) { s->removed = tr_remove(tr, s->letter, why, n); s->removed_n = n; s->has_removed = 1; return; }
-    Pending *p = aalloc(&tr->A, sizeof *p);
-    *p = (Pending){s, n, tr->f, why};
-    PUSH(tr->pending, p);
-    for (int i = 0; i < s->ncands; i++) { TItem *it = inv_get(tr, s->cands[i]); if (it) it->u = 1; }
-    changed(tr);
+    int thrown = seqc(s->verb, "throw"), sure = s->letter && !seqc(s->how, "missile-type");
+    if (s->letter) { s->removed = tr_remove(tr, s->letter, why, n); s->removed_n = n; s->has_removed = 1; }
+    else {
+        Pending *p = aalloc(&tr->A, sizeof *p);
+        *p = (Pending){s, n, tr->f, why};
+        PUSH(tr->pending, p);
+        for (int i = 0; i < s->ncands; i++) { TItem *it = inv_get(tr, s->cands[i]); if (it) it->u = 1; }
+        changed(tr);
+    }
+    if (thrown) toss_set(tr, s, s->cands, sure ? 0 : s->ncands);
 }
 
 /* an unresolved use-up whose candidate letter is gone from a later complete list resolves to that letter */
@@ -192,6 +278,7 @@ void bracket_resync(Tracker *tr, S verb, const uint8_t *lets, int n) {
     if (seqc(verb, "throw"))  /* slinging: gems and rocks are listed instead of weapons (dothrow.c bullets[]) */
         for (int i = 0; i < n; i++) { TItem *it = inv_get(tr, lets[i]); if (it && it->c == '*') cls_full = NO_CLASS; }
     int some = cls_full && cls_full[0];
+    if (seqc(verb, "throw")) toss_prompt(tr, lets, n);
     for (int i = 0; i < n; i++) {
         int l = lets[i];
         TItem *it = inv_get(tr, l);
@@ -224,21 +311,8 @@ void bracket_resync(Tracker *tr, S verb, const uint8_t *lets, int n) {
             tr_remove(tr, l, absent, NONE);
     }
     pending_from_brackets(tr, verb, lets, n, cls_full);
-    /* a use still unresolved at the next prompt of its verb: a throw whose hit/miss line was replaced (a kill, a
-     * --More-- skipped) most likely threw what the last named throw did; anything else stays unknown ('u') */
-    Pending *ps[64];
-    int np = 0;
-    for (int i = 0; i < tr->pending.n && np < 64; i++) if (seq(tr->pending.v[i]->sel->verb, verb)) ps[np++] = tr->pending.v[i];
-    for (int k = 0; k < np; k++) {
-        Pending *p = ps[k];
-        int last = tr->last_throw;
-        if (seqc(verb, "throw") && last && memchr(p->sel->cands, last, p->sel->ncands) && inv_get(tr, last) &&
-            p->f - tr->last_throw_f < 200) {
-            p->sel->letter = last; p->sel->how = sc("repeat");
-            apply_pending(tr, p, last);
-            if (inv_get(tr, last)) inv_get(tr, last)->u = 1;
-        } else if (pending_has(tr, p)) pending_del(tr, p);
-    }
+    /* a use still unresolved at the next prompt of its verb stays unknown ('u') */
+    for (int i = tr->pending.n - 1; i >= 0; i--) if (seq(tr->pending.v[i]->sel->verb, verb)) pending_del(tr, tr->pending.v[i]);
 }
 
 void check_ac(Tracker *tr) {

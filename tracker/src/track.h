@@ -49,6 +49,9 @@ typedef struct Sel {
     int map_done; /* scene.c looked at what the map showed of this read */
 } Sel;
 typedef struct { Sel *sel; int64_t n, f; S why; } Pending;
+/* a throw of the last few: the stacks it may have left (one when the screen told which), the one charged (0: none), how
+ * many of it still lie where they fell; named: a hit or miss line told its kind */
+typedef struct { Sel *sel; uint8_t cands[56]; int ncands, letter, seen, named; int64_t n, out, hit, miss, f, turn; TItem *snap; } Toss;
 typedef struct { int on, kind; S look, name; int64_t f; } MapInf;  /* scene.c: a type the map showed, committed at the next message unless it contradicts */
 
 /* the status values kept (Tracker.stats): numbers by the K_* of frames.h, has = which are set */
@@ -107,7 +110,10 @@ typedef struct Tracker {
     TStats stats;
     VEC(S) log;  /* one JSON object each */
     int last_throw;
-    int64_t last_throw_f, resume;
+    int64_t resume;
+    Toss toss[12];
+    int ntoss;
+    int64_t back_f[54];  /* the frame a pick-up last put objects on the letter */
     int64_t whole_bite; /* the frame of a first bite's words that are said only of food not yet bitten (eat.c fprefx) */
     AcWatch ac_watch;
     VEC(Disco) disco;
@@ -199,6 +205,10 @@ void bracket_resync(Tracker *tr, S verb, const uint8_t *lets, int n);
 void check_ac(Tracker *tr);
 void log_ev(Tracker *tr, const char *ev, const char *key, S val);
 void apply_pending(Tracker *tr, Pending *p, int l);
+Pending *pending_of(Tracker *tr, Sel *s);
+Toss *toss_of(Tracker *tr, Sel *s);
+Toss *toss_set(Tracker *tr, Sel *s, const uint8_t *cands, int n);
+void toss_charge(Tracker *tr, Toss *t, int l, S how);
 
 /* ---- windows.c: menus, listings, the curses panel, prompts */
 void on_window(Tracker *tr, Win *w);

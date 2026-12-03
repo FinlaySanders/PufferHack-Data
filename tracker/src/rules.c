@@ -120,6 +120,37 @@ static void adjust(Tracker *tr, S prefix, int l, TItem *it, Msg *m) {
     set_item(tr, it, sc("adjust"));
 }
 
+/* a projectile that may break when it hits (dothrow.c thitmonst: a launcher's or dart's skill, not magic) */
+static int breaks(Tracker *tr, TItem *it) {
+    const Obj *o = it->d ? dn_obj_lookup(&tr->T, it->d->base) : NULL;
+    return o && o->skill < 0 && o->skill > -26 && !o->magic;
+}
+
+/* a thrown object picked back up returns to the stack it left (invent.c addinv, mergable). It lies within a dozen squares
+ * (dothrow.c throwit: range), so of the last 20 turns' throws that may have left this letter: first those charged to it
+ * whose objects surely lie there (dothrow.c thitmonst: one that hits may break; one that misses, or flies on past a
+ * kill, does not), then those a line named and a guess charged to a like stack, then the rest, newest first */
+static void toss_back(Tracker *tr, int l, TItem *it) {
+    TItem *o = inv_get(tr, l);
+    int brk = breaks(tr, it);
+    int64_t k = it->q == NONE ? 1 : it->q;
+    tr->back_f[letord(l)] = tr->f;
+    for (int pass = 0; pass < 3; pass++)
+        for (int i = tr->ntoss - 1; i >= 0 && k > 0; i--) {
+            Toss *t = &tr->toss[i];
+            int64_t b = pass || !brk ? t->out : t->out - t->hit - (t->hit + t->miss < t->n);
+            if (b <= 0 || tr->turn - t->turn > 20 || !memchr(t->cands, l, t->ncands)) continue;
+            if (pass == 0 ? t->letter != l : pass == 1 && (!t->named || t->letter == l)) continue;
+            if (t->letter != l) {
+                if (!o || !o->d || !base_eq(tr, o->d, it->d)) continue;
+                toss_charge(tr, t, l, sc("picked-back"));
+            }
+            t->cands[0] = l; t->ncands = 1;
+            if (b > k) b = k;
+            t->out -= b; k -= b;
+        }
+}
+
 H(h_prinv) {
     static const char *const ADJUST[] = {"Moving:", "Splitting:", "Merging:", "Swapping:", "Splitting and merging:", "Collecting", NULL};
     static const char *const DISPLAY_VERBS[] = {"wield", "ready", "put on", "adjust", "identify", "rub", "call", "name", NULL};
@@ -129,18 +160,7 @@ H(h_prinv) {
     TItem *it = mk_item(tr, l, text, K_LINE, 0, 0, NONE);
     Sel *s = tr->sel;
     if (pre && in_list(prefix, ADJUST)) { adjust(tr, prefix, l, it, m); return; }
-    if (!pre)
-        /* a thrown object picked back up returns to its letter: the newest unresolved throw from that letter is it */
-        for (int i = tr->pending.n - 1; i >= 0; i--) {
-            Pending *p = tr->pending.v[i];
-            TItem *o = inv_get(tr, l);
-            if ((seqc(p->sel->verb, "throw") || seqc(p->sel->verb, "fire")) && memchr(p->sel->cands, l, p->sel->ncands) && o &&
-                o->d && base_eq(tr, o->d, it->d)) {
-                p->sel->letter = l; p->sel->how = sc("picked-back");
-                apply_pending(tr, p, l);
-                break;
-            }
-        }
+    if (!pre) toss_back(tr, l, it);
     TItem *old = inv_get(tr, l);
     if (s && seqc(s->verb, "dip into") && s->n_after <= 3 && !pre && (!s->dip_obj || s->dip_obj == l) && old && old->d &&
         !base_eq(tr, old->d, it->d)) {
@@ -625,9 +645,10 @@ H(h_wish) {
 
 /* ---------------------------------------------------------------- throwing */
 
-static Pending *pending_of(Tracker *tr, Sel *s) {
-    for (int i = 0; i < tr->pending.n; i++) if (tr->pending.v[i]->sel == s) return tr->pending.v[i];
-    return NULL;
+/* the quivered stack fired from */
+static void fired(Tracker *tr, Sel *s, int64_t n) {
+    s->removed = tr_remove(tr, s->letter, sc("fire"), n); s->removed_n = n; s->has_removed = 1;
+    toss_set(tr, s, NULL, 0);
 }
 
 H(h_multishot) {
@@ -636,12 +657,16 @@ H(h_multishot) {
     if (!s || (!seqc(s->verb, "throw") && !seqc(s->verb, "fire"))) return;
     if (seqc(s->verb, "fire") && !s->confirmed) {
         s->confirmed = 1;
-        if (s->letter) tr_remove(tr, s->letter, sc("fire"), n);
+        if (s->letter) fired(tr, s, n);
         return;
     }
     Pending *p = pending_of(tr, s);
     if (p) { p->n = n; resolve_sel(tr, G(3), sc("throw-name"), 0); return; }
-    if (s->letter) tr_remove(tr, s->letter, sc("multishot"), n - 1);
+    if (s->letter && seqc(s->verb, "throw")) {
+        tr_remove(tr, s->letter, sc("multishot"), n - 1);
+        s->removed_n = n;
+        toss_set(tr, s, s->cands, seqc(s->how, "missile-type") ? s->ncands : 0);
+    }
 }
 
 /* '2nd dagger' -> 'dagger' */
@@ -670,12 +695,12 @@ H(h_missile) {
         if (!s->confirmed && it && it->d) {
             S w = parsed_singular(tr, what);
             int sp = rfindch(w, ' ');
-            if (sfind(dn_singular(&tr->T, it->d->base), sp < 0 ? w : sub(w, sp + 1, w.n), 0) >= 0) { s->confirmed = 1; tr_remove(tr, s->letter, sc("fire"), 1); }
+            if (sfind(dn_singular(&tr->T, it->d->base), sp < 0 ? w : sub(w, sp + 1, w.n), 0) >= 0) { s->confirmed = 1; fired(tr, s, 1); }
         }
         return;
     }
-    if (!s->letter) { resolve_sel(tr, what, sc("missile-name"), 1); return; }
-    if (seqc(s->how, "missile-type") && s->has_removed && s->removed) {
+    if (!s->letter) resolve_sel(tr, what, sc("missile-name"), 1);
+    else if (seqc(s->how, "missile-type") && s->has_removed && s->removed) {
         TItem *snap = s->removed;
         int64_t n = s->removed_n;
         if (snap->d && sfind(dn_singular(&tr->T, snap->d->base), parsed_singular(tr, what), 0) < 0) {
@@ -684,18 +709,17 @@ H(h_missile) {
             int nc = 0;
             for (int i = 0; i < s->ncands; i++) if (s->cands[i] != snap->l && inv_get(tr, s->cands[i])) cands[nc++] = s->cands[i];
             int nh = find(tr, what, cands, nc, 1, 1, hits, &d);
-            if (nh == 1) {
-                restore(tr, snap, n, sc("throw-undo"));
-                s->letter = hits[0]; s->how = sc("missile-name");
-                s->removed = tr_remove(tr, hits[0], sc("throw"), n); s->removed_n = n; s->has_removed = 1;
-            } else if (nh > 1) { /* several of that name: which is not told until it is picked back up or missing from a prompt */
+            if (nh) { /* several of that name: resolve_sel picks */
                 restore(tr, snap, n, sc("throw-undo"));
                 s->letter = 0; s->how = S0; s->removed = NULL; s->has_removed = 0;
                 memcpy(s->cands, hits, nh); s->ncands = nh;
                 use_selected(tr, sc("throw"), n, "throw");
+                resolve_sel(tr, what, sc("missile-name"), 1);
             }
-        }
+        } else toss_set(tr, s, NULL, 0)->named = 1;
     }
+    Toss *ts = toss_of(tr, s);
+    if (ts && ts->hit + ts->miss < ts->n) *(sfind(m->text, sc(" miss"), 0) >= 0 ? &ts->miss : &ts->hit) += 1;
 }
 
 /* ---------------------------------------------------------------- erosion, BUC and dipping */

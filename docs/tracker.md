@@ -127,7 +127,15 @@ candidates flagged `u`; a later full or class-complete list settles it.
   item partly eaten or splits a stack, the partly eaten piece taking the letter invent.c:585 assigninvlet gives it
   (eat.c:341 touchfood).
 - **Throw and fire**: one item leaves the stack per throw; "You throw/shoot N X." gives N (dothrow.c:208). A bare "In
-  what direction?" with a quivered stack is a fire, confirmed by a missile line naming the quiver's item.
+  what direction?" with a quivered stack is a fire, confirmed by a missile line naming the quiver's item. The last
+  dozen throws are kept with the stacks each may have left (`Toss`). At the next throw prompt a candidate no longer
+  listed was the one thrown, and a listed stack no larger than the throw with no pick-up since was not; a throw still
+  open among several is charged to a guess (the stack thrown last, else the one picked up last, else for a named
+  throw the largest) and flagged `u`. An object picked back up returns to the stack it left (invent.c addinv,
+  mergable), so a pick-up settles, in order: a throw charged to that letter whose objects surely still lie there
+  (dothrow.c thitmonst: a projectile that hits may break without a message; one that misses, or flies on past a
+  kill, does not), a named throw a guess had charged to a like stack, then the newest other throw of the last 20
+  turns.
 - **Wear**: the next wear or take-off prompt omits or lists worn armor, so the letter that left the list is the one
   worn or taken off. Worn armor's enchantment becomes visible ("evident because of status line AC",
   do_wear.c:216/331/450/524/624): the tracker reads it from the AC change, ARM_BONUS = a_ac + spe - min(erosion,

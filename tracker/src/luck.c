@@ -321,6 +321,14 @@ void lk_observe(Tracker *tr, S t) {
     if (startsc(t, "You are surrounded by a shimmering light")) lk_obs(tr, "light"); /* pray.c dopray: u.uinvulnerable, no hunger while praying */
     if (startsc(t, "You faint from lack of food")) lk_obs(tr, "faint");
     if (startsc(t, "You regain consciousness") || startsc(t, "You are conscious again")) lk_obs(tr, "wake");
+    /* timeout.c fall_asleep and its callers: asleep, the hero is Unaware (trap.c unconscious) until the wake-up message */
+    if (startsc(t, "You are put to sleep") || has(t, " gaze makes you very sleepy") || startsc(t, "A cloud of gas puts you to sleep")
+        || startsc(t, "The sleep ray hits you") || startsc(t, "You suddenly fall asleep") || startsc(t, "You fall asleep")
+        || has(t, "as you fall asleep") || startsc(t, "This book is so dull") || startsc(t, "You pass out"))
+        lk_obs(tr, "sleep");
+    if (startsc(t, "You wake up") || startsc(t, "The combat suddenly awakens you") || startsc(t, "You awake with a headache")
+        || startsc(t, "The explosion awakens you") || startsc(t, "Suddenly you wake up") || startsc(t, "You can move again"))
+        lk_obs(tr, "wake");
     if (startsc(t, "What do you want to eat")) { L->eat_prompt = tr->turn; L->eat_f = tr->f; L->eat_floor = L->eat_partial = L->eat_on = L->eat_rot = L->eat_ko = 0; }
     else if ((startsc(t, "There is ") || startsc(t, "There are ")) && (has(t, "; eat it?") || has(t, "; eat one?"))) {
         L->eat_prompt = tr->turn; L->eat_floor = 1; L->eat_partial = has(t, "partly eaten"); /* the meal that follows began here */
@@ -626,7 +634,7 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->moloch) bs(b, ",\"moloch\":true");
         if (o->same) bs(b, ",\"same\":true");
         if (!strcmp(o->k, "altar")) { bs(b, ",\"un\":"); bs(b, o->un ? "true" : "false"); }
-        if (!strcmp(o->k, "kill") && o->pt != o->turn) { bs(b, ",\"pt\":"); bin(b, o->pt); }
+        if ((!strcmp(o->k, "kill") || !strcmp(o->k, "sleep")) && o->pt != o->turn) { bs(b, ",\"pt\":"); bin(b, o->pt); }
         if (o->has_cands) {
             bs(b, ",\"cands\":");
             if (o->ncands < 0) bs(b, "null");

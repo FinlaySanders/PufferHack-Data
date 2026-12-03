@@ -1364,14 +1364,14 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         S k = get_s(obs->v[i], "k");
         if (seqc(k, "meal") || seqc(k, "bite") || seqc(k, "stomach") || seqc(k, "attack") || seqc(k, "vomit") || seqc(k, "light")
             || seqc(k, "pray") || seqc(k, "castfail") || seqc(k, "endrain") || seqc(k, "hardtime") || seqc(k, "mealitem")
-            || seqc(k, "faint") || seqc(k, "wake"))
+            || seqc(k, "faint") || seqc(k, "wake") || seqc(k, "sleep"))
             ev[nm++] = obs->v[i];
     }
     Ev *evs = aalloc(a, (nm + 1) * sizeof *evs);  /* in (session, turn) order, as observed within a turn */
     for (int i = 0; i < nm; i++) evs[i] = (Ev){ev_s(ev[i]), ev_turn(ev[i]), ev_f(ev[i]), P_OBS, i, ev[i]};
     qsort(evs, nm, sizeof *evs, cmp_ev);
     for (int i = 0; i < nm; i++) ev[i] = evs[i].o;
-    int64_t turn = 1, prayed = NONE, stomach = NONE, last_meal = NONE, pw_prev = NONE, int_prev = 10, xl_prev = 0, light = NONE, una_t = NONE, una_n = 0, faint_t = NONE, faint_n = 0;
+    int64_t turn = 1, prayed = NONE, stomach = NONE, last_meal = NONE, pw_prev = NONE, int_prev = 10, xl_prev = 0, light = NONE, una_t = NONE, una_n = 0, faint_t = NONE, faint_n = 0, sleep_t = NONE;
     int e = 0;
     Hunger H = {.a = a, .race = race, .h = 900, .mv = 12, .sit = {.pf = NONE}};
     int64_t *xs = aalloc(a, (n + 1) * sizeof *xs);
@@ -1445,16 +1445,18 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 faint_t = T; faint_n = d - 1 < gap ? d - 1 : gap;
                 continue;
             }
+            if (seqc(k, "sleep")) { sleep_t = jv_i(jv_get(o, "pt"), T); continue; } /* asleep from the screen before, at the latest */
             if (seqc(k, "wake")) {
                 int64_t d = 0;
                 if (faint_t != NONE) d = T > faint_t ? T - faint_t : faint_n, una_n = 0;
                 else if (una_t != NONE && T > una_t && T - una_t + una_n <= 10) d = T - una_t; /* the rest of a knock-out (eat.c rottenfood: at most 10 turns) */
+                else if (sleep_t != NONE && T > sleep_t) d = T - sleep_t, una_n = 0; /* asleep (timeout.c fall_asleep) */
                 if (d > 0 && d < 60 && !sp.slow) {
                     int64_t s0 = (d + una_n + 1) / 10 - (una_n + 1) / 10;
                     H.h += d - s0;
                     un_turns(&H, d, s0);
                 }
-                una_t = faint_t = NONE;
+                una_t = faint_t = sleep_t = NONE;
                 continue;
             }
             S what = get_s(o, "what");

@@ -1371,7 +1371,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
     for (int i = 0; i < nm; i++) evs[i] = (Ev){ev_s(ev[i]), ev_turn(ev[i]), ev_f(ev[i]), P_OBS, i, ev[i]};
     qsort(evs, nm, sizeof *evs, cmp_ev);
     for (int i = 0; i < nm; i++) ev[i] = evs[i].o;
-    int64_t turn = 1, prayed = NONE, stomach = NONE, last_meal = NONE, pw_prev = NONE, int_prev = 10, xl_prev = 0, light = NONE, una_t = NONE, una_n = 0, faint_t = NONE, faint_n = 0, sleep_t = NONE;
+    int64_t turn = 1, prayed = NONE, stomach = NONE, last_meal = NONE, pw_prev = NONE, int_prev = 10, pwmax_prev = NONE, light = NONE, una_t = NONE, una_n = 0, faint_t = NONE, faint_n = 0, sleep_t = NONE;
     int e = 0;
     Hunger H = {.a = a, .race = race, .h = 900, .mv = 12, .sit = {.pf = NONE}};
     int64_t *xs = aalloc(a, (n + 1) * sizeof *xs);
@@ -1386,13 +1386,16 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         if (!jv_isint(t)) continue;
         int64_t s = jv_i(jv_get(row, "s"), 0), T = t->i, F = ++i < n ? at[i].f : INT64_MAX;
         int64_t gap = T - turn;
-        /* the turns since the last row, spent and moved as this one shows: what changed was the hero's doing at the last */
-        sp = spend_of(a, jv_get(row, "stats"), props, inv);
-        H.mv = moves_x12(jv_get(row, "stats"), props);
+        /* the turns since the last row: one or two are the hero's action at the last, spent and moved as this row shows (what
+           changed was its doing); a longer gap is a count or an occupation, which a change interrupts at its end */
+        Spend sp_new = spend_of(a, jv_get(row, "stats"), props, inv);
+        int mv_new = moves_x12(jv_get(row, "stats"), props);
+        if (T - turn <= 2 || r == 0) sp = sp_new, H.mv = mv_new;
         for (int64_t m = turn + 1; m <= T && m - turn <= 100000; m++) {
             if (sit->on) { sit_advance(&H, m); last_meal = m; }
             if (light == NONE || m <= light || m > light + 3) H.h = spend_turn(H.h, m, &sp);
         }
+        sp = sp_new; H.mv = mv_new;
         turn = T > turn ? T : turn;
         /* spells cast this turn: the power drop, unless the power was drained; a failed cast dropped half */
         Jv *st0 = jv_get(row, "stats");
@@ -1401,9 +1404,9 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             S kq = get_s(ev[q], "k");
             failed += seqc(kq, "castfail"); drained += seqc(kq, "endrain");
         }
-        int64_t xl = st0 ? jv_i(jv_get(st0, "xl"), 0) : 0;
-        if (xl && xl < xl_prev) drained = 1; /* exper.c losexp takes power with the level */
-        if (xl) xl_prev = xl;
+        int64_t pwmax = st0 ? jv_i(jv_get(st0, "pwmax"), NONE) : NONE;
+        if (pwmax != NONE && pwmax_prev != NONE && pwmax < pwmax_prev) drained = 1; /* a cast never lowers the maximum (exper.c losexp does) */
+        if (pwmax != NONE) pwmax_prev = pwmax;
         if (pw != NONE && pw_prev != NONE && pw_prev - pw >= 2 && !drained) {
             int64_t drop = pw_prev - pw, energy = failed ? drop * 2 : drop;
             energy = ((energy + 2) / 5) * 5;             /* 5 a spell level, give or take a turn's regeneration */
@@ -1664,3 +1667,4 @@ Jv *lg_genocided(Arena *a, const Geno *g, int64_t s, int64_t turn) {
     }
     return out;
 }
+

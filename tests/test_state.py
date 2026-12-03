@@ -28,9 +28,9 @@ def ttyrec(chunks):
     return out
 
 
-def status(turn, ac=6, gold=0, hp=14, xl=1, title=b'Agent the Stripling'):
-    return (b'\x1b[23;1H%s            St:16 Dx:12 Co:18 In:9 Wi:10 Ch:7 Lawful\x1b[K'
-            b'\x1b[24;1HDlvl:1 $:%d HP:%d(14) Pw:1(1) AC:%d Xp:%d/%d T:%d\x1b[K' % (title, gold, hp, ac, xl, 20 * (xl - 1), turn))
+def status(turn, ac=6, gold=0, hp=14, xl=1, title=b'Agent the Stripling', align=b'Lawful'):
+    return (b'\x1b[23;1H%s            St:16 Dx:12 Co:18 In:9 Wi:10 Ch:7 %s\x1b[K'
+            b'\x1b[24;1HDlvl:1 $:%d HP:%d(14) Pw:1(1) AC:%d Xp:%d/%d T:%d\x1b[K' % (title, align, gold, hp, ac, xl, 20 * (xl - 1), turn))
 
 
 def game(pages, welcome=b'Hello Agent, welcome to NetHack!  You are a lawful female human Valkyrie.', title=b'Agent the Stripling'):
@@ -204,6 +204,23 @@ def test_alignment_record_from_kills_growls_and_meals(tmp_path):
     r = records([(b'Really attack the watchman? [yn] (n)', {'turn': 30}), (b'The watchman gets angry!', {'turn': 30}),
                  (b'The watch captain gets angry!', {'turn': 30}), (b'You see here a newt corpse.', {'turn': 31})])
     assert r[30] == 8
+    # a declined or silent prompt alone is the -1; two of one species angered are two; a bystander that exclaims or flees is one more
+    r = records([(b'Really attack the dwarf? [yn] (n)', {'turn': 30}), (b'You see here a newt corpse.', {'turn': 31}),
+                 (b'The gnome lord gets angry!', {'turn': 40}), (b'The gnome lord gets angry!', {'turn': 40}), (b'"Gasp!"', {'turn': 40}),
+                 (b'The dwarf gets angry!', {'turn': 50}), (b'The gnome turns to flee.', {'turn': 50}), (b'You see here a newt corpse.', {'turn': 51})])
+    assert r[31] == 9 and r[40] == 6 and r[51] == 4
+    # an unseen peaceful: "It growls!" with the hero's blow on it
+    r = records([(b'It growls!', {'turn': 20}), (b'The dagger hits it.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 21})])
+    assert r[21] == 9
+    # a species that cannot growl: a chaotic's first blow on a homunculus (coaligned, alignment -7) takes it as peaceful (-1), its kill
+    # a peaceful's worth (-21); a lawful's homunculus is a hostile's +7 (the cap 10)
+    cha = {'align': b'Chaotic'}
+    r = records([(b'The dart hits the homunculus.', {'turn': 20, **cha}), (b'The dart hits the homunculus.', {'turn': 21, **cha}),
+                 (b'You kill the homunculus!', {'turn': 22, **cha}), (b'You see here a newt corpse.', {'turn': 23, **cha})],
+                welcome=b'Hello Agent, welcome to NetHack!  You are a chaotic male orcish Barbarian.')
+    assert r[21] == 9 and r[23] == -12
+    r = records([(b'The dart hits the homunculus.', {'turn': 20}), (b'You kill the homunculus!', {'turn': 22}), (b'You see here a newt corpse.', {'turn': 23})])
+    assert r[23] == 10
     # a kill hidden behind --More--: the experience points rise (xl 2 = 20 points) with no kill message, the victim the monster
     # the hero's blow landed on last (a lawful's dwarf +4, the cap 10)
     r = records([(b'You feel guilty.', {'turn': 2}), (b'You feel guilty.', {'turn': 3}), (b'You feel guilty.', {'turn': 4}),

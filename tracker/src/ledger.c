@@ -435,18 +435,20 @@ void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const At *at, int n, 
     for (int i = 0; i < n; i++) ev[m++] = (Ev){at[i].s, at[i].turn, 2, i, NULL}; /* a step's state holds its turn's events (the
                                                                                     kill message and the status line's new T come together) */
     qsort(ev, m, sizeof *ev, cmp_ev);
-    int64_t T = 300, tt = 1, rec = 10, gifts = 0, pray_t = NONE, pray_T = NONE, pet_t = NONE, charged_t = NONE, turn = 1;
-    int anger = 0, crowned = 0, demigod = 0, has_pray = 0, npeace = 0, ncharged = 0;
+    int64_t T = 300, tt = 1, rec = 10, gifts = 0, pray_t = NONE, pray_T = NONE, pet_t = NONE, turn = 1;
+    int anger = 0, crowned = 0, demigod = 0, has_pray = 0, npeace = 0;
     struct { S name; int64_t turn; int owed; } peace[8]; /* species seen to be peaceful: the prompt, "gets angry", a growl (owed: the
                                                           setmangry -1 still to apply, when a kill confirms the growl was an attack) */
-    S charged[8]; /* the species charged setmangry's -1 this turn: the prompt and its "gets angry!" are one monster */
     #define ADJ(n_) do { int64_t nn_ = rec + (n_); if ((n_) < 0) { if (nn_ < rec) rec = nn_; } \
                          else if (nn_ > rec) { rec = nn_; if (rec > cap(turn)) rec = cap(turn); } } while (0)
     #define CLAMP(lo_, hi_) do { if (rec < (lo_)) rec = (lo_); if (rec > (hi_)) rec = (hi_); } while (0)
     #define GOOD() (anger = 0, rec < 0 ? (rec = 0) : 0)
-    #define CHARGE(name_) do { if (charged_t != turn) { charged_t = turn; ncharged = 0; } int dup_ = 0; \
-                               for (int c_ = 0; c_ < ncharged; c_++) if (seq(charged[c_], name_)) dup_ = 1; \
-                               if (!dup_) { ADJ(-1); if (ncharged < 8) charged[ncharged++] = name_; } } while (0)
+    #define PEACE(name_, owed_) do { if ((name_).p && (name_).n) { if (npeace == 8) { memmove(peace, peace + 1, 7 * sizeof *peace); npeace = 7; } \
+                                     peace[npeace].name = name_; peace[npeace].turn = turn; peace[npeace].owed = owed_; npeace++; } } while (0)
+    /* the same turn's later observations, from e: setmangry's bystanders (each "turns to flee." or exclamation of a peaceful that saw
+       the attack is one more -1: 51 of 52 and 17 of 18 in the held-out replays), and whether the attack a prompt asked about followed */
+    #define SAME_TURN(j_) for (int j_ = e + 1; j_ < m && ev[j_].o && ev[j_].s == ev[e].s && ev[j_].turn == turn; j_++)
+    #define BYSTANDERS() SAME_TURN(j) { Jv *b_ = ev[j].o; if (seqc(get_s(b_, "k"), "bystander") && !jv_truth(jv_get(b_, "used"))) { ADJ(-1); jv_set(a, b_, "used", jv_bool(1)); } }
     for (int e = 0; e < m; e++) {
         turn = ev[e].turn;
         Jv *o = ev[e].o;
@@ -476,13 +478,24 @@ void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const At *at, int n, 
         else if (seqc(k, "peace_attack") || seqc(k, "growl")) {
             S name = kill_species(a, get_s(o, "what"));
             int growl = seqc(k, "growl"), attacked = !growl || jv_truth(jv_get(o, "attacked"));
-            if (name.p && name.n) {
-                if (npeace == 8) { memmove(peace, peace + 1, 7 * sizeof *peace); npeace = 7; }
-                peace[npeace].name = name; peace[npeace].turn = turn; peace[npeace].owed = !attacked; npeace++;
-            }
-            if (attacked) CHARGE(name); /* setmangry: the hero's blow landed on it this turn (a growl with no blow is a bystander's or a pet's) */
+            PEACE(name, !attacked);
+            if (attacked) { ADJ(-1); BYSTANDERS(); } /* setmangry: the hero's blow landed on it this turn (a growl with no blow is a bystander's or a pet's) */
         }
-        else if (seqc(k, "gets_angry")) {} /* luck.c's peace_attack carries the same message with its name */
+        else if (seqc(k, "peace_prompt")) { /* "Really attack?": the -1 comes with the attack's own "gets angry!" or growl; alone it was declined or silent */
+            S name = kill_species(a, get_s(o, "what"));
+            int follows = 0;
+            SAME_TURN(j) { S kk = get_s(ev[j].o, "k"); if (seqc(kk, "peace_attack") || (seqc(kk, "growl") && jv_truth(jv_get(ev[j].o, "attacked")))) follows = 1; }
+            PEACE(name, 0);
+            if (!follows) { ADJ(-1); BYSTANDERS(); }
+        }
+        else if (seqc(k, "blow")) { /* the first blow of a fight on a species that cannot growl: coaligned, it was peaceful by peace_minded's odds */
+            S name = kill_species(a, get_s(o, "what"));
+            const MonDiff *d = name.p && name.n ? diff_of(name) : NULL;
+            int known = 0;
+            for (int q = 0; q < npeace; q++) if (seq(peace[q].name, name) && turn - peace[q].turn <= 50) known = 1;
+            if (d && !known && asgn && (d->align > 0) - (d->align < 0) == asgn) { ADJ(-1); PEACE(name, 0); }
+        }
+        else if (seqc(k, "gets_angry") || seqc(k, "bystander")) {} /* luck.c's peace_attack carries the anger with its name; bystanders count at it */
         else if (seqc(k, "pet_killed")) {
             if (pet_t == NONE || turn - pet_t > 1) {  /* the kill message itself was hidden: -15 and the pet's worth */
                 ADJ(-15);
@@ -555,7 +568,9 @@ void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const At *at, int n, 
         }
     }
     #undef ADJ
-    #undef CHARGE
+    #undef PEACE
+    #undef SAME_TURN
+    #undef BYSTANDERS
     #undef CLAMP
     #undef GOOD
 }
@@ -937,6 +952,12 @@ static const MonClass *mon(S name) {
     return NULL;
 }
 int mon_sym(S name) { const MonClass *m = mon(name); return m ? m->sym : 0; }
+/* a species that cannot growl (MS_SILENT) and is made peaceful or hostile by makemon.c peace_minded's odds: not always one or
+   the other, strongly aligned (|alignment| >= 3, so a coaligned one is peaceful 3 times in 4) */
+int mon_quiet(S name) {
+    const MonDiff *d = name.p && name.n ? diff_of(name) : NULL;
+    return d && d->sound == 0 && !d->hostile && !d->peaceful && d->align != -128 && (d->align >= 3 || d->align <= -3);
+}
 
 typedef struct { int64_t s, turn; int cls; S name; const MonClass *mon; } GenoEv;
 struct Geno { GenoEv *v; int n; };

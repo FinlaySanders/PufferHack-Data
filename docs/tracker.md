@@ -296,18 +296,28 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   monster when it was made: its alignment against the hero's, always-hostile and always-peaceful species, Moloch's;
   the quest leader, nemesis and guardians as mon.c xkilled has them. A monster the hero attacked while it was peaceful
   is known from the "Really attack?" prompt, from "gets angry!" and from the growl sounds.c prints (hiss, growl, roar,
-  buzz, squeal, screech, neigh, wail): the prompt and the anger are setmangry's -1 (once per monster and turn), a growl
-  only when the hero's blow landed on or missed that monster within the turn (a growl with no blow is a bystander's or a
-  pet's: 599 of 610 growls with a blow moved the record by -1 in the held-out replays, 11 of 12 without did not), and a
-  growl without a blow is still charged if the kill follows. A pet killed is "You kill poor X!" (-15 and the pet's worth
+  buzz, squeal, screech, neigh, wail, scream): each "gets angry!" is setmangry's -1, a growl only when the hero's blow
+  landed on or missed that monster within the turn (a growl with no blow is a bystander's or a pet's: 599 of 610 growls
+  with a blow moved the record by -1 in the held-out replays, 11 of 12 without did not; one without a blow is still
+  charged if the kill follows), the prompt only when no anger or growl follows it in the turn (declined, or a silent
+  species). Each "turns to flee." or exclamation ("Gasp!", "Uh-oh.", "Oh my!", "What?", "Why?") in an anger's turn is a
+  peaceful humanoid that saw the attack and turned hostile too, -1 each (51 of 52 and 17 of 18). A species that cannot
+  growl (MS_SILENT, not always hostile or peaceful, |alignment| >= 3) gives no sign: when coaligned it was peaceful by
+  makemon.c peace_minded's odds (3 in 4 or more; a chaotic's homunculus 67-77% in the held-out replays), so the first blow
+  of a fight on one is the -1 and its kill a peaceful's worth; the neutral's acid blob (alignment 0, peaceful 30%) stays a
+  hostile and is the residue. A pet killed is "You kill poor X!" (-15 and the pet's worth
   as a peaceful's, the pets' view naming a named one's species) or, when the kill message is hidden, "You hear the rumble
   of distant thunder" with the pet seen last, counted once; a pet gone wild and killed by its name is worth a peaceful's.
   A Monk's "You feel guilty." (eat.c violated_vegetarian), a Knight's "You caitiff!" and a Samurai's dishonour -1;
   attacking from an engraved Elbereth -5 (or less when the record is low); an alignment change resets it to 0. The
   god's answers to prayer (well-pleased, pleased, satisfied) and the enlightenment bands anchor it. A step's state holds
   the events of its own turn (the kill message and the status line's new T arrive on one frame; the engine's dump at that
-  key has the kill: 44,083 of 45,228 record moves in the held-out replays sit on the message's turn). Unseen kills ("You
-  kill it!") and silent species (acid blob, gas spore) angered and killed without a prompt or growl are the residue.
+  key has the kill: 44,083 of 45,228 record moves in the held-out replays sit on the message's turn). A kill whose message
+  the agents' ESC at --More-- hid (a Ranger's volleys: 23% of their kills) shows as the status line's experience points
+  rising with no kill message since they were last read (not after "You feel more experienced.", "Yak - dog food!" or a
+  fountain's foul water, which give points without a kill): its victim is the monster the hero's blow landed on last
+  within the turn (84% right by the record's move in the held-out replays), none when no blow was seen. Unseen kills
+  ("You kill it!") and the neutral's silent coin-flip species are the residue.
 - **Nutrition** (u.uhunger) is counted as eat.c gethungry spends it: one a turn unless slow digestion; on odd turns one
   more for regeneration not from an artifact and one for a load of Stressed or worse; on even turns one for the Hunger
   property, one for conflict not from an artifact, and every 20 turns one each for a left ring, an amulet, a right ring

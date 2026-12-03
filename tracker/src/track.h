@@ -243,6 +243,7 @@ void map_use_check(Tracker *tr, S text);  /* a monster reading or zapping an uni
 void map_resolve(Tracker *tr, S text);    /* the pending inference: dropped when this next message contradicts it, else learned (text.p NULL: session end) */
 void map_sel_done(Tracker *tr, Sel *s);   /* a read whose effect no message named: the hero's cell before and after */
 int mon_sym(S name);                      /* ledger.c: a monster's map letter, 0 unknown */
+int mon_quiet(S name);                    /* ledger.c: a silent species peaceful or hostile by peace_minded's odds */
 int props_message(Tracker *tr, S t, Msg *m);
 void props_watch(Tracker *tr, S t);
 void lk_obs_what(Tracker *tr, const char *k, S what);

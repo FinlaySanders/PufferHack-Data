@@ -30,6 +30,7 @@ struct Luck {
     int64_t eat_prompt;       /* the turn of the last prompt that began a meal (the frame before the meal's own) */
     int eat_floor, eat_partial; /* that prompt offered a floor item; it was partly eaten */
     S hit_sp[4]; int64_t hit_t[4]; int nhit; /* the last monsters the hero's blows landed on or missed, with the turn */
+    S blow_sp[4]; int64_t blow_t[4]; int nblow; /* the silent species the hero's blows opened a fight with (one blow obs a fight) */
     int64_t exp_seen, exp_f, kill_f; int exp_msg; /* the experience points last read and their frame, the last kill message's frame,
                                                      "You feel more experienced." on this frame: a rise with no kill message is a hidden kill */
 };
@@ -237,7 +238,8 @@ void lk_observe(Tracker *tr, S t) {
     /* the alignment ledger: a kill names its victim (mon.c xkilled adjusts the record by the monster's worth); the prompt before
        attacking a peaceful names one that was peaceful */
     if (startsc(t, "You kill ") || startsc(t, "You destroy ")) L->kill_f = tr->f;
-    if (startsc(t, "You feel more experienced")) L->exp_msg = 1; /* exper.c pluslvl: points gained with no kill */
+    if (startsc(t, "You feel more experienced") || startsc(t, "Yak - dog food!") || startsc(t, "Yuk, this water tastes awful"))
+        L->exp_msg = 1; /* points gained with no kill: exper.c pluslvl, eat.c's tripe ration, fountain.c */
     if ((startsc(t, "You kill ") || startsc(t, "You destroy ")) && t.n > 12 && t.p[t.n - 1] == '!') {
         S what = sub(t, startsc(t, "You kill ") ? 9 : 12, t.n - 1);
         int i = add(tr, "kill");
@@ -254,7 +256,7 @@ void lk_observe(Tracker *tr, S t) {
     } else if (startsc(t, "Really attack ") && t.n > 15) {
         int e = t.n;
         while (e > 14 && t.p[e - 1] != '?') e--;
-        int i = add(tr, "peace_attack");
+        int i = add(tr, "peace_prompt");
         L->obs.v[i].has_what = 1; L->obs.v[i].what = sub(t, 14, e > 14 ? e - 1 : t.n);
     } else if (startsc(t, "You hear the rumble of distant thunder")) { /* a pet killed, its kill message hidden: the pet seen last */
         int i = add(tr, "pet_killed");
@@ -263,12 +265,17 @@ void lk_observe(Tracker *tr, S t) {
     } else if (t.n > 12 && endsc(t, " gets angry!")) { /* mon.c setmangry: a peaceful the hero attacked (humanoids, shopkeepers, guards) */
         int i = add(tr, "peace_attack");
         L->obs.v[i].has_what = 1; L->obs.v[i].what = sub(t, startsc(t, "The ") ? 4 : 0, t.n - 12);
-    } else if (startsc(t, "The ") && t.n > 8 && t.p[t.n - 1] == '!') { /* or an animal's growl (sounds.c growl_sound) */
+    } else if ((startsc(t, "The ") && endsc(t, " turns to flee.")) || seqc(t, "\"Gasp!\"") || seqc(t, "\"Uh-oh.\"") || seqc(t, "\"Oh my!\"")
+               || seqc(t, "\"What?\"") || seqc(t, "\"Why?\"")) {
+        /* mon.c setmangry: a peaceful humanoid that saw the attack exclaims or flees and turns hostile (-1) with no "gets angry!" */
+        int i = add(tr, "bystander");
+        if (startsc(t, "The ")) { L->obs.v[i].has_what = 1; L->obs.v[i].what = sub(t, 4, t.n - 15); }
+    } else if ((startsc(t, "The ") || startsc(t, "It ")) && t.n > 8 && t.p[t.n - 1] == '!') { /* or an animal's growl (sounds.c growl_sound) */
         static const char *const V[] = {" hisses!", " growls!", " roars!", " buzzes!", " squeals!", " screeches!", " neighs!", " wails!", " screams!", NULL};
         for (int v = 0; V[v]; v++)
-            if (endsc(t, V[v]) && t.n > 4 + (int) strlen(V[v])) {
+            if (endsc(t, V[v]) && t.n > (startsc(t, "It ") ? 1 : 4) + (int) strlen(V[v])) {
                 int i = add(tr, "growl");
-                S sp = sub(t, 4, t.n - (int) strlen(V[v]));
+                S sp = startsc(t, "It ") ? sc("it") : sub(t, 4, t.n - (int) strlen(V[v]));
                 L->obs.v[i].has_what = 1; L->obs.v[i].what = sp;
                 for (int h = 0; h < L->nhit && h < 4; h++) if (L->hit_t[h] >= tr->turn - 1 && seq(L->hit_sp[h], sp)) L->obs.v[i].attacked = 1;
                 break;
@@ -284,6 +291,7 @@ void lk_observe(Tracker *tr, S t) {
         } else if (startsc(t, "The ") && t.n > 8 && (t.p[t.n - 1] == '.' || t.p[t.n - 1] == '!')) {
             static const char *const HV[] = {" hits the ", " misses the ", " hit the ", " miss the ", NULL};
             for (int v = 0; HV[v]; v++) { int j = sfind(t, sc(HV[v]), 0); if (j > 0) { target = sub(t, j + (int) strlen(HV[v]), t.n - 1); break; } }
+            if (!target.n && (endsc(t, " hits it.") || endsc(t, " misses it.") || endsc(t, " hit it.") || endsc(t, " miss it."))) target = sc("it");
         }
         if (startsc(target, "the ")) target = sub(target, 4, target.n);
         if (target.n) {
@@ -291,6 +299,18 @@ void lk_observe(Tracker *tr, S t) {
             L->hit_sp[h] = target; L->hit_t[h] = tr->turn; L->nhit++;
             for (int i = L->obs.n - 1; i >= 0 && L->obs.v[i].turn >= tr->turn - 1; i--)
                 if (!strcmp(L->obs.v[i].k, "growl") && L->obs.v[i].has_what && seq(L->obs.v[i].what, target)) L->obs.v[i].attacked = 1;
+            /* a species that cannot growl (sounds.c: msound MS_SILENT) gives no sign of having been peaceful: the first blow of a
+               fight on one is an observation for the ledger, which weighs makemon.c peace_minded's odds for the hero's alignment */
+            if (mon_quiet(target)) {
+                int seen = 0;
+                for (int q = 0; q < L->nblow && q < 4; q++) if (L->blow_t[q] >= tr->turn - 30 && seq(L->blow_sp[q], target)) seen = 1;
+                if (!seen) {
+                    int q = L->nblow % 4;
+                    L->blow_sp[q] = target; L->blow_t[q] = tr->turn; L->nblow++;
+                    int i = add(tr, "blow");
+                    L->obs.v[i].has_what = 1; L->obs.v[i].what = target;
+                }
+            }
         }
     }
     Cap cs, cc, cn, c;

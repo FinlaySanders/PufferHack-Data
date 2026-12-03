@@ -67,13 +67,14 @@ state_HANDLERS_68_3_0	^This scroll seems to be blank\.$
 state_HANDLERS_68_4_0	^This (.+) is a (wand of (?:digging|fire|lightning))[.!]$
 state_HANDLERS_69_0_0	^Call (?:an? |the )?(.+?):(.*)$
 state_HANDLERS_70_0_0	^For what do you wish\?
-state_WISH_MAY	^You may wish for an object\.(?:>>)?$
+state_WISH_MAY	^You may wish for an object\.?(?:>>)?$
 state_SELF_TELE	^(?:A mysterious force prevents you from teleporting!|You feel disoriented for a moment\.|Where do you (?:and .+ )?want to be teleported\?)
 state_HELM_CURSE	^The (.+?) (?:glows .+|vibrates) for a moment\.$
 state_ALIGN_FLIP	^Your mind (?:oscillates (?:briefly|wildly)|is (?:back in sync with your body|much of a muchness))\.$
 state_RECHARGED	^Your (.+?) (glows [a-z ]+ for a moment|vibrates for a moment|glows briefly|vibrates briefly)\.$
 state_MAGIC_TUNE	^(?:You (?:seem to )?produce (?:soft|piped) music\.|.+ produces? very attractive music\.|You feel very soothing vibrations\.|You produce a heavy, thunderous rolling!)$
 state_PEN_SPENT	^(?:You don't know how to write that!|You fail to write that!|You write in your best handwriting:  .+|You write ".+" and the scroll disappears\.|You fail to write the scroll correctly and it disappears\.|The spellbook warps strangely, then turns .+\.)$
+state_DJINNI_OUT	^In a cloud of smoke, .+ emerges!$
 state_HANDLERS_71_0_0	^Wiped out (?:all|some) .+\.$
 state_HANDLERS_ANY_0_0	^(?P<item>.+) lands? on the altar\.$
 state_HANDLERS_ANY_1_0	^(.+?) is (?:now )?empty\.$
@@ -206,6 +207,10 @@ ident_RULES_39_1	^The sleep ray
 ident_RULES_40_1	^The death ray 
 ident_RULES_41_1	^The magic missile 
 ident_RULES_42_1	^You (?:dig a pit in the|dig through|pierce|loosen a rock from)
+ident_DIG_BEAM	^The (?:door is razed|wall glows then fades|rock glows then fades|tree shudders but is unharmed)[.!]$
+ident_DOOR_STRIKE	^The door crashes open!$
+ident_DOOR_OPEN	^The door unlocks!$
+ident_DOOR_LOCK	^(?:The door (?:locks|swings shut, and locks)|The broken door reassembles and locks)!$
 ident_RULES_43_1	^Boing!$
 ident_RULES_44_1	^You feel yourself speed up
 ident_RULES_45_1	^You (?:walk very quietly|float imperceptibly)\.$

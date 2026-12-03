@@ -59,11 +59,17 @@ static int can_be_type(Tracker *tr, TItem *c, const char *name) {
 
 /* ')' (doprwep) and 'x' (doswapweapon) print the wielded and the alternate weapon stacks together; a lone pick-up
  * merging into a wielded stack prints only the count picked up */
+static int class_header(S t) {  /* invent.c names[]: a perm_invent header the message line picked up, not a message */
+    static const char *const N[] = {"Coins", "Amulets", "Weapons", "Armor", "Rings", "Tools", "Comestibles", "Potions", "Scrolls",
+        "Spellbooks", "Wands", "Gems/Stones", "Boulders/Statues", "Iron balls", "Chains", NULL};
+    return in_list(t, N);
+}
 static int weapon_pair(Tracker *tr, Msg *m, TItem *it) {
     static const char *const EMPTY[] = {"You are empty handed.", "You are now empty handed.", "You have no secondary weapon readied.", NULL};
     if (!has_slot(it, W_WEAPON) && !has_slot(it, W_SWAPWEAPON)) return 0;
     for (int d = -1; d <= 1; d += 2) {
         Msg *o = msg_at(tr, m, d);
+        if (o && class_header(o->text)) o = msg_at(tr, m, 2 * d);
         Cap c;
         if (!o || o->f - m->f > 1 || m->f - o->f > 1) continue;
         if (rx_search(&RX_state_WEPSFX, o->text, 0, &c) && (o->text.n ? o->text.p[0] : -1) != (m->text.n ? m->text.p[0] : -1) && seqc(sub(o->text, 1, 4), " - ")) return 1;
@@ -694,7 +700,7 @@ H(h_engrave_id) { learn_type(tr, G(1), G(2), sc("engrave-id")); }
 static int eqci(S a, const char *c) { int n = (int)strlen(c); return a.n == n && !strncasecmp((const char *)a.p, c, n); }
 static int wish_line(S t) {
     return startsc(t, "For what do you wish") || seqc(t, "Nothing fitting that description exists in the game.")
-        || seqc(t, "You may wish for an object.") || seqc(t, "You may wish for an object.>>");
+        || startsc(t, "You may wish for an object");
 }
 void wish_close(Tracker *tr) {
     if (!tr->wish_open) return;
@@ -1004,6 +1010,21 @@ static void pen_outcome(Tracker *tr, S t) {
     s->pen = 0;
 }
 
+/* apply.c dorub: a magic lamp rubbed (wielded to rub it) that lets its djinni out is an oil lamp from then on */
+static void lamp_spent(Tracker *tr) {
+    Sel *s = tr->sel;
+    if (!s || !seqc(s->verb, "rub")) return;
+    TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
+    if (!it) EACH(tr, x) if (has_slot(x, W_WEAPON)) it = x;
+    if (!it || !it->d || !seqc(dn_singular(&tr->T, it->d->base), "magic lamp")) return;
+    Name *d = dn_copy(&tr->A, it->d);
+    d->base = sc("oil lamp");
+    it->d = d;
+    it->t = dn_render(&tr->A, d, 1);
+    it->k = K_MSG;
+    changed(tr);
+}
+
 /* messages watched without being taken from the rules, the catalogue and the properties that follow */
 void rules_watch(Tracker *tr, S t, Msg *m) {
     Cap c;
@@ -1013,6 +1034,7 @@ void rules_watch(Tracker *tr, S t, Msg *m) {
     else if (rx_match(&RX_state_ALIGN_FLIP, t, 0, &c)) h_align_flip(tr, t, &c, m);
     else if (rx_match(&RX_state_RECHARGED, t, 0, &c)) h_recharged(tr, t, &c, m);
     else if (rx_match(&RX_state_MAGIC_TUNE, t, 0, &c)) h_magic_tune(tr, t, &c, m);
+    else if (rx_match(&RX_state_DJINNI_OUT, t, 0, &c)) lamp_spent(tr);
     pen_outcome(tr, t);
 }
 

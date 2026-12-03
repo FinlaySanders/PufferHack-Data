@@ -99,13 +99,17 @@ the like). What sets an item, strongest first:
    a pick-up prints the count picked up; wield, quiver, put on and identify print the whole stack. A line is taken as
    the whole stack when it follows a wield, ready, put on or adjust prompt, comes during identification (a scroll that
    covers every unidentified object asks nothing: its lines follow the read, invent.c identify_pack), carries an
-   #adjust prefix, or pairs with another weapon line. Otherwise, if the letter already holds the same object (same
+   #adjust prefix, or pairs with another weapon line (a perm_invent class header between them is not a message).
+   Otherwise, if the letter already holds the same object (same
    description apart from count and worn suffix: mergable() needs equal knowledge), the count is added; a pick-up
    merged into the wielded stack prints no suffix (objnam.c:1186 mrg_to_wielded), so the stack keeps its worn state.
 4. **Messages** naming an item: drop (do.c), altar drops, put in (pickup.c), theft, rot-away, offering, wear and take
    off (do_wear.c off_msg/on_msg and the simple names), erosion, BUC glows from dipping and prayer, wand dust, item and
    armor destruction (`cops.c`). Names are matched by full description first, by type only for xname texts (eating
-   and missile messages have no BUC or enchantment).
+   and missile messages have no BUC or enchantment). An enchanting scroll's "for a while" is a blessed rnd(3 - spe / 3)
+   above 1: +2 from +3 to +5, otherwise drawn, so the enchantment is no longer known; "violently ... for a moment"
+   is no change (read.c SCR_ENCHANT_ARMOR, wield.c chwepon). A magic lamp rubbed until its djinni comes out is an oil
+   lamp (apply.c dorub).
 5. **getobj prompts** (invent.c:1425-1700). The bracket list is every candidate letter, and every listed letter exists
    (a placeholder is made if needed). For verbs whose caller lists a whole class, the class has exactly those letters:
    drink (potions), zap (wands), read (scrolls, spellbooks), eat (food, unless polymorphed), wield (weapons), throw
@@ -131,7 +135,9 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   The charge waits when the wand is settled later; a zap of an unsettled wand followed by anything but a direction or
   "Nothing happens." was a NODIR wand's, charged if the wand settled is one. A zap at the hero that teleports her ("Where
   do you want to be teleported?", "A mysterious force prevents you from teleporting!", "You feel disoriented for a
-  moment.", zap.c zapyourself) settles on the one candidate that can be teleportation, learned under control. Engraving
+  moment.", zap.c zapyourself) settles on the one candidate that can be teleportation, learned under control; a door
+  razed or a wall or rock that glows then fades is digging (dig.c zap_dig), a door crashing open striking, unlocking
+  opening, locking locking (lock.c doorlock), each learned (zap.c weffects, bhit learnwand). Engraving
   with a wand spends one too (engrave.c doengrave zappable) unless the engraving stops first (no free hand, an altar, a
   grave's undead, engulfed). **Apply** spends one the same way when a direction is asked of a tool whose charges show
   (apply.c use_camera, dohorn), and when a magic flute, harp or drum of earthquake plays its tune (music.c
@@ -484,7 +490,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
 Each row becomes a step of the trajectory (`docs/outputs.md`): items canonicalised by the item-name grammar (the BUC a
 listing implies when it shows none: "uncursed" is left out of a charged item whose enchantment or charges show, except
 armour and rings; holy water blessed; a priest's listing shows every BUC, so an item of theirs without the word is
-uncursed), each unidentified item annotated with the type it turns out to be (from its own
+uncursed; armour the player called is shown by its kind's word, "helmet called X", whose type is not known: no
+`otyp`, objnam.c xname), each unidentified item annotated with the type it turns out to be (from its own
 identification later, another item with the same name, the player's own name for it, or the dump; the start-state
 library does not use it), the identifications learned so far, the ledgers' values, the profile points and each one's
 health.

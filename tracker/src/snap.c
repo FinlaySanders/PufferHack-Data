@@ -77,6 +77,15 @@ static S cut_base(Name *d) {  /* a call label cut at the screen edge; a T-shirt'
     return b;
 }
 
+/* the type the base names: none for armour called by the player, shown by its kind's word (objnam.c xname: "helmet
+   called X" is any helmet whose type is not known) */
+static int64_t base_otyp(Arena *a, const Name *d) {
+    static const char *const KIND[] = {"helmet", "boots", "gloves", "cloak", "shield", "armor", "pair of boots", "pair of gloves"};
+    if (d->called.p && d->called.n)
+        for (int i = 0; i < 8; i++) if (seqc(dn_singular(a, d->base), KIND[i])) return NONE;
+    return dn_nle_otyp(a, d->base);
+}
+
 static void put_opt(Arena *a, Jv *o, const char *k, S s) { if (s.p) jv_set(a, o, k, jv_str(a, s)); }
 static void put_num(Arena *a, Jv *o, const char *k, int64_t v) { if (v != NONE) jv_set(a, o, k, jv_int(a, v)); }
 
@@ -107,7 +116,7 @@ static Jv *canon_c(Ctx *x, S t) {  /* the part of canon() that depends on the te
     Jv *c = jv_obj(a);
     if (d.base.p && d.base.n) {
         jv_set(a, c, "base", jv_str(a, dn_base_key(a, &d).base));
-        put_num(a, c, "otyp", dn_nle_otyp(a, d.base));
+        put_num(a, c, "otyp", base_otyp(a, &d));
     }
     put_opt(a, c, "buc", implied_buc(a, &d, x->priest));
     put_num(a, c, "spe", d.spe);
@@ -135,7 +144,7 @@ static Jv *canon_in(Ctx *x, S t, Jv *inside) {
         if (cls) { char ch[2] = {(char)cls, 0}; jv_set(a, c, "cls", jv_strc(a, ch)); }
         jv_set(a, c, "q", jv_int(a, d.quan));
         if (has) jv_set(a, c, "base", jv_str(a, dn_base_key(a, &d).base));
-        if (has) put_num(a, c, "otyp", dn_nle_otyp(a, d.base));
+        if (has) put_num(a, c, "otyp", base_otyp(a, &d));
         put_opt(a, c, "buc", implied_buc(a, &d, x->priest));
         put_num(a, c, "spe", d.spe);
         put_num(a, c, "chg", d.charges);

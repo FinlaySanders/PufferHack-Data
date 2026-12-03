@@ -879,6 +879,26 @@
   ],
   [
    "zap",
+   "ident_DIG_BEAM",
+   "wand of digging"
+  ],
+  [
+   "zap",
+   "ident_DOOR_STRIKE",
+   "wand of striking"
+  ],
+  [
+   "zap",
+   "ident_DOOR_OPEN",
+   "wand of opening"
+  ],
+  [
+   "zap",
+   "ident_DOOR_LOCK",
+   "wand of locking"
+  ],
+  [
+   "zap",
    "ident_RULES_43_1",
    "wand of striking"
   ],

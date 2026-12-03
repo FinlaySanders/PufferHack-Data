@@ -172,11 +172,17 @@ static void op(Tracker *tr, const CRule *e, S t, Cap *c) {
         Name *d = it->d;
         if (!d) break;
         int64_t delta = e->delta;
+        int drawn = 0;
         if (!e->has_delta) {
+            /* read.c SCR_ENCHANT_ARMOR, wield.c chwepon: "violently ... for a moment" is no change (0 at +9 or more), "for a
+               while" a blessed rnd(3 - spe / 3) above 1, so 2 when that is rnd(2) (+3 to +5) and drawn otherwise */
             int black = (g[CG_color].p && has(g[CG_color], "black")) || (g[CG_color2].p && has(g[CG_color2], "black"));
-            delta = g[CG_dur].p && seqc(g[CG_dur], "while") ? NONE : black ? -1 : 1;
+            int a_while = g[CG_dur].p && seqc(g[CG_dur], "while");
+            delta = has(t, " violently ") ? 0 : !a_while ? (black ? -1 : 1) : d->spe != NONE && d->spe >= 3 && d->spe <= 5 ? 2 : NONE;
+            drawn = a_while && delta == NONE;
         }
         if (d->spe != NONE && delta != NONE) { d->spe += delta; retext(tr, it); }
+        else if (drawn && d->spe != NONE) { d->spe = NONE; retext(tr, it); it->u = 1; }
         else it->u = 1;
         changed(tr);
         break;

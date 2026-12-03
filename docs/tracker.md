@@ -109,7 +109,9 @@ the like). What sets an item, strongest first:
    and missile messages have no BUC or enchantment). An enchanting scroll's "for a while" is a blessed rnd(3 - spe / 3)
    above 1: +2 from +3 to +5, otherwise drawn, so the enchantment is no longer known; "violently ... for a moment"
    is no change (read.c SCR_ENCHANT_ARMOR, wield.c chwepon). A magic lamp rubbed until its djinni comes out is an oil
-   lamp (apply.c dorub).
+   lamp (apply.c dorub). A scroll of remove curse read, its BUC known, uncurses everything when blessed and what is
+   worn or wielded when uncursed (the other weapon only two-weaponing, the quiver only mergeable weapons, a loadstone,
+   a leash in use; read.c seffects); otherwise the cursed items are only in doubt.
 5. **getobj prompts** (invent.c:1425-1700). The bracket list is every candidate letter, and every listed letter exists
    (a placeholder is made if needed). For verbs whose caller lists a whole class, the class has exactly those letters:
    drink (potions), zap (wands), read (scrolls, spellbooks), eat (food, unless polymorphed), wield (weapons), throw

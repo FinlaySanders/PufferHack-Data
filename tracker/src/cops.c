@@ -42,6 +42,27 @@ static int by_name(Tracker *tr, S text, uint32_t mask, uint8_t *hits) {
     return k ? k : n;
 }
 
+/* worn or wielded for an uncursed remove curse (read.c seffects), or a loadstone, or a leash in use */
+static int uncursed_by_scroll(Tracker *tr, TItem *it) {
+    S b = dn_singular(&tr->T, it->d->base);
+    if (seqc(b, "loadstone") || (it->d->leashed.p && it->d->leashed.n)) return 1;
+    for (int i = 0; i < it->nw; i++) {
+        int w = it->w[i];
+        if (w == W_BALL) continue;
+        if (w == W_SWAPWEAPON) {
+            for (int k = 0; k < it->d->nsfx; k++) if (seqc(it->d->sfx[k], "wielded in other hand")) return 1;
+            continue;
+        }
+        if (w == W_QUIVER) {
+            const Obj *o = dn_obj_lookup(&tr->T, it->d->base);
+            if (it->c == ')' && o && o->merge) return 1;
+            continue;
+        }
+        return 1;
+    }
+    return 0;
+}
+
 static void retext(Tracker *tr, TItem *it) {
     it->t = dn_render(&tr->A, it->d, 1);
     it->k = K_MSG;
@@ -205,10 +226,30 @@ static void op(Tracker *tr, const CRule *e, S t, Cap *c) {
             if (it && it->d) { it->d->buc = sc(e->buc); retext(tr, it); changed(tr); }
         }
         break;
-    case OP_buc_maybe_uncurse: case OP_buc_maybe_curse:
-        EACH(tr, it) if (e->op == OP_buc_maybe_curse || (it->d && seqc(it->d->buc, "cursed"))) it->u = 1;
+    case OP_buc_maybe_uncurse: case OP_buc_maybe_curse: {
+        /* read.c SCR_REMOVE_CURSE, the scroll read and its BUC known: a blessed one uncurses everything, an uncursed one
+           what is worn or wielded (the other weapon only when wielded too, the quiver only mergeable weapons), a
+           loadstone and a leash in use, a cursed one nothing; otherwise the cursed items may have changed */
+        Sel *s = tr->sel;
+        int reading = e->op == OP_buc_maybe_uncurse && s && seqc(s->verb, "read") && armed(tr, s, 3);
+        if (reading && !s->letter) {  /* the read candidate that is a scroll */
+            int k = 0, l = 0;
+            for (int i = 0; i < s->ncands; i++) { TItem *c = inv_get(tr, s->cands[i]); if (c && c->c == '?') { k++; l = s->cands[i]; } }
+            if (k == 1) resolve_sel_letter(tr, l, sc("remove-curse"));
+        }
+        TItem *rd = reading ? (s->has_removed && s->removed ? s->removed : s->letter ? inv_get(tr, s->letter) : NULL) : NULL;
+        S sb = rd && rd->d && rd->c == '?' ? rd->d->buc : S0;
+        int known = e->op == OP_buc_maybe_uncurse && sb.n;
+        EACH(tr, it) {
+            if (!(e->op == OP_buc_maybe_curse || (it->d && seqc(it->d->buc, "cursed")))) continue;
+            if (!known) { it->u = 1; continue; }
+            if (seqc(sb, "cursed") || !(seqc(sb, "blessed") || uncursed_by_scroll(tr, it))) continue;
+            it->d->buc = sc("uncursed");
+            retext(tr, it);
+        }
         changed(tr);
         break;
+    }
     case OP_paid:
         if (by_name(tr, g[CG_item], 0, hits)) {
             TItem *it = inv_get(tr, hits[0]);

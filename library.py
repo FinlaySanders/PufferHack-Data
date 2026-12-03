@@ -97,6 +97,9 @@ BAG_FULL = 10  # stacks inside: unidentified bags at game end, 47 of 57 with thi
 
 OBJS = [o for o in json.load(open(f'{paths.REPO}/nethack/objdata.json'))['objects'] if o.get('nle_otyp') is not None]
 BY_NLE = {o['nle_otyp']: o for o in OBJS}
+# objnam.c readobjnam cuts a monster's name off the front of a wish and "shield" alone is any shield (o_ranges): the
+# appearance instead
+WISH = {t: o['desc'] for t, o in BY_NLE.items() if o['name'] == 'Uruk-hai shield'}
 
 
 def _shuffle_groups():
@@ -246,7 +249,7 @@ def item_line(it, pre=()):
     if art:
         name = art  # an artifact by its name
     elif it.get('otyp') is not None:
-        name = CANON.get(it['otyp'], base)  # the type's own name, not its appearance or the shown singular
+        name = WISH.get(it['otyp']) or CANON.get(it['otyp'], base)  # the type's own name, not the shown singular
         o = BY_NLE.get(it['otyp'])
         if o and o['desc'] and o['name'].lower() not in base.lower():
             flags.append('unid')  # an appearance that is one type (a crude dagger): the hero still has not seen the name
@@ -254,7 +257,7 @@ def item_line(it, pre=()):
         name = CANON.get(it.get('id_otyp'), it['id'])  # the hero's own label names the type: knowledge the agent cannot read
     elif it.get('drawn') is not None:
         flags.append('unid')
-        name = CANON.get(it['drawn'], BY_NLE[it['drawn']]['name'])  # draw_unknown's type; the hero does not know it
+        name = WISH.get(it['drawn']) or CANON.get(it['drawn'], BY_NLE[it['drawn']]['name'])  # draw_unknown's type
     else:
         flags.append('unid')
         m = re.match(r'^(\w+) (gem|stone)$', base)

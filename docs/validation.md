@@ -38,7 +38,9 @@ line's values, so a Weak hero's St and a wounded-legged one's Dx are set one abo
 the base); the build's own u_init rolls the role's kit, whose weapons start at Basic for free, so a skill the spec sets
 below that level gives its slots back (a Barbarian's two-handed sword kit against the real battle-axe one, 117 wrong
 `slots` rows in one game); and the arrival on the built level runs the game's autopickup, so it is off while the hero is
-placed (gold and `$?!/` items lying on the arrival square were picked up, 15 wrong `gold` rows).
+placed (gold and `$?!/` items lying on the arrival square were picked up, 15 wrong `gold` rows). A fourth is handled in
+`library.py`: the wish parser cuts a monster's name off the front of a wish (objnam.c readobjnam), so "Uruk-hai shield"
+made a random shield; the library writes that type by its appearance.
 
 ## 2. The end state against the dump
 

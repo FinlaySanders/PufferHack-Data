@@ -254,7 +254,9 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   the hero dreams while asleep or fainted ("You dream that you feel ...", pline.c You_feel, You_hear, You_see) is read
   as the message itself.
 - A proof (a resisted ray, a control prompt) or an enlightenment line that no known source explains is recorded as
-  `proof` or `enlight`; if unidentified equipment was worn or wielded then, it lapses when one of those items comes off.
+  `proof` or `enlight`; if unidentified equipment was worn or wielded then, it lapses when one of those items comes off,
+  and if the hero was polymorphed, when the form changes (the form's own properties explain a line). Monster detection
+  and seeing while blind are only ever timed: such a line starts them, to lapse as their causes allow.
 - Invisibility and see invisible: a stalker eaten while invisible gives both as intrinsics (eat.c cpostfx, whose "You
   feel hidden!" shows only when the invisibility was not intrinsic; the stalker's own "Gee! ..." undoes it); a ring's
   "Gee! ..." on putting it on is the ring's (do_wear.c Ring_on). Texts shown only with no invisibility left end every

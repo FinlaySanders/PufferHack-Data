@@ -30,7 +30,7 @@ typedef struct { S p; uint8_t src; } Intr;
 typedef struct { S p; int msg; int64_t until; } Timed;  /* msg: from a message, else from the status line; until: lapses after this turn (0: no bound) */
 typedef struct { S k, s; int64_t v; } KV2;
 typedef struct { S name, retention, school; int64_t t, wt, well, learned_f, level, fail, f; int has_ret; } Spell;
-typedef struct { S p, sig; } Proof;
+typedef struct { S p, sig, form; } Proof;  /* form: the polymorph form at the proof, a possible source */
 typedef struct { const char *p; char src[14][12]; int n; } Ext;
 
 struct Props {
@@ -168,6 +168,10 @@ void props_conditions(Tracker *tr, const Status *st) {
         if (k == st->nconds) DEL(P->timed, i);
     }
     for (int k = 0; k < st->nconds; k++) {
+        if (st->conds[k] == COND_BLIND) {  /* cmd.c: seeing while blind is Blinded without Blind */
+            int i = timed_at(P, sc("see_while_blind"));
+            if (i >= 0) DEL(P->timed, i);
+        }
         const char *p = COND_PROP[st->conds[k]];
         if (!p) continue;
         int i = timed_at(P, sc(p));
@@ -229,6 +233,8 @@ static void extrinsics(Tracker *tr) {
 static int held(Tracker *tr, S p) {
     struct Props *P = tr->props;
     if (intr_at(P, p) >= 0 || timed_at(P, p) >= 0) return 1;
+    const PForm *fm = P->form.n ? form_of(P->form) : NULL;
+    for (int i = 0; fm && fm->props && fm->props[i]; i++) if (seqc(p, fm->props[i])) return 1;
     extrinsics(tr);
     for (int i = 0; i < P->next; i++) if (seqc(p, P->ext[i].p)) return 1;
     return 0;
@@ -270,13 +276,13 @@ static int sig_holds(Tracker *tr, S sig) {
 static void proof(Tracker *tr, S p, int src) {
     struct Props *P = tr->props;
     intr(tr, p, src, 1);
-    if (!unid_worn(tr)) return;
-    /* an unidentified worn item may be the source: holds while the equipment stays the same */
-    S sig = worn_sig(tr, &tr->A);
+    if (!unid_worn(tr) && !P->form.n) return;
+    /* an unidentified worn item or the polymorph form may be the source: holds while they stay */
+    S sig = worn_sig(tr, &tr->A), form = P->form.n ? sdup(&tr->A, P->form) : (S){0};
     int i;
     for (i = 0; i < P->proof_worn.n; i++) if (seq(P->proof_worn.v[i].p, p)) break;
-    if (i < P->proof_worn.n) P->proof_worn.v[i].sig = sig;
-    else PUSH(P->proof_worn, ((Proof){sdup(&tr->A, p), sig}));
+    if (i < P->proof_worn.n) { P->proof_worn.v[i].sig = sig; P->proof_worn.v[i].form = form; }
+    else PUSH(P->proof_worn, ((Proof){sdup(&tr->A, p), sig, form}));
 }
 
 /* ---------------------------------------------------------------- messages */
@@ -370,11 +376,17 @@ static void see_invis_potion(Tracker *tr, S text) {
     if (i < 0) PUSH(P->timed, ((Timed){p, 1, until})); else { P->timed.v[i].msg = 1; P->timed.v[i].until = until; }
 }
 
+static int eyes_worn(Tracker *tr) {
+    EACH(tr, it) if (it->nw && it->d && (has(it->d->base, "Eyes of the Overworld") || has(it->d->named, "Eyes of the Overworld"))) return 1;
+    return 0;
+}
+
 /* eat.c cpostfx PM_STALKER: eaten while invisible, intrinsic invisibility and see invisible ("You feel hidden!" only when the
  * invisibility was not intrinsic); else timed invisibility, whose self_invis_message undoes this */
 static void stalker_eaten(Tracker *tr) {
     struct Props *P = tr->props;
     if (!held(tr, sc("invis"))) return;
+    EACH(tr, it) if (it->nw && it->d && seqc(dn_singular(&tr->T, it->d->base), "mummy wrapping")) return;  /* youprop.h Invis: !BInvis */
     P->stalker_t = tr->turn; P->stalker_si = !held(tr, sc("see_invis"));
     intr(tr, sc("invis"), SRC_OUTSIDE, 1); intr(tr, sc("see_invis"), SRC_OUTSIDE, 1);
 }
@@ -395,11 +407,12 @@ void props_watch(Tracker *tr, S text) {
         int i = timed_at(P, sc("invis"));
         if (i >= 0) DEL(P->timed, i);
     }
-    /* the same texts, potion.c self_invis_message and do_wear.c Cloak_on and Ring_off: worded for a hero who does not see
-     * invisible */
+    /* the same texts, potion.c self_invis_message and potionbreathe, do_wear.c Cloak_on, Ring_off and the mummy wrapping's:
+     * worded for a hero who does not see invisible */
     if ((seqc(text, "Your body seems to unfade...") && !invoked) || seqc(text, "You are no longer invisible.") ||
         (endsc(text, "ou can't see yourself.") && (startsc(text, "Gee!") || startsc(text, "Far out"))) ||
-        seqc(text, "Suddenly you cannot see yourself.")) {
+        seqc(text, "Suddenly you cannot see yourself.") || seqc(text, "You can see yourself!") ||
+        seqc(text, "You can no longer see yourself.") || seqc(text, "For an instant you couldn't see yourself!")) {
         intr(tr, sc("see_invis"), SRC_OUTSIDE, 0);
         int i = timed_at(P, sc("see_invis"));
         if (i >= 0) DEL(P->timed, i);
@@ -407,14 +420,29 @@ void props_watch(Tracker *tr, S text) {
     /* and for one who does */
     if ((has(text, "ou can see right through yourself.") || seqc(text, "You can no longer see through yourself.") ||
          seqc(text, "Your body seems to unfade completely.") || seqc(text, "Suddenly you can no longer see through yourself.") ||
-         seqc(text, "Suddenly you can see through yourself.")) && !held(tr, sc("see_invis")))
+         seqc(text, "Suddenly you can see through yourself.") || seqc(text, "You can see through yourself.") ||
+         seqc(text, "You can no longer see through yourself!") || seqc(text, "For an instant you could see right through yourself!")) &&
+        !held(tr, sc("see_invis")))
         proof(tr, sc("see_invis"), SRC_PROOF);
     /* do_wear.c Ring_on and Ring_off (see invisible), Cloak_off (mummy wrapping): shown only while the hero is invisible
      * (Cloak_on's is the cloak's own) */
     if ((seqc(text, "Suddenly you are transparent, but there!") || (seqc(text, "Suddenly you cannot see yourself.") && verb(tr, "remove")) ||
          seqc(text, "You can see through yourself.") || seqc(text, "You can no longer see yourself.")) && !held(tr, sc("invis")))
         proof(tr, sc("invis"), SRC_PROOF);
+    /* potion.c make_blinded: blindness the Eyes of the Overworld override (Blinded, not Blind) is seeing while blind
+     * (cmd.c), from a dimming, their putting on while blind or a blinding while they are worn to the brightening at its end */
+    if (startsc(text, "Your vision seems to brighten for a moment")) {
+        intr(tr, sc("see_while_blind"), SRC_OUTSIDE, 0);
+        int i = timed_at(P, sc("see_while_blind"));
+        if (i >= 0) DEL(P->timed, i);
+    } else if (startsc(text, "Your vision seems to dim for a moment") || seqc(text, "You can see!") ||  /* do_wear.c Blindf_on */
+               ((startsc(text, "You are blinded by ") || startsc(text, "You are momentarily blinded by ")) && eyes_worn(tr))) {
+        int i = timed_at(P, sc("see_while_blind"));
+        if (i < 0) PUSH(P->timed, ((Timed){sc("see_while_blind"), 1, 0}));
+    }
     if (rx_match(&RX_props_UNBLESSED, text, 0, &c)) unblessed(P);
+    if (rx_match(&RX_props_EDIBLE, text, 0, &c)) intr(tr, sc("edibility"), SRC_OUTSIDE, 1);
+    else if (rx_search(&RX_props_INEDIBLE, text, 0, &c)) intr(tr, sc("edibility"), SRC_OUTSIDE, 0);
     if (!rx_search(&RX_props_WERE, text, 0, &c)) return;
     P->were = sdup(&tr->A, rx_group(text, &c, 1)); P->were_turn = tr->turn;
     if (P->lycanthropy && startsc(text, "You turn into ")) { P->lycn = P->were; lk_obs_what(tr, "lycn", P->lycn); }  /* were.c you_were: the hero's own species */
@@ -465,6 +493,10 @@ S props_enl_line(Tracker *tr, S ln) {
     return (S){0};
 }
 
+/* properties only ever timed: an enlightenment line starts them, to lapse as their causes allow (potion.c peffects:
+ * blessed monster detection adds rn1(40, 21) while under 300 left; seeing while blind ends at its own message) */
+static const struct { const char *p; int max; } ENL_TIMED[] = {{"detect_monsters", 359}, {"see_while_blind", 0}};
+
 void props_enlightenment(Tracker *tr, Win *w) {
     S found[128];
     int n = 0;
@@ -480,6 +512,11 @@ void props_enlightenment(Tracker *tr, Win *w) {
         int k;
         for (k = 0; STATUS_PROPS[k]; k++) if (seqc(found[i], STATUS_PROPS[k])) break;
         if (STATUS_PROPS[k] || held(tr, found[i])) continue;
+        for (k = 0; k < LEN(ENL_TIMED); k++) if (seqc(found[i], ENL_TIMED[k].p)) break;
+        if (k < LEN(ENL_TIMED)) {
+            PUSH(tr->props->timed, ((Timed){sc(ENL_TIMED[k].p), 1, ENL_TIMED[k].max ? tr->turn + ENL_TIMED[k].max + TIMED_SLACK : 0}));
+            continue;
+        }
         if (unid) proof(tr, found[i], SRC_ENLIGHT);
         else intr(tr, found[i], SRC_ENLIGHT, 1);
     }
@@ -636,7 +673,7 @@ static void props_build(Tracker *tr) {
     struct Props *P = tr->props;
     if (P->proof_worn.n) {
         for (int i = P->proof_worn.n - 1; i >= 0; i--) {
-            if (sig_holds(tr, P->proof_worn.v[i].sig)) continue;
+            if (sig_holds(tr, P->proof_worn.v[i].sig) && seq(P->proof_worn.v[i].form, P->form)) continue;
             int k = intr_at(P, P->proof_worn.v[i].p);
             if (k >= 0) {
                 P->intr.v[k].src &= ~(SRC_PROOF | SRC_ENLIGHT);

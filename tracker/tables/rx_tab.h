@@ -269,6 +269,8 @@ extern const Rx RX_conduct_WRITE;
 extern const Rx RX_conduct_WRITE_UNKNOWN;
 extern const Rx RX_props_WERE;
 extern const Rx RX_props_UNBLESSED;
+extern const Rx RX_props_EDIBLE;
+extern const Rx RX_props_INEDIBLE;
 extern const Rx RX_state_EAT_YUMMY;
 extern const Rx RX_piety_P_13_1;
 extern const Rx RX_piety_P_14_1;

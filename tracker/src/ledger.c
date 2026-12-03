@@ -321,6 +321,20 @@ static void run_to(LS *L, int64_t t, int64_t s) {
     L->turn = t;
 }
 
+/* pray.c angrygods: the god's words need rn2(maxanger) >= sev, so a failed prayer whose maxanger cannot reach it is ruled
+   out. 1: too soon (p_type 0, Luck -3 and anger +1 first), -1: too naughty, 0 either; lk is Luck, ul u.uluck */
+#define STRIDENT 4
+static int64_t maxanger(int64_t anger, int64_t lk, int64_t rec) {
+    int64_t m = 3 * anger + (lk > 0 || rec >= STRIDENT ? -lk / 3 : -lk);
+    return m < 1 ? 1 : m > 15 ? 15 : m;
+}
+static int fail_kind(Jv *o, int64_t anger, int64_t ul, int64_t lk, int64_t rec) {
+    int64_t sev = jv_i(jv_get(o, "sev"), 0);
+    if (!sev) return 0;
+    int n = maxanger(anger, lk, rec) > sev, s = maxanger(anger + 1, clamp(ul - 3) + lk - ul, rec) > sev;
+    return s && !n ? 1 : n && !s ? -1 : 0;
+}
+
 static int gains(S what) {
     S name;
     const MonDiff *d = corpse(what, &name) ? diff_of(name) : NULL;
@@ -465,7 +479,7 @@ static void luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *
         else if (seqc(k, "kill")) { if (var < 0 && pk && pk[ev[e].i]) L.u = clamp(L.u - 1); }  /* mon.c xkilled: a peaceful's death, one time in two */
         else if (seqc(k, "fullmoon")) { L.u = clamp(L.u + 1); L.base++; }
         else if (seqc(k, "friday13")) { L.u = clamp(L.u - 1); L.base--; }
-        else if (seqc(k, "pray")) { prev_pray = last_pray; last_pray = pray_turn = ot && ot->t == J_INT ? ot->i : NONE; naughty = prec && prec[pq] < 0; pq++; }
+        else if (seqc(k, "pray")) { prev_pray = last_pray; last_pray = pray_turn = ot && ot->t == J_INT ? ot->i : NONE; naughty = prec && prec[2 * pq] < 0; pq++; }
         else if (seqc(k, "pray_hell")) pray_turn = NONE;
         else if (seqc(k, "pray_ok")) { pray_turn = NONE; L.angry = 0; L.u = imax(L.u, -MORE()); }
         else if (seqc(k, "angry") || (seqc(k, "pray_end") && !outcome_follows(ev, e, m))) {
@@ -475,9 +489,11 @@ static void luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *
             int64_t t = ot && ot->t == J_INT ? ot->i : NONE;
             if (pray_turn != NONE && t != NONE && t - pray_turn <= 8) {
                 int sure = !L.angry && L.u + MORE() >= 0 && !naughty, soon = prev_pray != NONE && pray_turn - prev_pray < 100;
+                int64_t ga = prec && pq > 0 ? prec[2 * pq - 1] : L.angry ? -1 : 0;
+                int fk = ga < 0 ? 0 : fail_kind(o, ga, L.u, L.u + MORE(), prec && pq > 0 ? prec[2 * pq - 2] : 0);
                 if (plk && var < 0 && pq > 0) plk[pq - 1] = L.u + MORE();
                 if (plk && var > 0 && pq > 0 && plk[pq - 1] < 0) sure = 0;  /* the worst pass's Luck was negative: too naughty may cost nothing */
-                if (sure || var < 0 || (soon && !var)) { L.u = clamp(L.u - 3); L.angry = 1; }
+                if (fk > 0 || (fk == 0 && (sure || var < 0 || (soon && !var)))) { L.u = clamp(L.u - 3); L.angry = 1; }
                 pray_turn = NONE;
             }
         }
@@ -593,7 +609,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
     np = 0;
     for (int i = 0; i < rd->n; i++) if (seqc(get_s(rd->v[i], "k"), "pray")) pat[np++] = (At){ev_s(rd->v[i]), ev_turn(rd->v[i]), ev_f(rd->v[i]) - 1};
     if (np && prec) luck(a, obs, rows, al, prec, NULL, pat, np, 0, NULL, pl);  /* Luck when each prayer began: after the frames before its own */
-    int64_t *recs = aalloc(a, (np + 1) * sizeof *recs);
+    int64_t *recs = aalloc(a, (2 * np + 2) * sizeof *recs);  /* the record and the anger as each prayer began */
     int pass = prec ? 2 : 1;
     S lycn = {0};
     int m = 0;
@@ -747,7 +763,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
         else if (seqc(k, "lycn_off")) lycn = (S){0};
         else if (seqc(k, "pray")) {
             int lk_ok = pq < np ? !pl[pq].ok || pl[pq].uluck >= 0 : 1;
-            if (pq < np) recs[pq] = rec;
+            if (pq < np) { recs[2 * pq] = rec; recs[2 * pq + 1] = anger; }
             pq++;
             if (lycn.p && T <= 200 && !anger && rec >= 0 && lk_ok) lycn = (S){0};
             has_pray = 1; prev_pray = pray_t; pray_t = turn; pray_T = T; pray_lk = lk_ok; pray_drawn = drawn;
@@ -759,12 +775,15 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
         else if (seqc(k, "crowned")) { crowned = 1; if (has_pray && turn - pray_t <= 5) T = PRAY_OK[crowned + demigod]; }
         else if (seqc(k, "wiz_dead")) demigod = 1;
         else if (seqc(k, "angry") || (seqc(k, "pray_end") && !outcome_follows(ev, e, m))) {
-            /* a failed prayer: too soon (pray.c p_type 0, gods_upset: ugangr++) for sure when nothing else could fail it, else when
-               the last prayer was under 100 turns ago (as lg_luck); angrygods takes the priest's protection either way */
+            /* a failed prayer: too soon (pray.c p_type 0, gods_upset: ugangr++) for sure when the god's words rule too naughty out
+               (fail_kind) or a counted timeout is over 200, too naughty when they rule too soon out; else too soon when nothing else
+               could fail it or the last prayer was under 100 turns ago (as lg_luck), with anger_bounds holding both; angrygods takes
+               the priest's protection either way */
             if (has_pray && pray_T != NONE && turn - pray_t <= 8) {
-                int soon = (!anger && rec >= 0 && pray_lk) || (prev_pray != NONE && pray_t - prev_pray < 100);
-                int sure = !pray_drawn && pray_T > 200;  /* a counted timeout over 200 is too soon whatever the trouble (pray.c can_pray) */
-                if (sure) soon = pray_T > 200;
+                const LuckAt *p = pq > 0 && pq <= np && pl[pq - 1].ok ? &pl[pq - 1] : NULL;
+                int fk = p ? fail_kind(o, anger, p->uluck, p->uluck + p->more, rec) : 0;
+                int sure = fk != 0 || (!pray_drawn && pray_T > 200);
+                int soon = fk ? fk > 0 : sure || (!anger && rec >= 0 && pray_lk) || (prev_pray != NONE && pray_t - prev_pray < 100);
                 anger += soon;
                 if (sure) { alo += soon; ahi += soon; } else ahi++;
             }

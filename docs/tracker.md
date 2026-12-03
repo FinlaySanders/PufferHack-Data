@@ -439,7 +439,10 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   after it) is a failure. With both hidden, the status line two to eight turns on decides when the hero prayed in a
   major trouble (pray.c fix_worst_trouble): Weak or worse still Weak, or HP still at or below a seventh, is a failure;
   Not hungry with no meal begun since, or HP full, a success. A failure is "too soon" (gods_upset: Luck -3, anger +1)
-  for certain when Luck, the record and anger allow nothing else (can_pray's order), otherwise when the previous prayer
+  for certain when Luck, the record and anger allow nothing else (can_pray's order) or when the god's words need a
+  maxanger too naughty cannot reach (pray.c angrygods: rn2 of 3 x anger plus -Luck, or -Luck/3 with Luck positive or the
+  record at least 4; "Thou must relearn thy lessons!" needs 3, "Thou hast angered me." 5, "Thou durst call upon me?" 8),
+  too naughty when too soon cannot reach it, otherwise too soon when the previous prayer
   was under 100 turns ago (groundtruth_rules: 11 of 16 such, 3 of 222 later); either way angrygods takes the priest's
   protection. An inferred outcome leaves the prayer timeout as it was: the truth's is a draw (rnz(300) after a failure,
   rnz(350) after a success) that the fixed 299 or 350 matches less often than the run-out 0 does (engine tier: 73.2%

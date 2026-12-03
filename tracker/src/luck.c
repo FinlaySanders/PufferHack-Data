@@ -21,6 +21,7 @@ typedef struct {
     int64_t pf;              /* the frame of the prompt that began the sitting */
     int rot, ko, res, held;  /* the sitting's food was rotten; it knocked the hero out; the meal was resumed (2: its last bite);
                                 the frame stopped at a --More-- */
+    int sev; /* angry: the least rn2(maxanger) the god's words need (pray.c angrygods) */
     int pet, attacked, hidden, hostile, far;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
                                             points, far: by a zap, a spell or a blast (the victim died as peaceful as it stood); growl: the
                                             hero's blow landed on it this turn; blow: the species had struck at the hero */
@@ -554,6 +555,7 @@ void lk_observe(Tracker *tr, S t) {
         int k = add(tr, e->k);
         LObs *o = &L->obs.v[k];
         if (!strcmp(e->k, "pray_ok") || !strcmp(e->k, "angry") || !strcmp(e->k, "pray_hell")) L->pray_done = 1;
+        if (!strcmp(e->k, "angry")) o->sev = has(rest, "relearn") ? 2 : has(rest, "angered me") ? 4 : has(rest, "durst") ? 7 : 0;
         if (!strcmp(e->k, "own_race")) L->regret_t = tr->turn;
         if (!strcmp(e->k, "altar_blood")) o->moloch = L->regret_t != NONE && L->regret_t == tr->turn;
         offer = L->offer >= 0 ? &L->obs.v[L->offer] : NULL;
@@ -656,6 +658,7 @@ void lk_json(Tracker *tr, Buf *b) {
         }
         if (o->how) STR("how", sc(o->how));
         if (o->sudden) bs(b, ",\"sudden\":1");
+        if (o->sev) { bs(b, ",\"sev\":"); bi(b, o->sev); }
         if (o->meal) { bs(b, ",\"done\":"); bi(b, o->done); NUM("t0", o->t0); }
         else if (!strcmp(o->k, "bite")) NUM("t0", o->t0);
         if (o->meal || !strcmp(o->k, "bite") || !strcmp(o->k, "mealitem")) NUM("pf", o->pf);

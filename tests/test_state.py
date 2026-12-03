@@ -270,7 +270,8 @@ def test_prayer_outcomes_inferred_when_hidden(tmp_path):
     """the ledger's Luck, anger and prayer timeout (ledger.c lg_luck, lg_piety) when the agents' ESC at --More-- hides a prayer's
     outcome: "shimmering light" is a success; "You finish your prayer." with no outcome message after it, or the status line
     still Weak (or HP still low) two turns on, a failure: too soon when Luck, record and anger allow nothing else (Luck -3,
-    anger +1), the smiting's timeout either way; a visible outcome counts once; a pet lost in a trap is anger +1 and -15"""
+    anger +1), the smiting's timeout either way, or when the god's words need more anger than too naughty gives; a visible
+    outcome counts once; a pet lost in a trap is anger +1 and -15"""
     def piety(pages, **kw):
         d = tmp_path / str(len(list(tmp_path.iterdir())))
         d.mkdir()
@@ -303,6 +304,11 @@ def test_prayer_outcomes_inferred_when_hidden(tmp_path):
     r = piety([(look, {'turn': 399, 'hp': 2}), (b'You begin praying to Tyr.', {'turn': 400, 'hp': 2}), (look, {'turn': 403, 'hp': 2}), (look, {'turn': 405, 'hp': 3}),
                (b'You begin praying to Tyr.', {'turn': 600, 'hp': 2}), (b'You finish your prayer.', {'turn': 600, 'hp': 2}), (look, {'turn': 605, 'hp': 2})])
     assert r[405] == (-3, 1, 0, 10, False) and r[605] == (-2, 1, 0, 10, False)
+    # the same second failure with words too naughty cannot reach (pray.c angrygods: maxanger 3 x 1 + 2 / 3 = 3 cannot draw
+    # "Thou hast angered me.", which needs 5): too soon
+    r = piety([(look, {'turn': 399, 'hp': 2}), (b'You begin praying to Tyr.', {'turn': 400, 'hp': 2}), (look, {'turn': 403, 'hp': 2}), (look, {'turn': 405, 'hp': 3}),
+               (b'You begin praying to Tyr.', {'turn': 600, 'hp': 2}), (b'The voice of Tyr booms out: "Thou hast angered me."', {'turn': 600, 'hp': 2}), (look, {'turn': 605, 'hp': 2})])
+    assert r[605][:2] == (-5, 2)
     # a pet lost in a trap; a priest's reward stands until a god is angry
     r = piety([(b'"Thou hast been rewarded for thy devotion."', {'turn': 100}), (look, {'turn': 101}),
                (b'You feel guilty about losing your pet like this.', {'turn': 200}), (look, {'turn': 201})])

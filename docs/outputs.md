@@ -30,7 +30,7 @@ replaced whole, except `stats`, which holds only the stats that changed (`null`:
 | `eaten` | the hero's partly eaten items by the same ledger, each `{base, let, left}`: what it is, its letter at the meal's prompt (absent when unknown) and the nutrition left on it (obj->oeaten) |
 | `unrec` | turns not covered by any recording so far (sessions missing between those kept) |
 | `ll` | the turn of the last full inventory listing |
-| `record`, `record_known`, `prayer`, `anger` | the alignment record, whether it is settled, the prayer timeout and the god's anger (`ledger.c`) |
+| `record`, `record_known`, `prayer`, `anger` | the alignment record, whether it is settled (the ledger's two bounds on it meet: nothing the screen left untold could have moved it), the prayer timeout and the god's anger (`ledger.c`) |
 | `genocided` | the species genocided by this step |
 | `lycn` | while the hero has lycanthropy: its species, `true` when no message named one (`props.c`, carried through prayers by `ledger.c`) |
 | `pet` | the pets with the hero (`pets.c`): `species` (`null` when no message has named the starting pet and the role does not fix it), `name`, `seen` (the turn it was last named) and `sure` (a message named it as the hero's own; the starting pet is not sure until one does) |

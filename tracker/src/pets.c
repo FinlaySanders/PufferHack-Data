@@ -194,6 +194,20 @@ S pt_species(Tracker *tr, S who) {
     return p && p->species.n ? p->species : species;
 }
 
+/* a pet of this species is with the hero: one seen as such, or the starting pet while its species is not known yet (the
+   role's, else a kitten or a little dog) */
+int pt_with(Tracker *tr, S sp) {
+    if (startsc(sp, "saddled ")) sp = sub(sp, 8, sp.n);
+    for (int i = 0; i < tr->pets.n; i++) {
+        Pet *p = &tr->pets.v[i];
+        if (tr->turn - p->seen > PET_WINDOW) continue;
+        S rp = role_pet(tr);
+        if (p->species.n ? seq(p->species, sp) : !p->sure && (rp.n ? seq(rp, sp) : seqc(sp, "kitten") || seqc(sp, "little dog"))) return 1;
+    }
+    Pet *p = by_species(tr, sp);
+    return p && tr->turn - p->seen <= PET_WINDOW;
+}
+
 /* the species of the pet seen last, empty when none or unknown */
 S pt_last_species(Tracker *tr) {
     Pet *last = NULL;

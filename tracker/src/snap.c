@@ -633,20 +633,6 @@ static Jv *health(Arena *a, Jv *rec) {
 
 /* ---------------------------------------------------------------- the state at every row */
 
-static int cmp_at(const void *x, const void *y) {
-    const At *a = x, *b = y;
-    return a->s != b->s ? (a->s < b->s ? -1 : 1) : a->turn != b->turn ? (a->turn < b->turn ? -1 : 1) : 0;
-}
-static int find_at(const At *at, int n, int64_t s, int64_t t) {
-    int lo = 0, hi = n - 1;
-    while (lo <= hi) {
-        int m = (lo + hi) / 2, c = at[m].s != s ? (at[m].s < s ? -1 : 1) : at[m].turn != t ? (at[m].turn < t ? -1 : 1) : 0;
-        if (!c) return m;
-        if (c < 0) lo = m + 1; else hi = m - 1;
-    }
-    return -1;
-}
-
 typedef void (*StateFn)(void *ud, Arena *a, Jv *row, Jv *st, Pt *marks, int nmarks);
 
 static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, int only_last) {
@@ -686,7 +672,8 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
             if (p->base.p && p->base.n && !p->x && !p->cls && p->base.p[0] != '(') { int f; mget(a, &fruit, p->base, &f); }
         }
     }
-    /* Luck and piety at every (session, turn) of the rows */
+    /* Luck, piety and hunger at every row with a turn: after what its session showed up to the row's frame (a session's last row:
+       to its end) */
     Jv *obs = jv_get(sm, "luck_obs");
     int has_obs = obs && obs->t == J_ARR;
     const char *al = NULL;
@@ -699,12 +686,11 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
     int nat = 0;
     for (int i = 0; i < rows->n; i++) {
         Jv *t = jv_get(rows->v[i], "turn");
-        if (jv_isint(t)) at[nat++] = (At){jv_i(jv_get(rows->v[i], "s"), 0), t->i};
+        if (!jv_isint(t)) continue;
+        if (nat && at[nat - 1].s != jv_i(jv_get(rows->v[i], "s"), 0)) at[nat - 1].f = INT64_MAX;
+        at[nat++] = (At){jv_i(jv_get(rows->v[i], "s"), 0), t->i, jv_i(jv_get(rows->v[i], "f"), 0)};
     }
-    qsort(at, nat, sizeof *at, cmp_at);
-    int k = 0;
-    for (int i = 0; i < nat; i++) if (!k || cmp_at(&at[k - 1], &at[i])) at[k++] = at[i];
-    nat = k;
+    if (nat) at[nat - 1].f = INT64_MAX;
     LuckAt *luck = aalloc(a, (nat + 1) * sizeof *luck);
     PietyAt *pi = aalloc(a, (nat + 1) * sizeof *pi);
     HungerAt *hu = aalloc(a, (nat + 1) * sizeof *hu);
@@ -713,16 +699,15 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
     memset(hu, 0, (nat + 1) * sizeof *hu);
     {
         Arena L = {0};
-        if (has_obs) {
-            lg_luck(&L, obs, rows, al, at, nat, luck);
-            lg_piety(&L, obs, rows, al, at, nat, pi);
-        }
         S rc = jv_s(jv_get(head, "race"));
         char race[8] = "";
         if (rc.p) { int k = rc.n < 7 ? rc.n : 7; memcpy(race, rc.p, k); race[k] = 0; }
-        S ro = jv_s(jv_get(head, "role"));
         char role[8] = "";
         if (ro.p) { int k = ro.n < 7 ? ro.n : 7; memcpy(role, ro.p, k); role[k] = 0; }
+        if (has_obs) {
+            lg_luck(&L, obs, rows, al, at, nat, luck);
+            lg_piety(&L, obs, rows, al, role, at, nat, pi);
+        }
         lg_hunger(&L, a, has_obs ? obs : NULL, rows, race, role, at, nat, hu);
         afree(&L);
     }
@@ -732,11 +717,12 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
     Arena T[2] = {{0}}, R[2] = {{0}};
     int nres = 0;
     Jv *inv = jv_arr(a), *props = jv_obj(a), *conduct = jv_obj(a), *disco = jv_obj(a), *pet = jv_arr(a), *res = NULL;
-    int j = -1, resj = -2, pi_ = 0;
+    int j = -1, resj = -2, pi_ = 0, an = 0;
     int64_t unrec = 0, seen_s = NONE, seen_t = 1;
     for (int i = 0; i < rows->n; i++) {
         Jv *r = rows->v[i], *t = jv_get(r, "turn"), *v;
         int64_t s = jv_i(jv_get(r, "s"), 0);
+        int ai = jv_isint(t) ? an++ : -1;
         if (jv_isint(t)) {
             if (s != seen_s) { unrec += imax0(t->i - seen_t); seen_s = s; }
             seen_t = t->i > seen_t ? t->i : seen_t;
@@ -779,7 +765,6 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
             if (x2 && x2->t != J_NULL) jv_set(a, ss, STATS[q], x2);
         }
         jv_set(a, b, "stats", ss);
-        int ai = jv_isint(t) ? find_at(at, nat, s, t->i) : -1;
         LuckAt *L = ai >= 0 ? &luck[ai] : NULL;
         int64_t lv = L && L->ok ? L->uluck - L->base : 0;
         lv = lv < -10 ? -10 : lv > 10 ? 10 : lv;

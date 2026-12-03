@@ -489,7 +489,7 @@ static void session(void *ud, Game *g) {
         if (k->nprobe && f != last_f && last_f >= 0) probe_range(k, last_f, f - 1);
         last_f = f;
         tr->f = f;
-        if (f < nfr) tr->turn = g->turn[f];
+        if (f < nfr) { tr->turn = g->turn[f]; tr->pturn = g->turn[f ? f - 1 : 0]; }
         if (!has_cur && nfr) { cur_turn = g->turn[f < nfr ? f : nfr - 1]; has_cur = 1; }
         areset(&tr->T);
         switch (e.order) {

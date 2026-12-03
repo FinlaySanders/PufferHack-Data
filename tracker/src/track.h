@@ -88,7 +88,7 @@ struct Luck;
 
 typedef struct Tracker {
     Arena A, T;  /* T: scratch, emptied before each event */
-    int64_t inv_ver, turn, f, last_full, lastinvnr;
+    int64_t inv_ver, turn, pturn, f, last_full, lastinvnr;  /* pturn: the turn the frame before showed */
     int inv_changed, wizard, curses, emit_ll;
     S version;
     Hero hero;
@@ -266,6 +266,7 @@ void pt_level(Tracker *tr);
 void pt_json(Tracker *tr, Buf *b);
 S pt_species(Tracker *tr, S who);         /* pets.c: the species a pet message names, empty unknown */
 S pt_last_species(Tracker *tr);           /* pets.c: the species of the pet seen last */
+int pt_with(Tracker *tr, S species);      /* pets.c: a pet of this species is with the hero */
 
 /* ---- track.c */
 void *tk_new(const char *version, int wizard, int ll, const char *role, const char *race, const char *gender, const char *align);

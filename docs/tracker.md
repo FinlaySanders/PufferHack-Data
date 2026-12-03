@@ -311,7 +311,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   against 69.3% with it set), so drawing it belongs with the prayer row. The step's `devotion` (a priest's "Thou hast been rewarded for thy
   devotion." seen, no angry god since) is the only ground on which an AC the built hero cannot reach is filled with
   divine protection (library.py ac_column, engine/build_ckpts.c; none of the 460 engine games ever had any).
-- **The alignment record** is counted from its 10 at the start by attrib.c adjalign's rule: a gain never takes it past
+- **The alignment record** is counted from the role's at the start (role.c initrecord: 0 for the Caveman, Priest,
+  Tourist, Valkyrie and Wizard, 10 for the rest) by attrib.c adjalign's rule: a gain never takes it past
   ALIGNLIM (10 + turn / 200), a loss is plain. Each kill ("You kill the X!") is worth what makemon.c set_malign gave the
   monster when it was made: its alignment against the hero's, always-hostile and always-peaceful species, Moloch's;
   the quest leader, nemesis and guardians as mon.c xkilled has them. A monster the hero attacked while it was peaceful
@@ -321,11 +322,18 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   with a blow moved the record by -1 in the held-out replays, 11 of 12 without did not; one without a blow is still
   charged if the kill follows), the prompt only when no anger or growl follows it in the turn (declined, or a silent
   species). Each "turns to flee." or exclamation ("Gasp!", "Uh-oh.", "Oh my!", "What?", "Why?") in an anger's turn is a
-  peaceful humanoid that saw the attack and turned hostile too, -1 each (51 of 52 and 17 of 18). A species that cannot
-  growl (MS_SILENT, not always hostile or peaceful, |alignment| >= 3) gives no sign: when coaligned it was peaceful by
-  makemon.c peace_minded's odds (3 in 4 or more; a chaotic's homunculus 67-77% in the held-out replays), so the first blow
-  of a fight on one is the -1 and its kill a peaceful's worth; the neutral's acid blob (alignment 0, peaceful 30%) stays a
-  hostile and is the residue. A pet killed is "You kill poor X!" (-15 and the pet's worth
+  peaceful humanoid that saw the attack and turned hostile too, -1 each (51 of 52 and 17 of 18), and it is remembered as
+  angered: the next kill of its species is a born peaceful's worth, as is the next kill of a coaligned humanoid when it
+  only exclaimed, or of any coaligned species within 50 turns of an anger by a monster unseen ("It gets angry!"). A pet
+  the hero strikes growls too, at no cost (dog.c abuse_dog): a growl of a species a pet with the hero has is skipped.
+  A species that cannot growl (MS_SILENT, not always hostile or peaceful) gives no sign: when coaligned it was peaceful
+  by makemon.c peace_minded's draw (3 in 4 or more when strongly aligned, 1 in 2 at alignment 0), so the first blow of a
+  fight on one is taken as the -1 and its kill as a peaceful's worth when |alignment| >= 3, and as a hostile's
+  otherwise. What the screen cannot tell leaves the record between two bounds around that value: both cases of a
+  silent species, any worth for a victim unseen ("You kill it!"), the draw of the Elbereth penalty when the record is
+  low. The cap closes the bounds again as kills raise both to it. `record_known` says the bounds meet; a step where
+  they do not carries the health flag "alignment unsettled" (on the first 60 engine games 82% of steps are settled and
+  99.4% of those exact, the rest 62%). A pet killed is "You kill poor X!" (-15 and the pet's worth
   as a peaceful's, the pets' view naming a named one's species) or, when the kill message is hidden, "You hear the rumble
   of distant thunder" with the pet seen last, counted once; a pet gone wild and killed by its name is worth a peaceful's.
   A Monk's "You feel guilty." (eat.c violated_vegetarian), a Knight's "You caitiff!" and a Samurai's dishonour -1;
@@ -336,8 +344,10 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   the agents' ESC at --More-- hid (a Ranger's volleys: 23% of their kills) shows as the status line's experience points
   rising with no kill message since they were last read (not after "You feel more experienced.", "Yak - dog food!" or a
   fountain's foul water, which give points without a kill): its victim is the monster the hero's blow landed on last
-  within the turn (84% right by the record's move in the held-out replays), none when no blow was seen. Unseen kills
-  ("You kill it!") and the neutral's silent coin-flip species are the residue.
+  within the turn (84% right by the record's move in the held-out replays), none when no blow was seen. The residue
+  among settled steps is what gives no sign at all: a peaceful a spell killed outright (zap.c bhitm: dead before
+  wakeup, -5 and its worth), a humanoid that saw an attack unseen and turned hostile without a word, a pet gone wild
+  and met again (its worth still a peaceful's).
 - **Nutrition** (u.uhunger) is counted as eat.c gethungry spends it: one a turn unless slow digestion; on odd turns one
   more for regeneration not from an artifact and one for a load of Stressed or worse; on even turns one for the Hunger
   property, one for conflict not from an artifact, and every 20 turns one each for a left ring, an amulet, a right ring

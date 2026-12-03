@@ -547,7 +547,10 @@ def score_engine(d, out):
         ok = os.path.exists(f'{out}/{gid}/{name}.truth') and '\trc=0\t' in built.get(name, '')
         sc.add('starts: built', True, ok, gid, built.get(name, 'no result')[-200:])
         if ok:
-            hero_diff(sc, f'{gid} t{T}', parse_dump(tr[T][1]), parse_dump(open(f'{out}/{gid}/{name}.truth', errors='replace')))
+            t, b = parse_dump(tr[T][1]), parse_dump(open(f'{out}/{gid}/{name}.truth', errors='replace'))
+            hero_diff(sc, f'{gid} t{T}', t, b)
+            # the record where the tracker holds it for certain, and where what the screen never told left it between bounds
+            sc.add('align: settled' if rec.get('record_known') else 'align: unsettled', t.get('align'), b.get('align'), f'{gid} t{T}')
     return sc
 
 

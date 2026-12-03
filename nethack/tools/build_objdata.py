@@ -144,16 +144,17 @@ def monsters():
 
 def monster_tables():
     """nethack/mon_class.json (name -> [class symbol, genocidable]) and nethack/mon_difficulty.json (name ->
-    [difficulty, undead, corpse nutrition, alignment, weight, sound class, always hostile, always peaceful]); class symbols from
-    monsym.h"""
+    [difficulty, undead, corpse nutrition, alignment, weight, sound class, always hostile, always peaceful, humanoid]); class
+    symbols from monsym.h"""
     txt = open(os.path.join(NH, 'include/monsym.h')).read()
     num = {k: int(v) for k, v in re.findall(r'\bS_([A-Z_]+)\s*=\s*(\d+)', txt)}
     sym = {num[k]: v[-1] for k, v in re.findall(r"#define DEF_([A-Z_]+)\s+'(\\?.)'", txt) if k in num}
     cls, diff = {}, {}
     for f in monsters():
-        name, mlet, f2, geno, d = f[1], int(f[2]), int(f[5]), int(f[8]), int(f[9])
+        name, mlet, f1, f2, geno, d = f[1], int(f[2]), int(f[4]), int(f[5]), int(f[8]), int(f[9])
         cls[name] = [sym[mlet], int(bool(geno & 0x20))]
-        diff[name] = [d, int(bool(f2 & 0x2)), int(f[10]), int(f[11]), int(f[12]), int(f[13]), int(bool(f2 & 0x100000)), int(bool(f2 & 0x200000))]
+        diff[name] = [d, int(bool(f2 & 0x2)), int(f[10]), int(f[11]), int(f[12]), int(f[13]), int(bool(f2 & 0x100000)), int(bool(f2 & 0x200000)),
+                      int(bool(f1 & 0x20000))]
     json.dump(cls, open(os.path.join(ROOT, 'nethack/mon_class.json'), 'w'), indent=0, sort_keys=True)
     json.dump(diff, open(os.path.join(ROOT, 'nethack/mon_difficulty.json'), 'w'), sort_keys=True)
 

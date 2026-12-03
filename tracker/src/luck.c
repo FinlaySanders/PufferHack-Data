@@ -8,7 +8,7 @@ typedef struct { const char *k; const Rx *rx; int outcome; const char *accept; }
 #define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
 
 typedef struct {
-    int64_t s, f, turn;
+    int64_t s, f, turn, pt;  /* pt: the turn the frame before showed */
     const char *k, *how, *out[8];
     S by, gem, what, al, *cands;
     int has_what, has_cands, ncands, nout, sudden, prob;  /* ncands -1: null */
@@ -16,8 +16,8 @@ typedef struct {
     int64_t band, more, good_stays, bad_stays, pray, anger, crowned, page, npages;
     int meal, done, let, partial; int64_t t0;  /* meal: a meal observation, done 1 finished 0 stopped, t0 the turn it began (NONE
                                                    unknown); let the item's letter ('@' the floor, 0 unknown); partial: partly eaten */
-    int pet, attacked, hidden;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
-                                   points; growl: the hero's blow landed on it this turn */
+    int pet, attacked, hidden, hostile;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
+                                            points; growl: the hero's blow landed on it this turn; blow: the species had struck at the hero */
 } LObs;
 
 struct Luck {
@@ -37,7 +37,8 @@ struct Luck {
     int64_t eat_prompt;       /* the turn of the last prompt that began a meal (the frame before the meal's own) */
     int eat_floor, eat_partial; /* that prompt offered a floor item; it was partly eaten */
     S hit_sp[4]; int64_t hit_t[4]; int nhit; /* the last monsters the hero's blows landed on or missed, with the turn */
-    S blow_sp[4]; int64_t blow_t[4]; int nblow; /* the silent species the hero's blows opened a fight with (one blow obs a fight) */
+    S blow_sp[4]; int64_t blow_t[4]; int nblow; /* the silent species the hero is fighting, with the turn of the last blow (one blow obs a fight) */
+    S atk_sp[8]; int64_t atk_t[8]; int natk;    /* the monsters whose blows at the hero were last told, with the turn */
     int64_t exp_seen, exp_f, kill_f; int exp_msg, exp_hd; /* the experience points last read and their frame, the last kill message's frame,
                                                      "You feel more experienced." on this frame: a rise with no kill message is a hidden kill;
                                                      exp_hd: HD stood in for them since (polymorphed), so the next reading's rise is the form's unseen gains */
@@ -109,11 +110,25 @@ void lk_session(Tracker *tr, int si) { tr->luck->s = si; }
 
 static int add(Tracker *tr, const char *k) {
     struct Luck *L = tr->luck;
-    LObs o = {.s = L->s, .f = tr->f, .turn = tr->turn, .k = k, .ncands = -1};
+    LObs o = {.s = L->s, .f = tr->f, .turn = tr->turn, .pt = tr->pturn, .k = k, .ncands = -1};
     PUSH(L->obs, o);
     return L->obs.n - 1;
 }
 void lk_obs(Tracker *tr, const char *k) { add(tr, k); }
+/* a blow of the hero's at a species that cannot growl (sounds.c: msound MS_SILENT), which gives no sign of having been
+   peaceful: the first of a fight (blows no more than 30 turns apart) is an observation for the ledger, 'hostile' when the
+   species had struck at the hero before it, as a peaceful never does */
+static void quiet_blow(Tracker *tr, S target) {
+    struct Luck *L = tr->luck;
+    if (!mon_quiet(target)) return;
+    for (int q = 0; q < L->nblow && q < 4; q++)
+        if (L->blow_t[q] >= tr->turn - 30 && seq(L->blow_sp[q], target)) { L->blow_t[q] = tr->turn; return; }
+    int q = L->nblow++ % 4;
+    L->blow_sp[q] = target; L->blow_t[q] = tr->turn;
+    int i = add(tr, "blow");
+    L->obs.v[i].has_what = 1; L->obs.v[i].what = target;
+    for (int h = 0; h < L->natk && h < 8; h++) if (L->atk_t[h] >= tr->turn - 30 && seq(L->atk_sp[h], target)) L->obs.v[i].hostile = 1;
+}
 void lk_obs_what(Tracker *tr, const char *k, S what) { int i = add(tr, k); tr->luck->obs.v[i].has_what = 1; tr->luck->obs.v[i].what = what; }
 
 /* the hunger ledger: a meal's end, WHAT was eaten as the messages name it, finished or stopped; and its first bite */
@@ -318,11 +333,13 @@ void lk_observe(Tracker *tr, S t) {
     if (startsc(t, "You kill ") || startsc(t, "You destroy ")) L->kill_f = tr->f;
     if (startsc(t, "You feel more experienced") || startsc(t, "Yak - dog food!") || startsc(t, "Yuk, this water tastes awful"))
         L->exp_msg = 1; /* points gained with no kill: exper.c pluslvl, eat.c's tripe ration, fountain.c */
-    if ((startsc(t, "You kill ") || startsc(t, "You destroy ")) && t.n > 12 && t.p[t.n - 1] == '!') {
+    if ((startsc(t, "You kill ") ? t.n > 10 : startsc(t, "You destroy ") && t.n > 13) && t.p[t.n - 1] == '!') {
         S what = sub(t, startsc(t, "You kill ") ? 9 : 12, t.n - 1);
+        S who = startsc(what, "the ") ? sub(what, 4, what.n) : what;
+        quiet_blow(tr, who);  /* a kill with no blow told before it is the fight's first */
+        for (int q = 0; q < L->nblow && q < 4; q++) if (seq(L->blow_sp[q], who)) L->blow_t[q] = -1000;
         int i = add(tr, "kill");
         L->obs.v[i].has_what = 1; L->obs.v[i].what = what;
-        S who = startsc(what, "the ") ? sub(what, 4, what.n) : what;
         if (startsc(who, "poor ")) { /* mon.c xkilled names a tame victim so: the pets' view gives a named one's species */
             S sp = pt_species(tr, sub(who, 5, who.n));
             L->obs.v[i].pet = 1;
@@ -355,7 +372,20 @@ void lk_observe(Tracker *tr, S t) {
                 int i = add(tr, "growl");
                 S sp = startsc(t, "It ") ? sc("it") : sub(t, 4, t.n - (int) strlen(V[v]));
                 L->obs.v[i].has_what = 1; L->obs.v[i].what = sp;
+                if (pt_with(tr, sp)) L->obs.v[i].pet = 1;
                 for (int h = 0; h < L->nhit && h < 4; h++) if (L->hit_t[h] >= tr->turn - 1 && seq(L->hit_sp[h], sp)) L->obs.v[i].attacked = 1;
+                break;
+            }
+    }
+    if (startsc(t, "The ") && t.p[t.n - 1] == '!') { /* mhitu.c hitmsg, missmu: a monster's blow at the hero */
+        static const char *const AV[] = {" just misses!", " misses!", " bites!", " hits!", " kicks!", " stings!", " butts!", " touches you!", NULL};
+        for (int v = 0; AV[v]; v++)
+            if (endsc(t, AV[v]) && t.n > 4 + (int) strlen(AV[v])) {
+                S sp = sub(t, 4, t.n - (int) strlen(AV[v]));
+                int h = L->natk % 8;
+                for (int q = 0; q < L->natk && q < 8; q++) if (seq(L->atk_sp[q], sp)) h = q;
+                if (h == L->natk % 8) L->natk++;
+                L->atk_sp[h] = sp; L->atk_t[h] = tr->turn;
                 break;
             }
     }
@@ -377,18 +407,7 @@ void lk_observe(Tracker *tr, S t) {
             L->hit_sp[h] = target; L->hit_t[h] = tr->turn; L->nhit++;
             for (int i = L->obs.n - 1; i >= 0 && L->obs.v[i].turn >= tr->turn - 1; i--)
                 if (!strcmp(L->obs.v[i].k, "growl") && L->obs.v[i].has_what && seq(L->obs.v[i].what, target)) L->obs.v[i].attacked = 1;
-            /* a species that cannot growl (sounds.c: msound MS_SILENT) gives no sign of having been peaceful: the first blow of a
-               fight on one is an observation for the ledger, which weighs makemon.c peace_minded's odds for the hero's alignment */
-            if (mon_quiet(target)) {
-                int seen = 0;
-                for (int q = 0; q < L->nblow && q < 4; q++) if (L->blow_t[q] >= tr->turn - 30 && seq(L->blow_sp[q], target)) seen = 1;
-                if (!seen) {
-                    int q = L->nblow % 4;
-                    L->blow_sp[q] = target; L->blow_t[q] = tr->turn; L->nblow++;
-                    int i = add(tr, "blow");
-                    L->obs.v[i].has_what = 1; L->obs.v[i].what = target;
-                }
-            }
+            quiet_blow(tr, target);
         }
     }
     Cap cs, cc, cn, c;
@@ -504,6 +523,8 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->pet) { bs(b, ",\"pet\":"); bi(b, o->pet); }
         if (o->attacked) bs(b, ",\"attacked\":true");
         if (o->hidden) bs(b, ",\"hidden\":true");
+        if (o->hostile) bs(b, ",\"hostile\":true");
+        if (!strcmp(o->k, "kill") && o->pt != o->turn) { bs(b, ",\"pt\":"); bin(b, o->pt); }
         if (o->has_cands) {
             bs(b, ",\"cands\":");
             if (o->ncands < 0) bs(b, "null");

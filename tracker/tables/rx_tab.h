@@ -240,6 +240,7 @@ extern const Rx RX_luck_BLESSED;
 extern const Rx RX_snap_HEDGE;
 extern const Rx RX_disco_MONUSE;
 extern const Rx RX_disco_THROWN;
+extern const Rx RX_disco_STOPOCC;
 extern const Rx RX_disco_ZAPFX;
 extern const Rx RX_disco_RULES_0;
 extern const Rx RX_disco_RULES_1;

@@ -569,6 +569,7 @@ int prompt(Tracker *tr, Msg *m, S t) {
             return 1;
         }
         if (startsc(verb, "rub on the stone")) verb = sc("rub on the stone");
+        if (tr->sel) map_sel_done(tr, tr->sel);
         tr->sel = NULL;
         if (!seqc(verb, "write on")) bracket_resync(tr, verb, lets, n);
         if (seqc(verb, "wear") || seqc(verb, "take off")) check_ac(tr, 1);

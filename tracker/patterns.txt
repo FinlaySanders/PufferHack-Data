@@ -232,8 +232,11 @@ snap_HEDGE	[?/]|\b(?:not?|non|or|maybe)\b|!\w
 # a monster's use or throw of an item in view, and a thrown potion breaking: the item's look (ident.c discovery_check)
 disco_MONUSE	^(?:[Tt]he )?(.+) (?:drinks|reads|throws|hurls|zaps(?: (?:him|her|it)self with)?) (?:a|an|the|\d+) (.+)!$
 disco_THROWN	^(?:A|An|The) (.+ potions?) (?:shatters|evaporates|breaks)
-# a ray or the force of striking after a monster's zap (zap.c buzz fltxt, muse.c mbhitm)
-disco_ZAPFX	^(?:The (?:wand|magic missile|missiles|bolt of (?:fire|cold|lightning)|sleep ray|death ray) |Boing!)
+# after a monster's zap not at itself: the interrupted occupation (muse.c mzapwand, allmain.c stop_occupation, eat.c
+# done_eating), then the effect of a wand other than create monster (zap.c buzz fltxt, muse.c mbhitm WAN_STRIKING,
+# muse.c use_defensive MUSE_WAN_DIGGING)
+disco_STOPOCC	^You(?: stop .+\.| finish eating .+|'re finally finished\.)$
+disco_ZAPFX	^(?:Boing!|The wand (?:hits|misses) .+|.*(?:magic missile|bolt of (?:fire|cold|lightning)|sleep ray|death ray|has made a hole|too hard to dig|digging ray is ineffective).*)$
 # discoveries taken from the engine source (rules.json disco; ident.c discovery_check): muse.c use_misc MUSE_POT_POLYMORPH;
 # worn.c mon_adjust_speed (learnwand) after muse.c MUSE_WAN_SPEED_MONSTER; muse.c use_offensive MUSE_SCR_EARTH; muse.c
 # use_defensive mon_tele (tele_restrict); potion.c potionbreathe POT_INVISIBILITY, POT_PARALYSIS; zap.c bhito WAN_STRIKING

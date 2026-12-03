@@ -193,18 +193,25 @@ pending with its candidates flagged `u`; a later full or class-complete list set
     letter within 2 of the hero before the message) that is gone from its cell and its surroundings in the message's
     frame read teleportation (muse.c mon_tele: no message); one still there with a new monster glyph within 2 read
     create monster, unless the next message is the "Call a scroll ..." prompt (read.c docall: no created monster was
-    seen); one zapping an unidentified wand, not at itself, and getting such company zapped create monster (muse.c
-    use_defensive: no message), unless the next message is a ray's or striking's effect.
+    seen); one zapping an unidentified wand, not at itself, that leaves one more monster in view, a new one beside the
+    zapper, zapped create monster (muse.c use_defensive MUSE_WAN_CREATE_MONSTER: no message, the monster made at
+    enexto), unless the message after the zap, past "You stop searching." (muse.c mzapwand stop_occupation), is another
+    wand's effect (a ray's name, zap.c buzz; "The wand hits", "Boing!", muse.c mbhitm; a hole made or a floor too hard,
+    MUSE_WAN_DIGGING) or the zap's --More-- was dismissed with nothing after it.
     One zapping itself with an unidentified wand and vanishing used teleportation, unless the next message
     talks of "it" (make invisible, whose "Suddenly you cannot see" the ESC hid); one zapping such a wand and leaving a
     '^' where it stood by the hero's next move used digging ("has made a hole" hidden). The hero reading an
     unidentified scroll and standing 4 or more cells away on the same level by the next turn, with no Call prompt in
-    between, read teleportation (teleport.c teleds learns the scroll when the jump is far); when the prompt's letter
-    is unknown the type is known and the look follows the choice, as ident.c does. Designed on the 400 held-out
-    replays: 94/94 monster reads that vanished, 54/55 that got company, 24/27 self-zaps, 24/24 holes, 21/22 hero reads
-    were the truth's new discovery; a type already known never changes look. Not inferred (too often wrong there): a
-    monster's create monster wand (other monsters walk up during fights), the hero's create monster scroll or wand
-    (the agents cancel prompts), the hero's digging (dug cells beyond its sight stay dark).
+    between, read teleportation (teleport.c teleds learns the scroll when the jump is far); one left in place with only
+    the read's own message, no Call prompt, one more monster in view and a new one beside the hero read create monster
+    (read.c seffects SCR_CREATE_MONSTER; doread learns an unknown scroll the hero has not named or asks to call it).
+    When the prompt's letter is unknown the type is known and the look follows the choice, as ident.c does. Designed on
+    the 400 held-out replays: 94/94 monster reads that vanished, 54/55 that got company, 24/27 self-zaps, 24/24 holes,
+    21/22 hero reads were the truth's new discovery; a type already known never changes look. Not inferred (too often
+    wrong there): the hero's create monster wand, the hero's digging (dug cells beyond its sight stay dark). The two
+    create monster rules above failed there on the map alone (other monsters walk up during fights, the agents cancel
+    prompts); their message conditions were added without those replays and checked only on the 60 development games,
+    where the wand rule fired 3 times and the read once, each the truth's new discovery.
   A carried item showing its own name is a type the hero knows (objnam.c xname), kept as a name -> name entry of the
   discoveries, and a kit oil lamp (u_init.c ini_inv: Archeologist 1 in 4 at letter i, Barbarian and Valkyrie 1 in 6
   at e, Priest 1 in 10 at i, Healer 1 in 25 at k, the letter after the role's kit) pre-identifies oil. What is still

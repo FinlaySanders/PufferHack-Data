@@ -52,7 +52,7 @@ typedef struct { Sel *sel; int64_t n, f; S why; } Pending;
 /* a throw of the last few: the stacks it may have left (one when the screen told which), the one charged (0: none), how
  * many of it still lie where they fell; named: a hit or miss line told its kind */
 typedef struct { Sel *sel; uint8_t cands[56]; int ncands, letter, seen, named; int64_t n, out, hit, miss, f, turn; TItem *snap; } Toss;
-typedef struct { int on, kind; S look, name; int64_t f; } MapInf;  /* scene.c: a type the map showed, committed at the next message unless it contradicts */
+typedef struct { int on, kind; S look, name; int64_t f; int more; } MapInf;  /* scene.c: a type the map showed, committed at the next message unless it contradicts */
 
 /* the status values kept (Tracker.stats): numbers by the K_* of frames.h, has = which are set */
 typedef struct {

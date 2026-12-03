@@ -140,8 +140,9 @@ static int is_luck_item(Arena *a, S t, int gray) {
 typedef struct { int have, sign, amulet, bonus; } Carry;
 static int carry_eq(Carry x, Carry y) { return x.have == y.have && x.sign == y.sign && x.amulet == y.amulet && x.bonus == y.bonus; }
 
-/* n, sure: how many luck items, and whether none of them may have left unseen (u) */
-static Carry carried(Arena *a, Jv *inv, int gray, int64_t *n, int *sure) {
+/* n, sure: how many luck items, and whether none of them may have left unseen (u); kind: each item's is_luck_item (a
+   loadstone none); keep: by letter, the lone gray stones of no name taken as luckstones (NULL: all) */
+static Carry carried(Jv *inv, const uint8_t *kind, const uint8_t *keep, int64_t *n, int *sure) {
     Carry r = {0};
     int64_t bl = 0, al = 0;
     if (n) *n = 0;
@@ -151,11 +152,13 @@ static Carry carried(Arena *a, Jv *inv, int gray, int64_t *n, int *sure) {
         S t = get_s(it, "t");
         if (!t.p) t = S0;
         if (srch(&RX_luck_AMULET, t) && !has_sub(t, "cheap plastic")) r.amulet = 1;
-        int k = is_luck_item(a, t, gray);
+        int k = kind[i];
         if (k) {
             int64_t q = jv_i(jv_get(it, "q"), 0);
             if (!q) q = 1;
             if (k == 2 && q > 1) continue;  /* mkobj.c mksobj: flint and touchstones are made in twos, a luckstone never (a player's stack of them has a name) */
+            S l = get_s(it, "l");
+            if (k == 2 && keep && !keep[l.p && l.n ? l.p[0] & 127 : 0]) continue;
             int64_t d = srch(&RX_luck_CURSED, t) ? -q : srch(&RX_luck_BLESSED, t) ? q : 0;
             r.have = 1; bl += d; al += d ? d : q;
             if (n) *n += q;
@@ -165,6 +168,22 @@ static Carry carried(Arena *a, Jv *inv, int gray, int64_t *n, int *sure) {
     r.sign = (bl > 0) - (bl < 0);
     r.bonus = !r.have ? 0 : al >= 0 ? LUCKADD : -LUCKADD;
     return r;
+}
+
+/* a lone gray stone of no name is a luckstone about 3 times in 10 (objects.c oc_prob, mkobj.c mksobj): the likeliest pass
+   takes one only if picked up on the Mines' End level (mines.des: a luckstone on each variant) or shown as a luck item
+   before at its letter (forgotten); one dropped and picked up again gets its letter back (invent.c assigninvlet) */
+static void plain_stones(Arena *a, Jv *inv, S special, uint8_t *kind, uint8_t *keep, uint8_t *was) {
+    uint8_t now[128] = {0};
+    int moved = 0;
+    for (int i = 0; inv && inv->t == J_ARR && i < inv->n; i++) {
+        S t = get_s(inv->v[i], "t"), l = get_s(inv->v[i], "l");
+        int k = kind[i] = jv_truth(jv_get(inv->v[i], "load")) ? 0 : is_luck_item(a, t.p ? t : S0, 1);
+        if (l.p && l.n) now[l.p[0] & 127] = k == 2 && jv_i(jv_get(inv->v[i], "q"), 1) > 1 ? 0 : k;
+    }
+    for (int l = 0; l < 128; l++) if (was[l] == 2 && now[l] != 2 && keep[l]) moved = 1;  /* #adjust takes it to another letter */
+    for (int l = 0; l < 128; l++) if (now[l] == 2 && was[l] != 2) keep[l] = keep[l] || was[l] == 1 || moved || seqc(special, "mines_end");
+    memcpy(was, now, sizeof now);
 }
 
 /* ---------------------------------------------------------------- the attributes window's pages as one reading */
@@ -318,11 +337,14 @@ static void luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *
     L.st = aalloc(a, (rows->n + 1) * sizeof *L.st);
     Carry cur = {0};
     int64_t pn = 0;
+    uint8_t keep[128] = {0}, was[128] = {0};
     for (int i = 0, ps = 1; i < rows->n; i++) {
-        Jv *r = rows->v[i], *inv = jv_get(r, "inv"), *t = jv_get(r, "turn");
+        Jv *r = rows->v[i], *inv = jv_get(r, "inv"), *t = jv_get(r, "turn"), *st = jv_get(r, "stats");
         if (!inv || !t || t->t == J_NULL) continue;
         int64_t nn; int sure;
-        Carry c = carried(a, inv, 1, &nn, &sure);
+        uint8_t *kind = aalloc(a, inv->n + 1);
+        plain_stones(a, inv, st && st->t == J_OBJ ? jv_s(jv_get(st, "special")) : S0, kind, keep, was);
+        Carry c = carried(inv, kind, var ? NULL : keep, &nn, &sure);
         int fresh = c.have != cur.have || c.sign != cur.sign || c.bonus != cur.bonus || nn > pn || (sure && !ps);
         if (fresh || !carry_eq(c, cur)) { L.st[L.nst++] = (St){jv_i(jv_get(r, "s"), 0), jv_i(t, 0), jv_i(jv_get(r, "f"), 0), c, fresh}; cur = c; }
         pn = nn; ps = sure;

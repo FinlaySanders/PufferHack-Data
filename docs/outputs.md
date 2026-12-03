@@ -27,9 +27,9 @@ replaced whole, except `stats`, which holds only the stats that changed (`null`:
 | `disco` | appearance -> identified type, the identifications learned in play so far |
 | `luck` | the Luck the messages account for (`ledger.c`), -10..10, less the day's adjustment (`luck_day`); `null` when it cannot be accounted |
 | `luck_day` | the day's adjustment that `luck` leaves out: +1 in a session begun under a full moon, -1 on a Friday the 13th (u.uluck is their sum, within -10..10) |
-| `moreluck` | the 3 a carried luck item adds or, cursed, takes (u.moreluck) as the ledger holds it: a luckstone or an artifact by its name, a gray stone alone or under a name the hero gave it |
+| `moreluck` | the 3 a carried luck item adds or, cursed, takes (u.moreluck) as the ledger holds it: a luckstone or an artifact by its name, a gray stone under a name the hero gave it, or alone and unnamed when picked up on the Mines' End level or shown as a luck item before |
 | `luck_bounds` | the ledger's two bounds on it while they differ, over the draws nothing showed (cannibalism's cost, a failed prayer too soon or too naughty, something heard to shatter, a throne's curse, a peaceful killed from afar, a gem or a corpse of unsure worth); null when they meet |
-| `moreluck_bounds` | the two values `moreluck` may have while a curse that named nothing may have cursed the luck item, until the item is shown again |
+| `moreluck_bounds` | the two values `moreluck` may have while a curse that named nothing may have cursed the luck item, until the item is shown again, or while a lone unnamed gray stone not taken for a luckstone is carried |
 | `nutrition` | u.uhunger as `ledger.c lg_hunger` counts it: NetHack's per-turn spending, meals, and the hunger status as the anchor |
 | `eaten` | the hero's partly eaten items by the same ledger, each `{base, let, left}`: what it is, its letter in the pack (absent when unknown) and the nutrition left on it (obj->oeaten) |
 | `unrec` | turns not covered by any recording so far (sessions missing between those kept) |
@@ -90,6 +90,7 @@ changed, with `turn: null`.
 | `cut` | 1: the panel row was cut |
 | `rk` | 1: the hero knows whether the item is erodeproof though its text names no proofing (a starting-kit item, u_init.c; an identified one; a weapon showing its enchantment). The flag stays with the letter while the same item is shown there |
 | `idd` | 1: the item is a kit object or was identified (invent.c fully_identify_obj): the enchantment, charges or contents are known even where the text shows none (eggs) |
+| `load` | 1: a lone gray stone lifted as only a loadstone is (pickup.c lift_object: the load rose with no question); it stays while the same item is shown there |
 | `id` | the true type, added after the game from the dumplog's identified inventory (`reconcile.c rc_annotate`): an appearance or "called" name maps to the type it had in this game |
 | `in` | container contents seen (put in / take out messages, "Contents of" windows), descriptions without articles |
 | `in_partial` | 1: `in` is known to be incomplete (contents never listed, or the "containing N items" count differs) |

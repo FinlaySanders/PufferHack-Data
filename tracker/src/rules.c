@@ -157,6 +157,25 @@ static void toss_back(Tracker *tr, int l, TItem *it) {
         }
 }
 
+/* pickup.c lift_object asks before an object takes the load past the hero's level and pickup_burden's, never before a
+   loadstone; pickup_object prefixes the line exactly when Burdened. A lone gray stone whose line shows the load rising
+   with no question, once a question showed pickup_burden below that level, is a loadstone */
+static int lifted_load(Tracker *tr, Msg *m, TItem *it, int pre, S text) {
+    static const char *const LIFT = "You have a little trouble lifting";
+    Msg *p = msg_at(tr, m, -1);
+    if (p && has(p->text, "Continue?") && startsc(p->text, LIFT)) {
+        tr->pb1 = 1;
+        if (pre && sfind(p->text, text, 0) == (int) strlen(LIFT) + 1) tr->pb0 = 1;  /* this object's question, answered into Burdened */
+    }
+    if (!it->d || !seqc(dn_singular(&tr->T, it->d->base), "gray stone") || quan1(it->d) != 1 || it->d->called.n || it->d->named.n) return 0;
+    Cap c;
+    int line = p && rx_match(&RX_state_PRINV, p->text, 0, &c), same = line && p->turn == m->turn && (p->more || p->f == m->f);
+    S pp = same ? rx_group(p->text, &c, RX_state_PRINV__prefix) : S0;
+    if ((line && !same) || (same && pp.n && !seqc(pp, LIFT))) return 0;
+    if (pre) return tr->pb0 && (same ? !pp.n : !(p && has(p->text, "Continue?")) && !tr->stats.enc);  /* unburdened before: the pick-up's line before, or the status */
+    return same && pp.n && tr->pb1;
+}
+
 H(h_prinv) {
     static const char *const ADJUST[] = {"Moving:", "Splitting:", "Merging:", "Swapping:", "Splitting and merging:", "Collecting", NULL};
     static const char *const DISPLAY_VERBS[] = {"wield", "ready", "put on", "adjust", "identify", "rub", "call", "name", NULL};
@@ -166,6 +185,7 @@ H(h_prinv) {
     TItem *it = mk_item(tr, l, text, K_LINE, 0, 0, NONE);
     Sel *s = tr->sel;
     if (pre && in_list(prefix, ADJUST)) { adjust(tr, prefix, l, it, m); return; }
+    if (!pre || seqc(prefix, "You have a little trouble lifting")) it->load = lifted_load(tr, m, it, pre, text);
     if (!pre) toss_back(tr, l, it);
     TItem *old = inv_get(tr, l);
     if (s && seqc(s->verb, "dip into") && s->n_after <= 3 && !pre && (!s->dip_obj || s->dip_obj == l) && old && old->d &&

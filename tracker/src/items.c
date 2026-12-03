@@ -230,6 +230,7 @@ void set_item(Tracker *tr, TItem *it, S why) {
         && (!old->d || !it->d || seqc(why, "prinv-identify") || (got ? seq(dn_singular(&tr->T, old->d->base), dn_singular(&tr->T, it->d->base)) : same_thing(tr, old->d, it->d)))) {
         it->rk |= old->rk; it->idd |= old->idd;
     }
+    if (old && old->load && old->d && it->d && seq(dn_singular(&tr->T, old->d->base), dn_singular(&tr->T, it->d->base))) it->load = 1;
     /* an object picked up that reads exactly as a known one that left the pack is taken for that object */
     if (!old && it->d && got)
         for (int i = 0; i < 8; i++) {

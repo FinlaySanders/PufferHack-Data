@@ -111,9 +111,12 @@ def test_knowledge_flags():
 
 
 def test_gray_stones_and_spell_ages():
-    """mkobj.c never stacks luckstones, so two unidentified gray stones are flint; a hero with no spell tracked has the fresh
-    hero's spells aged once per turn after the first (spell.c age_spells: 20,000 - (T - 1) at the end of turn T)"""
+    """mkobj.c never stacks luckstones, so two unidentified gray stones are flint, and one is a luckstone only where the tracker
+    holds a luck item, a loadstone where it was lifted as one; a hero with no spell tracked has the fresh hero's spells aged
+    once per turn after the first (spell.c age_spells: 20,000 - (T - 1) at the end of turn T)"""
     assert library.item_line({'l': 'E', 'cls': '*', 'q': 1, 'base': 'gray stone'}) == 'item nobuc unid let=E luckstone'
+    assert library.item_line({'l': 'E', 'cls': '*', 'q': 1, 'base': 'gray stone'}, lucky=False) == 'item nobuc unid let=E flint'
+    assert library.item_line({'l': 'E', 'cls': '*', 'q': 1, 'base': 'gray stone', 'load': 1}) == 'item nobuc unid let=E loadstone'
     assert library.item_line({'l': 'E', 'cls': '*', 'q': 2, 'base': 'gray stone'}) == 'item nobuc unid let=E 2 flint'
     assert library.spell_lines({}, 50) == ['spellage 49'] and library.spell_lines({}, 1) == []
     assert library.spell_lines({'spells': {'light': {'t': 1}}}, 50) == ['nospells', 'spell light 19951']

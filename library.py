@@ -269,7 +269,7 @@ def status_lines(rec, props):
     return out
 
 
-def item_line(it, pre=()):
+def item_line(it, pre=(), lucky=True):
     flags, words = list(pre), []
     if (it.get('q') or 1) > 1:
         words.append(str(it['q']))
@@ -307,8 +307,8 @@ def item_line(it, pre=()):
         flags.append('unid')
         m = re.match(r'^(\w+) (gem|stone)$', base)
         name = f'worthless piece of {m.group(1)} glass' if m and m.group(2) == 'gem' else base  # mostly glass, unidentified
-        if base == 'gray stone':  # a single one is mostly a luckstone (the wish parser would make a loadstone one time in four);
-            name = 'luckstone' if (it.get('q') or 1) == 1 else 'flint'  # mkobj.c mksobj never makes a stack of luckstones
+        if base == 'gray stone':  # a luckstone only where the tracker holds a luck item (the wish parser would make a loadstone one time in four);
+            name = 'loadstone' if it.get('load') else 'luckstone' if (it.get('q') or 1) == 1 and lucky else 'flint'  # mkobj.c mksobj never makes a stack of luckstones
         n_in = it.get('n_in') or len(it.get('in') or []) or (it.get('in_seen') or [0])[0]
         if base == 'bag' and n_in:
             # a bag with things in it is not a bag of tricks; a well filled one is a bag of holding four times in five
@@ -536,7 +536,7 @@ def spec(rec, luck=None, align=None, prayer=None):
     eaten_left(rec)
     lines = []
     for it in inv:
-        ln = item_line(it)
+        ln = item_line(it, lucky=bool(rec.get('moreluck')))
         if ln:
             order = min((WEAR_ORDER.index(s) for s in it.get('worn') or [] if s in WEAR_ORDER), default=len(WEAR_ORDER))
             lines.append((order, ln))

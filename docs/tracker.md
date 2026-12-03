@@ -106,6 +106,11 @@ the like). What sets an item, strongest first:
    Otherwise, if the letter already holds the same object (same
    description apart from count and worn suffix: mergable() needs equal knowledge), the count is added; a pick-up
    merged into the wielded stack prints no suffix (objnam.c:1186 mrg_to_wielded), so the stack keeps its worn state.
+   A lone gray stone of no name is a loadstone (`load`) when its pick-up line shows the load rising with no question
+   before it (pickup.c lift_object asks before any other object that takes the load past the pickup_burden option's
+   level, and pickup_object prefixes "You have a little trouble lifting" exactly when Burdened): prefixed after a line of
+   the same pick-up that was not, once a question answered into Burdened showed the option at Unencumbered, or bare after
+   a prefixed one, once any such question showed it at most Burdened.
 4. **Messages** naming an item: drop (do.c), altar drops, put in (pickup.c), theft, rot-away, offering, wear and take
    off (do_wear.c off_msg/on_msg and the simple names), erosion, BUC glows from dipping and prayer, wand dust, item and
    armor destruction (`cops.c`). Names are matched by full description first, by type only for xname texts (eating
@@ -394,8 +399,12 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   mirrors...) is applied from the game's start, with the base from the moon phase and Friday the 13th of the day it
   began; Luck times out toward the base every 300 turns as nh_timeout does, unless a carried luckstone holds it, and
   stays within -10..10. Enlightenment lines and prayer outcomes bound the account. The trajectory's `luck` is the
-  account at each step, `null` where it cannot be settled. A gray stone of no known type counts as a luckstone alone or
-  under a name the hero gave its kind: flint and touchstones are made in twos, a luckstone never (mkobj.c mksobj). A mirror seen to shatter after
+  account at each step, `null` where it cannot be settled. A gray stone of no known type counts as a luckstone under a
+  name the hero gave its kind; alone and unnamed it is one about 3 times in 10 (objects.c: luckstone 10 of the gray
+  stones' 38, flint and touchstones made alone 5 times in 6, a luckstone always, mkobj.c mksobj), so only the bounds take
+  it, unless it was picked up on the Mines' End level (mines.des puts a luckstone on each variant) or its letter showed
+  a luck item before (forgotten) or such a stone (picked up again, it gets its letter back: invent.c assigninvlet); a
+  stack of them, or a loadstone (section 2.1), never. A mirror seen to shatter after
   the hero's own throw, kick, zap or spell costs 2 (dothrow.c breakobj). What the screen does not settle is a draw the
   ledger takes by its likeliest value, with `luck_bounds` holding the worst and the best until they meet again (the
   timeout brings both to the base): cannibalism costs 2 to 5 (eat.c, taken as 3), a failed prayer is too soon (-3) or

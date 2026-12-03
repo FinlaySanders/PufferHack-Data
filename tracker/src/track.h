@@ -21,6 +21,7 @@ typedef struct TItem {
     uint8_t l, c, k, nw, w[8];
     uint8_t u, qu, cut, in_partial, has_seen;
     uint8_t rk, idd;  /* the hero knows its proofing (kit item, identified); fully identified (enchantment/charges known too) */
+    uint8_t load;  /* a lone gray stone lifted as only a loadstone is (rules.c lifted_load) */
     S t, why, rwhy;
     Name *d;
     int64_t q, f, in_seen[3];
@@ -126,6 +127,7 @@ typedef struct Tracker {
     Msg *cur_msg;
     int cur_i;  /* its index in msgs, -1 when it is not one of them */
     int64_t identify, adjust_bumped, poly_f, poly_turn;  /* frames, NONE */
+    uint8_t pb0, pb1;  /* lift questions showed the pickup_burden option at Unencumbered, at most Burdened */
     VEC(S) disco_doubt;
     int64_t n_msgs, ended, end_f, end_turn, type_inventory, ac_at_prompt, score_ok, maxdepth;
     int end_q;  /* a disclosure question followed the end */

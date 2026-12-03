@@ -6,12 +6,12 @@
 
 typedef struct { int64_t s, turn; } At;
 typedef struct { int ok; int64_t uluck, base; } LuckAt;
-typedef struct { int ok, anger, known; int64_t timeout, record; } PietyAt;
+typedef struct { int ok, anger, known; int64_t timeout, record; S lycn; } PietyAt;  /* lycn: the lycanthropy's species, "" unnamed, NULL none */
 typedef struct { int ok; int64_t nutrition; } HungerAt;
 int meal_breaks(Arena *a, S what);  /* eat.c: what a meal of this breaks, 0 nothing, 1 vegan, 2 vegetarian too */
 
 void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const At *at, int n, LuckAt *out);
-void lg_piety(Arena *a, Jv *obs, const char *al, const At *at, int n, PietyAt *out);
+void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const At *at, int n, PietyAt *out);
 void lg_hunger(Arena *a, Jv *obs, Jv *rows, const char *race, const char *role, const At *at, int n, HungerAt *out);
 typedef struct Geno Geno;
 Geno *lg_geno(Arena *a, Jv *obs);                         /* the genocide observations of a game, read once */

@@ -180,6 +180,7 @@ static void on_message(Tracker *tr, Msg *m, int i) {
         return;
     }
     if (tr->ended != NONE) return;
+    props_watch(tr, t);
     if (tr->ac_watch.on) check_ac(tr);
     if (tr->floor_offer.on && tr->floor_offer.m != m) floor_answer(tr, t);
     if (tr->sel) {

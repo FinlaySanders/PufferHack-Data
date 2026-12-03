@@ -283,6 +283,20 @@ def pet_lines(rec):
     return out
 
 
+LYCN_ODDS = {'werejackal': 80, 'wererat': 77, 'werewolf': 12}  # infections in the 400 groundtruth_rules replays
+
+
+def lycn_lines(rec):
+    """`lycanthropy SPECIES` while the tracker holds it (props.c, carried through prayers by ledger.c lg_piety): the were a
+    message named, else drawn on the game's coin by the species' shares among the engine replays (groundtruth_rules)"""
+    v = rec.get('lycn')
+    if not v:
+        return []
+    if not isinstance(v, str):
+        v = random.Random(hashlib.sha1(f"{rec.get('gameid')}|lycn".encode()).hexdigest()).choices(*zip(*LYCN_ODDS.items()))[0]
+    return [f'lycanthropy {v}']
+
+
 def skill_lines(props):
     """#enhance rows the tracker holds; an advance message for a skill no menu has shown is that many steps up"""
     sk = props.get('skills') or {}
@@ -423,7 +437,7 @@ def spec(rec, luck=None, align=None, prayer=None):
         out.append('anger 1')
     own = RACE_MON.get((rec.get('race') or '').lower()[:3])  # ph_build refuses the hero's own race
     out += [f'genocide {w}' for w in rec.get('genocided') or () if w != own and w in MON]
-    out += pet_lines(rec)
+    out += pet_lines(rec) + lycn_lines(rec)
     # the types the hero had identified (at_known), the ones a fresh game does not already name
     out += [f'know {CANON[t]}' for t in rec.get('known') or () if t in CANON and t in BY_NLE and not BY_NLE[t]['known']]
     draw_unknown(rec)

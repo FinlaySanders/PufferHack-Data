@@ -110,3 +110,11 @@ def test_pet_lines():
     rec['turn'] = 40  # within the window, its species drawn on the game's coin
     assert library.pet_lines(rec)[1] in ('pet kitten', 'pet little dog') and library.pet_lines(rec) == library.pet_lines(rec)
     assert 'pet kitten name=Fluffy' in library.spec(rec)
+
+
+def test_lycn_lines():
+    rec = {'gameid': 7, 'turn': 300, 'lycn': 'wererat'}
+    assert library.lycn_lines(rec) == ['lycanthropy wererat'] and 'lycanthropy wererat' in library.spec(rec)
+    rec['lycn'] = True  # no message named the were: drawn on the game's coin
+    assert library.lycn_lines(rec)[0].split()[1] in library.LYCN_ODDS and library.lycn_lines(rec) == library.lycn_lines(rec)
+    assert library.lycn_lines({'gameid': 7}) == []

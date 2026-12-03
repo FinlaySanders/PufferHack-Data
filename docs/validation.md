@@ -18,7 +18,7 @@ per field; every disagreement is kept in `PHDATA/scoreboard/TIER.json`, `--show 
   trained-agent games again on PufferHack, with an inventory or spell-menu view every 25 keys as human players look at
   their pack, and writes the recording (NAO's format) and the hero's true state at the end of every turn
   (`ph_hero_dump`: every object's true fields, nutrition, timeouts, base attributes, Luck, alignment, prayer, flags,
-  conduct, pets, discoveries). The tracker reads only the recording. Every 50 turns a start is built from its state
+  conduct, pets, lycanthropy, discoveries). The tracker reads only the recording. Every 50 turns a start is built from its state
   exactly as `library.py` builds one, and the engine's description of the built hero is diffed against the real
   hero's: every line of the export, nothing picked by hand (a line kind the comparison does not know is reported as
   `unparsed`). Item fields the hero may not know are split by whether they knew; what they did not know, the start

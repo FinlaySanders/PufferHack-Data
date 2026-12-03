@@ -45,6 +45,7 @@ static int add(Tracker *tr, const char *k) {
     return L->obs.n - 1;
 }
 void lk_obs(Tracker *tr, const char *k) { add(tr, k); }
+void lk_obs_what(Tracker *tr, const char *k, S what) { int i = add(tr, k); tr->luck->obs.v[i].has_what = 1; tr->luck->obs.v[i].what = what; }
 
 /* the hunger ledger: a meal's end, WHAT was eaten as the messages name it, finished or stopped; and its first bite */
 /* the item a meal is of: its letter when the eat prompt's choice is known, '@' for a floor item; partly eaten from the

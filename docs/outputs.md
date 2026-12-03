@@ -31,6 +31,7 @@ replaced whole, except `stats`, which holds only the stats that changed (`null`:
 | `ll` | the turn of the last full inventory listing |
 | `record`, `record_known`, `prayer`, `anger` | the alignment record, whether it is settled, the prayer timeout and the god's anger (`ledger.c`) |
 | `genocided` | the species genocided by this step |
+| `lycn` | while the hero has lycanthropy: its species, `true` when no message named one (`props.c`, carried through prayers by `ledger.c`) |
 | `pet` | the pets with the hero (`pets.c`): `species` (`null` when no message has named the starting pet and the role does not fix it), `name`, `seen` (the turn it was last named) and `sure` (a message named it as the hero's own; the starting pet is not sure until one does) |
 
 **Profile points.** A step where the hero first reaches something carries `marks`, a list of `[kind, value]`:
@@ -61,7 +62,7 @@ changed, with `turn: null`.
 | `t` | yes | that frame's time, microseconds (ttyrec timestamps, server UTC) |
 | `stats` | yes | the bottom lines: `st` (display string), `st_raw` (3..125; 18/xx = 18+xx, 18/** = 118, 19..25 = 119..125), `dx co in wi ch`, `align` (`Lawful`...), `hp hpmax pw pwmax ac`, `xl` and `exp` (with showexp) or `hd` (polymorphed), `score` (showscore; absent while status line 1 is cut at the last column and the digits shown cannot be the whole score, never a stale value), `loc` (`Dlvl:N`, `Home N`, `Fort Ludios`, `Astral Plane`...), `depth` (Dlvl), `home` (quest level), `dungeon` (`main`/`quest`/`ludios`/`endgame`), `gold`, `hunger`, `enc`, `conds` (`Blind`, `Conf`, `Stun`, `Hallu`, `Lev`, `Fly`, `Ride`, `Stone`, `Slime`, `Strngl`, `FoodPois`, `TermIll`, `Deaf`), `title` |
 | `inv` | when the inventory changed | the whole inventory, a list of items (below) |
-| `props` | when the property set changed | `{"p": {prop: [sources]}, "status": {...}, "form": ..., "lycanthropy": true}` (below) |
+| `props` | when the property set changed | `{"p": {prop: [sources]}, "status": {...}, "form": ..., "lycanthropy": "wererat"}` (the species a message named, else `true`; below) |
 | `conduct` | when it changed | counters of conduct-breaking events seen (below) |
 | `disco`, `called` | with `conduct` when knowledge changed | appearance -> identified type learned during play; appearance -> name the player gave it |
 | `ll` | for a bundle | the turn of the last full inventory listing |

@@ -166,6 +166,13 @@ candidates flagged `u`; a later full or class-complete list settles it.
   spell.c); skills from #enhance.
 - Luck and alignment: the messages that move or show Luck, the alignment record and the prayer timeout are collected
   (`luck.c`); `ledger.c` turns them into values at any point (section 5).
+- Lycanthropy: "You feel feverish." (mhitu.c) sets it, "You feel purified." and holy water's "Your affinity to ... disappears!"
+  clear it. Its species is the were a message named nearest before the fever, within 200 turns (the bite itself is often
+  behind an ESC at --More--, the fight around it is not), and "You turn into a werewolf!" names the hero's own; exported as
+  `"lycanthropy": SPECIES` (`true` while no message named one) in `props`. The ledger (`lg_piety`) carries it through
+  prayers as the step's `lycn`: a prayer that can succeed (timeout <= 200, no anger, record and Luck not negative, pray.c
+  can_pray) cures it, since its "You feel purified." is behind the agents' ESC (groundtruth_rules: 101 of 111 such prayers
+  cured it, none of the others). Eating a were corpse gives it silently: left to the data.
 
 ### 2.4 The conducts (`u.uconduct`)
 

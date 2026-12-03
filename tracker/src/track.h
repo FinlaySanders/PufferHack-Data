@@ -229,6 +229,8 @@ int armed(Tracker *tr, Sel *s, int n);
 const char *ident_check(Tracker *tr, S text);
 const char *discovery_check(Tracker *tr, S text);
 int props_message(Tracker *tr, S t, Msg *m);
+void props_watch(Tracker *tr, S t);
+void lk_obs_what(Tracker *tr, const char *k, S what);
 void props_spells_forgotten(Tracker *tr);
 void props_spell_learned(Tracker *tr, S spell, int study);
 void props_skill_advanced(Tracker *tr, S skill);

@@ -412,12 +412,23 @@ static int malign_of(const MonDiff *d, int asgn, int peaceful) {
    (mon.c setmangry -1, seen as the "Really attack?" prompt or "gets angry!"), a pet killed (-15), a Knight's "You
    caitiff!" and a Samurai's dishonour (-1), attacking from an engraved Elbereth (-5, or -1..-5 when low). Alignment
    changes reset it to 0. The god's answers to prayer and the enlightenment bands anchor it. The prayer timeout, the god's
-   anger and crowning as before. */
-void lg_piety(Arena *a, Jv *obs, const char *al, const At *at, int n, PietyAt *out) {
+   anger and crowning as before. Lycanthropy ('lycn' with the species, 'lycn_off') is carried along: a prayer that can succeed
+   (timeout <= 200 for a major trouble, no anger, record and Luck not negative: pray.c can_pray) cures it, as its "You feel
+   purified." is behind the agents' ESC (groundtruth_rules: 101 of 111 such prayers cured it, none of the others). */
+void lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const At *at, int n, PietyAt *out) {
     memset(out, 0, n * sizeof *out);
     if (!obs || obs->t != J_ARR) return;
     int chaotic = al && !strcmp(al, "Cha"), asgn = al ? (!strcmp(al, "Law") ? 1 : chaotic ? -1 : 0) : 0;
     Jv *rd = readings(a, obs);
+    int np = 0, pq = 0;
+    for (int i = 0; i < rd->n; i++) if (seqc(get_s(rd->v[i], "k"), "pray")) np++;
+    At *pat = aalloc(a, (np + 1) * sizeof *pat);
+    LuckAt *pl = aalloc(a, (np + 1) * sizeof *pl);
+    memset(pl, 0, (np + 1) * sizeof *pl);
+    np = 0;
+    for (int i = 0; i < rd->n; i++) if (seqc(get_s(rd->v[i], "k"), "pray")) pat[np++] = (At){ev_s(rd->v[i]), ev_turn(rd->v[i])};
+    if (np) lg_luck(a, obs, rows, al, pat, np, pl);  /* Luck when each prayer began */
+    S lycn = {0};
     int m = 0;
     Ev *ev = aalloc(a, (rd->n + n + 1) * sizeof *ev);
     for (int i = 0; i < rd->n; i++) ev[m++] = (Ev){ev_s(rd->v[i]), ev_turn(rd->v[i]), 1, i, rd->v[i]};
@@ -435,7 +446,7 @@ void lg_piety(Arena *a, Jv *obs, const char *al, const At *at, int n, PietyAt *o
         turn = ev[e].turn;
         Jv *o = ev[e].o;
         if (turn > tt) { T = imax(0, T - (turn - tt)); tt = turn; }
-        if (!o) { out[ev[e].i] = (PietyAt){1, anger, 1, T, rec}; continue; }
+        if (!o) { out[ev[e].i] = (PietyAt){1, anger, 1, T, rec, lycn}; continue; }
         S k = get_s(o, "k");
         if (seqc(k, "kill")) {
             S name = kill_species(a, get_s(o, "what"));
@@ -469,7 +480,14 @@ void lg_piety(Arena *a, Jv *obs, const char *al, const At *at, int n, PietyAt *o
         else if (seqc(k, "pet_killed")) ADJ(-15);
         else if (seqc(k, "caitiff") || seqc(k, "dishonor")) ADJ(-1);
         else if (seqc(k, "hypocrite")) ADJ(rec > 5 ? -5 : -3);
-        else if (seqc(k, "pray")) { has_pray = 1; pray_t = turn; pray_T = T; }
+        else if (seqc(k, "lycn")) { S w = get_s(o, "what"); lycn = w.p ? w : sc(""); }
+        else if (seqc(k, "lycn_off")) lycn = (S){0};
+        else if (seqc(k, "pray")) {
+            int lk_ok = pq < np ? !pl[pq].ok || pl[pq].uluck >= 0 : 1;
+            pq++;
+            if (lycn.p && T <= 200 && !anger && rec >= 0 && lk_ok) lycn = (S){0};
+            has_pray = 1; pray_t = turn; pray_T = T;
+        }
         else if (seqc(k, "pray_ok")) { GOOD(); T = PRAY_OK[crowned + demigod]; has_pray = 1; pray_t = turn; pray_T = NONE; }
         else if (seqc(k, "crowned")) { crowned = 1; if (has_pray && turn - pray_t <= 5) T = PRAY_OK[crowned + demigod]; }
         else if (seqc(k, "wiz_dead")) demigod = 1;

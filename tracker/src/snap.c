@@ -711,7 +711,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         Arena L = {0};
         if (has_obs) {
             lg_luck(&L, obs, rows, al, at, nat, luck);
-            lg_piety(&L, obs, al, at, nat, pi);
+            lg_piety(&L, obs, rows, al, at, nat, pi);
         }
         S rc = jv_s(jv_get(head, "race"));
         char race[8] = "";
@@ -795,6 +795,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
             jv_set(a, b, "record_known", jv_bool(P->known));
             jv_set(a, b, "prayer", jv_int(a, P->timeout));
             jv_set(a, b, "anger", jv_bool(P->anger));
+            jv_set(a, b, "lycn", P->lycn.p ? P->lycn.n ? jv_str(a, P->lycn) : jv_bool(1) : &JNULL);
         }
         jv_set(a, b, "genocided", lg_genocided(a, geno, s, (t && t->t == J_INT ? t->i : 0) + 1));
         fn(ud, a, r, b, pts + m0, m1 - m0);

@@ -11,6 +11,7 @@ typedef struct { const char *name; const char *const *props; } PForm;
 #include "props_tab.h"
 
 #define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
+#define WERE_WINDOW 200  /* turns a named were stays the candidate biter */
 #define M(w) (1u << (w))
 static const uint32_t WORN_SLOTS = M(S_BODY) | M(S_SHIELD) | M(S_HELMET) | M(S_GLOVES) | M(S_BOOTS) | M(S_CLOAK) | M(S_SHIRT) | M(S_ARMOR) |
                                    M(W_LEFT_RING) | M(W_RIGHT_RING) | M(S_AMULET);
@@ -33,8 +34,9 @@ struct Props {
     VEC(KV2) status, skills, skill_adv;  /* status -> turn, skill -> level word, skill -> advances no menu has shown */
     VEC(Spell) spells;
     VEC(Proof) proof_worn;
-    S form;
+    S form, lycn, were;  /* lycn: the lycanthropy's species; were: the last were named by a message, at were_turn */
     int lycanthropy;
+    int64_t were_turn;
     int64_t spells_doubt, skills_lost, xl, xl_max, ext_ver;
     Ext ext[64];
     int next;
@@ -303,8 +305,22 @@ static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
         else if (i >= 0) DEL(P->status, i);
         break;
     }
-    case PO_lycanthropy: P->lycanthropy = e->value; break;
+    case PO_lycanthropy:
+        P->lycanthropy = e->value;
+        /* the biter: the were named nearest before (its bite message is often behind an ESC at --More--) */
+        P->lycn = e->value && P->were.p && tr->turn - P->were_turn <= WERE_WINDOW ? P->were : (S){0};
+        if (e->value) lk_obs_what(tr, "lycn", P->lycn.p ? P->lycn : sc("")); else lk_obs(tr, "lycn_off");  /* the ledger carries it through prayers */
+        break;
     }
+}
+
+/* every message, before the rules take it: the were it names is the candidate biter */
+void props_watch(Tracker *tr, S text) {
+    Cap c;
+    struct Props *P = tr->props;
+    if (!rx_search(&RX_props_WERE, text, 0, &c)) return;
+    P->were = sdup(&tr->A, rx_group(text, &c, 1)); P->were_turn = tr->turn;
+    if (P->lycanthropy && startsc(text, "You turn into ")) { P->lycn = P->were; lk_obs_what(tr, "lycn", P->lycn); }  /* were.c you_were: the hero's own species */
 }
 
 /* the first rule the message matches; 1 when there is one */
@@ -557,7 +573,7 @@ static void props_build(Tracker *tr) {
     bs(b, "}");
     if (P->status.n) { bs(b, ",\"status\":"); kv_json(tr, b, &P->status, 0); }
     if (P->form.p && P->form.n) { bs(b, ",\"form\":"); bstr(b, P->form); }
-    if (P->lycanthropy) bs(b, ",\"lycanthropy\":true");
+    if (P->lycanthropy) { bs(b, ",\"lycanthropy\":"); if (P->lycn.p) bstr(b, P->lycn); else bs(b, "true"); }
     if (P->spells.n) {
         for (int i = 0; i < P->spells.n; i++) keys[0] = S0;
         S *sk = aalloc(&tr->T, P->spells.n * sizeof *sk);

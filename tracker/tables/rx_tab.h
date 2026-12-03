@@ -246,6 +246,7 @@ extern const Rx RX_conduct_STUDY;
 extern const Rx RX_conduct_READ_ITEM;
 extern const Rx RX_conduct_WRITE;
 extern const Rx RX_conduct_WRITE_UNKNOWN;
+extern const Rx RX_props_WERE;
 extern const Rx RX_catalog_boh_explode;
 enum { RX_catalog_boh_explode__item = 1 };
 extern const Rx RX_catalog_weld;

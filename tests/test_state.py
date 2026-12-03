@@ -135,6 +135,27 @@ def test_corpse_intrinsic_and_level_loss():
     assert any('telepat' in p for p in seen) and 'telepat' not in tl.tracker.props.rows_dict()
 
 
+def test_lycanthropy_species_from_the_nearest_were(tmp_path):
+    tl = c.track(game([(b'You hit the wererat!', {'turn': 100}), (b'You feel feverish.', {'turn': 100}),
+                       (b'You turn into a werewolf!', {'turn': 160}), (b'You feel purified.', {'turn': 200})]))
+    seen = [r['props'].get('lycanthropy') for r in tl.rows if 'props' in r]
+    assert 'wererat' in seen and 'werewolf' in seen and seen[-1] is None
+    # the ledger's view (the trajectory's lycn): a prayer that can succeed (timeout 300 - 120 <= 200, no anger) cures it,
+    # its message unseen
+    d = tmp_path / 'g'
+    d.mkdir()
+    (d / 's.ttyrec.bz2').write_bytes(bz2.compress(game([(b'The werejackal bites!', {'turn': 100}), (b'You feel feverish.', {'turn': 100}),
+                                                        (b'You see here a newt corpse.', {'turn': 110}), (b'You begin praying to Anhur.', {'turn': 120}),
+                                                        (b'You see here a newt corpse.', {'turn': 130})])))
+    (d / 'game.json').write_text(json.dumps({'id': 'test/g', 'version': '3.6.6', 'sessions': ['s.ttyrec.bz2']}))
+    out = str(tmp_path / 'g.jsonl.gz')
+    subprocess.run([os.path.join(ROOT, 'build/phtrack'), str(d), out, 'test'], capture_output=True, text=True, check=True)
+    it = trajectory.read(out)
+    next(it)
+    lycn = [(st.get('turn'), st.get('lycn')) for _, st in it]
+    assert (110, 'werejackal') in lycn and all(v is None for t, v in lycn if t >= 121), lycn
+
+
 def test_pets_followed_from_messages():
     pets = lambda tl: [r['pet'] for r in tl.rows if 'pet' in r]
     tl = c.track(game([(b'You swap places with your kitten.', {}), (b'You see here a newt corpse.', {'turn': 90}),

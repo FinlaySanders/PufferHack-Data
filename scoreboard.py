@@ -384,6 +384,8 @@ def parse_dump(lines):
             f[{'genocided': 'gen'}.get(k, k)].add(rest)
         elif k == 'pet':
             f['pet'].append(rest.split(' tame=')[0])
+        elif k == 'lycn':
+            f['lycn'] = rest
         elif k == 'disco':
             f['disco'].add(int(rest.split()[0]))
         elif k == 'called':
@@ -502,6 +504,7 @@ def hero_diff(sc, gid, t, b):
     for o in sorted(set(t['called']) | set(b['called'])):
         sc.add('called type', t['called'].get(o), b['called'].get(o), gid, OBJ.get(o, {}).get('name', o))
     sc.add('pets', sorted(t['pet']), sorted(b['pet']), gid)
+    sc.add('lycanthropy', t.get('lycn', ''), b.get('lycn', ''), gid)
     for k, n in t['unparsed'].items():
         sc.add(f'unparsed export line: {k}', n, None, gid)
 

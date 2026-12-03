@@ -23,6 +23,21 @@ static int cell_at(const Scene *s, int r, int c) {
     return dr >= 0 && dr < 7 && dc >= 0 && dc < 7 ? s->c[dr * 7 + dc] : 0;
 }
 
+/* apply.c jump: the hero stands two cells or more from where they were when the cursor is next on them after "Where do you
+   want to jump?", within the jump's two moves (one refused or escaped leaves them there, and a step after it is one cell) */
+int sc_jumped(Tracker *tr, int64_t f) {
+    const Scene *a = NULL;
+    for (int64_t k = f; k >= 0 && k > f - 8 && !a; k--) { const Scene *s = scene(tr, k); if (s && s->hy >= 0) a = s; }
+    for (int64_t k = f + 1; a && k <= f + 400; k++) {
+        const Scene *b = scene(tr, k);
+        if (!b || b->depth != a->depth || b->turn > a->turn + 2) return 0;
+        if (b->hy < 0 || (b->hy == a->hy && b->hx == a->hx)) continue;
+        int dy = abs(b->hy - a->hy), dx = abs(b->hx - a->hx);
+        return (dy > 1 || dx > 1) && cell_at(b, a->hy, a->hx) != '@';
+    }
+    return 0;
+}
+
 static int is_mon(int ch) { return isal(ch) || ch == '@' || ch == '&' || ch == '\'' || ch == ';' || ch == ':'; }
 
 static int type_known(Tracker *tr, S name) {

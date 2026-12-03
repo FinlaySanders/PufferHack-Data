@@ -63,7 +63,9 @@ static void gem_gain(Arena *a, S what, Jv *cands, int out[3]) {
 static void catch_gain(Jv *o, const char *align, int out[3]) {
     S gem = get_s(o, "gem"), how = get_s(o, "how");
     if (!gem.p) gem = S0;
-    if ((how.p && (seqc(how, "glass") || seqc(how, "junk"))) || srch(&RX_luck_CATCH_JUNK, gem)) { out[0] = out[1] = out[2] = 0; return; }
+    /* dothrow.c thitmonst: a unicorn catches gems and stones; a pet its food (dog.c) and a quest leader the artifact say the same */
+    int gemc = srch(&RX_luck_VALUABLE, gem) || has_sub(gem, "gem") || has_sub(gem, "stone") || has_sub(gem, "glass") || has_sub(gem, "rock");
+    if (!gemc || (how.p && (seqc(how, "glass") || seqc(how, "junk"))) || srch(&RX_luck_CATCH_JUNK, gem)) { out[0] = out[1] = out[2] = 0; return; }
     int seen = how.p != NULL, buddy;
     if (!seen) {
         S by = get_s(o, "by");
@@ -130,7 +132,7 @@ static int is_luck_item(Arena *a, S t, int gray) {
     }
     if (pos < j.n) bput(&nm, (const char *)j.p + pos, j.n - pos);
     S n = {(uint8_t *)(nm.p ? nm.p : ""), (int)nm.n};
-    int r = has_sub(n, "luck") ? 1 : srch(&RX_luck_FTL, n) ? 0 : gray ? 2 : 0;  /* 2: a gray stone of no known type */
+    int r = has_sub(n, "luck") ? 1 : srch(&RX_luck_FTL, n) ? 0 : !gray ? 0 : g1.p && g1.n ? 1 : 2;  /* 2: a gray stone the hero gave no name */
     free(nm.p);
     return r;
 }
@@ -138,9 +140,12 @@ static int is_luck_item(Arena *a, S t, int gray) {
 typedef struct { int have, sign, amulet, bonus; } Carry;
 static int carry_eq(Carry x, Carry y) { return x.have == y.have && x.sign == y.sign && x.amulet == y.amulet && x.bonus == y.bonus; }
 
-static Carry carried(Arena *a, Jv *inv, int gray) {
+/* n, sure: how many luck items, and whether none of them may have left unseen (u) */
+static Carry carried(Arena *a, Jv *inv, int gray, int64_t *n, int *sure) {
     Carry r = {0};
     int64_t bl = 0, al = 0;
+    if (n) *n = 0;
+    if (sure) *sure = 1;
     for (int i = 0; inv && inv->t == J_ARR && i < inv->n; i++) {
         Jv *it = inv->v[i];
         S t = get_s(it, "t");
@@ -150,9 +155,11 @@ static Carry carried(Arena *a, Jv *inv, int gray) {
         if (k) {
             int64_t q = jv_i(jv_get(it, "q"), 0);
             if (!q) q = 1;
-            if (k == 2 && q > 1) continue;  /* mkobj.c mksobj: flint and touchstones are made in twos, a luckstone never */
+            if (k == 2 && q > 1) continue;  /* mkobj.c mksobj: flint and touchstones are made in twos, a luckstone never (a player's stack of them has a name) */
             int64_t d = srch(&RX_luck_CURSED, t) ? -q : srch(&RX_luck_BLESSED, t) ? q : 0;
             r.have = 1; bl += d; al += d ? d : q;
+            if (n) *n += q;
+            if (sure && jv_truth(jv_get(it, "u"))) *sure = 0;
         }
     }
     r.sign = (bl > 0) - (bl < 0);
@@ -218,33 +225,76 @@ static int64_t ev_f(Jv *o) { Jv *f = jv_get(o, "f"); return f && f->t == J_INT ?
 
 /* ---------------------------------------------------------------- u.uluck through the game */
 
-typedef struct { int64_t s, t; Carry c; } St;
+typedef struct { int64_t s, t, f; Carry c; int fresh; } St;  /* fresh: the luck items themselves changed or were shown again */
 
 static const struct { int k; int lo, hi; } BAND[] = {{10, 10, 13}, {5, 5, 9}, {1, 1, 4}, {0, 0, 0}, {-1, -4, -1}, {-5, -9, -5}, {-10, -13, -10}};
 
+typedef struct { int64_t s, t; int on; } Sk;
+#define UNREC 20  /* a recording cut short loses a few turns; more between two sessions is play not recorded */
+
+typedef struct { int64_t s, f, lv; int un; } Af;  /* a level from a frame on (un unused); what was learnt of the altar of a level */
 typedef struct {
     St *st; int nst;
+    Sk *sk; int nsk;
+    Af *lv, *af; int nlv, naf;
     int over_i, has_over; Carry over;
     int64_t u, base, turn;
     int angry;
 } LS;
 
-static Carry stone(LS *L, int64_t t, int64_t s, int *idx) {
+/* what an attributes window or a curse said against the inventory (over) holds until the luck items next change or show */
+static Carry stone(LS *L, int64_t t, int64_t f, int64_t s, int *idx) {
     int i = -1;
     for (int j = 0; j < L->nst; j++) {
-        if (L->st[j].s > s || (L->st[j].s == s && L->st[j].t > t)) break;
+        const St *p = &L->st[j];
+        if (p->s > s || (p->s == s && (p->t > t || (p->t == t && p->f > f)))) break;
         i = j;
     }
     if (idx) *idx = i;
-    if (L->has_over && L->over_i == i) return L->over;
-    return i >= 0 ? L->st[i].c : (Carry){0};
+    Carry c = i >= 0 ? L->st[i].c : (Carry){0};
+    for (int j = L->over_i + 1; L->has_over && j <= i; j++) if (L->st[j].fresh) L->has_over = 0;
+    if (L->has_over) { int am = c.amulet; c = L->over; c.amulet = am; }
+    return c;
+}
+
+/* on a Sokoban level with holes left: one the hero has not been above (trap.c maybe_finish_sokoban ends the rules with the last hole) */
+static int soko(LS *L, int64_t t, int64_t s) {
+    int on = 0;
+    for (int j = 0; j < L->nsk; j++) {
+        if (L->sk[j].s > s || (L->sk[j].s == s && L->sk[j].t > t)) break;
+        on = L->sk[j].on;
+    }
+    return on;
+}
+
+static int64_t lv_at(const LS *L, int64_t s, int64_t f) {
+    int64_t lv = NONE;
+    for (int j = 0; j < L->nlv; j++) {
+        if (L->lv[j].s > s || (L->lv[j].s == s && L->lv[j].f > f)) break;
+        lv = L->lv[j].lv;
+    }
+    return lv;
+}
+/* whether the altar of the level at (s, f) is Moloch's: by what was last learnt of it, else by what was learnt next; -1 nothing */
+static int altar_un(const LS *L, int64_t s, int64_t f) {
+    int64_t lv = lv_at(L, s, f);
+    int un = -1;
+    for (int j = 0; lv != NONE && j < L->naf; j++) {
+        const Af *p = &L->af[j];
+        if (p->lv != lv) continue;
+        int after = p->s > s || (p->s == s && p->f > f);
+        if (after && un >= 0) break;
+        un = p->un;
+        if (after) break;
+    }
+    return un;
 }
 
 static void run_to(LS *L, int64_t t, int64_t s) {
     if (t == NONE || t <= L->turn) return;
     for (int64_t k = L->turn / 300 + 1; k <= t / 300; k++) {
         if (L->u == L->base) break;
-        Carry c = stone(L, k * 300, s, NULL);
+        Carry c = stone(L, k * 300, INT64_MAX, s, NULL);
         if (k % 2 && !(c.amulet || L->angry)) continue;
         if (L->u > L->base && (!c.have || c.sign < 0)) L->u--;
         else if (L->u < L->base && (!c.have || c.sign > 0)) L->u++;
@@ -258,7 +308,8 @@ static int gains(S what) {
     return d && !d->undead && !has_sub(what, "unicorn") && !has_sub(what, "partly eaten") && (d->diff + 1) * LUCKMAX / 48 >= 1;
 }
 
-void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec, const At *at, int n, LuckAt *out) {
+/* var: each draw nothing showed by its likeliest value (0), by its worst for the hero (-1) or its best (1) */
+static void luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec, const uint8_t *pk, const At *at, int n, int var, LuckAt *out) {
     memset(out, 0, n * sizeof *out);
     if (!obs || obs->t != J_ARR) return;
     int chaotic = align && !strcmp(align, "Cha");
@@ -266,13 +317,42 @@ void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec
     L.turn = 1;
     L.st = aalloc(a, (rows->n + 1) * sizeof *L.st);
     Carry cur = {0};
-    for (int i = 0; i < rows->n; i++) {
+    int64_t pn = 0;
+    for (int i = 0, ps = 1; i < rows->n; i++) {
         Jv *r = rows->v[i], *inv = jv_get(r, "inv"), *t = jv_get(r, "turn");
         if (!inv || !t || t->t == J_NULL) continue;
-        Carry c = carried(a, inv, 1);
-        if (!carry_eq(c, cur)) { L.st[L.nst++] = (St){jv_i(jv_get(r, "s"), 0), jv_i(t, 0), c}; cur = c; }
+        int64_t nn; int sure;
+        Carry c = carried(a, inv, 1, &nn, &sure);
+        int fresh = c.have != cur.have || c.sign != cur.sign || c.bonus != cur.bonus || nn > pn || (sure && !ps);
+        if (fresh || !carry_eq(c, cur)) { L.st[L.nst++] = (St){jv_i(jv_get(r, "s"), 0), jv_i(t, 0), jv_i(jv_get(r, "f"), 0), c, fresh}; cur = c; }
+        pn = nn; ps = sure;
     }
-    int64_t *lt_s = aalloc(a, (rows->n + 1) * sizeof *lt_s), *lt_t = aalloc(a, (rows->n + 1) * sizeof *lt_t);
+    L.sk = aalloc(a, (rows->n + 1) * sizeof *L.sk);
+    int64_t top = NONE;
+    for (int i = 0, was = 0; i < rows->n; i++) {
+        Jv *r = rows->v[i], *st = jv_get(r, "stats"), *t = jv_get(r, "turn");
+        if (!st || st->t != J_OBJ || !t || t->t == J_NULL) continue;
+        int64_t d = jv_i(jv_get(st, "depth"), 0);
+        int in = seqc(jv_s(jv_get(st, "branch")), "sokoban"), on = in && (top == NONE || d <= top);
+        if (in && (top == NONE || d < top)) top = d;
+        if (on != was) { L.sk[L.nsk++] = (Sk){jv_i(jv_get(r, "s"), 0), jv_i(t, 0), on}; was = on; }
+    }
+    L.lv = aalloc(a, (rows->n + 1) * sizeof *L.lv);
+    for (int i = 0; i < rows->n; i++) {
+        Jv *r = rows->v[i], *st = jv_get(r, "stats"), *lv = st && st->t == J_OBJ ? jv_get(st, "lv") : NULL;
+        int64_t id = lv && lv->t == J_INT ? lv->i : NONE;
+        if (!L.nlv || L.lv[L.nlv - 1].lv != id) L.lv[L.nlv++] = (Af){jv_i(jv_get(r, "s"), 0), jv_i(jv_get(r, "f"), 0), id, 0};
+    }
+    /* an altar described; one the hero's god was at odds with (pray.c dosacrifice: to a chaotic hero whose own kind's blood covers it
+       that is Moloch's); one just made the hero's own */
+    L.af = aalloc(a, (obs->n + 1) * sizeof *L.af);
+    for (int i = 0; i < obs->n; i++) {
+        Jv *o = obs->v[i];
+        S k = get_s(o, "k");
+        int un = seqc(k, "altar") ? jv_truth(jv_get(o, "un")) : seqc(k, "conflict") ? 1 : seqc(k, "power_up") ? 0 : -1;
+        if (un >= 0) L.af[L.naf++] = (Af){ev_s(o), ev_f(o), lv_at(&L, ev_s(o), ev_f(o)), un};
+    }
+    int64_t *lt_s = aalloc(a, (rows->n + 1) * sizeof *lt_s), *lt_t = aalloc(a, (rows->n + 1) * sizeof *lt_t), *ft_t = aalloc(a, (rows->n + 1) * sizeof *ft_t);
     int nlt = 0;
     for (int i = 0; i < rows->n; i++) {
         Jv *r = rows->v[i], *t = jv_get(r, "turn");
@@ -280,7 +360,7 @@ void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec
         int64_t s = jv_i(jv_get(r, "s"), 0);
         int k = 0;
         while (k < nlt && lt_s[k] != s) k++;
-        if (k == nlt) { lt_s[nlt] = s; nlt++; }
+        if (k == nlt) { lt_s[nlt] = s; ft_t[nlt] = jv_i(t, 0); nlt++; }
         lt_t[k] = jv_i(t, 0);
     }
     Jv *rd = readings(a, obs);
@@ -294,19 +374,22 @@ void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec
     qsort(ev, m, sizeof *ev, cmp_ev);
     int64_t cur_s = 0, pray_turn = NONE, last_pray = NONE, prev_pray = NONE;
     int pq = 0, naughty = 0;
+    for (int k = 0; var && m && k < nlt; k++) if (lt_s[k] == ev[0].s && ft_t[k] > UNREC) { L.u = var * LUCKMAX; L.turn = ft_t[k]; }  /* a recording that starts mid-game */
     for (int e = 0; e < m; e++) {
         int64_t s = ev[e].s;
         Jv *o = ev[e].o;
         if (s != cur_s) {
-            int64_t lt = NONE;
-            for (int k = 0; k < nlt; k++) if (lt_s[k] == cur_s) lt = lt_t[k];
+            int64_t lt = NONE, ft = NONE;
+            for (int k = 0; k < nlt; k++) { if (lt_s[k] == cur_s) lt = lt_t[k]; if (lt_s[k] == s) ft = ft_t[k]; }
             run_to(&L, lt, cur_s);
             L.u = clamp(L.u - L.base);  /* save.c undoes the day's adjustment */
             L.base = 0; cur_s = s;
+            if (var && lt != NONE && ft != NONE && ft - lt > UNREC) { L.u = var * LUCKMAX; L.turn = ft; }  /* turns no recording holds: anything */
         }
         if (!o && ev[e].prio == P_AT) {
             run_to(&L, ev[e].turn, s);
-            out[ev[e].i] = (LuckAt){1, L.u, L.base};
+            int mo = stone(&L, L.turn, ev[e].f, s, NULL).bonus;
+            out[ev[e].i] = (LuckAt){1, L.u, L.base, L.u, L.u, mo, mo, mo};
             continue;
         }
         if (!o) { run_to(&L, ev[e].turn, s); continue; }  /* the end of a session */
@@ -314,8 +397,9 @@ void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec
         if (ot && ot->t == J_INT) run_to(&L, ot->i, s);
         S k = get_s(o, "k");
         int g[3];
-        #define MORE() (stone(&L, L.turn, s, NULL).bonus)
-        if (seqc(k, "gem")) { catch_gain(o, align, g); L.u = clamp(L.u + g[1]); }
+        #define MORE() (stone(&L, L.turn, ev[e].f, s, NULL).bonus)
+        #define G() (g[var + 1])
+        if (seqc(k, "gem")) { catch_gain(o, align, g); L.u = clamp(L.u + G()); }
         else if (seqc(k, "sac")) {
             if (!jv_truth(jv_get(o, "out"))) {
                 int all = 1;
@@ -324,23 +408,39 @@ void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec
                 if (what.p && what.n) all = gains(what);
                 else if (jv_truth(cands)) { for (int i = 0; i < cands->n; i++) if (!gains(jv_s(cands->v[i]))) { all = 0; break; } }
                 else all = gains((S){NULL, 0});
-                L.u = all ? LUCKMAX : imax(L.u, 0);
+                if (var >= 0) L.u = all || var ? LUCKMAX : imax(L.u, 0);
             }
         }
-        else if (seqc(k, "gem_buddy")) { gem_gain(a, get_s(o, "what"), jv_get(o, "cands"), g); L.u = clamp(L.u + g[1]); }
-        else if (seqc(k, "gem_cross")) { gem_gain(a, get_s(o, "what"), jv_get(o, "cands"), g); L.u = clamp(L.u + 0); }
-        else if (seqc(k, "clover")) { clover_gain(get_s(o, "what"), chaotic, jv_get(o, "cands"), g); L.u = imax(0, clamp(L.u + g[1])); }
+        else if (seqc(k, "gem_buddy")) { gem_gain(a, get_s(o, "what"), jv_get(o, "cands"), g); L.u = clamp(L.u + G()); }
+        else if (seqc(k, "gem_cross")) { gem_gain(a, get_s(o, "what"), jv_get(o, "cands"), g); L.u = clamp(L.u + var * (g[2] == 5 ? 3 : 1)); }  /* dothrow.c: rn2(7) - 3 a gem known, else rn2(3) - 1 */
+        else if (seqc(k, "clover")) { clover_gain(get_s(o, "what"), chaotic, jv_get(o, "cands"), g); L.u = imax(0, clamp(L.u + G())); }
         else if (seqc(k, "hopeful") || seqc(k, "mollified_some") || seqc(k, "throne_up")) { if (L.u < 0) L.u++; }
         else if (seqc(k, "reconcile") || seqc(k, "mollified")) { L.u = imax(L.u, 0); L.angry = 0; }
         else if (seqc(k, "own_race") || seqc(k, "reject")) { L.u = clamp(L.u - 5); L.angry = 1; }
-        else if (seqc(k, "altar_blood")) L.u = clamp(L.u + 2);
+        else if (seqc(k, "altar_blood")) {  /* pray.c dosacrifice: +2, on Moloch's altar -2; an altar never described is either */
+            int un = jv_truth(jv_get(o, "moloch")) || !chaotic ? 1 : altar_un(&L, s, ev[e].f);
+            L.u = clamp(L.u + (un > 0 || (un < 0 && var < 0) ? -2 : 2));
+        }
         else if (seqc(k, "power_up")) L.u = clamp(L.u + 1);
         else if (seqc(k, "power_down") || seqc(k, "fake_amulet") || seqc(k, "pet_died")) L.u = clamp(L.u - 1);
         else if (seqc(k, "convert")) L.u = clamp(L.u - 3);
         else if (seqc(k, "murder") || seqc(k, "mirror")) L.u = clamp(L.u - 2);
         else if (seqc(k, "guilty")) L.u = clamp(L.u - 5);
-        else if (seqc(k, "cannibal")) L.u = clamp(L.u - 3);
-        else if (seqc(k, "throne_curse")) { if (L.u + MORE() > 0) L.u = clamp(L.u - 1); }
+        else if (seqc(k, "cannibal")) L.u = clamp(L.u - (var < 0 ? 5 : var > 0 ? 2 : 3));  /* eat.c: -rn1(4, 2) */
+        else if (seqc(k, "shatter")) { if (var < 0) L.u = clamp(L.u - 2); }  /* heard, not seen: a mirror or not */
+        else if (seqc(k, "throne_curse") && L.u + MORE() > 0) { int64_t l = L.u + MORE(); L.u = clamp(L.u - (var < 0 && l > 1 ? 2 : 1)); }  /* sit.c: -rnd(2) */
+        else if (seqc(k, "curse") || seqc(k, "throne_curse")) {
+            /* sit.c rndcurse and the like curse or unbless items nothing names: a luck item may be one until it is shown again */
+            int idx;
+            Carry c = stone(&L, L.turn, ev[e].f, s, &idx);
+            if (var < 0 && c.have) { L.has_over = 1; L.over_i = idx; L.over = (Carry){1, -1, c.amulet, -LUCKADD}; }
+        }
+        else if (seqc(k, "infidel")) {  /* pray.c altar_wrath: none, -1 or -2 with Luck over -5 */
+            int64_t l = L.u + MORE();
+            if (var <= 0 && l >= -5) L.u = clamp(L.u - (var ? (l > -5 ? 2 : 1) : l > -5));
+        }
+        else if (seqc(k, "soko")) { if (soko(&L, L.turn, s)) L.u = clamp(L.u - 1); }  /* trap.c sokoban_guilt */
+        else if (seqc(k, "kill")) { if (var < 0 && pk && pk[ev[e].i]) L.u = clamp(L.u - 1); }  /* mon.c xkilled: a peaceful's death, one time in two */
         else if (seqc(k, "fullmoon")) { L.u = clamp(L.u + 1); L.base++; }
         else if (seqc(k, "friday13")) { L.u = clamp(L.u - 1); L.base--; }
         else if (seqc(k, "pray")) { prev_pray = last_pray; last_pray = pray_turn = ot && ot->t == J_INT ? ot->i : NONE; naughty = prec && prec[pq] < 0; pq++; }
@@ -352,7 +452,8 @@ void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec
                soon; otherwise it was too soon when the last prayer was under 100 turns ago (groundtruth_rules: 11 of 16 such, 3 of 222 later) */
             int64_t t = ot && ot->t == J_INT ? ot->i : NONE;
             if (pray_turn != NONE && t != NONE && t - pray_turn <= 8) {
-                if ((!L.angry && L.u + MORE() >= 0 && !naughty) || (prev_pray != NONE && pray_turn - prev_pray < 100)) { L.u = clamp(L.u - 3); L.angry = 1; }
+                int sure = !L.angry && L.u + MORE() >= 0 && !naughty, soon = prev_pray != NONE && pray_turn - prev_pray < 100;
+                if (sure || var < 0 || (soon && !var)) { L.u = clamp(L.u - 3); L.angry = 1; }
                 pray_turn = NONE;
             }
         }
@@ -366,15 +467,33 @@ void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec
                 for (int b = 0; b < 7; b++) if (BAND[b].k == band) { lo = BAND[b].lo; hi = BAND[b].hi; }
                 L.u = imin(imax(L.u, imax(-LUCKMAX, lo - mm)), imin(LUCKMAX, hi - mm));
                 int idx;
-                Carry c = stone(&L, L.turn, s, &idx);
+                Carry c = stone(&L, L.turn, ev[e].f, s, &idx);
                 int good = jv_get(o, "good_stays") != NULL, bad = jv_get(o, "bad_stays") != NULL;
                 Carry seen = {mm != 0, mm ? (good || bad ? good - bad : c.sign) : 0, c.amulet, (int)mm};
                 if (!carry_eq(seen, (Carry){c.have, c.sign, c.amulet, (int)nmore})) { L.has_over = 1; L.over_i = idx; L.over = seen; }
             }
         }
         #undef MORE
+        #undef G
     }
     (void)smax;
+}
+
+/* Luck, and its bounds over the draws nothing showed: cannibalism's -2..-5 (eat.c), a failed prayer too soon (-3) or too naughty
+   (pray.c, by a timeout drawn in secret), something heard to shatter after the hero's own kick or zap (-2 if a mirror), a
+   throne's curse (-1 or -2), an altar's wrath (none, -1 or -2), an own-race sacrifice on an altar never described (+2 or -2), a peaceful killed from afar (pk, from lg_piety: -1 one time in two), a gem of unsure worth
+   given to a unicorn, a sacrifice whose end went unseen, a luck item cursed with others unnamed, turns not recorded */
+void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec, const uint8_t *pk, const At *at, int n, LuckAt *out) {
+    LuckAt *b = aalloc(a, (n + 1) * sizeof *b);
+    luck(a, obs, rows, align, prec, pk, at, n, 0, out);
+    for (int var = -1; var <= 1; var += 2) {
+        luck(a, obs, rows, align, prec, pk, at, n, var, b);
+        for (int i = 0; i < n; i++) {
+            if (!out[i].ok || !b[i].ok) continue;
+            out[i].lo = imin(out[i].lo, b[i].uluck); out[i].hi = imax(out[i].hi, b[i].uluck);
+            out[i].more_lo = b[i].more < out[i].more_lo ? b[i].more : out[i].more_lo; out[i].more_hi = b[i].more > out[i].more_hi ? b[i].more : out[i].more_hi;
+        }
+    }
 }
 
 /* ---------------------------------------------------------------- the prayer timeout, anger and record */
@@ -437,7 +556,7 @@ static int malign_of(const MonDiff *d, int asgn, int peaceful) {
    anger and crowning as before. Lycanthropy ('lycn' with the species, 'lycn_off') is carried along: a prayer that can succeed
    (timeout <= 200 for a major trouble, no anger, record and Luck not negative: pray.c can_pray) cures it, as its "You feel
    purified." is behind the agents' ESC (groundtruth_rules: 101 of 111 such prayers cured it, none of the others). */
-static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, const int64_t *prec, const At *at, int n, PietyAt *out) {
+static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, const int64_t *prec, uint8_t *pk, const At *at, int n, PietyAt *out) {
     int chaotic = al && !strcmp(al, "Cha"), asgn = al ? (!strcmp(al, "Law") ? 1 : chaotic ? -1 : 0) : 0;
     Jv *rd = readings(a, obs);
     int np = 0, pq = 0;
@@ -447,7 +566,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
     memset(pl, 0, (np + 1) * sizeof *pl);
     np = 0;
     for (int i = 0; i < rd->n; i++) if (seqc(get_s(rd->v[i], "k"), "pray")) pat[np++] = (At){ev_s(rd->v[i]), ev_turn(rd->v[i]), ev_f(rd->v[i]) - 1};
-    if (np && prec) lg_luck(a, obs, rows, al, prec, pat, np, pl);  /* Luck when each prayer began: after the frames before its own */
+    if (np && prec) luck(a, obs, rows, al, prec, NULL, pat, np, 0, pl);  /* Luck when each prayer began: after the frames before its own */
     int64_t *recs = aalloc(a, (np + 1) * sizeof *recs);
     int pass = prec ? 2 : 1;
     S lycn = {0};
@@ -458,6 +577,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
     qsort(ev, m, sizeof *ev, cmp_ev);
     int64_t T = 300, tt = 1, rec = role && strstr("Cav Pri Tou Val Wiz", role) && strlen(role) == 3 ? 0 : 10, lo = rec, hi = rec, gifts = 0, pray_t = NONE, pray_T = NONE, prev_pray = NONE, pet_t = NONE, turn = 1, ct = 1;
     int anger = 0, crowned = 0, demigod = 0, has_pray = 0, pray_lk = 1, devout = 0, npeace = 0, worst = 3;
+    int drawn = 0;  /* the timeout holds a draw nothing showed (rnz after a prayer or a gift, a wish's rn1) until the game says it ran out */
     int64_t hid_t = NONE;  /* the hero's last anger of a peaceful: a humanoid that saw it and was not seen turned hostile with no word */
     for (int i = 0; i < NMON; i++) {  /* the most a born peaceful can cost, for a victim unseen */
         const MonDiff *d = &MON_DIFF[i];
@@ -493,7 +613,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
         turn = ct = ev[e].turn;
         Jv *o = ev[e].o;
         if (turn > tt) { T = imax(0, T - (turn - tt)); tt = turn; }
-        if (!o) { out[ev[e].i] = (PietyAt){1, anger, devout, T, rec, lo, hi, lycn}; continue; }
+        if (!o) { out[ev[e].i] = (PietyAt){1, anger, devout, drawn, T, rec, lo, hi, lycn}; continue; }
         S k = get_s(o, "k");
         if (seqc(k, "kill")) {
             S name = kill_species(a, get_s(o, "what"));
@@ -531,6 +651,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                     if (open) ADJ3(malign_of(d, asgn, peaceful), malign_of(d, asgn, 1), malign_of(d, asgn, 0));
                     else ADJ(malign_of(d, asgn, peaceful));
                 }
+                if (pk && !pet && jv_truth(jv_get(o, "far")) && (peaceful || open || can)) pk[ev[e].i] = 1;
             } else if (!pet) {  /* a victim unseen or unnamed: any worth, a peaceful's when one angered could be it */
                 int it = -1, owing = hid_t != NONE && turn - hid_t <= 200;
                 for (int q = 0; q < npeace; q++) {
@@ -539,6 +660,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                 }
                 if (it >= 0) { peace[it].used = 1; if (peace[it].owed) { ADJ(-1); peace[it].owed = 0; } }
                 ADJ3(it >= 0 ? -9 : 0, owing ? -3 * worst : 0, 20);
+                if (pk && jv_truth(jv_get(o, "far"))) pk[ev[e].i] = 1;
             }
         }
         else if (seqc(k, "peace_attack") || seqc(k, "growl")) {
@@ -597,7 +719,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
         }
         else if (seqc(k, "pray_ok")) { /* an outcome inferred (hidden) leaves the timeout: the truth is a draw (rnz(350)) the fixed value matches less often than the run-out does */
             GOOD(); if (!jv_truth(jv_get(o, "hidden"))) T = PRAY_OK[crowned + demigod];
-            has_pray = 1; pray_t = turn; pray_T = NONE;
+            has_pray = 1; pray_t = turn; pray_T = NONE; drawn = 1;
         }
         else if (seqc(k, "crowned")) { crowned = 1; if (has_pray && turn - pray_t <= 5) T = PRAY_OK[crowned + demigod]; }
         else if (seqc(k, "wiz_dead")) demigod = 1;
@@ -606,10 +728,10 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                the last prayer was under 100 turns ago (as lg_luck); angrygods takes the priest's protection either way */
             if (has_pray && pray_T != NONE && turn - pray_t <= 8 && ((!anger && rec >= 0 && pray_lk) || (prev_pray != NONE && pray_t - prev_pray < 100))) anger++;
             if (seqc(k, "angry")) T = SMITE; /* inferred (pray_end): the timeout stays, as for a hidden pray_ok */
-            has_pray = 0; devout = 0;
+            has_pray = 0; devout = 0; drawn = 1;
         }
         else if (seqc(k, "reject") || seqc(k, "own_race")) { if (!anger) anger = 1; devout = 0; }
-        else if (seqc(k, "wish")) T += WISH;
+        else if (seqc(k, "wish")) { T += WISH; drawn = 1; }
         else if (seqc(k, "convert")) { T += 300; SET(0); }
         else if (seqc(k, "sac")) {
             Jv *outs = jv_get(o, "out");
@@ -620,9 +742,10 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             if (out_has(outs, "hopeful")) {
                 int v = worth(get_s(o, "what"), chaotic, &ok);
                 T = imax(1, T - (ok && v ? v * (chaotic ? 500 : 300) / MAXVALUE : 0));
-            } else if (out_has(outs, "reconcile")) T = 0;
-            else if (out_has(outs, "gift")) { T = 300 + 50 * gifts; gifts++; }
-            else if (out_has(outs, "clover") || !any) T = 0;
+            } else if (out_has(outs, "reconcile")) T = 0, drawn = 0;  /* pray.c dosacrifice: the timeout ran out, or had (the clover) */
+            else if (out_has(outs, "gift")) { T = 300 + 50 * gifts; gifts++; drawn = 1; }
+            else if (out_has(outs, "clover")) T = 0, drawn = 0;
+            else if (!any) T = 0;
             else if (out_has(outs, "mollified")) anger = 0;
             else if (out_has(outs, "mollified_some")) anger = anger > 1 ? anger - 1 : 1;
             else if (out_has(outs, "inadequacy")) { if (!anger) anger = 1; }
@@ -676,10 +799,13 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
 
 /* The record when each prayer began, which no Luck moves, first: Luck's ledger tells a prayer too soon from one too naughty
    by it, and Luck at a prayer the anger of a failed one. Returns those records. */
-int64_t *lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, const At *at, int n, PietyAt *out) {
+int64_t *lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, const At *at, int n, PietyAt *out, uint8_t **pk) {
     memset(out, 0, n * sizeof *out);
+    *pk = NULL;
     if (!obs || obs->t != J_ARR) return NULL;
-    return piety(a, obs, rows, al, role, piety(a, obs, rows, al, role, NULL, NULL, 0, NULL), at, n, out);
+    *pk = aalloc(a, obs->n + 1);
+    memset(*pk, 0, obs->n + 1);
+    return piety(a, obs, rows, al, role, piety(a, obs, rows, al, role, NULL, NULL, NULL, 0, NULL), *pk, at, n, out);
 }
 
 /* ---------------------------------------------------------------- nutrition */

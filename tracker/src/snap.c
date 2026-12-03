@@ -707,7 +707,9 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         char role[8] = "";
         if (ro.p) { int k = ro.n < 7 ? ro.n : 7; memcpy(role, ro.p, k); role[k] = 0; }
         if (has_obs) {
-            lg_luck(&L, obs, rows, al, lg_piety(&L, obs, rows, al, role, at, nat, pi), at, nat, luck);
+            uint8_t *pk;
+            const int64_t *prec = lg_piety(&L, obs, rows, al, role, at, nat, pi, &pk);
+            lg_luck(&L, obs, rows, al, prec, pk, at, nat, luck);
         }
         lg_hunger(&L, a, has_obs ? obs : NULL, rows, race, role, at, nat, hu);
         afree(&L);
@@ -767,9 +769,17 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         }
         jv_set(a, b, "stats", ss);
         LuckAt *L = ai >= 0 ? &luck[ai] : NULL;
-        int64_t lv = L && L->ok ? L->uluck - L->base : 0;
-        lv = lv < -10 ? -10 : lv > 10 ? 10 : lv;
-        jv_set(a, b, "luck", L && L->ok ? jv_int(a, lv) : &JNULL);
+        #define OWN(v_) ((v_) - L->base < -10 ? -10 : (v_) - L->base > 10 ? 10 : (v_) - L->base)  /* less the day's base */
+        jv_set(a, b, "luck", L && L->ok ? jv_int(a, OWN(L->uluck)) : &JNULL);
+        Jv *lb = &JNULL;
+        if (L && L->ok && L->lo != L->hi) { lb = jv_arr(a); jv_push(a, lb, jv_int(a, OWN(L->lo))); jv_push(a, lb, jv_int(a, OWN(L->hi))); }
+        #undef OWN
+        jv_set(a, b, "luck_day", L && L->ok ? jv_int(a, L->base) : &JNULL);
+        jv_set(a, b, "moreluck", L && L->ok ? jv_int(a, L->more) : &JNULL);
+        jv_set(a, b, "luck_bounds", lb);
+        Jv *mb = &JNULL;
+        if (L && L->ok && L->more_lo != L->more_hi) { mb = jv_arr(a); jv_push(a, mb, jv_int(a, L->more_lo)); jv_push(a, mb, jv_int(a, L->more_hi)); }
+        jv_set(a, b, "moreluck_bounds", mb);
         jv_set(a, b, "unrec", jv_int(a, unrec));
         jv_set(a, b, "props", props);
         jv_set(a, b, "conduct", conduct);
@@ -795,6 +805,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
             if (P->lo != P->hi) { rb = jv_arr(a); jv_push(a, rb, jv_int(a, P->lo)); jv_push(a, rb, jv_int(a, P->hi)); }
             jv_set(a, b, "record_bounds", rb);
             jv_set(a, b, "prayer", jv_int(a, P->timeout));
+            jv_set(a, b, "prayer_drawn", jv_bool(P->drawn));
             jv_set(a, b, "anger", jv_int(a, P->anger));
             jv_set(a, b, "devotion", jv_bool(P->devout));
             jv_set(a, b, "lycn", P->lycn.p ? P->lycn.n ? jv_str(a, P->lycn) : jv_bool(1) : &JNULL);

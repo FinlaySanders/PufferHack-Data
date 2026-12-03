@@ -16,8 +16,10 @@ typedef struct {
     int64_t band, more, good_stays, bad_stays, pray, anger, crowned, page, npages;
     int meal, done, let, partial; int64_t t0;  /* meal: a meal observation, done 1 finished 0 stopped, t0 the turn it began (NONE
                                                    unknown); let the item's letter ('@' the floor, 0 unknown); partial: partly eaten */
-    int pet, attacked, hidden, hostile;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
-                                            points; growl: the hero's blow landed on it this turn; blow: the species had struck at the hero */
+    int moloch, un;  /* altar_blood: said after "You'll regret", so on Moloch's altar; altar: described as unaligned */
+    int pet, attacked, hidden, hostile, far;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
+                                            points, far: by a zap, a spell or a blast (the victim died as peaceful as it stood); growl: the
+                                            hero's blow landed on it this turn; blow: the species had struck at the hero */
 } LObs;
 
 struct Luck {
@@ -26,6 +28,8 @@ struct Luck {
     S sac;
     int has_sac, offer, gem;  /* offer, gem: indices in obs, -1 none */
     int ranged;               /* a throw, fire, zap or cast was asked for or landed in this command: a kill after it was not melee */
+    int mzap;                 /* a monster zapped a wand in this command (muse.c mzapmsg): the wand's work after it is the monster's */
+    int zap;                  /* ... a zap or a cast: what it kills had no blow to turn hostile at first (zap.c bhitm, buzz wake it after) */
     int missile_resolved;     /* ... unless the missile already landed ("The dagger hits the gnome."): a kill after that is melee */
     int64_t msg_f, msg_f0;    /* the frame of the last message, and of the last on a frame before that one */
     int page, chain;          /* the top line (frames.c Page) of the last message, and whether that message left the command open
@@ -42,6 +46,7 @@ struct Luck {
     int64_t exp_seen, exp_f, kill_f; int exp_msg, exp_hd; /* the experience points last read and their frame, the last kill message's frame,
                                                      "You feel more experienced." on this frame: a rise with no kill message is a hidden kill;
                                                      exp_hd: HD stood in for them since (polymorphed), so the next reading's rise is the form's unseen gains */
+    int64_t regret_t;         /* the turn of "You'll regret this infamous offense!" */
     int64_t pray_t; int pray_major, pray_done; /* the prayer under way: its turn, the major trouble the status line showed at it (1 Weak or
                                                   worse, 2 HP low), whether its outcome is settled (a message, or the status line after it) */
 };
@@ -51,7 +56,7 @@ void lk_new(Tracker *tr) {
     memset(L, 0, sizeof *L);
     L->offer = L->gem = -1;
     L->exp_seen = NONE; L->exp_f = L->kill_f = -1;
-    L->pray_t = NONE;
+    L->pray_t = L->regret_t = NONE;
     tr->luck = L;
 }
 
@@ -245,6 +250,15 @@ void lk_observe(Tracker *tr, S t) {
     struct Luck *L = tr->luck;
     /* the hunger ledger: the first bite of a meal, by the messages eat.c fprefx prints for it (the "This X is delicious"
        family is a rule, h_eat_name); rotten food halves the meal (eat.c: consume_oeaten(otmp, 1) after "Blecch!") */
+    /* an altar's alignment: under the hero (invent.c dfeature_at) or at the cursor (pager.c lookat) */
+    int un = has(t, "altar to ") ? has(t, "(unaligned)") : has(t, "unaligned altar") || has(t, "unaligned high altar");
+    if (un || (has(t, "altar to ") && has(t, ") here.")) || has(t, "chaotic altar") || has(t, "neutral altar") || has(t, "lawful altar") ||
+        has(t, "chaotic high altar") || has(t, "neutral high altar") || has(t, "lawful high altar") ||
+        startsc(t, "The altar is stained with ")) {  /* pray.c dosacrifice: stained, it is chaotic */
+        int i = add(tr, "altar");
+        L->obs.v[i].un = un;
+    }
+    if (has(t, "Thou shalt pay, infidel!")) add(tr, "infidel");  /* pray.c altar_wrath */
     if (startsc(t, "Your stomach feels content")) lk_obs(tr, "stomach"); /* a prayer fixed hunger: pray.c fix_worst_trouble, 900 */
     /* the prayer's outcome when its messages are hidden: pray.c dopray says "shimmering light" at once only when the prayer will
        succeed (p_type 3, not blind); "You finish your prayer." then stands alone before a hidden failure */
@@ -279,7 +293,7 @@ void lk_observe(Tracker *tr, S t) {
     {
         Msg *m = tr->cur_msg;
         if (m->src == 0 && m->page != L->page) {
-            if (!L->chain) L->ranged = 0, L->blast = 0, L->said = 0;
+            if (!L->chain) L->ranged = 0, L->zap = 0, L->mzap = 0, L->blast = 0, L->said = 0;
             L->page = m->page;
         }
         L->chain = m->more || m->prompt || endsc(t, "?");
@@ -296,8 +310,9 @@ void lk_observe(Tracker *tr, S t) {
            A thrown weapon that kills prints only "You kill" (uhitm.c hmon_hitmon), so a kill after a single missile's landing
            is the hero's next blow, in melee (a Fast hero acts twice a turn); a volley's "The 2nd dagger hits" and a ray's
            "The bolt of fire hits" may still be killing */
+        if ((startsc(t, "You hear a ") && endsc(t, " zap.")) || (has(t, " zaps ") && !startsc(t, "You "))) L->mzap = 1;
         int landed = startsc(t, "The ") && (has(t, " hits ") || has(t, " hit ") || has(t, " misses ") || has(t, " miss "))
-                     && !endsc(t, " you.") && !endsc(t, " you!");
+                     && !endsc(t, " you.") && !endsc(t, " you!") && !(L->mzap && startsc(t, "The wand "));
         int ray = landed && (has(t, "bolt of ") || has(t, " ray ") || has(t, "magic missile") || has(t, "spell ") || startsc(t, "The wand "));
         int volley = landed && t.n > 6 && t.p[4] >= '0' && t.p[4] <= '9';
         if (landed || startsc(t, "You kick ") || startsc(t, "You throw ") || startsc(t, "You shoot ") || startsc(t, "You fire ")
@@ -305,9 +320,23 @@ void lk_observe(Tracker *tr, S t) {
             || startsc(t, "In what direction") || startsc(t, "Choose which spell")) {
             L->ranged = 1; /* a killing throw prints only "You kill": the prompt is its sign */
             L->missile_resolved = landed && !ray && !volley;
+            if (ray || startsc(t, "What do you want to zap") || startsc(t, "Choose which spell")) L->zap = 1;
         }
         /* dothrow.c breakobj: a mirror the hero's own throw, kick or force bolt broke (hero_breaks), as breakmsg tells one seen */
-        if (L->ranged && endsc(t, " into a thousand pieces!") && (has(t, "mirror") || has(t, "looking glass"))) add(tr, "mirror");
+        int mine = L->ranged && !L->mzap;
+        if (mine && endsc(t, " into a thousand pieces!") && (has(t, "mirror") || has(t, "looking glass"))) add(tr, "mirror");
+        if (mine && seqc(t, "You hear something shatter!")) add(tr, "shatter");  /* ... and one unseen names nothing */
+        /* sit.c rndcurse (a spell, the Wizard, an angry god, a spellbook), read.c's confused scroll, fountain.c's foul water */
+        if (startsc(t, "You feel a malignant aura surround you") || endsc(t, " glow surrounds you.") || (startsc(t, "You notice a ") && endsc(t, " glow surrounding you."))
+            || seqc(t, "You feel as if you need some help.") || seqc(t, "You feel like you need some help.") || seqc(t, "This water's no good!")) add(tr, "curse");
+        /* trap.c sokoban_guilt: what costs Luck on a Sokoban level with holes left and says nothing of it (the ledger knows the
+           level): squeezing past a boulder (hack.c), breaking one (zap.c fracture_rock), a scroll of earth (read.c), recoil
+           (dothrow.c hurtle), a jump (apply.c) */
+        if (seqc(t, "However, you can squeeze yourself into a small opening.") || (startsc(t, "However, you ") && has(t, "easily p"))
+            || (!L->mzap && seqc(t, "The boulder falls apart.")) || (mine && seqc(t, "You hear a crumbling sound."))
+            || (startsc(t, "The ") && (endsc(t, " rumbles around you!") || endsc(t, " rumbles above you!")))
+            || seqc(t, "You hurtle in the opposite direction.") || seqc(t, "You float in the opposite direction.")
+            || (startsc(t, "Where do you want to jump?") && sc_jumped(tr, tr->f))) add(tr, "soko");
         int kill = startsc(t, "You kill ") || startsc(t, "You destroy ");
         int melee_kill = kill && !blast && !(L->ranged && !L->missile_resolved);
         /* uhitm.c hmon_hitmon: a blow told in words of its own has no "You hit", and the "You kill" after it is the same blow: a
@@ -342,6 +371,7 @@ void lk_observe(Tracker *tr, S t) {
         for (int q = 0; q < L->nblow && q < 4; q++) if (seq(L->blow_sp[q], who)) L->blow_t[q] = -1000;
         int i = add(tr, "kill");
         L->obs.v[i].has_what = 1; L->obs.v[i].what = what;
+        L->obs.v[i].far = L->zap || L->blast;
         if (startsc(who, "poor ")) { /* mon.c xkilled names a tame victim so: the pets' view gives a named one's species */
             S sp = pt_species(tr, sub(who, 5, who.n));
             L->obs.v[i].pet = 1;
@@ -447,6 +477,8 @@ void lk_observe(Tracker *tr, S t) {
         int k = add(tr, e->k);
         LObs *o = &L->obs.v[k];
         if (!strcmp(e->k, "pray_ok") || !strcmp(e->k, "angry") || !strcmp(e->k, "pray_hell")) L->pray_done = 1;
+        if (!strcmp(e->k, "own_race")) L->regret_t = tr->turn;
+        if (!strcmp(e->k, "altar_blood")) o->moloch = L->regret_t != NONE && L->regret_t == tr->turn;
         offer = L->offer >= 0 ? &L->obs.v[L->offer] : NULL;
         if (e->accept) { sel_text(tr, "throw", "fire", o); gems(tr, o); }
         else if (!strcmp(e->k, "clover")) {
@@ -526,6 +558,9 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->attacked) bs(b, ",\"attacked\":true");
         if (o->hidden) bs(b, ",\"hidden\":true");
         if (o->hostile) bs(b, ",\"hostile\":true");
+        if (o->far) bs(b, ",\"far\":true");
+        if (o->moloch) bs(b, ",\"moloch\":true");
+        if (!strcmp(o->k, "altar")) { bs(b, ",\"un\":"); bs(b, o->un ? "true" : "false"); }
         if (!strcmp(o->k, "kill") && o->pt != o->turn) { bs(b, ",\"pt\":"); bin(b, o->pt); }
         if (o->has_cands) {
             bs(b, ",\"cands\":");

@@ -316,10 +316,22 @@ def _score_game(d, out):
         sc.add('alignment record (band)', pio, piety(st.get('record')), gid, str(st.get('record')))
     band = next((m.group(1) for m in (re.match(r'^You were ((?:extremely |very )?(?:un)?lucky)\.$', x) for x in lines) if m), 'none')
     luck = st.get('luck')
-    more = 3 if any(any(n in (x.get('base') or '') for n in LUCK_ITEMS) and x.get('buc') != 'cursed' for x in inv) else 0
-    more = -3 if any('luckstone' in (x.get('base') or '') and x.get('buc') == 'cursed' for x in inv) else more
-    sc.add('Luck (band)', band, luck_band(None if luck is None else max(-13, min(13, luck + more))), gid, f'luck={luck} more={more}')
-    sc.add('extra luck', 'You had extra luck.' in lines, more > 0, gid)
+    more = st.get('moreluck') or 0
+    shown = lambda x, m=more: luck_band(max(-10, min(10, x + (st.get('luck_day') or 0))) + m)
+    lb, mb = st.get('luck_bounds'), st.get('moreluck_bounds')
+    sc.add('Luck (band)', band, None if luck is None else shown(luck), gid, f'luck={luck} more={more}')
+    # ... where the tracker holds it for certain, and where draws the screen never told left it between bounds
+    if lb or mb:
+        lo, hi = lb or (luck, luck)
+        sc.add('Luck (band): bounds hold', True, band in {shown(x, m) for x in range(lo, hi + 1) for m in {more, *(mb or ())}}, gid, f'luck={luck} more={more} bounds={lb} {mb}')
+    else:
+        sc.add('Luck (band): settled', band, None if luck is None else shown(luck), gid, f'luck={luck} more={more}')
+    extra = 'You had extra luck.' in lines
+    sc.add('extra luck', extra, more > 0, gid)
+    if mb:
+        sc.add('extra luck: bounds hold', True, extra in {m > 0 for m in {more, *mb}}, gid, f'more={more} bounds={mb}')
+    else:
+        sc.add('extra luck: settled', extra, more > 0, gid)
     sc.add('god angry', any(x.endswith('was angry with you.') for x in lines), bool(st.get('anger')), gid)
     status = sec.get('Final Status', ())
     hung = next((HUNGER[w] for w in HUNGER for x in status if x.startswith(f'You were {w}')), None)
@@ -551,6 +563,12 @@ def score_engine(d, out):
             hero_diff(sc, f'{gid} t{T}', t, b)
             # the record where the tracker holds it for certain, and where what the screen never told left it between bounds
             sc.add('align: unsettled' if rec.get('record_bounds') else 'align: settled', t.get('align'), b.get('align'), f'{gid} t{T}')
+            own = lambda f: f.get('luck', 0) - (f.get('moon') == 4) + f.get('friday13', 0)
+            sc.add('Luck: unsettled' if rec.get('luck_bounds') else 'Luck: settled', own(t), own(b), f'{gid} t{T}')
+            if rec.get('luck_bounds'):
+                lo, hi = rec['luck_bounds']
+                sc.add('Luck: bounds hold', True, lo <= own(t) - (own(b) - (rec.get('luck') or 0)) <= hi, f'{gid} t{T}', f'truth={own(t)} bounds={lo},{hi}')
+            sc.add('prayer: drawn' if rec.get('prayer_drawn') else 'prayer: counted', t.get('prayer'), b.get('prayer'), f'{gid} t{T}')
             if isinstance(t.get('align'), int) and isinstance(b.get('align'), int):
                 sc.add('alignment record (band)', piety(t['align']), piety(b['align']), f'{gid} t{T}')
     return sc

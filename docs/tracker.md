@@ -293,15 +293,32 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   mirrors...) is applied from the game's start, with the base from the moon phase and Friday the 13th of the day it
   began; Luck times out toward the base every 300 turns as nh_timeout does, unless a carried luckstone holds it, and
   stays within -10..10. Enlightenment lines and prayer outcomes bound the account. The trajectory's `luck` is the
-  account at each step, `null` where it cannot be settled. A gray stone of no known type counts as a luckstone only
-  alone: flint and touchstones are made in twos, a luckstone never (mkobj.c mksobj). A mirror seen to shatter after
-  the hero's own throw, kick, zap or spell costs 2 (dothrow.c breakobj). What the screen does not settle stays wrong:
-  cannibalism costs 2 to 5 by a hidden draw (eat.c, taken as 3), killing a peaceful costs 1 on a hidden coin flip
-  (mon.c xkilled, taken as none), a failed prayer is too soon or too naughty by a timeout drawn in secret, and
-  "You hear something shatter!" names no mirror.
+  account at each step, `null` where it cannot be settled. A gray stone of no known type counts as a luckstone alone or
+  under a name the hero gave its kind: flint and touchstones are made in twos, a luckstone never (mkobj.c mksobj). A mirror seen to shatter after
+  the hero's own throw, kick, zap or spell costs 2 (dothrow.c breakobj). What the screen does not settle is a draw the
+  ledger takes by its likeliest value, with `luck_bounds` holding the worst and the best until they meet again (the
+  timeout brings both to the base): cannibalism costs 2 to 5 (eat.c, taken as 3), a failed prayer is too soon (-3) or
+  too naughty by a timeout drawn in secret, and "You hear something shatter!" after the hero's own kick or zap names
+  no mirror. A throne's curse costs 1 or 2 (sit.c), a gem of unsure worth given to a unicorn of another alignment adds
+  or takes up to 3 (dothrow.c), and a sacrifice whose corpse went unnamed gains by the least and the most of the corpses
+  it could have been. Killing a monster still peaceful costs 1 on a coin flip (mon.c xkilled), which only the lower bound
+  takes, and only for a kill by a zap, a spell or a blast: a blow, a throw or a kick turns the victim hostile before it
+  dies. What a monster's wand breaks ("You hear a nearby zap.", muse.c) is not the hero's doing.
+  An own-race sacrifice adds 2, or takes 2 on Moloch's altar (pray.c dosacrifice): the ledger knows each level's altar
+  from the last line that described it (under the hero, at the cursor, or "stained" after the blood), and for an altar
+  never described takes both. An altar's wrath ("Thou shalt pay, infidel!", pray.c altar_wrath) costs none, 1 or 2.
+  A curse that names nothing (a malignant aura, an angry god, a confused scroll) may have cursed the luck item, so the
+  extra luck is held unsure (`moreluck_bounds`) until the item is shown again. Play no recording holds, a gap of more
+  than 20 turns between sessions or before a recording that starts late, leaves Luck anything within its range.
+  In Sokoban, breaking the rules costs 1 each time and prints nothing of it (trap.c sokoban_guilt): squeezing past a
+  boulder, breaking one, a scroll of earth, recoil, a jump (told by the hero standing two cells or more away once the
+  prompt is answered). The rules end with a level's last hole, which the ledger takes as filled once the hero has been
+  on the level above it.
 - **Piety**: the prayer timeout starts at 300 and falls by one a turn; a successful prayer resets it (to 350, more once
   crowned or after killing the Wizard), a smiting to 299, a wish adds 100 and a conversion 300, and sacrifices change
-  it as pray.c does. The god's anger (u.ugangr, counted) comes from failed prayers, a pet lost in a trap the hero moved
+  it as pray.c does. The game draws those resets (rnz) and shows nothing, so from the first one `prayer` is the likeliest
+  value and `prayer_drawn` says so, until a sacrifice tells the timeout ran out ("a feeling of reconciliation", the
+  four-leaf clover). The god's anger (u.ugangr, counted) comes from failed prayers, a pet lost in a trap the hero moved
   it into ("You feel guilty about losing your pet like this.", hack.c: +1 and -15), rejections and the sacrifice outcomes.
 - **Prayers whose outcome the agents' ESC at --More-- hid**: pray.c dopray says "You are surrounded by a shimmering light."
   at once only when the prayer will succeed (p_type 3, hero not blind), so that line is a success even with "well-pleased"

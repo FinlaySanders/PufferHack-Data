@@ -448,6 +448,35 @@ H(h_put_in) {
     }
 }
 
+/* a cursed bag of holding loses each object inside one time in 13 as it is opened or tipped (pickup.c boh_loss,
+ * mbag_item_gone): "X has vanished!", or "You see X disappear!" when its look was not known. The bag is the carried
+ * one of that kind holding such an object, else the one on the floor just opened */
+H(h_bag_gone) {
+    S g = G(1).p ? G(1) : G(2);
+    uint8_t *p = (uint8_t *)sdup(&tr->T, g).p;
+    if (g.n && p[0] >= 'A' && p[0] <= 'Z') p[0] += 'a' - 'A';  /* Doname2 */
+    Name d;
+    dn_parse(&tr->T, (S){p, g.n}, &d);
+    if (!d.base.n) return;
+    BaseKey k = dn_base_key(&tr->T, &d);
+    CRef c = {0};
+    int n = 0;
+    EACH(tr, it) {
+        if (!it->d || !it->in || !(has(it->d->base, "bag of holding") || seqc(dn_singular(&tr->T, it->d->base), "bag"))) continue;
+        int hold = 0;
+        for (int j = 0; j < it->in->n && !hold; j++) {
+            Name x;
+            dn_parse(&tr->T, it->in->v[j], &x);
+            BaseKey kx = dn_base_key(&tr->T, &x);
+            hold = dn_base_key_eq(&kx, &k);
+        }
+        if (hold) { c = (CRef){1, it->l, {{0}}}; n++; }
+    }
+    CtxCont *cc = &tr->container;
+    if (n != 1) c = cc->on && cc->c.kind == 2 && 0 <= tr->f - cc->f && tr->f - cc->f <= 10 ? cc->c : (CRef){0};
+    if (c.kind) contents_remove(tr, c, &d);
+}
+
 /* 'Do what with your X?' (pickup.c use_container) / 'You open your X...': take-outs that follow come from X */
 H(h_container_ctx) { tr->container = (CtxCont){1, 0, container_ref(tr, G(1), -1), tr->f, 0, tr->turn}; }
 

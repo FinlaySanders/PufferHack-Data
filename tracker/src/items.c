@@ -531,39 +531,42 @@ void contents_add(Tracker *tr, CRef c, S text) {
 int contents_remove(Tracker *tr, CRef c, const Name *d) {
     Cont o;
     if (!cont(tr, c, &o) || !*o.in) return 0;
-    Strs **in = o.in;
-    Strs *lst = *in;
+    Strs *lst = *o.in;
     BaseKey kd = dn_base_key(&tr->T, d);
     Key fk = dn_key(&tr->T, d);
     /* the object leaves as it is described inside (knowledge does not change on the way out): the stack described
-     * alike first, then one of that kind with that count, then any of that kind */
-    int pick[3] = {-1, -1, -1};
-    for (int j = 0; j < lst->n; j++) {
+     * alike first, then one of that kind with that count, then any of that kind; a count beyond the stack kept comes
+     * off the next (the kept list split what the game held as one stack) */
+    int64_t want = d->quan > 0 ? d->quan : 1;
+    int any = 0;
+    while (want > 0) {
+        int pick[3] = {-1, -1, -1};
+        for (int j = 0; j < lst->n; j++) {
+            Name xd;
+            dn_parse(&tr->T, lst->v[j], &xd);
+            BaseKey kx = dn_base_key(&tr->T, &xd);
+            if (!dn_base_key_eq(&kx, &kd)) continue;
+            Key xk = dn_key(&tr->T, &xd);
+            if (pick[0] < 0 && dn_key_eq(&xk, &fk)) pick[0] = j;
+            if (pick[1] < 0 && xd.quan == want) pick[1] = j;
+            if (pick[2] < 0) pick[2] = j;
+        }
+        int j = pick[0] >= 0 ? pick[0] : pick[1] >= 0 ? pick[1] : pick[2];
+        if (j < 0) break;
         Name xd;
         dn_parse(&tr->T, lst->v[j], &xd);
-        BaseKey kx = dn_base_key(&tr->T, &xd);
-        if (!dn_base_key_eq(&kx, &kd)) continue;
-        Key xk = dn_key(&tr->T, &xd);
-        if (pick[0] < 0 && dn_key_eq(&xk, &fk)) pick[0] = j;
-        if (pick[1] < 0 && xd.quan == d->quan) pick[1] = j;
-        if (pick[2] < 0) pick[2] = j;
-    }
-    for (int p = 0; p < 3; p++) {
-        if (pick[p] < 0) continue;
-        int j = pick[p];
-        Name xd;
-        dn_parse(&tr->T, lst->v[j], &xd);
-        int64_t q = xd.quan - d->quan;
+        int64_t q = xd.quan - want;
+        want = q < 0 ? -q : 0;
         if (q <= 0) strs_del(lst, j);
         else {
             xd.quan = q;
             if (q == 1) xd.base = dn_singular(&tr->T, xd.base);
             lst->v[j] = dn_render(&tr->A, &xd, 1);
         }
-        changed(tr);
-        return 1;
+        any = 1;
     }
-    return 0;
+    if (any) changed(tr);
+    return any;
 }
 
 /* a put-in or take-out menu's chosen rows (pickup.c menu_loot) are put in or taken out in turn, each with its message

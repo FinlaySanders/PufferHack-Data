@@ -456,6 +456,11 @@
    "h_altar"
   ],
   [
+   "There",
+   "state_HANDLERS_62_1_0",
+   "h_container_ctx"
+  ],
+  [
    "Do",
    "state_HANDLERS_63_0_0",
    "h_container_ctx"
@@ -659,6 +664,11 @@
    null,
    "state_HANDLERS_ANY_13_0",
    "h_buc_glow"
+  ],
+  [
+   null,
+   "state_HANDLERS_ANY_14_0",
+   "h_bag_gone"
   ]
  ],
  "ident": [

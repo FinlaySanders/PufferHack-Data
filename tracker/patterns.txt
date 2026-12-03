@@ -48,6 +48,7 @@ state_HANDLERS_54_24_0	^You know (?:the )?"(.+?)"(?: spell)? quite well already\
 state_HANDLERS_54_25_0	^You (?:turn into|feel like a new) .+!$
 state_HANDLERS_54_26_0	^You offer (?:the )?(.+?) to .+\.$
 state_HANDLERS_62_0_0	^There is an? .+? flash as (?P<item>.+?) hits? the altar\.$
+state_HANDLERS_62_1_0	^There is (.+?) here, loot it\? \[ynq\]
 state_HANDLERS_63_0_0	^Do what with (.+)\?
 state_HANDLERS_64_0_0	^As you (?:read the scroll, it disappears|(?:pronounce|cogitate) the formula on it, the scroll disappears)\.$
 state_HANDLERS_65_0_0	^The spellbook crumbles to dust!$
@@ -90,6 +91,7 @@ state_HANDLERS_ANY_10_0	^(?:Nothing seems to happen\.|The towel soaks it up!|.+ 
 state_HANDLERS_ANY_11_0	^(?:(\d+) of the|The) (.+?) mix(?:es)? with (?:one of )?(.+?)\.\.\.$
 state_HANDLERS_ANY_12_0	^(?:(?:BOOM!  )?They explode!|The mixture (?:glows brightly and )?evaporates\.|The mixture looks .+\.|The mixture bubbles(?:, then clears)?\.)$
 state_HANDLERS_ANY_13_0	^Your (.+?) glows? with an? (light blue|black) aura\.$
+state_HANDLERS_ANY_14_0	^(?:You (?:see|notice) (.+) disappear|(.+) (?:has|have) vanished)!$
 props_EXTRA_RULES_0_0	^You feel that eating the .+ was a bad idea\.$
 props_EXTRA_RULES_1_0	^Ulch - that .+ was tainted, you cannibal!
 props_EXTRA_RULES_2_0	^So this is how you repay loyalty\?$

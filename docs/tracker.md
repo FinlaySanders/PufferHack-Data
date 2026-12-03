@@ -597,7 +597,9 @@ health.
   take-outs only while the container is open: within the turn after it opened, not during an identification, nor
   after a pick-up menu or a getobj prompt of another command (apply and stash aside). An object taken out leaves as
   described inside, so it comes off the stack described alike (blessed/cursed, enchantment) before another of its
-  kind; a filtered take-out list gives the stacks it shows their present counts. A put-in joins a like stack inside only for a type
+  kind; a filtered take-out list gives the stacks it shows their present counts. A cursed bag of holding loses
+  objects as it is opened (pickup.c boh_loss: "X has vanished!", "You see X disappear!"); they leave the carried bag
+  of holding holding such an object, else the one on the floor just offered for #loot. A put-in joins a like stack inside only for a type
   that stacks at all (objects.c oc_merge; invent.c mergable): amulets, rings, wands, armor and spellbooks never do.
   An #adjust swap carries a container's list to its new letter. With menustyle full a take-out list of several classes
   follows a type menu (pickup.c menu_loot; query_category skips only a single category), so when that menu was not

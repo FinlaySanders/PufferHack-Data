@@ -283,7 +283,8 @@ def _score_game(d, out):
         m = re.match(r'^You had (\d+) experience points?', line)
         if m:
             sc.add('experience points', int(m.group(1)), s.get('exp'), gid)
-    worn_bonus, gop = library.attr_bonus(inv, (sm.get('hero') or {}).get('role'))
+    worn_bonus, gop = library.attr_bonus(inv, (sm.get('hero') or {}).get('role'), s.get('hunger'),
+                                         'wounded_legs' in ((st.get('props') or {}).get('p') or {}))
     for k, word in ATTRS:
         for line in sec.get('Final Characteristics', ()):
             m = re.match(rf'^Your {word} was (\S+?)(?: \((?:base:(\S+?), )?(?:peak:\S+?, )?(?:innate )?limit:\S+?\))?\.$', line)  # cmd.c one_characteristic
@@ -292,8 +293,10 @@ def _score_game(d, out):
             cur = attr_value(m.group(1), k == 'st')
             mine = s.get('st_raw') if k == 'st' else s.get(k)
             sc.add('attribute shown', cur, mine, gid, word)
+            if '(' not in line:  # the innate value hidden (polymorphed, a stuck cursed item): the dump states no base
+                continue
             base = attr_value(m.group(2), k == 'st') if m.group(2) else cur
-            guess = None if mine is None or worn_bonus[k] is None or (k == 'st' and gop) else mine - worn_bonus[k] if k != 'st' or mine <= 18 else mine
+            guess = None if mine is None or worn_bonus[k] is None or (k == 'st' and gop) else mine - worn_bonus[k]
             sc.add('attribute base', base, guess, gid, f'{word} gop={gop}')
     lines = sec.get('Final Attributes', ())
     pio = next((m.group(1) or 'aligned' for m in (re.match(r'^You were (?:(\w+) )?aligned\.$', x) for x in lines) if m), None)

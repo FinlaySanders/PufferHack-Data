@@ -85,11 +85,12 @@ def ac_column(rec):
 ART_BASE = {a['name'].lower(): a['base'] for a in json.load(open(f'{paths.REPO}/nethack/objdata.json'))['artifacts']}
 
 
-def attr_bonus(inv, role):
-    """what worn items add to each attribute the status line shows (attrib.c acurr: u.abon), None where an enchantment
-    that adds is not known, and whether gauntlets of power show strength as 25: do_wear.c adj_abon (helm of brilliance,
-    gauntlets of dexterity), Ring_on (gain strength, gain constitution, adornment) and Helmet_on (a cornuthaum: charisma +1
-    for a Wizard, else -1); an artifact counts as its base type"""
+def attr_bonus(inv, role, hunger=None, legs=False):
+    """what worn items and passing losses add to each attribute the status line shows (attrib.c acurr: u.abon and
+    u.atemp), None where an enchantment that adds is not known, and whether gauntlets of power show strength as 25:
+    do_wear.c adj_abon (helm of brilliance, gauntlets of dexterity), Ring_on (gain strength, gain constitution, adornment)
+    and Helmet_on (a cornuthaum: charisma +1 for a Wizard, else -1), an artifact counting as its base type; eat.c newuhs
+    (strength -1 from Weak on) and do.c set_wounded_legs (dexterity -1)"""
     bonus = {'in': 0, 'wi': 0, 'dx': 0, 'co': 0, 'ch': 0, 'st': 0}
     gop = False
 
@@ -110,7 +111,16 @@ def attr_bonus(inv, role):
             gop = True
         elif ('left_ring' in w or 'right_ring' in w) and b in RING_ATTR:
             add((RING_ATTR[b],), sp)
+    if hunger in ('Weak', 'Fainting', 'Fainted', 'Starved'):
+        add(('st',), -1)
+    if legs:
+        add(('dx',), -1)
     return bonus, gop
+
+
+def st_text(v):
+    """strength on the internal scale (attrib.h STR18, STR19) as the status line shows it"""
+    return str(v) if v <= 18 else f'18/{v - 18:02d}' if v < 118 else '18/**' if v == 118 else str(v - 100)
 
 
 RING_ATTR = {'ring of gain strength': 'st', 'ring of gain constitution': 'co', 'ring of adornment': 'ch'}
@@ -501,12 +511,12 @@ def spec(rec, luck=None, align=None, prayer=None):
         if (rec.get('conduct') or {}).get(k):
             out.append(f"conduct {name} {rec['conduct'][k]}")
     inv = rec.get('inv') or []
-    bonus, gop = attr_bonus(inv, rec.get('role'))
+    bonus, gop = attr_bonus(inv, rec.get('role'))  # ph_build takes Weak's and wounded legs' passing losses from the status
     for k, name in (('dx', 'Dx'), ('co', 'Co'), ('in', 'In'), ('wi', 'Wi'), ('ch', 'Ch')):
         if isinstance(st.get(k), int) and bonus[k] is not None:
             out.append(f"attr {name} {min(25, max(3, st[k] - bonus[k]))}")
-    if st.get('st') and not gop and bonus['st'] == 0 and re.fullmatch(r'18/(\d\d|\*\*)|[3-9]|1\d|2[0-5]', str(st['st'])):
-        out.append(f"attr St {st['st']}")
+    if isinstance(st.get('st_raw'), int) and not gop and bonus['st'] is not None:
+        out.append(f"attr St {st_text(min(125, max(3, st['st_raw'] - bonus['st'])))}")
     props = (rec.get('props') or {}).get('p') or {}
     for p, src in sorted(props.items()):
         if p in INTRINSIC_OK and 'outside' in src:

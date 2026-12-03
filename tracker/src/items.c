@@ -279,7 +279,7 @@ void set_item(Tracker *tr, TItem *it, S why) {
             it->in = src_in;
             if (src_partial || (!src_old && n != NONE && n != src_in->n)) it->in_partial = 1;
         }
-        if (n == 0 && it->f == tr->f && it->in && it->in->n) { it->in = strs_new(&tr->A); it->in_partial = 0; }
+        if (n == 0 && (!it->in || (it->f == tr->f && it->in->n))) { it->in = strs_new(&tr->A); it->in_partial = 0; }  /* objnam.c doname: "empty" */
         if (n != NONE) { it->has_seen = 1; it->in_seen[0] = n; it->in_seen[1] = it->in ? it->in->n : NONE; it->in_seen[2] = tr->turn; }
         else if (old && old->has_seen) { it->has_seen = 1; memcpy(it->in_seen, old->in_seen, sizeof it->in_seen); }
     }
@@ -354,9 +354,9 @@ TItem *tr_remove(Tracker *tr, int l, S why, int64_t n) {
         if (has(why, "-absent")) meal_gone(tr, snap);
         tr->recent_removed[letord(l)] = snap;
         if (snap->d && snap->c != ')' && (snap->rk || (snap->idd && snap->c != '['))) tr->lost[tr->nlost++ & 7] = snap;  /* shown +N tells the rest */
-        if (it->in && it->d) {
+        if (it->d && (it->in || is_container(tr, it->d->base))) {  /* a container set down keeps a list for what goes in later */
             BaseKey k = dn_base_key(&tr->A, it->d);
-            stash_push(tr, stash_of(tr, &k, 1), (StashEnt){it->in, it->in_partial, 0});
+            stash_push(tr, stash_of(tr, &k, 1), (StashEnt){it->in ? it->in : strs_new(&tr->A), it->in ? it->in_partial : !it->d->empty, 0});
         }
     }
     changed(tr);
@@ -434,6 +434,10 @@ CRef container_ref(Tracker *tr, S text, int empty) {
         if (!d.base.n) return (CRef){0};
         BaseKey k = dn_base_key(&tr->A, &d);
         Stash *s = stash_of(tr, &k, 0);
+        if ((!s || !s->n) && is_container(tr, d.base)) {  /* one on the floor not carried before: its list starts here */
+            k = key_keep(tr, k);
+            stash_push(tr, s = stash_of(tr, &k, 1), (StashEnt){strs_new(&tr->A), !d.empty, 0});
+        }
         return s && s->n ? (CRef){2, 0, key_keep(tr, k)} : (CRef){0};
     }
     int l = container_letter(tr, text, empty);

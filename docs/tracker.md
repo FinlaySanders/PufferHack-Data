@@ -593,7 +593,9 @@ health.
   that stacks at all (objects.c oc_merge; invent.c mergable): amulets, rings, wands, armor and spellbooks never do.
   An #adjust swap carries a container's list to its new letter. With menustyle full a take-out list of several classes
   follows a type menu (pickup.c menu_loot; query_category skips only a single category), so when that menu was not
-  captured the list may be filtered and only adds to the kept one.
+  captured the list may be filtered and only adds to the kept one. A container set down, or opened on the floor
+  without having been carried, keeps a list from then on (partial unless its name said empty, objnam.c doname), so
+  put-ins through #loot reach it when it is picked up.
 - **Before curses borders are drawn**, the welcome line can scroll away: a curses game without the hero from its
   xlogfile line reads the role from the rank title, but not the race. A curses game played without the inventory
   panel starts with no kit, so the inventory is empty until a listing.

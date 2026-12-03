@@ -1013,7 +1013,13 @@ static void status_parse(Arena *a, S *lines, int n, const uint8_t *edge, Status 
                         for (int w = 0; w < NCW; w++) h |= COND_W[w].c == c && starts(sc(COND_W[w].w), last);
                         if (h) { hit = c; nhit++; }
                     }
-                    if (nhit == 1) {
+                    const char *tw[16];  /* the hunger and encumbrance words the cut token begins */
+                    int ntw = 0;
+                    for (int q = 0; q < 6; q++) if (starts(sc(HUNGER[q]), last)) tw[ntw++] = HUNGER[q];
+                    for (int q = 0; q < 15; q++)
+                        if (starts(sc(ENC_W[q][0]), last) && (!ntw || strcmp(tw[ntw - 1], ENC_W[q][1]))) tw[ntw++] = ENC_W[q][1];
+                    if (!nhit && ntw == 1) { st = scat3(a, head, sc(" "), sc(tw[0])); o->edge_cut = 1; }
+                    else if (nhit == 1 && !ntw) {
                         const char *best = NULL;
                         for (int w = 0; w < NCW; w++)
                             if (COND_W[w].c == hit && starts(sc(COND_W[w].w), last) && (!best || strcmp(COND_W[w].w, best) < 0))
@@ -1592,6 +1598,18 @@ static int status_lines(FP *p, Scr *s) {
     return p->has_srows = status_scan(p, s, 0) || status_scan(p, s, 1) || sidebar_scan(p, s);
 }
 
+/* a status line's text: a line-drawing cell there is a window's border over it, never part of it */
+static S status_span(Arena *a, Scr *s, int r, int c0, int c1) {
+    S x = span(s, r, c0, c1);
+    uint8_t *q = NULL;
+    for (int i = 0; i < x.n; i++)
+        if (dec(s, r, c0 + i)) {
+            if (!q) { q = aalloc(a, x.n); memcpy(q, x.p, x.n); }
+            q[i] = ' ';
+        }
+    return q ? (S){q, x.n} : x;
+}
+
 static Status *fp_status(FP *p, Scr *s, int cut, int *partial) {
     if (p->has_srows && p->has_key && cut == p->st_cut && !touched(s, p->sr0, p->sr1 + 1, p->sc0, p->sc1, 0)) {
         *partial = cut >= 0 && cut < p->sc1;
@@ -1604,7 +1622,7 @@ static Status *fp_status(FP *p, Scr *s, int cut, int *partial) {
     if (cut >= 0 && cut < c1) c1 = cut;
     S *lines = aalloc(&p->T, n * sizeof(S));
     for (int i = 0; i < n; i++) {
-        lines[i] = rstrip(span(s, p->sr0 + i, c0, c1));
+        lines[i] = rstrip(status_span(&p->T, s, p->sr0 + i, c0, c1));
         same = same && seq(lines[i], p->key[i]);
     }
     *partial = cut >= 0 && cut < p->sc1;

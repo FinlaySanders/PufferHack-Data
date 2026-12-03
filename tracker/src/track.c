@@ -122,7 +122,7 @@ static int64_t edge_score(Tracker *tr, int64_t v, const Status *st) {
     return tr->score_ok = v;
 }
 
-static void on_status(Tracker *tr, const Status *st) {
+static void on_status(Tracker *tr, const Status *st, int partial) {
     static const int NUM[] = {K_DX, K_CO, K_IN, K_WI, K_CH, K_HP, K_HPMAX, K_PW, K_PWMAX, K_AC, K_XL, K_EXP, K_HD, K_TURN, K_DEPTH, K_HOME, K_GOLD};
     TStats *k = &tr->stats;
     k->any = 1;
@@ -152,9 +152,14 @@ static void on_status(Tracker *tr, const Status *st) {
         for (int i = K_XL; i <= K_HD; i++) if (!HAS(st, i)) k->has &= ~(1u << i);
     if (HAS(st, K_DEPTH) && st->dungeon && !strcmp(st->dungeon, "main") && (tr->maxdepth == NONE || st->v[K_DEPTH] > tr->maxdepth))
         tr->maxdepth = st->v[K_DEPTH] > 1 ? st->v[K_DEPTH] : 1;
-    k->hunger = st->hunger; k->enc = st->enc;
-    k->nconds = st->nconds;
-    memcpy(k->conds, st->conds, sizeof k->conds);
+    /* hunger, encumbrance and the conditions follow the line's last field (botl.c bot2): with none of those shown, or the
+       line cut by a window, they are covered, not absent */
+    int tail = !partial && (HAS(st, K_TURN) || HAS(st, K_EXP) || HAS(st, K_XL) || HAS(st, K_HD) || HAS(st, K_AC));
+    if (tail) {
+        k->hunger = st->hunger; k->enc = st->enc;
+        k->nconds = st->nconds;
+        memcpy(k->conds, st->conds, sizeof k->conds);
+    }
     /* after death the gold goes to the Magic Memory Vault (end.c): the end state keeps it */
     if (HAS(st, K_GOLD) && tr->ended == NONE) {
         int64_t g = st->v[K_GOLD];
@@ -173,7 +178,7 @@ static void on_status(Tracker *tr, const Status *st) {
     if (tr->ended != NONE && tr->end_turn != NONE && HAS(st, K_TURN) && st->v[K_TURN] > tr->end_turn) tr->ended = tr->end_turn = NONE;
     if (tr->ended != NONE) return;  /* the end state is frozen at the first end message (disclosure windows cover the status lines) */
     if (HAS(st, K_XL)) props_level(tr, st->v[K_XL], 0);
-    props_conditions(tr, st);
+    if (tail) props_conditions(tr, st);
     pt_level(tr);
     lk_frame(tr);
     if (tr->ac_watch.on) check_ac(tr, 0);
@@ -522,7 +527,7 @@ static void session(void *ud, Game *g) {
         case 0: on_message(tr, g->msgs[e.i], e.i); break;
         case 1: on_window(tr, g->wins[e.i]); break;
         case 2: on_panel(tr, &g->panels[e.i]); break;
-        case 3: on_status(tr, g->status[e.i].st); break;
+        case 3: on_status(tr, g->status[e.i].st, g->status[e.i].partial); break;
         }
     }
     if (k->nprobe && last_f >= 0) probe_range(k, last_f, nfr - 1 > last_f ? nfr - 1 : last_f);

@@ -31,8 +31,11 @@ From the frames, the frame layer reads:
   special handling. Conditions, hunger and encumbrance accept the three tty shrink levels (wintty.c:3672-3694) and
   the curses `+` cuts (cursstat.c:1081-1087). `Home N` is the quest level, kept as `home`, not a depth. A line that
   reaches the window edge may have been cut there (tty writes at most CO-1 columns, wintty.c:2714): its last token is
-  dropped when it could be partial (`S:83` for `S:8300`). When a menu covers part of the bottom lines, only the text
-  left of the menu is read and the reading is marked partial.
+  dropped when it could be partial (`S:83` for `S:8300`), or completed when only one condition, hunger or encumbrance
+  word begins with it (`Satiat`). When a menu covers part of the bottom lines, only the text left of the menu is read
+  and the reading is marked partial; a line-drawing cell (a window's border) is read as a blank. Hunger, encumbrance
+  and the conditions follow the line's last field (botl.c bot2), so a partial reading, or one that shows none of `T:`,
+  `Xp:`, `HD:` or `AC:`, leaves them as they were.
 - **tty message line.** A page is row 0; it continues onto rows 1-3 only when the next word could not have fitted
   (update_topl breaks at the last space before CO-1, topl.c:283-296) or after a hard wrap. A trailing `--More--`
   (topl.c:212-221) sets `more`. A page is new when row 0 was written from column 0 since the previous frame, because

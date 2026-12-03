@@ -462,7 +462,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   otherwise, unless a bystander flees or exclaims in the same turn: only mon.c setmangry stirs bystanders, so the victim
   was peaceful, and each bystander costs -1 and keeps its peaceful worth for a later kill. What the screen cannot tell
   leaves the record between two bounds around that value: both cases of a silent species (a kill that is the fight's
-  first blow may have died still peaceful, xkilled's -5 in place of setmangry's -1), any worth for a victim unseen
+  first blow may have died still peaceful, xkilled's -5 in place of setmangry's -1, as may any coaligned victim of a
+  zap, spell or blast that said no anger), any worth for a victim unseen
   ("You kill it!"), the draw of the Elbereth penalty when the record is low. A bystander that flees out of sight costs
   its -1 with no message, which no bound holds. The cap closes the bounds again as kills raise both to it. `record_bounds` holds the two while they differ (on the
   first 60 engine games 82% of steps are settled and 99.4% of those exact, the rest 62%). A step carries the health flag

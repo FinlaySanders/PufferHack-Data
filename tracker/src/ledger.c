@@ -649,12 +649,14 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                         if (peace[q].owed) { ADJ(-1); peace[q].owed = 0; }
                     }
                     if (!peaceful && d->humanoid && hid_t != NONE && turn - hid_t <= 200) open = 1;  /* or one angered unseen */
+                    /* a zap, spell or blast kills outright with no anger said: it may have died still peaceful (xkilled -5) */
+                    if (!peaceful && !open && jv_truth(jv_get(o, "far"))) { open = 1; first = 2; }
                 }
                 if (d->sound == 31) { SET(-(cap(ct) / 2)); ADJ(-20); }           /* MS_LEADER: the quest leader */
                 else {
                     if (d->sound == 32) ADJ(cap(ct) / 4);                         /* MS_NEMESIS */
                     else if (d->sound == 33) ADJ(-(cap(ct) / 8));                /* MS_GUARDIAN */
-                    if (open) ADJ3(malign_of(d, asgn, peaceful), malign_of(d, asgn, 1) - (first ? 4 : 0), malign_of(d, asgn, 0));
+                    if (open) ADJ3(malign_of(d, asgn, peaceful), malign_of(d, asgn, 1) - (first == 2 ? 5 : first ? 4 : 0), malign_of(d, asgn, 0));
                     else ADJ(malign_of(d, asgn, peaceful));
                 }
                 if (pk && !pet && jv_truth(jv_get(o, "far")) && (peaceful || open || can)) pk[ev[e].i] = 1;

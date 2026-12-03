@@ -591,6 +591,9 @@ health.
   partial; the dump's container blocks are the end truth. A take-out that burdens the hero carries the prefix "You
   have a little/much trouble removing" (pickup.c out_container). A put-in joins a like stack inside only for a type
   that stacks at all (objects.c oc_merge; invent.c mergable): amulets, rings, wands, armor and spellbooks never do.
+  An #adjust swap carries a container's list to its new letter. With menustyle full a take-out list of several classes
+  follows a type menu (pickup.c menu_loot; query_category skips only a single category), so when that menu was not
+  captured the list may be filtered and only adds to the kept one.
 - **Before curses borders are drawn**, the welcome line can scroll away: a curses game without the hero from its
   xlogfile line reads the role from the rank title, but not the race. A curses game played without the inventory
   panel starts with no kit, so the inventory is empty until a listing.

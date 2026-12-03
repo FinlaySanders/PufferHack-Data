@@ -323,6 +323,9 @@ static void take_out(Tracker *tr, Win *w, S title, Item **items, int n) {
     for (int i = 0; i < n; i++) if (strip(items[i]->text).n) PUSH(v->rows, ((TakeRow){pg, items[i]->cls, dn_strip_article(strip(items[i]->text))}));
     TakeRow listed[1024];
     int nl = take_listed(tr, listed, 1024), types = v->typed ? v->types : 1, nn = 0;
+    /* with menustyle full a list of several classes follows a type menu (pickup.c menu_loot, query_category skips
+     * only a single category): one not seen may have filtered it */
+    for (int i = 1; !v->typed && v->type_menus && i < nl; i++) if (listed[i].cls != listed[0].cls) types = 0;
     S new[1024 + (old ? old->n : 0)];
     if (take_npages(v) == npg && types) {
         if (types == 1) { for (int i = 0; i < nl; i++) new[nn++] = listed[i].text; *o.partial = 0; }
@@ -452,6 +455,7 @@ void on_window(Tracker *tr, Win *w0) {
             }
         }
     }
+    if ((kind_is(kind, "take_out") || kind_is(kind, "put_in")) && has(title, "what type of objects?")) tr->take_view.type_menus = 1;
     if (kind_is(kind, "take_out")) take_out(tr, w, title, items, n);
     if (kind_is(kind, "inventory") || kind_is(kind, "select") || kind_is(kind, "identify") || kind_is(kind, "drop") ||
         kind_is(kind, "put_in") || kind_is(kind, "menu")) {

@@ -73,7 +73,7 @@ typedef struct { Strs **in; uint8_t *partial; TItem *it; int *into; } Cont;
 typedef struct { int on, page, npages, sub; S title; const char *kind; int16_t start[256]; uint8_t start_has[256]; int64_t f; } WinCont;
 typedef struct { int on, has_open; CRef c; int64_t f, open; } CtxCont;
 typedef struct { int pg, cls; S text; } TakeRow;
-typedef struct { int on, typed, types; char set[24]; int64_t open; uint8_t page_has[256]; VEC(TakeRow) rows; } TakeView;  /* types 0 none, 1 all, 2 set */
+typedef struct { int on, typed, types, type_menus; char set[24]; int64_t open; uint8_t page_has[256]; VEC(TakeRow) rows; } TakeView;  /* types 0 none, 1 all, 2 set; type_menus: one was seen */
 typedef struct { int on; int64_t f, n; uint8_t lets[56]; int nlets; S verb; } GetObj;
 typedef struct { int on; uint8_t pages[256], lets[256]; int npages; int64_t f_end; } Listing;
 typedef struct { int letter; S text; } FinalItem;

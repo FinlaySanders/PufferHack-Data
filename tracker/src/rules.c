@@ -111,6 +111,8 @@ static void adjust(Tracker *tr, S prefix, int l, TItem *it, Msg *m) {
     }
     if (moving && src) { tr_remove(tr, src, sc("adjust-move"), NONE); tr->recent_removed[letord(src)] = NULL; }
     else if (swapping && src && old) {
+        TItem *s = inv_get(tr, src);
+        if (s->in && !it->in) { it->in = s->in; it->in_partial = s->in_partial; }  /* a container keeps its contents */
         TItem *o = copy_item(tr, old);
         o->l = src; o->why = sc("adjust-swap");
         inv_put(tr, o);

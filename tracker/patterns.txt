@@ -13,7 +13,7 @@ state_DIP_VERB	^dip (.+) into$
 state_FLOOR_OFFER	^There (?:is|are) (.+) here; (eat|quaff|drink) (?:it|them|one)\?
 state_END_Q	^Do you want (?:your possessions identified|to see what you had when you (?:died|quit)|to see your attributes|an account of creatures vanquished|to see your conduct|to see the dungeon overview)\?
 state_END_MSG	^You (?:die|turn to stone)\.\.\.$|^You die(?: from .+)?\.$|^\"In return for thy service, I grant thee the gift of Immortality!\"$|^You ascend to the status of Demigod(?:dess)?\.\.\.$
-state_END_UNDO	^(?:But wait\.\.\.|OK, so you don\'t die\.|You survived that attempt on your life\.)
+state_END_UNDO	^(?:But wait\.\.\.|Your medallion (?:begins to glow|feels warm)!|OK, so you don\'t die\.|You survived that attempt on your life\.)
 state_NEW_COMMAND	^(?:# \S|You begin praying to |Are you sure you want to pray\?)
 state_TIN_START	^(?:It is not so easy to open this tin\.|Using .+ you try to open the tin\.|You easily open the tin\.|The tin opens like magic!|The tin seems easy to open\.|You bite right into the metal tin|You succeed in opening the tin\.|You cannot handle the tin properly)
 state_EAT_START	^(?:This .+ (?:is|tastes|smells|was) |You (?:begin eating|eat) |"You bite (?:that|those)(?: .+)?, you pay for (?:it|them)!"|This (?:satiates|food really hits|tastes just like|tripe ration)|My, this is an? |You (?:finish|stop) |Blecch!|Ulch|Yak - dog food|Mmm|Ecch - that must have been poisonous|You have a very bad case of stomach acid|You feel (?:very )?sick\.|You feel guilty|You cannibal|You're having a hard time|That .+ was |Your .+ is getting|You seem unaffected by the poison|Oops!  The food is cursed|Cannibalism|You feel that eating|You bite into|The world spins|You feel deathly sick|You feel rather (?:light headed|trippy)|Everything suddenly goes dark|You now have a lesser case of|You don't feel very well|You peck the eyeball|Delicious!|A little goes a long way|Ugh\.  Rotten egg|Core dumped|.+ -- core dumped|Eating that is instantly fatal|\(It must have died too long ago|It doesn't seem at all sickening|You turn to stone|You fall asleep|You hear sinister laughter|The corpse rots away completely)
@@ -67,6 +67,13 @@ state_HANDLERS_68_3_0	^This scroll seems to be blank\.$
 state_HANDLERS_68_4_0	^This (.+) is a (wand of (?:digging|fire|lightning))[.!]$
 state_HANDLERS_69_0_0	^Call (?:an? |the )?(.+?):(.*)$
 state_HANDLERS_70_0_0	^For what do you wish\?
+state_WISH_MAY	^You may wish for an object\.(?:>>)?$
+state_SELF_TELE	^(?:A mysterious force prevents you from teleporting!|You feel disoriented for a moment\.|Where do you (?:and .+ )?want to be teleported\?)
+state_HELM_CURSE	^The (.+?) (?:glows .+|vibrates) for a moment\.$
+state_ALIGN_FLIP	^Your mind (?:oscillates (?:briefly|wildly)|is (?:back in sync with your body|much of a muchness))\.$
+state_RECHARGED	^Your (.+?) (glows [a-z ]+ for a moment|vibrates for a moment|glows briefly|vibrates briefly)\.$
+state_MAGIC_TUNE	^(?:You (?:seem to )?produce (?:soft|piped) music\.|.+ produces? very attractive music\.|You feel very soothing vibrations\.|You produce a heavy, thunderous rolling!)$
+state_PEN_SPENT	^(?:You don't know how to write that!|You fail to write that!|You write in your best handwriting:  .+|You write ".+" and the scroll disappears\.|You fail to write the scroll correctly and it disappears\.|The spellbook warps strangely, then turns .+\.)$
 state_HANDLERS_71_0_0	^Wiped out (?:all|some) .+\.$
 state_HANDLERS_ANY_0_0	^(?P<item>.+) lands? on the altar\.$
 state_HANDLERS_ANY_1_0	^(.+?) is (?:now )?empty\.$

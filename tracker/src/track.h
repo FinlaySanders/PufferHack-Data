@@ -45,8 +45,9 @@ typedef struct Sel {
     int rotten; /* ... and it was rotten food, which some of the candidates cannot be */
     int meal_guess; /* ... and what was counted for it meanwhile, plus 1 (meal_breaks) */
     int meal_part; /* ... and what the candidates partly eaten already would break, plus 1 */
-    int zap_pending; /* a zap answered, its wand not yet known: the charge waits for it (spend_charge) */
+    int zap_pending; /* a zap answered, its wand not yet known: the charge waits for it (spend_charge); 2: a NODIR wand's only */
     int map_done; /* scene.c looked at what the map showed of this read */
+    uint8_t pen; /* a write on: the magic marker applied (write.c dowrite) */
 } Sel;
 typedef struct { Sel *sel; int64_t n, f; S why; } Pending;
 /* a throw of the last few: the stacks it may have left (one when the screen told which), the one charged (0: none), how
@@ -126,8 +127,9 @@ typedef struct Tracker {
     int cur_i;  /* its index in msgs, -1 when it is not one of them */
     int64_t identify, adjust_bumped, poly_f, poly_turn;  /* frames, NONE */
     VEC(S) disco_doubt;
-    int64_t n_msgs, ended, end_f, type_inventory, ac_at_prompt, score_ok, maxdepth;
+    int64_t n_msgs, ended, end_f, end_turn, type_inventory, ac_at_prompt, score_ok, maxdepth;
     int conduct[14]; /* CD_N */
+    int wish_open, wish_gap, wish_nothing; /* a wish asked (rules.c wish_prompt), its outcome shown, its answer so far nothing, nil or none */
     WinCont win_cont;
     CtxCont container;
     TakeView take_view;
@@ -178,7 +180,9 @@ void contents_add(Tracker *tr, CRef c, S text);
 int contents_remove(Tracker *tr, CRef c, const Name *d);
 int predict_letter(Tracker *tr);
 void set_quan(Tracker *tr, TItem *it, int64_t q);
-void spend_charge(Tracker *tr, Sel *s);
+void spend_charge(Tracker *tr, Sel *s, int nodir);
+void set_charges(Tracker *tr, TItem *it, int64_t r, int64_t c);
+int nodir_wand(Tracker *tr, TItem *it);
 TItem *copy_item(Tracker *tr, const TItem *it);
 int is_container(Tracker *tr, S base);
 int find(Tracker *tr, S text, const uint8_t *cands, int ncands, int loose, int xname, uint8_t *hits, Name *d);
@@ -253,6 +257,10 @@ void pi_observe(Tracker *tr, S t);
 void lk_json(Tracker *tr, Buf *b);
 void lk_window(Tracker *tr, Win *w, int final);
 void lk_obs(Tracker *tr, const char *k);
+void wish_prompt(Tracker *tr, S t);
+void wish_seen(Tracker *tr, S t);
+void wish_close(Tracker *tr);
+void rules_watch(Tracker *tr, S t, Msg *m);
 int lk_meal(Tracker *tr, S what, int done, int64_t t0);
 void lk_meal_let(Tracker *tr, int i, int let);
 void lk_bite(Tracker *tr, S what);

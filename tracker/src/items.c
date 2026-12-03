@@ -301,22 +301,43 @@ void set_quan(Tracker *tr, TItem *it, int64_t q) {
     changed(tr);
 }
 
-/* a zap or an apply spends a charge of an item whose count shows (zap.c zappable, apply.c consume_obj_charge: none below 0,
-   a worn-out one does nothing) */
-void spend_charge(Tracker *tr, Sel *s) {
-    TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
-    s->zap_pending = !it;
-    if (!it || !it->t.p) return;
-    Name d;
-    dn_parse(&tr->A, it->t, &d);
-    if (d.charges == NONE || d.charges <= 0) return;
-    char o[32], n[32];
-    snprintf(o, sizeof o, "%lld:%lld", (long long)d.recharged, (long long)d.charges);
-    snprintf(n, sizeof n, "%lld:%lld", (long long)d.recharged, (long long)d.charges - 1);
-    for (int i = 0; i < d.nsfx; i++) if (seqc(d.sfx[i], o)) d.sfx[i] = sdup(&tr->A, sc(n)); /* the render keeps the suffixes as read */
-    it->t = dn_render(&tr->A, &d, 1);
-    if (it->d) it->d->charges = d.charges - 1;
+/* the wand zaps without a direction (objects.c NODIR) */
+int nodir_wand(Tracker *tr, TItem *it) {
+    if (!it || !it->d) return 0;
+    S b = dn_singular(&tr->T, it->d->base);
+    return seqc(b, "wand of light") || seqc(b, "wand of secret door detection") || seqc(b, "wand of create monster")
+        || seqc(b, "wand of enlightenment") || seqc(b, "wand of wishing");
+}
+
+/* the count an item shows as "(r:c)": r recharges, c charges; c NONE: no longer known, so the suffix goes and the
+   uncursed it implied is written out (objnam.c doname) */
+void set_charges(Tracker *tr, TItem *it, int64_t r, int64_t c) {
+    if (!it || !it->d || it->d->charges == NONE) return;
+    Name *d = dn_copy(&tr->A, it->d);
+    char o[48], n[48];
+    snprintf(o, sizeof o, "%lld:%lld", (long long)d->recharged, (long long)d->charges);
+    snprintf(n, sizeof n, "%lld:%lld", (long long)r, (long long)c);
+    int k = 0;
+    for (int i = 0; i < d->nsfx; i++) {
+        if (!seqc(d->sfx[i], o)) d->sfx[k++] = d->sfx[i];
+        else if (c != NONE) d->sfx[k++] = sdup(&tr->A, sc(n));  /* the render keeps the suffixes as read */
+    }
+    d->nsfx = k;
+    if (c == NONE && !d->buc.p && it->c != '[' && it->c != '=') d->buc = sc("uncursed");
+    d->recharged = c == NONE ? NONE : r; d->charges = c;
+    it->d = d;
+    it->t = dn_render(&tr->A, d, 1);
     changed(tr);
+}
+
+/* a zap, an engraving with a wand or an apply spends a charge of an item whose count shows (zap.c zappable, engrave.c
+   doengrave, apply.c consume_obj_charge: none below 0, a worn-out one does nothing); nodir: only a NODIR wand's */
+void spend_charge(Tracker *tr, Sel *s, int nodir) {
+    TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
+    s->zap_pending = it ? 0 : nodir ? 2 : 1;
+    if (!it || !it->d || it->d->charges == NONE || it->d->charges <= 0) return;
+    if ((nodir && !nodir_wand(tr, it)) || (seqc(s->verb, "write with") && it->c != '/')) return;
+    set_charges(tr, it, it->d->recharged, it->d->charges - 1);
 }
 
 /* remove n (all if NONE) from slot l; returns a copy of the slot before the change */

@@ -128,8 +128,19 @@ pending with its candidates flagged `u`; a later full or class-complete list set
 - **Zap** spends one charge of a wand whose count shows, none below 0 (zap.c zappable; a worn-out wand's zap does
   nothing), once "In what direction?" follows the prompt or the wand needs no direction (objects.c NODIR: light, secret
   door detection, create monster, enlightenment, wishing); a cancelled prompt prints nothing, so no other message counts.
-  The charge waits when the wand is settled later. **Apply** spends one the same way when a direction is asked of a
-  tool whose charges show (apply.c use_camera, dohorn).
+  The charge waits when the wand is settled later; a zap of an unsettled wand followed by anything but a direction or
+  "Nothing happens." was a NODIR wand's, charged if the wand settled is one. A zap at the hero that teleports her ("Where
+  do you want to be teleported?", "A mysterious force prevents you from teleporting!", "You feel disoriented for a
+  moment.", zap.c zapyourself) settles on the one candidate that can be teleportation, learned under control. Engraving
+  with a wand spends one too (engrave.c doengrave zappable) unless the engraving stops first (no free hand, an altar, a
+  grave's undead, engulfed). **Apply** spends one the same way when a direction is asked of a tool whose charges show
+  (apply.c use_camera, dohorn), and when a magic flute, harp or drum of earthquake plays its tune (music.c
+  do_improvisation). A magic marker's writing costs a secret draw, so its count is no longer known after the outcome
+  (write.c dowrite), 0 if it dries out; engraving with it costs one per two letters, spaces not counted, at least one,
+  or dries it to 0 (engrave.c). **Recharging** (read.c recharge) sets what its message fixes: a wand that glows a colour
+  reached its limit (3 wishing, 15 NODIR, else 8; one at or above it goes one up), "vibrates briefly" strips to 0 (not
+  blind), a marker, camera or tinning kit goes to 50 or 75 when every draw lands there, a crystal ball to 6 or one up;
+  any other count is a secret draw and becomes unknown.
 - **Quaff** removes one potion when the prompt is answered (potion.c:585 useup); **read** on "As you read the scroll,
   it disappears." (read.c:387); **eat** removes one item, and an interrupted meal ("You stop eating") leaves a single
   item partly eaten or splits a stack, the partly eaten piece taking the letter invent.c:585 assigninvlet gives it
@@ -157,7 +168,11 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   min(erosion, a_ac) (do_wear.c:2109 find_ac), when the appearance group shares one a_ac; the same check picks the
   worn candidate when several fit. When several still fit no letter is guessed: the wear stays open, a later prompt
   that shows candidates unworn, a wear that puts one on or a drop of one (a worn piece cannot be dropped, do.c
-  canletgo) rules them out, and the only one left is the piece and takes the AC change of its wear.
+  canletgo) rules them out, and the only one left is the piece and takes the AC change of its wear. A helm of
+  opposite alignment put on or taken off ("Your mind oscillates briefly.", "Your mind is back in sync with your body.")
+  also ends divine protection (attrib.c uchangealign: u.ublessed = 0), so that AC change gives no enchantment; the
+  piece is the candidate that can be that helm, and one put on uncursed that "glows black for a moment" is cursed
+  (do_wear.c Helmet_on).
 - **Identification** renames every item with that appearance: engrave-ID (engrave.c:754/777/788), "This is an
   identify scroll.", spellbook study (spell.c:380-420 makeknown), effect messages (`ident.c`), and listings that
   show a new name for the same letter. `Call X: name` gives that appearance the player's name. A type with a fixed
@@ -268,8 +283,10 @@ floor item's first bite, not a resumed meal; a tin when eaten) and what each bre
 glob or tin's monster by its class, the flesh, eggs, pancakes, cookies, pies, candy, royal jelly), the hunger ledger's
 classifier; literacy (scrolls read, spellbooks studied, engravings but a lone x, shirts and wrappers read, scrolls
 written, fortune cookies); gnostic acts (prayers, every object but coins dropped on an altar, corpses sacrificed, #turn,
-a priest's donation prompt). The engine tier compares each count at every checkpoint; what an agent's ESC at --More--
-hid is the residue.
+a priest's donation prompt); wishes (zap.c makewish: "You may wish for an object." and its prompt, a tty line or a
+curses window, are one wish until its outcome shows, the item's line, "Oops!", an artifact's blast or refusal, or a new
+command; one answered nothing, nil or none does not count, objnam.c readobjnam). The engine tier compares each count at
+every checkpoint; what an agent's ESC at --More-- hid is the residue.
 
 ### 2.5 Pets (`pets.c`)
 
@@ -298,6 +315,9 @@ relation, quantity, BUC and enchantment where the tracker had them, worn state),
 defense bonus, cmd.c:2847-2858), and the wish count. The appearance-to-type pairs found this way are written into
 every row as `id`: shuffled appearances are fixed for the whole game, so this holds for items held earlier too. The
 end-of-game disclosure on screen is kept apart (`final_identified`, `final_attributes`) and never applied to the state.
+The state is frozen at the first end message; life saving ("But wait...", "Your medallion begins to glow!", end.c
+done savelife) lifts it, and so does a death with no disclosure after it while the turn counter goes on (its lines
+missed).
 
 ## 4. Levels and branches (`levels.c`)
 

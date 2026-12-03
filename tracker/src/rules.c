@@ -686,14 +686,67 @@ H(h_learn_charging) { learn_selected(tr, "scroll of charging"); }
 H(h_learn_blank) { learn_selected(tr, "scroll of blank paper"); }
 H(h_engrave_id) { learn_type(tr, G(1), G(2), sc("engrave-id")); }
 
-/* one wish per prompt run (a getlin answer edited with backspace re-shows the prompt, curses getlin) */
-H(h_wish) {
+/* zap.c makewish: "You may wish for an object." (verbose), then the prompt, asked again after "Nothing fitting that
+   description exists in the game."; the wish counts (u.uconduct.wishes) unless the last answer was nothing, nil or none
+   (objnam.c readobjnam: an escaped prompt makes a random object). A curses prompt is a window (windows.c). A wish line
+   after the wish's outcome (invent.c hold_another_object: the item's line or "Oops!", artifact.c touch_artifact, objnam.c
+   readobjnam: an artifact refused) is the next wish; any other line between is the same screen drawn again */
+static int eqci(S a, const char *c) { int n = (int)strlen(c); return a.n == n && !strncasecmp((const char *)a.p, c, n); }
+static int wish_line(S t) {
+    return startsc(t, "For what do you wish") || seqc(t, "Nothing fitting that description exists in the game.")
+        || seqc(t, "You may wish for an object.") || seqc(t, "You may wish for an object.>>");
+}
+void wish_close(Tracker *tr) {
+    if (!tr->wish_open) return;
+    tr->wish_open = 0;
+    if (tr->wish_nothing) return;
+    tr->conduct[CD_WISHES]++;
+    lk_obs(tr, "wish");
+}
+/* a new command ends the asking (a getobj prompt, an extended command, a throne sat on, a djinni or water demon freed:
+   zap.c dozap, sit.c dosit, potion.c djinni_from_bottle, fountain.c dowaterdemon), as does the game's end */
+void wish_seen(Tracker *tr, S t) {
+    Cap c;
+    if (!tr->wish_open || wish_line(t)) return;
+    if (startsc(t, "What do you want to ") || rx_match(&RX_state_NEW_COMMAND, t, 0, &c) || startsc(t, "You sit on ")
+        || has(t, "I will grant one wish!") || has(t, "grants you a wish!") || rx_match(&RX_state_END_Q, t, 0, &c)
+        || rx_match(&RX_state_END_MSG, t, 0, &c)) wish_close(tr);
+    else if (rx_match(&RX_state_PRINV, t, 0, &c) || startsc(t, "Oops!") || startsc(t, "You are blasted by ") || endsc(t, " your grasp!")
+        || startsc(t, "For a moment, you feel ")) tr->wish_gap = 1;
+}
+/* t: the prompt with its answer so far, or another wish line */
+void wish_prompt(Tracker *tr, S t) {
+    if (tr->wish_open && tr->wish_gap) wish_close(tr);
+    if (!tr->wish_open) { tr->wish_open = 1; tr->wish_nothing = 0; }
+    tr->wish_gap = 0;
+    if (!startsc(t, "For what do you wish")) return;
+    S a = strip(sub(t, sfind(t, sc("?"), 0) + 1, t.n));
+    tr->wish_nothing = eqci(a, "nothing") || eqci(a, "nil") || eqci(a, "none");
+}
+H(h_wish) { wish_prompt(tr, t); }
+
+/* zap.c zapyourself: a wand zapped at the hero that teleports her (teleport.c scrolltele) is teleportation, learned
+   under teleport control (the destination asked) */
+H(h_self_tele) {
+    Sel *s = tr->sel;
     Msg *p = tr->cur_i > 0 ? msg_at(tr, m, -1) : NULL;
-    S prev = p ? p->text : S0;
-    if (!startsc(prev, "For what do you wish?") && !seqc(prev, "Nothing fitting that description exists in the game.")) {
-        tr->conduct[CD_WISHES]++;
-        lk_obs(tr, "wish");
+    if (!s || s->stale || !seqc(s->verb, "zap") || s->n_after > 3 || !p || !seqc(p->text, "In what direction?")) return;
+    S name = sc("wand of teleportation");
+    int l = s->letter;
+    if (!l) {
+        int n = 0, h = 0, nx = 0, x = 0;
+        for (int i = 0; i < s->ncands; i++) {
+            TItem *c = inv_get(tr, s->cands[i]);
+            if (!c || !can_be_type(tr, c, "teleportation")) continue;
+            n++; h = s->cands[i];
+            if (c->d && seq(dn_singular(&tr->T, c->d->base), name)) { nx++; x = h; }
+        }
+        if (nx == 1) n = 1, h = x;  /* a type shown by its name is discovered: one shown by its look is another (ident.c) */
+        if (n == 1) resolve_sel_letter(tr, l = h, sc("self-tele"));
     }
+    TItem *it = l ? inv_get(tr, l) : NULL;
+    if (startsc(t, "Where ") && it && it->d && (it->d->called.n || !seq(dn_singular(&tr->T, it->d->base), name)))
+        learn_type(tr, it->d->base, name, sc("self-tele"));
 }
 
 /* ---------------------------------------------------------------- throwing */
@@ -844,6 +897,123 @@ H(h_buc_glow) {
     it->t = dn_render(&tr->A, d, 1);
     it->k = K_MSG;
     changed(tr);
+}
+
+/* do_wear.c Helmet_on: a helm of opposite alignment or a dunce cap put on uncursed glows black (any colour hallucinating,
+   vibrates blind) and is cursed */
+H(h_helm_curse) {
+    uint8_t hits[56];
+    Name d;
+    int n = find(tr, G(1), NULL, 0, 1, 1, hits, &d);
+    for (int i = 0; i < n; i++) {
+        TItem *it = inv_get(tr, hits[i]);
+        if (!it || !it->d || it->c != '[' || !it->nw) continue;
+        it->d->buc = sc("cursed");
+        it->t = dn_render(&tr->A, it->d, 1);
+        it->k = K_MSG;
+        changed(tr);
+        return;
+    }
+}
+
+/* attrib.c uchangealign: a helm of opposite alignment put on or taken off ends divine protection (u.ublessed = 0), so
+   the AC change is not the helm's alone; the piece is the one that can be that helm */
+H(h_align_flip) {
+    AcWatch *w = &tr->ac_watch;
+    if (!w->on) return;
+    w->on = 0;
+    int n = 0, h = 0, nx = 0, x = 0;
+    for (int i = 0; i < w->ncands; i++) {
+        TItem *c = inv_get(tr, w->cands[i]);
+        if (!c || !can_be_type(tr, c, "helm of opposite alignment")) continue;
+        n++; h = w->cands[i];
+        if (c->d && seqc(dn_singular(&tr->T, c->d->base), "helm of opposite alignment")) { nx++; x = h; }
+    }
+    if (nx == 1) n = 1, h = x;
+    if (n != 1) return;
+    uint8_t c = h;
+    if (w->wear) { wear(tr, h, 0); worn_not(tr, &c, 1); } else unwear(tr, h, 0);
+    Sel *s = tr->sel;
+    if (s && (seqc(s->verb, "wear") || seqc(s->verb, "take off")) && !s->letter) { s->letter = h; s->how = sc("align-flip"); }
+}
+
+static int blind(Tracker *tr) {
+    for (int i = 0; i < tr->stats.nconds; i++) if (tr->stats.conds[i] == COND_BLIND) return 1;
+    return 0;
+}
+
+/* read.c recharge, its outcome named: p_glow2 "glows <colour> for a moment" (blind, "vibrates for a moment"), p_glow1
+   "glows briefly", stripspe "vibrates briefly" (to 0; blind, p_glow1 says the same). A wand's p_glow2 means it reached
+   its limit (3 wishing, 15 NODIR, else 8): one below it or less ends there, one at it or above goes one up. A marker,
+   camera or tinning kit goes to 50 when the largest draw (blessed blue 30, uncursed white 20) stays at or under it, a
+   blessed one to 75 when the draw from 15 to 30 must pass 50 and stay at or under 75; a crystal ball blessed to 6,
+   uncursed one up. Any other count is drawn in secret (rn1, rnd, d) */
+H(h_recharged) {
+    Sel *s = tr->sel;
+    if (!s || !seqc(s->verb, "charge") || s->stale || s->n_after > 3) return;
+    S how = G(2);
+    int l = s->letter ? s->letter : resolve_sel(tr, G(1), sc("charge-name"), 1);
+    TItem *it = l ? inv_get(tr, l) : NULL;
+    if (!it || !it->d || it->d->charges == NONE || endsc(s->how, "-tie")) return;  /* a guess among alike items */
+    Name *d = it->d;
+    int strip = !blind(tr) && seqc(how, "vibrates briefly"), glow2 = endsc(how, "for a moment");
+    int64_t old = d->charges, r = d->recharged, nw = NONE;
+    const Obj *o = dn_obj_lookup(&tr->T, d->base);
+    const char *ty = o ? o->name : "";
+    if (it->c == '/') {
+        int64_t lim = !strcmp(ty, "wishing") ? 3 : nodir_wand(tr, it) ? 15 : 8;
+        nw = strip ? 0 : glow2 ? (old < lim ? lim : old + 1) : NONE;
+        r = r == NONE ? NONE : r + 1;
+    } else if (it->c == '(') {
+        if (r != NONE && r < 7) r++;
+        int mx = hallu(tr) ? 0 : has(how, " blue ") ? 30 : has(how, " white ") ? 20 : 0;
+        if (strip) nw = 0;
+        else if (glow2 && mx && (!strcmp(ty, "magic marker") || !strcmp(ty, "expensive camera") || !strcmp(ty, "tinning kit")))
+            nw = old + mx <= 50 ? 50 : mx == 30 && old + 15 > 50 && old + mx <= 75 ? 75 : NONE;
+        else if (!strcmp(ty, "crystal ball")) nw = glow2 ? 6 : seqc(how, "glows briefly") ? old + 1 : NONE;
+    } else return;
+    set_charges(tr, it, r, nw);
+}
+
+/* music.c do_improvisation: a magic flute, harp or drum of earthquake with charges, played neither stunned nor confused,
+   spends one (consume_obj_charge) */
+H(h_magic_tune) {
+    Sel *s = tr->sel;
+    if (!s || !seqc(s->verb, "use or apply") || s->stale || s->n_after > 4) return;
+    const char *ty = has(t, "attractive") || has(t, "soothing") ? "magic harp" : has(t, "music") ? "magic flute" : "drum of earthquake";
+    int l = s->letter;
+    if (!l) {
+        int n = 0, h = 0;
+        for (int i = 0; i < s->ncands; i++) { TItem *c = inv_get(tr, s->cands[i]); if (c && c->d && can_be_type(tr, c, ty)) { n++; h = s->cands[i]; } }
+        if (n == 1) resolve_sel_letter(tr, l = h, sc("tune"));
+    }
+    TItem *it = l ? inv_get(tr, l) : NULL;
+    if (it && it->d && it->d->charges != NONE && it->d->charges > 0) set_charges(tr, it, it->d->recharged, it->d->charges - 1);
+}
+
+/* write.c dowrite: the marker's ink goes once the scroll or book is written, failed or not, by a draw (rn1) unless it
+   dries out ("Your marker dries out!", to 0); the new scroll's line is an outcome too */
+static void pen_outcome(Tracker *tr, S t) {
+    Sel *s = tr->sel;
+    Cap c;
+    if (!s || !seqc(s->verb, "write on") || !s->pen || s->stale || s->n_after > 4) return;
+    int dry = seqc(t, "Your marker dries out!");
+    if (!dry && !rx_match(&RX_state_PEN_SPENT, t, 0, &c) && !rx_match(&RX_state_PRINV, t, 0, &c)) return;
+    TItem *it = inv_get(tr, s->pen);
+    if (it && it->d) set_charges(tr, it, it->d->recharged, dry ? 0 : NONE);
+    s->pen = 0;
+}
+
+/* messages watched without being taken from the rules, the catalogue and the properties that follow */
+void rules_watch(Tracker *tr, S t, Msg *m) {
+    Cap c;
+    if (rx_match(&RX_state_WISH_MAY, t, 0, &c)) wish_prompt(tr, t);
+    else if (rx_match(&RX_state_SELF_TELE, t, 0, &c)) h_self_tele(tr, t, &c, m);
+    else if (rx_match(&RX_state_HELM_CURSE, t, 0, &c)) h_helm_curse(tr, t, &c, m);
+    else if (rx_match(&RX_state_ALIGN_FLIP, t, 0, &c)) h_align_flip(tr, t, &c, m);
+    else if (rx_match(&RX_state_RECHARGED, t, 0, &c)) h_recharged(tr, t, &c, m);
+    else if (rx_match(&RX_state_MAGIC_TUNE, t, 0, &c)) h_magic_tune(tr, t, &c, m);
+    pen_outcome(tr, t);
 }
 
 /* uncursed water: the dipped object is damaged (trap.c water_damage: dilutes, fades, gets wet); the water is used up */
@@ -1008,6 +1178,16 @@ H(h_write_with) {
 H(h_engrave_text) {
     S g = G(1);
     if (!m->typed) return;
+    /* engrave.c doengrave: a magic marker spends a charge per two letters (spaces not counted, at least one), and dries
+       out to 0 when the text needs more than it has */
+    Sel *s = tr->sel;
+    TItem *pen = s && seqc(s->verb, "write with") && s->letter ? inv_get(tr, s->letter) : NULL;
+    int len = 0;
+    for (int i = 0; i < g.n; i++) len += g.p[i] != ' ';
+    if (pen && pen->d && pen->d->charges != NONE && pen->d->charges > 0 && len && seqc(dn_singular(&tr->T, pen->d->base), "magic marker")) {
+        int64_t c = pen->d->charges;
+        set_charges(tr, pen, pen->d->recharged, len > 2 * c ? 0 : c - (len > 1 ? len >> 1 : 1));
+    }
     if (!(g.n == 1 && (g.p[0] == 'x' || g.p[0] == 'X'))) tr->conduct[CD_LITERATE]++; /* engrave.c: all but an illiterate's 'x' */
     for (int i = 0; i + 8 <= g.n; i++) if (!strncasecmp((const char *)g.p + i, "elbereth", 8)) { tr->conduct[CD_ENGRAVED_ELBERETH]++; return; }
 }

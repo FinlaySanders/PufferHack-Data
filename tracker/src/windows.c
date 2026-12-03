@@ -426,6 +426,7 @@ void on_window(Tracker *tr, Win *w0) {
     for (int i = 0; i < w->nitems; i++) if (w->items[i].kind == 0) items[n++] = &w->items[i];
     if (!cont_pg && kind_is(kind, "inventory") && !title.n) sub_ = candidate_list(tr, items, n);
     if (startsc(title, "What type of object") || startsc(title, "What kind of object")) tr->type_inventory = f_last(tr, w);
+    if (tr->ended == NONE && startsc(title, "For what do you wish")) wish_prompt(tr, title);  /* curses getlin (wincurs getline.c) */
     if (npg) {
         int last = 0, p1 = pg ? pg : 1;
         for (int i = 0; i < w->nitems; i++) if (w->items[i].cls) last = w->items[i].cls;
@@ -549,6 +550,22 @@ static void wear_diff(Tracker *tr, S verb, const uint8_t *lets, int n) {
     worn_not(tr, off, noff);
 }
 
+/* a write on prompt comes of a magic marker applied (apply.c doapply, write.c dowrite): the apply's letter, else its only
+   candidate that can be one */
+static int marker_applied(Tracker *tr) {
+    Sel *s = tr->sel;
+    if (s && seqc(s->verb, "write on")) return s->pen;  /* the prompt shown again */
+    if (!s || !seqc(s->verb, "use or apply")) return 0;
+    if (s->letter) return s->letter;
+    int n = 0, h = 0;
+    for (int i = 0; i < s->ncands; i++) {
+        TItem *c = inv_get(tr, s->cands[i]);
+        if (c && c->d && seqc(dn_singular(&tr->T, c->d->base), "magic marker")) { n++; h = s->cands[i]; }
+    }
+    if (n == 1) resolve_sel_letter(tr, h, sc("write-on"));
+    return n == 1 ? h : 0;
+}
+
 int prompt(Tracker *tr, Msg *m, S t) {
     Cap g, dip;
     if (rx_match(&RX_state_GETOBJ, t, 0, &g)) {
@@ -569,12 +586,14 @@ int prompt(Tracker *tr, Msg *m, S t) {
             return 1;
         }
         if (startsc(verb, "rub on the stone")) verb = sc("rub on the stone");
+        int pen = seqc(verb, "write on") ? marker_applied(tr) : 0;
         if (tr->sel) map_sel_done(tr, tr->sel);
         tr->sel = NULL;
         if (!seqc(verb, "write on")) bracket_resync(tr, verb, lets, n);
         if (seqc(verb, "wear") || seqc(verb, "take off")) check_ac(tr, 1);
         wear_diff(tr, verb, lets, n);
         set_sel(tr, verb, lets, n, tr->f, ans);
+        tr->sel->pen = pen;
         if (seqc(verb, "wear") || seqc(verb, "take off")) tr->ac_at_prompt = HAS(&tr->stats, K_AC) ? tr->stats.v[K_AC] : NONE;
         return 1;
     }
@@ -686,13 +705,10 @@ static int missile(Tracker *tr, TItem *it) {
     return it->d && rx_search(&RX_state_MISSILE, dn_singular(&tr->T, it->d->base), 0, &c);
 }
 
-/* the selected wand is one zap.c zaps without a direction (objects.c NODIR) */
-static int nodir_wand(Tracker *tr, Sel *s) {
-    TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
-    if (!it || !it->d) return 0;
-    S b = dn_singular(&tr->T, it->d->base);
-    return seqc(b, "wand of light") || seqc(b, "wand of secret door detection") || seqc(b, "wand of create monster")
-        || seqc(b, "wand of enlightenment") || seqc(b, "wand of wishing");
+/* engrave.c doengrave: these stop the engraving before the wand is zapped */
+static int engrave_stops(S t) {
+    return startsc(t, "You have no free ") || startsc(t, "You tickle ") || startsc(t, "You make a motion towards the altar")
+        || seqc(t, "You disturb the undead!");
 }
 
 void after_answer(Tracker *tr, Msg *m) {
@@ -700,10 +716,15 @@ void after_answer(Tracker *tr, Msg *m) {
     Cap c;
     if (seqc(s->verb, "drink")) use_selected(tr, sc("quaff"), 1, "drink");
     else if (seqc(s->verb, "zap")) {
-        /* a cancelled prompt prints nothing: the zap is real once a direction is asked, or a wand needing none acts */
-        if (seqc(m->text, "In what direction?") || nodir_wand(tr, s)) spend_charge(tr, s);
+        /* a cancelled prompt prints nothing: the zap is real once a direction is asked, or a wand needing none acts (any
+           message but "Nothing happens.", zap.c dozap) */
+        TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
+        if (seqc(m->text, "In what direction?") || nodir_wand(tr, it)) spend_charge(tr, s, 0);
+        else if (!it && !seqc(m->text, "Nothing happens.")) spend_charge(tr, s, 1);
     } else if (seqc(s->verb, "use or apply")) {
-        if (seqc(m->text, "In what direction?")) spend_charge(tr, s); /* a camera or horn with its charges shown (apply.c) */
+        if (seqc(m->text, "In what direction?")) spend_charge(tr, s, 0); /* a camera or horn with its charges shown (apply.c) */
+    } else if (seqc(s->verb, "write with")) {
+        if (!engrave_stops(m->text)) spend_charge(tr, s, 0);
     }
     else if (seqc(s->verb, "eat")) {
         if (rx_match(&RX_state_TIN_START, m->text, 0, &c)) {

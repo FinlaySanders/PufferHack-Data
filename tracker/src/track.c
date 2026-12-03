@@ -169,6 +169,8 @@ static void on_status(Tracker *tr, const Status *st) {
         const char *role = role_from_title(st->title);
         if (role) { tr->hero.role = sc(role); props_seed(tr); }
     }
+    /* a death with no disclosure after it and the turns going on was survived, its life saving unseen (end.c done, savelife) */
+    if (tr->ended != NONE && tr->end_turn != NONE && HAS(st, K_TURN) && st->v[K_TURN] > tr->end_turn) tr->ended = tr->end_turn = NONE;
     if (tr->ended != NONE) return;  /* the end state is frozen at the first end message (disclosure windows cover the status lines) */
     if (HAS(st, K_XL)) props_level(tr, st->v[K_XL], 0);
     props_conditions(tr, st);
@@ -188,9 +190,11 @@ static void on_message(Tracker *tr, Msg *m, int i) {
         memcpy(p, "You ", 4); memcpy(p + 4, t.p + 19, t.n - 19);
         t = (S){p, t.n - 15};
     }
-    if (rx_match(&RX_state_END_UNDO, t, 0, &c)) tr->ended = NONE;  /* life saved (end.c:1171), or wizard mode declined to die */
+    wish_seen(tr, t);
+    if (rx_match(&RX_state_END_UNDO, t, 0, &c)) tr->ended = tr->end_turn = NONE;  /* life saved (end.c:1171), or wizard mode declined to die */
     else if (rx_match(&RX_state_END_Q, t, 0, &c) || rx_match(&RX_state_END_MSG, t, 0, &c)) {
         if (tr->ended == NONE) tr->ended = tr->end_f = tr->f;
+        tr->end_turn = tr->end_turn == NONE && tr->ended == tr->f && (startsc(t, "You die") || startsc(t, "You turn to stone")) ? tr->turn : NONE;
         return;
     }
     if (tr->ended != NONE) return;
@@ -223,6 +227,7 @@ static void on_message(Tracker *tr, Msg *m, int i) {
         return;
     }
     if (!(tr->sel && ident_check(tr, t)) && !discovery_check(tr, t)) map_use_check(tr, t);
+    rules_watch(tr, t, m);
     if ((m->prompt || endsc(t, "]") || rx_match(&RX_state_GETOBJ, t, 0, &c)) && prompt(tr, m, t)) return;
     if (rules_apply(tr, t, m) || cops_apply(tr, t)) return;
     props_message(tr, t, m);
@@ -541,7 +546,7 @@ void *tk_new(const char *version, int wizard, int ll, const char *role, const ch
     tr->wizard = wizard; tr->emit_ll = ll;
     tr->hero = (Hero){OPT(role), OPT(race), OPT(gender), OPT(align)};
     #undef OPT
-    tr->ended = tr->end_f = tr->type_inventory = tr->resume = tr->whole_bite = tr->identify = tr->adjust_bumped = tr->poly_f = tr->poly_turn = tr->ac_at_prompt =
+    tr->ended = tr->end_f = tr->end_turn = tr->type_inventory = tr->resume = tr->whole_bite = tr->identify = tr->adjust_bumped = tr->poly_f = tr->poly_turn = tr->ac_at_prompt =
         tr->last_full = tr->score_ok = tr->maxdepth = NONE;
     tr->turn = tr->f = tr->lastinvnr = -1;
     tr->kit_min = tr->kit_n = -1;

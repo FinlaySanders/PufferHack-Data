@@ -41,6 +41,8 @@ struct Props {
     VEC(Proof) proof_worn;
     S form, lycn, were;  /* lycn: the lycanthropy's species; were: the last were named by a message, at were_turn */
     const char *align;  /* the status line's */
+    int64_t stalker_t;  /* the turn a stalker eaten while invisible gave its intrinsics; stalker_si: see invisible among them */
+    int stalker_si;
     int lycanthropy;
     int64_t were_turn;
     int64_t spells_doubt, skills_lost, xl, xl_max, ext_ver;
@@ -53,7 +55,7 @@ struct Props {
 void props_new(Tracker *tr) {
     struct Props *P = aalloc(&tr->A, sizeof *P);
     memset(P, 0, sizeof *P);
-    P->spells_doubt = P->xl = P->xl_max = NONE;
+    P->spells_doubt = P->xl = P->xl_max = P->stalker_t = NONE;
     P->ext_ver = -1;
     tr->props = P;
 }
@@ -232,27 +234,37 @@ static int held(Tracker *tr, S p) {
     return 0;
 }
 
+/* worn or wielded and of a type not known: a possible unseen source of a property */
+static int unid_src(Tracker *tr, TItem *it) {
+    int worn = has_slot(it, W_WEAPON);
+    for (int i = 0; i < it->nw; i++) if (WORN_SLOTS & M(it->w[i])) worn = 1;
+    return worn && (!it->d || !dn_obj_lookup(&tr->T, it->d->base));
+}
+
 static int unid_worn(Tracker *tr) {
-    EACH(tr, it) {
-        int worn = has_slot(it, W_WEAPON);
-        for (int i = 0; i < it->nw; i++) if (WORN_SLOTS & M(it->w[i])) worn = 1;
-        if (worn && (!it->d || !dn_obj_lookup(&tr->T, it->d->base))) return 1;
-    }
+    EACH(tr, it) if (unid_src(tr, it)) return 1;
     return 0;
 }
 
-/* what is worn or wielded: a proof (resisted ray, control prompt) holds only while this stays the same, since it may
- * come from equipment whose identity is not known */
+/* the unidentified items worn or wielded, with their slots: a proof (resisted ray, control prompt) holds while each stays
+ * so, since one of them may be its source */
 static S worn_sig(Tracker *tr, Arena *a) {
     uint8_t *p = aalloc(a, 54 * 10 + 1);
     int n = 0;
-    for (int i = 0; i < 54; i++) {
-        TItem *it = tr->inv.slot[i];
-        if (!it || !it->nw) continue;
+    EACH(tr, it) {
+        if (!unid_src(tr, it)) continue;
         p[n++] = it->l; p[n++] = it->nw;
         memcpy(p + n, it->w, it->nw); n += it->nw;
     }
     return (S){p, n};
+}
+
+static int sig_holds(Tracker *tr, S sig) {
+    for (int k = 0; k + 1 < sig.n; k += 2 + sig.p[k + 1]) {
+        TItem *it = inv_get(tr, sig.p[k]);
+        if (!it || it->nw != sig.p[k + 1] || memcmp(it->w, sig.p + k + 2, it->nw)) return 0;
+    }
+    return 1;
 }
 
 static void proof(Tracker *tr, S p, int src) {
@@ -268,6 +280,9 @@ static void proof(Tracker *tr, S p, int src) {
 }
 
 /* ---------------------------------------------------------------- messages */
+
+/* the selection just answered was for this verb */
+static int verb(Tracker *tr, const char *v) { return tr->sel && tr->sel->n_after <= 4 && seqc(tr->sel->verb, v); }
 
 /* self_invis_message (potion.c:455): a wand of make invisible zapped at yourself (zap.c:2394) or a blessed potion
  * (potion.c:744) give the intrinsic, anything else is timed */
@@ -305,6 +320,12 @@ static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
         if (!held(tr, p)) proof(tr, p, SRC_PROOF);
         break;
     case PO_intrinsic_or_timed:
+        if (P->stalker_t != NONE && tr->turn - P->stalker_t <= 1) {  /* the stalker's own message: the hero was not invisible */
+            intr(tr, p, SRC_OUTSIDE, 0);
+            if (P->stalker_si) intr(tr, sc("see_invis"), SRC_OUTSIDE, 0);
+            P->stalker_t = NONE;
+        }
+        if (verb(tr, "put on")) break;  /* do_wear.c Ring_on: the ring's own */
         if (permanent_invis(tr)) { intr(tr, p, SRC_OUTSIDE, 1); break; }
         /* fall through */
     case PO_timed: {
@@ -349,11 +370,50 @@ static void see_invis_potion(Tracker *tr, S text) {
     if (i < 0) PUSH(P->timed, ((Timed){p, 1, until})); else { P->timed.v[i].msg = 1; P->timed.v[i].until = until; }
 }
 
+/* eat.c cpostfx PM_STALKER: eaten while invisible, intrinsic invisibility and see invisible ("You feel hidden!" only when the
+ * invisibility was not intrinsic); else timed invisibility, whose self_invis_message undoes this */
+static void stalker_eaten(Tracker *tr) {
+    struct Props *P = tr->props;
+    if (!held(tr, sc("invis"))) return;
+    P->stalker_t = tr->turn; P->stalker_si = !held(tr, sc("see_invis"));
+    intr(tr, sc("invis"), SRC_OUTSIDE, 1); intr(tr, sc("see_invis"), SRC_OUTSIDE, 1);
+}
+
 /* every message, before the rules take it: the were it names is the candidate biter */
 void props_watch(Tracker *tr, S text) {
     Cap c;
     struct Props *P = tr->props;
     see_invis_potion(tr, text);
+    if (startsc(text, "You finish eating ") && has(text, "stalker corpse")) stalker_eaten(tr);
+    /* do_wear.c Ring_off_or_gone, Cloak_off, timeout.c nh_timeout: shown only when no invisibility is left (artifact.c
+     * arti_invoke's unfading is not) */
+    int invoked = verb(tr, "invoke");
+    if ((startsc(text, "Your body seems to unfade") && !invoked) || seqc(text, "Suddenly you can no longer see through yourself.") ||
+        (seqc(text, "Suddenly you can see yourself.") && !verb(tr, "eat")) ||  /* eat.c cpostfx's (a ring of see invisible) is not */
+        seqc(text, "You are no longer invisible.") || seqc(text, "You can no longer see through yourself.")) {
+        intr(tr, sc("invis"), SRC_OUTSIDE, 0);
+        int i = timed_at(P, sc("invis"));
+        if (i >= 0) DEL(P->timed, i);
+    }
+    /* the same texts, potion.c self_invis_message and do_wear.c Cloak_on and Ring_off: worded for a hero who does not see
+     * invisible */
+    if ((seqc(text, "Your body seems to unfade...") && !invoked) || seqc(text, "You are no longer invisible.") ||
+        (endsc(text, "ou can't see yourself.") && (startsc(text, "Gee!") || startsc(text, "Far out"))) ||
+        seqc(text, "Suddenly you cannot see yourself.")) {
+        intr(tr, sc("see_invis"), SRC_OUTSIDE, 0);
+        int i = timed_at(P, sc("see_invis"));
+        if (i >= 0) DEL(P->timed, i);
+    }
+    /* and for one who does */
+    if ((has(text, "ou can see right through yourself.") || seqc(text, "You can no longer see through yourself.") ||
+         seqc(text, "Your body seems to unfade completely.") || seqc(text, "Suddenly you can no longer see through yourself.") ||
+         seqc(text, "Suddenly you can see through yourself.")) && !held(tr, sc("see_invis")))
+        proof(tr, sc("see_invis"), SRC_PROOF);
+    /* do_wear.c Ring_on and Ring_off (see invisible), Cloak_off (mummy wrapping): shown only while the hero is invisible
+     * (Cloak_on's is the cloak's own) */
+    if ((seqc(text, "Suddenly you are transparent, but there!") || (seqc(text, "Suddenly you cannot see yourself.") && verb(tr, "remove")) ||
+         seqc(text, "You can see through yourself.") || seqc(text, "You can no longer see yourself.")) && !held(tr, sc("invis")))
+        proof(tr, sc("invis"), SRC_PROOF);
     if (rx_match(&RX_props_UNBLESSED, text, 0, &c)) unblessed(P);
     if (!rx_search(&RX_props_WERE, text, 0, &c)) return;
     P->were = sdup(&tr->A, rx_group(text, &c, 1)); P->were_turn = tr->turn;
@@ -569,9 +629,8 @@ static void kv_json(Tracker *tr, Buf *b, void *vec, int words) {
 static void props_build(Tracker *tr) {
     struct Props *P = tr->props;
     if (P->proof_worn.n) {
-        S sig = worn_sig(tr, &tr->T);
         for (int i = P->proof_worn.n - 1; i >= 0; i--) {
-            if (seq(P->proof_worn.v[i].sig, sig)) continue;
+            if (sig_holds(tr, P->proof_worn.v[i].sig)) continue;
             int k = intr_at(P, P->proof_worn.v[i].p);
             if (k >= 0) {
                 P->intr.v[k].src &= ~(SRC_PROOF | SRC_ENLIGHT);

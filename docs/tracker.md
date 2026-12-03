@@ -251,7 +251,14 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   the hero dreams while asleep or fainted ("You dream that you feel ...", pline.c You_feel, You_hear, You_see) is read
   as the message itself.
 - A proof (a resisted ray, a control prompt) or an enlightenment line that no known source explains is recorded as
-  `proof` or `enlight`; if unidentified equipment was worn then, it lapses when the equipment changes.
+  `proof` or `enlight`; if unidentified equipment was worn or wielded then, it lapses when one of those items comes off.
+- Invisibility and see invisible: a stalker eaten while invisible gives both as intrinsics (eat.c cpostfx, whose "You
+  feel hidden!" shows only when the invisibility was not intrinsic; the stalker's own "Gee! ..." undoes it); a ring's
+  "Gee! ..." on putting it on is the ring's (do_wear.c Ring_on). Texts shown only with no invisibility left end every
+  source of it ("Your body seems to unfade", "You are no longer invisible.", "You can no longer see through
+  yourself."); texts shown only while invisible ("Suddenly you are transparent, but there!", "Suddenly you cannot see
+  yourself.", the mummy wrapping's) prove it, and each text's wording proves or ends see invisible (do_wear.c,
+  potion.c self_invis_message, timeout.c).
 - Extrinsics from worn armor and accessories whose type is known (objects.c oc_oprop, and the alchemy smock's acid
   resistance) and from artifacts wielded or carried (artilist.h).
 - Divine protection (a priest's or a prayer's, intrinsic `protection`) ends where u.ublessed is zeroed: an angry god

@@ -54,6 +54,7 @@ struct Props {
     int64_t moved, scan_f;
     Scene last_s;
     int lev;  /* the status line shows Lev */
+    int64_t ouch_t, dx, dx_drop_t;  /* the turn of the last kick that hurt, of the last drop of the status line's Dx by one */
     Buf last, cur;
     int has_last;
 };
@@ -61,7 +62,7 @@ struct Props {
 void props_new(Tracker *tr) {
     struct Props *P = aalloc(&tr->A, sizeof *P);
     memset(P, 0, sizeof *P);
-    P->spells_doubt = P->xl = P->xl_max = P->stalker_t = NONE;
+    P->spells_doubt = P->xl = P->xl_max = P->stalker_t = P->ouch_t = P->dx = P->dx_drop_t = NONE;
     P->ext_ver = -1;
     P->last_s.hy = -1;
     tr->props = P;
@@ -164,6 +165,17 @@ static void unblessed(struct Props *P) {
     if (i >= 0 && !(P->intr.v[i].src &= ~(SRC_OUTSIDE | SRC_ENLIGHT))) DEL(P->intr, i);
 }
 
+/* dokick.c ouch: set_wounded_legs one time in three, for 5 + rnd(5) turns, takes one from Dx (do.c, attrib.c ATEMP) unless the
+ * legs were wounded already: a kick that hurt and a drop of Dx by one within a turn of each other */
+static void ouch_legs(Tracker *tr) {
+    struct Props *P = tr->props;
+    if (P->ouch_t == NONE || P->dx_drop_t == NONE || llabs(P->ouch_t - P->dx_drop_t) > 1) return;
+    P->ouch_t = P->dx_drop_t = NONE;
+    int i = timed_at(P, sc("wounded_legs"));
+    int64_t until = tr->turn + 10 + TIMED_SLACK;
+    if (i < 0) PUSH(P->timed, ((Timed){sc("wounded_legs"), 1, until})); else { P->timed.v[i].msg = 1; P->timed.v[i].until = until; }
+}
+
 /* ---------------------------------------------------------------- fumbling */
 
 /* worn gloves or boots that may be of a fumbling kind (objects.c oc_oprop FUMBLING: gauntlets of fumbling, fumble boots):
@@ -220,6 +232,10 @@ void props_conditions(Tracker *tr, const Status *st) {
     struct Props *P = tr->props;
     int lev = 0;
     for (int k = 0; k < st->nconds; k++) lev |= st->conds[k] == COND_LEV;
+    if (HAS(st, K_DX)) {
+        if (P->dx != NONE && st->v[K_DX] == P->dx - 1) { P->dx_drop_t = tr->turn; ouch_legs(tr); }
+        P->dx = st->v[K_DX];
+    }
     P->lev |= lev;  /* the frames since the last status line: levitating at either end counts none */
     fumble_worn(tr);
     P->lev = lev;
@@ -533,6 +549,7 @@ void props_watch(Tracker *tr, S text) {
             if (seqc(tr->hero.role, PANTHEONS[i][0]) && seqc(god, PANTHEONS[i][al])) unblessed(P);
     }
     if (rx_match(&RX_props_FUMBLE, text, 0, &c)) fumbled(tr);
+    if (rx_match(&RX_props_OUCH, text, 0, &c)) { P->ouch_t = tr->turn; ouch_legs(tr); }
     if (rx_match(&RX_props_EDIBLE, text, 0, &c)) intr(tr, sc("edibility"), SRC_OUTSIDE, 1);
     else if (rx_search(&RX_props_INEDIBLE, text, 0, &c)) intr(tr, sc("edibility"), SRC_OUTSIDE, 0);
     /* eat.c cpostfx: PM_HUMAN_WERE*, the only were forms that leave a corpse (monst.c G_NOCORPSE); a hallucinated name is any */

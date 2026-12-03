@@ -291,8 +291,9 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   set_uasmon, and youprop.h's breathing, `nethack/objdata.json forms`) are added with source `form`.
 - Timed conditions the status line never shows come from their messages (source `timed`): vomiting from the countdown's
   texts (timeout.c vomiting_dialogue: 14, 11, 8, 5 and 2 turns left), ended by "You vomit!" or a cure; wounded legs from
-  each cause's message (a bear trap, a land mine, a xan's prick, a strained muscle, a fall from a steed), ended by "Your
-  legs feel better."; see invisible from its potion (potion.c peffects), a drink that tastes like fruit juice and is
+  each cause's message (a bear trap, a land mine, a xan's prick, a strained muscle, a fall from a steed), and from a kick
+  that hurt ("Ouch!  That hurts!", dokick.c: one time in three) when Dx drops by one within a turn of it (do.c
+  set_wounded_legs, unless already wounded), ended by "Your legs feel better."; see invisible from its potion (potion.c peffects), a drink that tastes like fruit juice and is
   named so, ends blindness at once ("You can see again.") or shows "You can see through yourself, but you are
   visible!", for 750 to 849 turns each, or as an intrinsic when blessed; clairvoyance from each priest's blessing
   (priest.c priest_talk, 500 to 999 turns each). The agents' ESC hides many ends, so each

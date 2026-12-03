@@ -963,6 +963,7 @@ typedef struct { int i0, i1, in, nd, id, kk[NALT]; int64_t d[NALT]; Piece p0; } 
 typedef struct { int on, ne, nh; UEv e[NEV]; uint8_t h[NHYP][NEV]; int64_t cl; } Unsure;
 typedef struct { Arena *a; const char *race; int64_t h; int mv, npart, nid; Piece part[NPART]; Sitting sit; Jv *inv; Unsure un; } Hunger;
 
+static int cmp_i64(const void *x, const void *y) { int64_t a = *(const int64_t *) x, b = *(const int64_t *) y; return (a > b) - (a < b); }
 /* a draw left open: with the ones still open, while there is room */
 static void un_add(Hunger *H, UEv *v) {
     Unsure *u = &H->un;
@@ -1516,7 +1517,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         if (H.h > hi) H.h = hi;
         if (sit->pf != NONE && !sit->named && !sit->ended && H.h > h0) sit->clup += H.h - h0;
         Unsure *u = &H.un;
-        if (u->on && i < n) { /* the outcomes the status still allows; rows all left agree on are set by them */
+        if (u->on && i < n) { /* the outcomes the status still allows; a row the one taken no longer fits is set by the offset most give */
             int fresh = 0;
             for (int e = 0; e < u->ne; e++) {
                 if (u->e[e].i0 < 0) u->e[e].i0 = i, fresh = 1;
@@ -1538,14 +1539,21 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             if (k && (shrunk || same || fresh)) {
                 int j0 = i;
                 for (int e = 0; e < u->ne; e++) if (u->e[e].i0 < j0) j0 = u->e[e].i0;
-                for (int j = j0; j <= i; j++) {
-                    int64_t off = 0, agree = 1;
-                    for (int a = 0; a < k && agree; a++) {
-                        int64_t o = 0;
-                        for (int e = 0; e < u->ne; e++) if (u->e[e].i0 <= j && (u->e[e].i1 < 0 || j < u->e[e].i1)) o += u->e[e].d[u->h[a][e]];
-                        if (!a) off = o; else agree = o == off;
+                int64_t o[NHYP];
+                for (int j = j0; j <= i; j++) { /* the offset most outcomes left give, unless the one taken is among them */
+                    int zero = 0, best = 0;
+                    int64_t off = 0;
+                    for (int a = 0; a < k; a++) {
+                        o[a] = 0;
+                        for (int e = 0; e < u->ne; e++) if (u->e[e].i0 <= j && (u->e[e].i1 < 0 || j < u->e[e].i1)) o[a] += u->e[e].d[u->h[a][e]];
+                        zero |= !o[a];
                     }
-                    if (!agree) continue;
+                    if (zero) { if (j < i) out[j].nutrition = xs[j]; else H.h = xs[i], u->cl = 0; continue; }
+                    qsort(o, k, sizeof *o, cmp_i64);
+                    for (int a = 0, b; a < k; a = b) {
+                        for (b = a; b < k && o[b] == o[a]; b++) ;
+                        if (b - a > best || (b - a == best && llabs(o[a]) < llabs(off))) best = b - a, off = o[a];
+                    }
                     if (j < i) out[j].nutrition = xs[j] + off;
                     else H.h = xs[i] + off, u->cl = off; /* the count goes on from the outcome agreed */
                 }

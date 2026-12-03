@@ -484,8 +484,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   Unaware, a hidden draw): the likeliest count is taken. The other outcomes of these hidden draws (a Fast hero's
   bites, an unaware hero's spends), and the totals of the other items a meal's end fits as well, are followed as offsets from the one taken, several draws together while there is
   room, each dropped when a later row's status range rules it out (an offset ends when the meal it is on finishes,
-  which makes the count whole); the rows all outcomes left agree on are set by them, and a stopped meal's piece by the
-  bites they agree on. The hunger status on the status line is the anchor: whenever
+  which makes the count whole); a row the outcome taken no longer fits is set by the offset most outcomes left give (the
+  smallest of a tie), and a stopped meal's piece by the bites all left agree on. The hunger status on the status line is the anchor: whenever
   the count leaves the status's range (newuhs: Satiated above 1000, Not hungry 151..1000, Hungry 51..150, Weak 1..50,
   Fainting at 0 and below) it is pulled back to the edge it crossed, so it is exact at every change of status. The
   same ledger exports per step what is left on each partly eaten item (`eaten`: base, letter, left), its pieces kept

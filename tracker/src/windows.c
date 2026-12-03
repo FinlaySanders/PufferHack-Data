@@ -425,9 +425,9 @@ void on_window(Tracker *tr, Win *w0) {
     WinCont *cont_ = &tr->win_cont;
     int pg = w->page == NONE ? 0 : w->page, npg = w->npages == NONE ? 0 : w->npages, sub_ = 0, n = 0;
     Item **items = aalloc(&tr->T, (w->nitems + 1) * sizeof *items);
-    int cont_pg = cont_->on && pg && npg && pg > 1 && pg < 256 && cont_->start_has[pg] && npg == cont_->npages && tr->f - cont_->f <= 3 &&
-                  (!title.n || seq(title, cont_->title) || kind_is(kind, "text") || kind_is(kind, "inventory") || kind_is(kind, "menu") ||
-                   kind_is(kind, "other"));
+    /* a window opens on page 1, so a later page of as many pages right after continues it, whatever its first line
+     * looks like (a contents page starting with an object name read as discoveries) */
+    int cont_pg = cont_->on && pg && npg && pg > 1 && pg < 256 && cont_->start_has[pg] && npg == cont_->npages && tr->f - cont_->f <= 3;
     if (cont_pg) {
         /* a later page continues the previous one (tty prints the menu title on page 1 only, wintty.c
          * process_menu_window; on a curses text page the frame layer takes the first line for a title): it keeps that

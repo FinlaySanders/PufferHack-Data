@@ -66,7 +66,9 @@ From the frames, the frame layer reads:
   `<x> text` (curses), class headers carry their class symbol, and lines reaching the edge are marked `cut`. Each
   window gets a kind: inventory, pickup, here, contents, take_out, put_in, container, drop, identify, select, spells,
   discoveries, enhance, attributes, conduct, vanquished, genocided, overview, prevmsg, dialog, pregame, menu or text.
-  A popup of at most 3 lines ending in a choice list is a dialog; its prompt also goes into the message stream.
+  A popup of at most 3 lines ending in a choice list is a dialog; its prompt also goes into the message stream. A
+  window opens on page 1 (tty prints its title there only, wintty.c process_menu_window), so a later page of as many
+  pages right after continues the window before, whatever kind its first line suggests.
 - **perm_invent.** The curses panel is read when its interior was written: entries are article-stripped and cut at the
   panel width (cursinvt.c:96-138); `full` means the panel filled up, so later entries may be missing (cursinvt.c:86-87).
 - **Events**: `new_game` / `restore` from the welcome line (allmain.c:656-690), `layout` (a curses geometry change),

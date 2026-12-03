@@ -16,14 +16,15 @@
 #       draws: the first N starts of SRC/manifest_heldout.tsv DRAWS times each, every time with its own draws and f
 #         -> OUT/manifest_draws.tsv (item effects measured within a start)
 #   library.py ckpts OUT: the checkpoints of a thinned library and its manifests, with this PufferHack build
-# Unknown to the tracker and so set to defaults in a spec: base attributes hidden by gauntlets of power; divine protection
-# comes from the AC (engine/build_ckpts.c). What is inside the bags, the spells with the turns each is still known for and
-# the skill levels come from the tracker (take-out menus, the spell menu and study messages, #enhance); the free skill
-# slots are what the levels gained leave after those advances. Luck, the alignment record, the prayer timeout, the god's
-# anger and the genocided species come from the tracker's ledgers (tracker/src/ledger.c). The hero knows every type they had
-# shown identified before the point (know lines), and an item whose own label names its type. Every other item the hero
-# had not identified gets a type drawn by NetHack's own odds among the types its appearance can hide and the hero has not
-# identified (draw_unknown): one rule, whatever the recording or the dump showed of it later (the tracker's `id`).
+# Unknown to the tracker and so set to defaults in a spec: base attributes hidden by gauntlets of power or by a worn
+# item of unknown enchantment (attr_bonus); divine protection comes from the AC (engine/build_ckpts.c). What is inside
+# the bags, the spells with the turns each is still known for and the skill levels come from the tracker (take-out
+# menus, the spell menu and study messages, #enhance); the free skill slots are what the levels gained leave after those
+# advances. Luck, the alignment record, the prayer timeout, the god's anger and the genocided species come from the
+# tracker's ledgers (tracker/src/ledger.c). The hero knows every type they had shown identified before the point (know
+# lines), and an item whose own label names its type. Every other item the hero had not identified gets a type drawn by
+# NetHack's own odds among the types its appearance can hide and the hero has not identified (draw_unknown): one rule,
+# whatever the recording or the dump showed of it later (the tracker's `id`).
 import os, re, sys, json, random, hashlib, sqlite3, subprocess
 import paths
 from tracker import trajectory
@@ -79,6 +80,40 @@ def ac_column(rec):
     without that, an AC gap is unknown enchantment and the column stays empty"""
     ac = (rec.get('stats') or {}).get('ac')
     return ac if rec.get('devotion') and isinstance(ac, int) else ''
+
+
+ART_BASE = {a['name'].lower(): a['base'] for a in json.load(open(f'{paths.REPO}/nethack/objdata.json'))['artifacts']}
+
+
+def attr_bonus(inv, role):
+    """what worn items add to each attribute the status line shows (attrib.c acurr: u.abon), None where an enchantment
+    that adds is not known, and whether gauntlets of power show strength as 25: do_wear.c adj_abon (helm of brilliance,
+    gauntlets of dexterity), Ring_on (gain strength, gain constitution, adornment) and Helmet_on (a cornuthaum: charisma +1
+    for a Wizard, else -1); an artifact counts as its base type"""
+    bonus = {'in': 0, 'wi': 0, 'dx': 0, 'co': 0, 'ch': 0, 'st': 0}
+    gop = False
+
+    def add(ks, v):
+        for k in ks:
+            bonus[k] = None if v is None or bonus[k] is None else bonus[k] + v
+    for it in inv:
+        w, b = it.get('worn') or [], (it.get('base') or '').lower()
+        b = ART_BASE.get(b, ART_BASE.get('the ' + b, b))
+        sp = it.get('spe')
+        if 'helmet' in w and b == 'helm of brilliance':
+            add(('in', 'wi'), sp)
+        elif 'helmet' in w and b == 'cornuthaum':
+            add(('ch',), 1 if role == 'Wizard' else -1)
+        elif 'gloves' in w and b == 'pair of gauntlets of dexterity':
+            add(('dx',), sp)
+        elif 'gloves' in w and b == 'pair of gauntlets of power':
+            gop = True
+        elif ('left_ring' in w or 'right_ring' in w) and b in RING_ATTR:
+            add((RING_ATTR[b],), sp)
+    return bonus, gop
+
+
+RING_ATTR = {'ring of gain strength': 'st', 'ring of gain constitution': 'co', 'ring of adornment': 'ch'}
 
 
 def options(rec):
@@ -466,25 +501,11 @@ def spec(rec, luck=None, align=None, prayer=None):
         if (rec.get('conduct') or {}).get(k):
             out.append(f"conduct {name} {rec['conduct'][k]}")
     inv = rec.get('inv') or []
-    worn = {s: it for it in inv for s in it.get('worn') or []}
-    bonus = {'in': 0, 'wi': 0, 'dx': 0, 'co': 0, 'ch': 0, 'st': 0}
-    for s, it in worn.items():
-        b, sp = (it.get('base') or ''), it.get('spe') or 0
-        if 'helm of brilliance' in b:
-            bonus['in'] += sp; bonus['wi'] += sp
-        elif 'gauntlets of dexterity' in b:
-            bonus['dx'] += sp
-        elif 'ring of gain strength' in b:
-            bonus['st'] += sp
-        elif 'ring of gain constitution' in b:
-            bonus['co'] += sp
-        elif 'ring of adornment' in b:
-            bonus['ch'] += sp
-    gop = any('gauntlets of power' in (it.get('base') or '') for it in worn.values())
+    bonus, gop = attr_bonus(inv, rec.get('role'))
     for k, name in (('dx', 'Dx'), ('co', 'Co'), ('in', 'In'), ('wi', 'Wi'), ('ch', 'Ch')):
-        if isinstance(st.get(k), int):
+        if isinstance(st.get(k), int) and bonus[k] is not None:
             out.append(f"attr {name} {min(25, max(3, st[k] - bonus[k]))}")
-    if st.get('st') and not gop and not bonus['st'] and re.fullmatch(r'18/(\d\d|\*\*)|[3-9]|1\d|2[0-5]', str(st['st'])):
+    if st.get('st') and not gop and bonus['st'] == 0 and re.fullmatch(r'18/(\d\d|\*\*)|[3-9]|1\d|2[0-5]', str(st['st'])):
         out.append(f"attr St {st['st']}")
     props = (rec.get('props') or {}).get('p') or {}
     for p, src in sorted(props.items()):

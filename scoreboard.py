@@ -283,33 +283,17 @@ def _score_game(d, out):
         m = re.match(r'^You had (\d+) experience points?', line)
         if m:
             sc.add('experience points', int(m.group(1)), s.get('exp'), gid)
-    worn_bonus = {k: 0 for k, _ in ATTRS}
-    gop = False
-    for x in inv:
-        if not x.get('worn'):
-            continue
-        b, sp = x.get('base') or '', x.get('spe') or 0
-        if 'helm of brilliance' in b:
-            worn_bonus['in'] += sp; worn_bonus['wi'] += sp
-        elif 'gauntlets of dexterity' in b:
-            worn_bonus['dx'] += sp
-        elif 'ring of gain constitution' in b:
-            worn_bonus['co'] += sp
-        elif 'ring of adornment' in b:
-            worn_bonus['ch'] += sp
-        elif 'ring of gain strength' in b:
-            worn_bonus['st'] += sp
-        gop |= 'gauntlets of power' in b
+    worn_bonus, gop = library.attr_bonus(inv, (sm.get('hero') or {}).get('role'))
     for k, word in ATTRS:
         for line in sec.get('Final Characteristics', ()):
-            m = re.match(rf'^Your {word} was (\S+?)(?: \((?:base:(\S+?), )?(?:innate )?limit:\S+?\))?\.$', line)
+            m = re.match(rf'^Your {word} was (\S+?)(?: \((?:base:(\S+?), )?(?:peak:\S+?, )?(?:innate )?limit:\S+?\))?\.$', line)  # cmd.c one_characteristic
             if not m:
                 continue
             cur = attr_value(m.group(1), k == 'st')
             mine = s.get('st_raw') if k == 'st' else s.get(k)
             sc.add('attribute shown', cur, mine, gid, word)
             base = attr_value(m.group(2), k == 'st') if m.group(2) else cur
-            guess = None if mine is None or (k == 'st' and gop) else mine - worn_bonus[k] if k != 'st' or mine <= 18 else mine
+            guess = None if mine is None or worn_bonus[k] is None or (k == 'st' and gop) else mine - worn_bonus[k] if k != 'st' or mine <= 18 else mine
             sc.add('attribute base', base, guess, gid, f'{word} gop={gop}')
     lines = sec.get('Final Attributes', ())
     pio = next((m.group(1) or 'aligned' for m in (re.match(r'^You were (?:(\w+) )?aligned\.$', x) for x in lines) if m), None)

@@ -459,6 +459,8 @@ void lk_observe(Tracker *tr, S t) {
         while (e > 14 && t.p[e - 1] != '?') e--;
         int i = add(tr, "peace_prompt");
         L->obs.v[i].has_what = 1; L->obs.v[i].what = sub(t, 14, e > 14 ? e - 1 : t.n);
+        S sp = startsc(L->obs.v[i].what, "the ") ? sub(L->obs.v[i].what, 4, L->obs.v[i].what.n) : L->obs.v[i].what;
+        if (pt_with(tr, sp)) L->obs.v[i].pet = 1;  /* mon.c setmangry leaves a tame monster be */
     } else if (startsc(t, "You hear the rumble of distant thunder")) { /* a pet killed, its kill message hidden: the pet seen last */
         int i = add(tr, "pet_killed");
         S sp = pt_last_species(tr);

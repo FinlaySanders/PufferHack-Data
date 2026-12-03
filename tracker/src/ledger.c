@@ -677,6 +677,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             if (attacked) ANGER(); /* setmangry: the hero's blow landed on it this turn (a growl with no blow is a bystander's or a pet's) */
         }
         else if (seqc(k, "peace_prompt")) { /* "Really attack?": the -1 comes with the attack's own "gets angry!" or growl; alone it was declined or silent */
+            if (jv_truth(jv_get(o, "pet"))) continue;
             S name = kill_species(a, get_s(o, "what"));
             int follows = 0;
             SAME_TURN(j) { S kk = get_s(ev[j].o, "k"); if (seqc(kk, "peace_attack") || (seqc(kk, "growl") && jv_truth(jv_get(ev[j].o, "attacked")))) follows = 1; }

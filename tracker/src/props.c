@@ -27,7 +27,7 @@ static const char *const SRC_NAME[] = {"enlight", "exper", "outside", "proof", "
 static const char *const SKILL_LEVELS[] = {"Restricted", "Unskilled", "Basic", "Skilled", "Expert", "Master", "Grand Master"};
 
 typedef struct { S p; uint8_t src; } Intr;
-typedef struct { S p; int msg; int64_t until; } Timed;  /* msg: from a message, else from the status line; until: lapses after this turn (0: no bound) */
+typedef struct { S p; int msg; int64_t until, end; } Timed;  /* msg: from a message, else from the status line; until: lapses after this turn (0: no bound); end: the turn it ends, as the recording shows it (0: not looked for, -1: not shown) */
 typedef struct { S k, s; int64_t v; } KV2;
 typedef struct { S name, retention, school; int64_t t, wt, well, learned_f, level, fail, f; int has_ret; } Spell;
 typedef struct { S p, sig, form; } Proof;  /* form: the polymorph form at the proof, a possible source */
@@ -54,7 +54,8 @@ struct Props {
     int64_t moved, scan_f;
     Scene last_s;
     int lev;  /* the status line shows Lev */
-    int64_t ouch_t, dx, dx_drop_t;  /* the turn of the last kick that hurt, of the last drop of the status line's Dx by one */
+    int64_t ouch_t, dx, dx_drop_t;
+    const StEnt *st_sess;  /* the session the timed conditions' ends (-1: none in it) were looked for in */  /* the turn of the last kick that hurt, of the last drop of the status line's Dx by one */
     Buf last, cur;
     int has_last;
 };
@@ -232,6 +233,10 @@ void props_conditions(Tracker *tr, const Status *st) {
     struct Props *P = tr->props;
     int lev = 0;
     for (int k = 0; k < st->nconds; k++) lev |= st->conds[k] == COND_LEV;
+    if (P->st_sess != tr->status) {  /* a new session: the ends its status lines may show are looked for again */
+        P->st_sess = tr->status;
+        for (int i = 0; i < P->timed.n; i++) if (P->timed.v[i].end < 0) P->timed.v[i].end = 0;
+    }
     if (HAS(st, K_DX)) {
         if (P->dx != NONE && st->v[K_DX] == P->dx - 1) { P->dx_drop_t = tr->turn; ouch_legs(tr); }
         P->dx = st->v[K_DX];
@@ -256,8 +261,10 @@ void props_conditions(Tracker *tr, const Status *st) {
         if (!p) continue;
         int i = timed_at(P, sc(p));
         /* a property a message timed and the status line now shows is the status line's */
-        if (i < 0) PUSH(P->timed, ((Timed){sc(p), 0}));
+        if (i < 0) { PUSH(P->timed, ((Timed){sc(p), 0})); i = P->timed.n - 1; }
         else if (P->timed.v[i].msg) P->timed.v[i].msg = 0;
+        /* timeout.c nh_timeout: the condition ends as its timeout runs out, when a later status line first shows it gone */
+        if (P->timed.v[i].end >= 0 && P->timed.v[i].end <= tr->turn) { int64_t e = cond_end(tr, st->conds[k]); P->timed.v[i].end = e == NONE ? -1 : e; }
     }
     S form = {0};
     if (HAS(st, K_HD)) {
@@ -417,9 +424,11 @@ static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
     case PO_timed: {
         int i = timed_at(P, p);
         if (e->value) {
-            int64_t until = e->max ? tr->turn + e->max + TIMED_SLACK : 0;
-            if (seqc(p, "vomiting")) for (int k = 0; k < LEN(VOMIT_LEFT); k++) if (has(text, VOMIT_LEFT[k].text)) until = tr->turn + VOMIT_LEFT[k].left + TIMED_SLACK;
-            if (i < 0) PUSH(P->timed, ((Timed){p, 1, until})); else { P->timed.v[i].msg = 1; P->timed.v[i].until = until; }
+            int64_t until = e->max ? tr->turn + e->max + TIMED_SLACK : 0, end = 0;
+            if (seqc(p, "vomiting")) for (int k = 0; k < LEN(VOMIT_LEFT); k++) if (has(text, VOMIT_LEFT[k].text)) until = (end = tr->turn + VOMIT_LEFT[k].left) + TIMED_SLACK;
+            /* each text shows at most when its turns left say (the screen's turn lags the game's): the earliest end they give */
+            if (end && i >= 0 && P->timed.v[i].end > tr->turn && P->timed.v[i].end < end) until = (end = P->timed.v[i].end) + TIMED_SLACK;
+            if (i < 0) PUSH(P->timed, ((Timed){p, 1, until, end})); else { P->timed.v[i].msg = 1; P->timed.v[i].until = until; P->timed.v[i].end = end; }
         } else if (i >= 0) DEL(P->timed, i);
         break;
     }
@@ -851,6 +860,12 @@ static void props_build(Tracker *tr) {
     if (P->skills.n) { bs(b, ",\"skills\":"); kv_json(tr, b, &P->skills, 1); }
     if (P->skill_adv.n) { bs(b, ",\"skill_adv\":"); kv_json(tr, b, &P->skill_adv, 0); }
     if (P->skills_lost) { bs(b, ",\"skills_lost\":"); bi(b, P->skills_lost); }
+    int ne = 0;
+    for (int i = 0; i < P->timed.n; i++) {
+        if (P->timed.v[i].end <= 0) continue;
+        bs(b, ne++ ? "," : ",\"ends\":{"); bstr(b, P->timed.v[i].p); bs(b, ":"); bi(b, P->timed.v[i].end);
+    }
+    if (ne) bs(b, "}");
     fumble_worn(tr);
     for (int i = 0, nf = 0; i < 2; i++) {
         if (!P->fum[i].l) continue;

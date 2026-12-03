@@ -122,6 +122,19 @@ static int64_t edge_score(Tracker *tr, int64_t v, const Status *st) {
     return tr->score_ok = v;
 }
 
+/* the turn the status line first shows the hero without condition cond after the one being read, in this session (its
+ * conditions follow the line's last field, botl.c bot2, so a line that shows the turn shows them); NONE when none does */
+int64_t cond_end(Tracker *tr, int cond) {
+    for (int i = tr->st_i + 1; i >= 1 && i < tr->nstatus; i++) {
+        const Status *s = tr->status[i].st;
+        if (tr->status[i].partial || !HAS(s, K_TURN)) continue;
+        int k;
+        for (k = 0; k < s->nconds; k++) if (s->conds[k] == cond) break;
+        if (k == s->nconds) return s->v[K_TURN];
+    }
+    return NONE;
+}
+
 static void on_status(Tracker *tr, const Status *st, int partial) {
     /* end.c done: no turn passes after a death, whose disclosure questions follow; a later turn with none shows the end
        message was text (a fortune's "You die...") */
@@ -480,6 +493,7 @@ static void session(void *ud, Game *g) {
     }
     tr->msgs = g->msgs; tr->nmsgs = g->nmsgs;
     tr->scenes = g->scenes; tr->nscenes = g->nframes;
+    tr->status = g->status; tr->nstatus = g->nstatus; tr->st_i = -1;
     lk_session(tr, k->si);
 
     int n = 0, nev = g->nmsgs + g->nwins + g->npanels + g->nstatus + g->nevents;
@@ -532,13 +546,13 @@ static void session(void *ud, Game *g) {
         case 0: on_message(tr, g->msgs[e.i], e.i); break;
         case 1: on_window(tr, g->wins[e.i]); break;
         case 2: on_panel(tr, &g->panels[e.i]); break;
-        case 3: on_status(tr, g->status[e.i].st, g->status[e.i].partial); break;
+        case 3: tr->st_i = e.i; on_status(tr, g->status[e.i].st, g->status[e.i].partial); break;
         }
     }
     if (k->nprobe && last_f >= 0) probe_range(k, last_f, nfr - 1 > last_f ? nfr - 1 : last_f);
     map_resolve(tr, (S){0});
     if (tr->sel) map_sel_done(tr, tr->sel);
-    tr->scenes = NULL; tr->nscenes = 0;
+    tr->scenes = NULL; tr->nscenes = 0; tr->status = NULL; tr->nstatus = 0;
     if (has_cur && cur_turn >= 0 && nfr) emit(k, nfr - 1, cur_turn);
     else if (no_clock && last_f >= 0 && tr->stats.any) emit_untimed(k, last_f);
     free(ev);

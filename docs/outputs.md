@@ -123,6 +123,8 @@ shuffled group for an appearance, o_init.c).
 they started); `props.form` is the polymorph form while the status line shows `HD:`. `props.fumble` maps the letter of
 worn gloves or boots that may be a fumbling kind to -1 when a fumble since they went on was theirs alone, else to the
 turns ended on a step in them since then or the last fumble, in tens (`library.py draw_unknown` weighs their type by it).
+`props.ends` maps a timed condition to the turn the recording shows it ending: the first later status line of the
+session without it, or vomiting's countdown texts (`library.py status_lines` takes the time left from it).
 Extrinsics of unidentified worn items are not listed (the player cannot know them); the end-of-game comparison adds
 them from the true types (`reconcile.props.with_identities`).
 

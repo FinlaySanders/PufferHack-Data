@@ -150,6 +150,8 @@ typedef struct Tracker {
     VEC(Pet) pets;
     int pets_changed;
     const Scene *scenes;  /* this session's, by frame (frames.c) */
+    const StEnt *status;  /* this session's status lines, the one being read at st_i */
+    int nstatus, st_i;
     int64_t nscenes;
     MapInf mapinf;
     int64_t pets_ranged;  /* the turn of the last throw, fire or direction prompt: a missile landing then was the hero's */
@@ -251,6 +253,7 @@ void props_spells_window(Tracker *tr, Win *w);
 void props_enhance_window(Tracker *tr, Win *w);
 S props_enl_line(Tracker *tr, S ln);  /* the property an enlightenment line states; p == NULL none (tr unused) */
 int props_reported(S p);              /* a property a dump can report */
+int64_t cond_end(Tracker *tr, int cond);  /* track.c: the turn a later status line of this session first shows without it */
 void lk_new(Tracker *tr);
 void lk_free(Tracker *tr);
 void lk_session(Tracker *tr, int si);

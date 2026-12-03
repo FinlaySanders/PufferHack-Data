@@ -299,6 +299,10 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   (priest.c priest_talk, 500 to 999 turns each). The agents' ESC hides many ends, so each
   lapses on its own once the longest duration its cause allows has passed (the catalogue effect's `max`, the
   countdown's turns left for vomiting), plus a few turns' slack for the status line's lag behind the messages.
+- The turn a timed condition ends, where the recording shows it, is exported as `props.ends`: a status-line condition's
+  is the first later status line of the session without it (timeout.c nh_timeout clears it as its timeout runs out);
+  vomiting's the earliest its countdown's texts give (each shows at most when its turns left say, as the screen's turn
+  lags the game's). `library.py` sets the time left to it; a cure or a longer dose in between is not followed.
 - Spells from the spell menu and study messages, with the turn each was learned (a spell is known for 20,000 turns,
   spell.c); skills from #enhance. The kit's spellbooks are spells known from turn 1 (u_init.c ini_inv initialspell): a
   listing that fills a kit template's letter with a "spellbook of X" names one, since a found book shows its type only
@@ -587,7 +591,7 @@ health.
 - **Not used**: price identification (shop quotes) and engrave hints that narrow a wand to a set of types.
 - **Random and never shown**, so a rule in the start-state library rather than a count: the prayer timeout after a
   prayer (rnz), whether a bad prayer angered the god, the hidden fields of items never identified, the remaining
-  duration of a timed effect.
+  duration of a timed effect whose end the recording does not show.
 - **Agents' recordings** (groundtruth/) hide messages with ESC at `--More--`; players read on. The engine tier of the
   scoreboard is therefore a floor for message-dependent fields.
 - **Conduct counters are lower bounds** (counted from what was displayed); the xlogfile's conduct bits are exact.

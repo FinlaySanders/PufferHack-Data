@@ -273,12 +273,17 @@ def at_known(path, kind, value):
 def status_lines(rec, props):
     """`status NAME N` for each timed condition the hero is under: one a message started (the tracker's 'timed' source), or one
     of the status line (Blind, Conf, Stun, Deaf, FoodPois, Ill, Hallu, Lev..., its 'status' source) that nothing else gives. N is
+    the turns to its end where the recording shows it (the tracker's `ends`: the status line's, vomiting's countdown), else
     drawn by the game's own odds of the time left (nethack/timeouts.json), seeded by the game and the turn so a start is one state"""
     out, conds = [], set((rec.get('stats') or {}).get('conds') or ())
+    ends, turn = (rec.get('props') or {}).get('ends') or {}, rec.get('turn')
     for p, src in sorted(props.items()):
         if p not in TIMED or not src or ('timed' not in src and not all(s == 'status' for s in src)):
             continue
         name = p if p != 'sick' else ('foodpois' if 'FoodPois' in conds else 'ill')
+        if isinstance(turn, int) and ends.get(p, 0) > turn:
+            out.append(f'status {name} {ends[p] - turn}')
+            continue
         q = TIMEOUTS.get(p) or TIMEOUTS.get('blinded')
         seed = hashlib.sha1(f"{rec.get('gameid')}|{rec.get('turn')}|{p}".encode()).hexdigest()
         out.append(f'status {name} {max(1, q[random.Random(seed).randrange(len(q))])}')

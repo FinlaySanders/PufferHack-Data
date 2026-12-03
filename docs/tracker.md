@@ -271,6 +271,13 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   potion.c self_invis_message, timeout.c).
 - Extrinsics from worn armor and accessories whose type is known (objects.c oc_oprop, and the alchemy smock's acid
   resistance) and from artifacts wielded or carried (artilist.h).
+- Fumbling: worn gloves or boots of a fumbling kind (gauntlets of fumbling, fumble boots) rearm its timeout with
+  rnd(20) at each lapse, and a lapse at the end of a turn the hero stepped in trips the hero unless levitating
+  (timeout.c nh_timeout, slip_or_trip; do_wear.c Gloves_on, Boots_on start it). A fumble message while only one worn
+  piece may be of that kind is that piece's (ice fumbles once and says so); else the turns ended on a step since it went
+  on, without one, are counted from the frames that show the hero's cell: half the squares crossed between two of them
+  on one level (a Fast hero acts at most twice a turn), at most the turns passed, none while `Lev` shows. Exported as
+  `props.fumble`; `library.py` draws the piece's type with the chance of what was seen (a step meets a lapse one time in 10.5).
 - A whole floating eye corpse always gives telepathy (eat.c cpostfx, givit); a mind flayer's blast that locks on to
   latent telepathy proves it (monmove.c dochug); "You slow down.", its boots' and stoning's wordings leave no speed.
 - Divine protection (a priest's or a prayer's, intrinsic `protection`) ends where u.ublessed is zeroed: an angry god

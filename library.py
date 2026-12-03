@@ -195,10 +195,12 @@ def draw_unknown(rec):
     """gives each item the hero had not identified (no identified name shown, no label of their own naming the type) a type
     drawn by NetHack's own odds (objects.c oc_prob; equal where the class has none, as o_init.c makes them for rings) among
     the types its appearance can hide, leaving out every type the hero had identified (rec['known']) and the types the
-    kit's other appearances drew: one draw per appearance, seeded by the game, so the same appearance is one type. The
+    kit's other appearances drew: one draw per appearance, seeded by the game, so the same appearance is one type, kept
+    with the chance of what the screen showed of it so far (worn gloves' or boots' fumbles, or steps without one). The
     hero still does not know it (item_line's unidentified path). A carried gray stone and a bag keep item_line's own
     rules. What the recording or the dump showed of the item later (the tracker's `id`) is never used."""
     used = set(rec.get('known') or ())
+    fum = (rec.get('props') or {}).get('fumble') or {}
     keys = {}
     for it in _walk(rec.get('inv') or []):
         if it.get('otyp') is not None or it.get('id_known') or it.get('k') == 'placeholder' or it.get('base') in ('gray stone', 'bag', 'Amulet of Yendor'):
@@ -213,8 +215,22 @@ def draw_unknown(rec):
         if not cand:
             continue
         w = [BY_NLE[t]['prob'] for t in cand]
+        lik = [1.0] * len(cand)  # the chance of what the screen showed, by type
+        ev = [fum[it['l']] for it, _ in keys[key] if it.get('l') in fum]
+        fm = [BY_NLE[t].get('prop') == 'fumbling' for t in cand]
+        if ev and any(fm):
+            # worn gloves or boots (tracker props `fumble`): a fumble only they explain, else turns ended on a step in them with
+            # none, each meeting a lapse of the timeout one time in 10.5 (timeout.c nh_timeout rearms it with rnd(20))
+            lik = [float(g) for g in fm] if min(ev) < 0 else [(19 / 21) ** max(ev) if g else 1.0 for g in fm]
         seed = hashlib.sha1(f"{rec.get('gameid')}|{'|'.join(key)}".encode()).hexdigest()
-        t = random.Random(seed).choices(cand, weights=w if sum(w) else None)[0]
+        rng = random.Random(seed)
+        if max(lik) < 1:
+            w, lik = [x * y for x, y in zip(w, lik)], [1.0] * len(cand)
+        while True:  # by the odds, kept with the chance of the screen: a draw the screen does not bear on stays as it was
+            i = rng.choices(range(len(cand)), weights=w if sum(w) else None)[0]
+            if lik[i] >= 1 or rng.random() < lik[i]:
+                break
+        t = cand[i]
         used.add(t)
         for it, _ in keys[key]:
             it['drawn'] = t

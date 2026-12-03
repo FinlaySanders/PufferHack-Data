@@ -234,7 +234,7 @@ int expand_letters(S s, uint8_t *out, int *hands);
 int in_use(Tracker *tr, S text);
 int text_cls(Tracker *tr, S text);
 
-enum { COND_BLIND = 5, COND_HALLU = 9 };  /* index in the status conditions (frames.c) */
+enum { COND_BLIND = 5, COND_HALLU = 9, COND_LEV = 10 };  /* index in the status conditions (frames.c) */
 enum { CD_WISHES, CD_PRAYERS, CD_ATE, CD_READ, CD_POLYSELF, CD_GENOCIDES, CD_ARTIFACT_WISHES, CD_ENGRAVED_ELBERETH, CD_KILLS, CD_LITERATE, CD_WEAPHIT, CD_GNOSTIC, CD_UNVEGAN, CD_UNVEGETARIAN, CD_N };
 
 /* ---- props.c, luck.c */

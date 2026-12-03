@@ -275,6 +275,8 @@ props_PRIEST_KILL	^You kill the (?:invisible )?(high )?priest(?:ess)? of (.+)!$
 # u.uedibility (props.c props_watch): detect.c food_detect, blessed; eat.c doeat
 props_EDIBLE	^Your .+ (?:(?:starts|continues) to tingle(?: and you smell .+)?|twitches then starts to tingle)\.$
 props_INEDIBLE	 stops tingling and your sense of smell returns to normal\.$
+# a fumble (props.c props_watch): timeout.c slip_or_trip, on foot or riding, hallucinating or not; not the ice's own
+props_FUMBLE	^(?:You (?:trip over .+|flounder|stumble|slip and nearly fall|slip on a banana peel|let go of the reins|bang into the saddle-horn|slide to one side of the saddle)\.|Your .+ slip out of the stirrups\.|Egads!  .+ bites? your .+!)$
 state_EAT_YUMMY	^My, this is an? (?:yummy|primo) (.+?)!$
 piety_P_13_1	^You feel guilty\.$
 piety_P_14_1	^An invisible choir sings, and you are bathed in radiance\.\.\.$

@@ -120,7 +120,9 @@ shuffled group for an appearance, o_init.c).
 | `timed` | a timed effect announced by a message (potion of speed, invisibility) |
 
 `props.status` holds countdowns announced by messages (`stoned`, `slimed`, `strangled`, `sick`, ... with the turn
-they started); `props.form` is the polymorph form while the status line shows `HD:`.
+they started); `props.form` is the polymorph form while the status line shows `HD:`. `props.fumble` maps the letter of
+worn gloves or boots that may be a fumbling kind to -1 when a fumble since they went on was theirs alone, else to the
+turns ended on a step in them since then or the last fumble, in tens (`library.py draw_unknown` weighs their type by it).
 Extrinsics of unidentified worn items are not listed (the player cannot know them); the end-of-game comparison adds
 them from the true types (`reconcile.props.with_identities`).
 

@@ -32,6 +32,7 @@ typedef struct { S k, s; int64_t v; } KV2;
 typedef struct { S name, retention, school; int64_t t, wt, well, learned_f, level, fail, f; int has_ret; } Spell;
 typedef struct { S p, sig, form; } Proof;  /* form: the polymorph form at the proof, a possible source */
 typedef struct { const char *p; char src[14][12]; int n; } Ext;
+typedef struct { uint8_t l, trip; int64_t moved; } Fumble;  /* worn gloves or boots that may fumble: tripped, the moved turns at the wear or last fumble */
 
 struct Props {
     VEC(Intr) intr;
@@ -48,6 +49,11 @@ struct Props {
     int64_t spells_doubt, skills_lost, xl, xl_max, ext_ver;
     Ext ext[64];
     int next;
+    Fumble fum[2];  /* gloves, boots */
+    const Scene *scenes;  /* moved: turns the hero ends on a step, counted in this session to frame scan_f; last_s: the last with the hero's cell */
+    int64_t moved, scan_f;
+    Scene last_s;
+    int lev;  /* the status line shows Lev */
     Buf last, cur;
     int has_last;
 };
@@ -57,6 +63,7 @@ void props_new(Tracker *tr) {
     memset(P, 0, sizeof *P);
     P->spells_doubt = P->xl = P->xl_max = P->stalker_t = NONE;
     P->ext_ver = -1;
+    P->last_s.hy = -1;
     tr->props = P;
 }
 
@@ -157,8 +164,65 @@ static void unblessed(struct Props *P) {
     if (i >= 0 && !(P->intr.v[i].src &= ~(SRC_OUTSIDE | SRC_ENLIGHT))) DEL(P->intr, i);
 }
 
+/* ---------------------------------------------------------------- fumbling */
+
+/* worn gloves or boots that may be of a fumbling kind (objects.c oc_oprop FUMBLING: gauntlets of fumbling, fumble boots):
+ * named one, an appearance the shuffled kinds share (o_init.c), or called */
+static int fumble_cand(Tracker *tr, TItem *it) {
+    const Obj *x[4];
+    if (!it->d) return 0;
+    int n = dn_types_for(&tr->T, it->d->base, x, 4);
+    if (!n) return 1;
+    S sb = dn_singular(&tr->T, it->d->base), nm = sc(x[0]->name);
+    if (seqc(sb, x[0]->full) || seq(sb, nm) || seq(sb, scat(&tr->T, sc("pair of "), nm))) return x[0]->prop && !strcmp(x[0]->prop, "fumbling");
+    for (int i = 0; i < n && i < 4; i++) if (x[i]->shuffle != NONE) return 1;
+    return 0;
+}
+
+/* turns that end on a step of the hero's (u.umoved at timeout.c nh_timeout): between two frames that show the hero's cell on
+ * one level, half the squares crossed (a Fast hero acts at most twice a turn, allmain.c moveloop), at most the turns passed;
+ * not while levitating, nor a move of more than two squares a turn (a teleport) */
+static void fumble_moves(Tracker *tr) {
+    struct Props *P = tr->props;
+    if (P->scenes != tr->scenes) { P->scenes = tr->scenes; P->scan_f = -1; P->last_s.hy = -1; }
+    for (int64_t f = P->scan_f + 1; f <= tr->f && f < tr->nscenes; f++) {
+        const Scene *s = &tr->scenes[f], *a = &P->last_s;
+        if (s->hy < 0) continue;
+        int64_t k = s->turn - a->turn, dy = abs(s->hy - a->hy), dx = abs(s->hx - a->hx), d = dy > dx ? dy : dx;
+        if (a->hy >= 0 && !P->lev && s->depth == a->depth && k > 0 && d && d <= 2 * k) P->moved += (d + 1) / 2 < k ? (d + 1) / 2 : k;
+        P->last_s = *s;
+    }
+    if (tr->f > P->scan_f) P->scan_f = tr->f;
+}
+
+/* each slot's worn piece that may fumble, from its wear on */
+static void fumble_worn(Tracker *tr) {
+    struct Props *P = tr->props;
+    static const int SL[2] = {S_GLOVES, S_BOOTS};
+    fumble_moves(tr);
+    for (int i = 0; i < 2; i++) {
+        TItem *w = NULL;
+        EACH(tr, it) if (has_slot(it, SL[i]) && fumble_cand(tr, it)) w = it;
+        if (!w) P->fum[i].l = 0;
+        else if (w->l != P->fum[i].l) P->fum[i] = (Fumble){w->l, 0, P->moved};
+    }
+}
+
+/* a fumble is the worn piece's when it is the only one that may fumble (ice fumbles once, hack.c domove_core) */
+static void fumbled(Tracker *tr) {
+    struct Props *P = tr->props;
+    fumble_worn(tr);
+    int n = !!P->fum[0].l + !!P->fum[1].l;
+    for (int i = 0; i < 2; i++) if (P->fum[i].l) { P->fum[i].moved = P->moved; P->fum[i].trip |= n == 1; }
+}
+
 void props_conditions(Tracker *tr, const Status *st) {
     struct Props *P = tr->props;
+    int lev = 0;
+    for (int k = 0; k < st->nconds; k++) lev |= st->conds[k] == COND_LEV;
+    P->lev |= lev;  /* the frames since the last status line: levitating at either end counts none */
+    fumble_worn(tr);
+    P->lev = lev;
     /* attrib.c uchangealign, the only change of u.ualign.type, zeroes u.ublessed */
     if (st->align) { if (P->align && strcmp(P->align, st->align)) unblessed(P); P->align = st->align; }
     for (int i = P->timed.n - 1; i >= 0; i--) {
@@ -468,6 +532,7 @@ void props_watch(Tracker *tr, S text) {
         for (int i = 0; al && i < LEN(PANTHEONS); i++)
             if (seqc(tr->hero.role, PANTHEONS[i][0]) && seqc(god, PANTHEONS[i][al])) unblessed(P);
     }
+    if (rx_match(&RX_props_FUMBLE, text, 0, &c)) fumbled(tr);
     if (rx_match(&RX_props_EDIBLE, text, 0, &c)) intr(tr, sc("edibility"), SRC_OUTSIDE, 1);
     else if (rx_search(&RX_props_INEDIBLE, text, 0, &c)) intr(tr, sc("edibility"), SRC_OUTSIDE, 0);
     if (!rx_search(&RX_props_WERE, text, 0, &c)) return;
@@ -764,6 +829,13 @@ static void props_build(Tracker *tr) {
     if (P->skills.n) { bs(b, ",\"skills\":"); kv_json(tr, b, &P->skills, 1); }
     if (P->skill_adv.n) { bs(b, ",\"skill_adv\":"); kv_json(tr, b, &P->skill_adv, 0); }
     if (P->skills_lost) { bs(b, ",\"skills_lost\":"); bi(b, P->skills_lost); }
+    fumble_worn(tr);
+    for (int i = 0, nf = 0; i < 2; i++) {
+        if (!P->fum[i].l) continue;
+        bs(b, nf++ ? "," : ",\"fumble\":{"); bstr(b, (S){&P->fum[i].l, 1}); bs(b, ":");
+        bi(b, P->fum[i].trip ? -1 : (P->moved - P->fum[i].moved) / 10 * 10);
+        if (i == 1 || !P->fum[1].l) bs(b, "}");
+    }
     bs(b, "}");
 }
 

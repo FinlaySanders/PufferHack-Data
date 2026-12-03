@@ -211,6 +211,12 @@ static void on_message(Tracker *tr, Msg *m, int i) {
         memcpy(p, "You ", 4); memcpy(p + 4, t.p + 19, t.n - 19);
         t = (S){p, t.n - 15};
     }
+    /* rumors.c outrumor: the line after "It reads:" is the rumor read out, not an event (one ends "You die...") */
+    if (tr->rumor && (tr->rumor == 1 || (m->src == 0 ? m->page == tr->rumor_page : m->f == tr->rumor_f))) {
+        if (tr->rumor == 1) { tr->rumor = 2; tr->rumor_page = m->page; tr->rumor_f = m->f; }
+        return;
+    }
+    tr->rumor = seqc(t, "It reads:");
     wish_seen(tr, t);
     if (rx_match(&RX_state_END_UNDO, t, 0, &c)) tr->ended = tr->end_turn = NONE;  /* life saved (end.c:1171), or wizard mode declined to die */
     else if (rx_match(&RX_state_END_Q, t, 0, &c) || rx_match(&RX_state_END_MSG, t, 0, &c)) {

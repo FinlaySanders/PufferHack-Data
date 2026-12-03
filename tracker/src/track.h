@@ -141,7 +141,8 @@ typedef struct Tracker {
     CtxCont container;
     TakeView take_view;
     LootSel loot;
-    int ncid;
+    int ncid, rumor;  /* rumor: 1 after "It reads:", 2 within the line read */
+    int64_t rumor_page, rumor_f;
     VEC(Astray) astray;
     GetObj getobj;
     Listing listing;

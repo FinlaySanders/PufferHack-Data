@@ -55,7 +55,8 @@ From the frames, the frame layer reads:
   invent.c:2440-2447), a composed fragment (`!  Lightning strikes`, artifact.c:1217), or one of the source formats
   with an internal two-space break (`nethack/joins.json`: every such format in the 3.6.6 and 3.6.7 sources, the
   questions `safe_qbuf` composes included, e.g. allmain.c:49 `You are lucky!  Full moon tonight.`). A tty page ending
-  in a choice list is one prompt.
+  in a choice list is one prompt. The line after `It reads:` is read out (rumors.c outrumor prints the rumor
+  unquoted, and one ends `You die...`), so it and the rest of its page are not taken as events.
 - **Windows.** tty: a window is a terminator (`--More--`, `(end)`, `(n of m)`) not attached to message text, spanning
   rows 0 up to the terminator from the terminator's column (wintty.c:2229-2258), or the full screen; a window from row
   0 hides the message line. curses: windows are DEC line-drawing boxes, classified as status (holds `HP:`), map (at

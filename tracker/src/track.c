@@ -14,7 +14,7 @@ typedef struct {
     int64_t *probe;
     uint8_t *probe_done;
     int nprobe, nprobes, every;
-    int nrows, nsessions, nlv, kit_seeded, props_seeded, has_einv, has_ekn, has_sig, si, multi;
+    int nrows, nsessions, nlv, kit_seeded, props_seeded, has_einv, has_ekn, has_sig, si, multi, mi;
     int64_t ekn[CD_N + 2], sig_ver, messages, windows, panels;
     Game *g;
     VEC(Arena) keep;
@@ -388,6 +388,10 @@ static void emit(Tk *k, int64_t f, int64_t turn) {
     bs(b, "{\"type\":\"turn\",\"turn\":"); bin(b, turn); bs(b, ",\"f\":"); bi(b, f);
     bs(b, ",\"t\":"); if (f < g->nframes) bi(b, g->t[f]); else bs(b, "null");
     bs(b, ",\"stats\":"); stats_json(tr, b, 0);
+    int more = 0; /* the frame waits at --More--: the game stopped partway (allmain.c: the turn's spending may still be to come) */
+    while (k->mi < g->nmsgs && g->msgs[k->mi]->f < f) k->mi++;
+    for (int i = k->mi; i < g->nmsgs && g->msgs[i]->f == f; i++) more = g->msgs[i]->more;
+    if (more) bs(b, ",\"more\":1");
     if (tr->inv_changed) {
         Buf *key = &k->tmp;
         int64_t b0 = b->n;
@@ -509,7 +513,7 @@ static void session(void *ud, Game *g) {
         bs(&k->lvmsgs, "["); bi(&k->lvmsgs, k->si); bs(&k->lvmsgs, ","); bi(&k->lvmsgs, g->msgs[i]->f); bs(&k->lvmsgs, ",");
         bstr(&k->lvmsgs, g->msgs[i]->text); bs(&k->lvmsgs, "]");
     }
-    tr->msgs = g->msgs; tr->nmsgs = g->nmsgs;
+    tr->msgs = g->msgs; tr->nmsgs = g->nmsgs; k->mi = 0;
     tr->scenes = g->scenes; tr->nscenes = g->nframes;
     tr->status = g->status; tr->nstatus = g->nstatus; tr->st_i = -1;
     lk_session(tr, k->si);

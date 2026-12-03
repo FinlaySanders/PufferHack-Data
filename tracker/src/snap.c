@@ -804,6 +804,9 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         jv_set(a, b, "inv", res);
         HungerAt *Hg = ai >= 0 ? &hu[ai] : NULL;
         jv_set(a, b, "nutrition", Hg && Hg->ok ? jv_int(a, Hg->nutrition) : &JNULL);
+        Jv *nb = &JNULL;
+        if (Hg && Hg->ok && Hg->lo != Hg->hi) { nb = jv_arr(a); jv_push(a, nb, jv_int(a, Hg->lo)); jv_push(a, nb, jv_int(a, Hg->hi)); }
+        jv_set(a, b, "nutrition_bounds", nb);
         Jv *ea = jv_arr(a);
         for (int q = 0; Hg && Hg->ok && q < Hg->neat; q++) {
             Jv *e = jv_obj(a);

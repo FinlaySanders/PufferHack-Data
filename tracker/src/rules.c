@@ -515,8 +515,15 @@ H(h_eat_yummy) { /* eat.c fprefx "My, this is a yummy <fruit>!": the ledger's bi
     if (s && !s->letter) resolve_sel(tr, G(1), sc("eat-name"), 1);
 }
 
+/* eat.c doeat: food that is not a corpse says "You begin eating" a partly eaten one; a sitting with no first bite's words was
+   of a whole one (fprefx is silent on a food ration at 700 and over) */
+static void silent_whole(Tracker *tr, Sel *s, S what) {
+    if (s && !s->letter && what.p && !has(what, "corpse") && !has(what, "glob of ") && lk_unbitten(tr)) tr->whole_bite = tr->f;
+}
+
 H(h_finish_eating) {
     Sel *s = eat_sel(tr);
+    silent_whole(tr, s, G(1));
     int mi = lk_meal(tr, G(1), 1, s ? s->turn : NONE);
     if (s) { resolve_sel(tr, G(1), sc("eat-name"), 1); lk_meal_let(tr, mi, s->letter); }
 }
@@ -526,6 +533,7 @@ H(h_finish_eating) {
 static void stop_eating(Tracker *tr, S text) {
     Sel *s = eat_sel(tr);
     int eat = s != NULL;
+    if (startsc(text, "You stop eating ") && text.n > 17) silent_whole(tr, s, sub(text, 16, text.n - 1));
     /* the hunger ledger: the meal stops, named when the message names it (a floor meal has no selection: "You stop eating.") */
     int mi = lk_meal(tr, startsc(text, "You stop eating ") && text.n > 17 ? sub(text, 16, text.n - 1)
                      : eat && s->has_removed && s->removed ? s->removed->t : (S){0}, 0, eat ? s->turn : NONE);

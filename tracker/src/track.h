@@ -284,6 +284,7 @@ void rules_watch(Tracker *tr, S t, Msg *m);
 int lk_meal(Tracker *tr, S what, int done, int64_t t0);
 void lk_meal_let(Tracker *tr, int i, int let);
 void lk_bite(Tracker *tr, S what);
+int lk_unbitten(Tracker *tr);  /* an eat prompt's sitting has had no first bite's words yet */
 void lk_mealitem(Tracker *tr, S text, int let, int64_t pf);
 const char *cops_apply(Tracker *tr, S t);  /* a catalogue entry with an inventory effect: its id, or NULL */
 int armed(Tracker *tr, Sel *s, int n);

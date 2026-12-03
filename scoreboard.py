@@ -565,6 +565,10 @@ def score_engine(d, out):
             if rec.get('luck_bounds'):
                 lo, hi = rec['luck_bounds']
                 sc.add('Luck: bounds hold', True, lo <= own(t) - (own(b) - (rec.get('luck') or 0)) <= hi, f'{gid} t{T}', f'truth={own(t)} bounds={lo},{hi}')
+            nb = rec.get('nutrition_bounds')
+            sc.add('nutrition: unsettled' if nb else 'nutrition: settled', t.get('nutrition'), b.get('nutrition'), f'{gid} t{T}')
+            if nb and isinstance(t.get('nutrition'), int) and isinstance(b.get('nutrition'), int):
+                sc.add('nutrition: bounds hold', True, nb[0] <= t['nutrition'] - (b['nutrition'] - (rec.get('nutrition') or 0)) <= nb[1], f'{gid} t{T}', f"truth={t['nutrition']} bounds={nb[0]},{nb[1]}")
             sc.add('prayer: drawn' if rec.get('prayer_drawn') else 'prayer: counted', t.get('prayer'), b.get('prayer'), f'{gid} t{T}')
             if isinstance(t.get('align'), int) and isinstance(b.get('align'), int):
                 sc.add('alignment record (band)', piety(t['align']), piety(b['align']), f'{gid} t{T}')

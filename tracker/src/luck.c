@@ -22,6 +22,7 @@ typedef struct {
     int rot, ko, res, held;  /* the sitting's food was rotten; it knocked the hero out; the meal was resumed (2: its last bite);
                                 the frame stopped at a --More-- */
     int sev; /* angry: the least rn2(maxanger) the god's words need (pray.c angrygods) */
+    int nnut; int64_t nt, nlo[6], nhi[6];  /* drinknut: what a drink gave, NT the likeliest, NLO..NHI each outcome's span */
     int pet, attacked, hidden, hostile, far;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
                                             points, far: by a zap, a spell or a blast (the victim died as peaceful as it stood); growl: the
                                             hero's blow landed on it this turn; blow: the species had struck at the hero */
@@ -31,7 +32,7 @@ struct Luck {
     VEC(LObs) obs;
     int64_t s, sac_f;
     S sac;
-    int has_sac, offer, gem;  /* offer, gem: indices in obs, -1 none */
+    int has_sac, offer, gem, booze;  /* offer, gem, booze (the last drink of it): indices in obs, -1 none */
     int ranged;               /* a throw, fire, zap or cast was asked for or landed in this command: a kill after it was not melee */
     int mzap;                 /* a monster zapped a wand in this command (muse.c mzapmsg): the wand's work after it is the monster's */
     int zap;                  /* ... a zap or a cast: what it kills had no blow to turn hostile at first (zap.c bhitm, buzz wake it after) */
@@ -62,7 +63,7 @@ struct Luck {
 void lk_new(Tracker *tr) {
     struct Luck *L = aalloc(&tr->A, sizeof *L);
     memset(L, 0, sizeof *L);
-    L->offer = L->gem = -1;
+    L->offer = L->gem = L->booze = -1;
     L->exp_seen = NONE; L->exp_f = L->kill_f = -1;
     L->pray_t = L->regret_t = NONE;
     tr->luck = L;
@@ -204,6 +205,7 @@ static void bite(Tracker *tr, S what, int res) {
     meal_item(tr, o, what);
 }
 void lk_bite(Tracker *tr, S what) { bite(tr, what, 0); }
+int lk_unbitten(Tracker *tr) { return tr->luck->eat_prompt && !tr->luck->eat_on; }
 
 static int verb_in(S v, const char *a, const char *b) { return seqc(v, a) || (b && seqc(v, b)); }
 
@@ -267,6 +269,41 @@ static void offered(Tracker *tr, LObs *o) {
         if (c.p && c.n && has(c, "corpse") && !word(c, "lizard") && !word(c, "lichen")) o->cands[n++] = c;
     }
     if (o->ncands > 0) o->ncands = n;
+}
+
+/* potion.c peffects: what a drink gives the hunger count. Uncursed water rnd(10); booze 10 x (2 + bcsign), cursed when the hero
+   passes out; fruit juice (diluted: "reconstituted") 10 x (2 + bcsign), halved diluted, and see invisible, which says the
+   same, nothing. The potion's text, when the drink's item is known, settles type, blessing and dilution */
+static void drink_nut(Tracker *tr, S t) {
+    struct Luck *L = tr->luck;
+    LObs x = {0};
+    sel_text(tr, "drink", NULL, &x);
+    S w = x.what;
+    int known = w.p && w.n, bl = known && word(w, "blessed"), un = known && word(w, "uncursed"), cu = known && word(w, "cursed"),
+        juice = known && has(w, "fruit juice"), seeinv = known && has(w, "see invisible"), dil = known && has(w, "diluted");
+    int i = add(tr, "drinknut");
+    LObs *o = &L->obs.v[i];
+    if (startsc(t, "This tastes like water.")) { o->nt = 5; o->nlo[0] = 1; o->nhi[0] = 10; o->nnut = 1; return; }
+    if (startsc(t, "Ooph!")) {
+        L->booze = i;
+        if (bl || un) { o->nt = o->nlo[0] = o->nhi[0] = bl ? 30 : 20; o->nnut = 1; }
+        else if (cu) { o->nt = o->nlo[0] = o->nhi[0] = 10; o->nnut = 1; }
+        else { o->nt = 20; o->nlo[0] = o->nhi[0] = 20; o->nlo[1] = o->nhi[1] = 30; o->nnut = 2; }
+        return;
+    }
+    int rotten = startsc(t, "Yecch!"), d = has(t, "reconstituted") || dil, k = 0;
+    int64_t v[6] = {0};
+    if (!seeinv) {
+        if (rotten) { v[k++] = d ? 5 : 10; if (!d && !known) v[k++] = 5; }
+        else {
+            if (!bl) v[k++] = d ? 10 : 20;
+            if (!un) v[k++] = d ? 15 : 30;
+        }
+    }
+    if (!juice) v[k++] = 0;
+    o->nt = v[0];
+    for (int j = 0; j < k; j++) o->nlo[j] = o->nhi[j] = v[j];
+    o->nnut = k;
 }
 
 void lk_observe(Tracker *tr, S t) {
@@ -337,8 +374,16 @@ void lk_observe(Tracker *tr, S t) {
         int a = startsc(t, "There is ") ? 9 : 10, z = sfind(t, sc(" here; eat "), 0);
         L->eat_what = z > a ? sub(t, a, z) : (S){0};
     }
+    if (startsc(t, "This tastes like water.") || startsc(t, "Ooph!  This tastes like ") || (startsc(t, "This tastes like ") && endsc(t, " juice."))
+        || startsc(t, "Yecch!  This tastes rotten."))
+        drink_nut(tr, t);
+    if (startsc(t, "You pass out.") && L->booze >= 0 && L->obs.v[L->booze].f >= tr->f - 2) { /* potion.c: cursed booze, 10 */
+        LObs *o = &L->obs.v[L->booze];
+        o->nt = o->nlo[0] = o->nhi[0] = 10; o->nnut = 1;
+    }
     if (startsc(t, "You fail to cast the spell correctly")) lk_obs(tr, "castfail"); /* spell.c: half the power, the whole hunger */
-    if (has(t, "draining your energy") || startsc(t, "You feel drained")) lk_obs(tr, "endrain"); /* power lost, no spell cast */
+    if (has(t, "draining your energy") || startsc(t, "You feel drained") || startsc(t, "You feel your magical energy drain away"))
+        lk_obs(tr, "endrain"); /* power lost, no spell cast (trap.c drain_en) */
     if (startsc(t, "You resume the last bite")) bite(tr, (S){0}, 2);
     else if (startsc(t, "You resume your meal")) bite(tr, (S){0}, 1);
     /* eat.c doeat: a partly eaten item that is not the meal last stopped */
@@ -354,6 +399,11 @@ void lk_observe(Tracker *tr, S t) {
         TItem *it = L->eat_floor ? NULL : eat_item(tr);
         L->eat_rot = 1;
         lk_bite(tr, L->eat_floor ? L->eat_what : it ? it->t : (S){0});
+        if (!L->eat_floor && !it) { /* the prompt's answer is not shown: the items it offered */
+            LObs *o = &L->obs.v[L->obs.n - 1];
+            sel_text(tr, "eat", NULL, o);
+            o->has_what = 1; o->what = (S){0};
+        }
     }
     else if (startsc(t, "The world spins and ")) { /* ... and no bite at all; a pack meal's end is h_rotten_dark's */
         L->eat_ko = 1;
@@ -668,6 +718,12 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->ko) bs(b, ",\"ko\":1");
         if (o->res) { bs(b, ",\"res\":"); bi(b, o->res); }
         if (o->held) bs(b, ",\"held\":1");
+        if (o->nnut) {
+            NUM("nt", o->nt);
+            bs(b, ",\"nut\":[");
+            for (int k = 0; k < o->nnut; k++) { if (k) bs(b, ","); bs(b, "["); bin(b, o->nlo[k]); bs(b, ","); bin(b, o->nhi[k]); bs(b, "]"); }
+            bs(b, "]");
+        }
         if (o->prob) bs(b, ",\"prob\":1");
         if (o->enl) {
             NUM("band", o->band); NUM("more", o->more); NUM("good_stays", o->good_stays); NUM("bad_stays", o->bad_stays);

@@ -526,7 +526,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   wakeup, -5 and its worth), a humanoid that saw an attack unseen and turned hostile without a word, a pet gone wild
   and met again (its worth still a peaceful's).
 - **Nutrition** (u.uhunger) is counted as eat.c gethungry spends it: one a turn unless slow digestion; on odd turns one
-  more for regeneration not from an artifact and one for a load of Stressed or worse; on even turns one for the Hunger
+  more for regeneration not from an artifact or a polymorphed form (a lycanthrope's animal shape) and one for a load of
+  Stressed or worse; on even turns one for the Hunger
   property, one for conflict not from an artifact, and every 20 turns one each for a left ring, an amulet, a right ring
   and the Amulet (rings only when charged or uncharged by nature); every melee attack spends a turn's worth again
   (hack.c overexertion), a blow told in words of its own (uhitm.c: a bare-handed strike that staggers the monster) among
@@ -537,29 +538,46 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   bite): a sitting begins at its prompt on what is left of the item (rotten food halved, a rotten corpse quartered; a
   stale egg, "Ugh.  Rotten egg.", is eaten all the same: eat.c fprefx), its time rounddiv(eating time x left /
   nutrition), each bite left / time; a finished meal gives exactly time x bite, never the remainder; a stopped one the
-  bites its moves had time for, one a hero move from the prompt (a Fast hero's extra moves are a hidden draw: the count
-  is then the likeliest the status's range allows, and the meal's end makes its total exact); "You're having a hard time
+  bites its moves had time for, one a hero move from the prompt (a Fast hero's extra moves are a hidden draw, under a
+  load too, which takes its share of both the turn's move and the extra one: the count is then the likeliest the status's
+  range allows, and the meal's end makes its total exact); "You're having a hard time
   getting all of it down." is the bite that reached 1500; "You resume your meal." goes on with the same meal, another
   prompt on the item begins a new one on what is left; a meal whose item is named only at its end, or only when a later
   eat prompt's letters show which item is gone, gives its bites from its start, less what the status line had already
   raised the count by meanwhile; a race's lembas and cram modifiers. Where the prompt's answer is not on the screen, a
   meal's end picks its item: the one taken for it, and when that was a known piece or cannot have been it the hero's
   other pieces of that name, a whole one the pack holds, or whole bites of a partly eaten one no piece is known for; the
-  first whose total keeps the count in the status's range, by the time it took. A spell spends its hunger by the power
-  it dropped (spell.c), not a drop that lowers the maximum too (exper.c losexp, a drain). A prayer that fixes hunger
+  first whose total keeps the count in the status's range, by the time it took. Food that is not a corpse says "You
+  begin eating" a partly eaten one (eat.c doeat), so a sitting that ends with no first bite's words was of a whole one
+  (fprefx is silent on a food ration at 700 and over). "Blecch!  Rotten food!" names nothing: when the prompt's answer
+  is not known, the first bite is one of those the items the prompt offered would give (rotten food halved, a corpse
+  quartered; a meal left one bite long ends at once with no words: start_eating, done_eating(FALSE)), the one most of
+  them give taken and the others open, undone when the meal is named after all or knocks the hero out. A drink gives
+  what potion.c peffects says: uncursed water rnd(10) (a draw), booze 10 x (2 + bcsign) (cursed when the hero passes
+  out), fruit juice the same, halved diluted ("reconstituted"), and see invisible, which says the same words, nothing;
+  the item's text settles the type, blessing and dilution where it is known. A spell spends its hunger by the power
+  it dropped (spell.c), not a drop that lowers the maximum too (exper.c losexp, a drain, or trap.c drain_en, "You feel
+  your magical energy drain away"). A prayer that fixes hunger
   ("Your stomach feels content.", or Weak to Not hungry within a few turns of praying with no meal, named or not) sets
   900 as it ends, three turns after it began, and a prayer in the shimmering light spends nothing for those turns
   (pray.c dopray: u.uinvulnerable). A hero knocked out by rotten food, fainted or asleep (from the screen before the
   message that put them to sleep to the one that wakes them: timeout.c fall_asleep) spends a turn's first unit one turn
   in ten (gethungry: Unaware, a hidden draw): the likeliest count is taken. The other outcomes of these hidden draws (a
-  Fast hero's bites, an unaware hero's spends), and the totals of the other items a meal's end fits as well, are
-  followed as offsets from the one taken, several draws together while there is room, each dropped when a later row's
-  status range rules it out (an offset ends when the meal it is on finishes, which makes the count whole); a row the
-  outcome taken no longer fits is set by the offset most outcomes left give (the smallest of a tie), and a stopped
-  meal's piece by the bites all left agree on. The hunger status on the status line is the anchor: whenever the count
-  leaves the status's range (newuhs: Satiated above 1000, Not hungry 151..1000, Hungry 51..150, Weak 1..50, Fainting at
-  0 and below) it is pulled back to the edge it crossed, so it is exact at every change of status; while a meal can
-  still be under way the status shown may lag (eat.c newuhs holds it while eating), so only its lower edge holds then.
+  Fast hero's bites, an unaware hero's spends, the item a prompt's unechoed answer took, a drink's), and the totals of
+  the other items a meal's end fits as well, are followed as offsets from the one taken, the draws open at once together
+  as classes: the sum of those that only add (a span of offsets once classes are merged for room), and each stopped
+  meal's bites apart, since its meal's end (through every stop and resumption) makes the count whole again and takes
+  them out. A row's status range drops classes and cuts spans; the count follows the outcome taken while it holds, else
+  the class most outcomes are in, and a stopped meal's piece is set by the bites all classes agree on. `nutrition_bounds`
+  is the least and most the classes allow at each row, narrowed again backwards from every later row through what the
+  count may have moved by between the two (a status that set the count anew, a prayer, or no class left stops it), so a
+  later change of status settles the rows before it too; the count is kept within them. The hunger status on the status
+  line is the anchor: whenever the count leaves the status's range (newuhs: Satiated above 1000, Not hungry 151..1000,
+  Hungry 51..150, Weak 1..50, Fainting at 0 and below) it is pulled back to the edge it crossed, so it is exact at every
+  change of status; while a meal can still be under way the status shown may lag (eat.c newuhs holds it while eating), so
+  only its lower edge holds then, and a frame stopped at --More-- after the turn counter moved and before the turn's
+  gethungry (allmain.c moveloop: timeouts, sounds and the like come first) shows the status of the count before that
+  turn's spending.
   The same ledger exports per step what is left on each partly eaten item (`eaten`: base, letter, left), its pieces kept
   to the pack's partly eaten items row by row (a piece whose letter is gone goes to an item of its name that has none;
   else it waits with no letter while its letter holds a whole one of its name or it is the meal "You resume your meal."

@@ -31,6 +31,7 @@ replaced whole, except `stats`, which holds only the stats that changed (`null`:
 | `luck_bounds` | the ledger's two bounds on it while they differ, over the draws nothing showed (cannibalism's cost, a failed prayer too soon or too naughty, something heard to shatter, a throne's curse, a peaceful killed from afar, a gem or a corpse of unsure worth); null when they meet |
 | `moreluck_bounds` | the two values `moreluck` may have while a curse that named nothing may have cursed the luck item, until the item is shown again, or while a lone unnamed gray stone not taken for a luckstone is carried |
 | `nutrition` | u.uhunger as `ledger.c lg_hunger` counts it: NetHack's per-turn spending, meals, and the hunger status as the anchor |
+| `nutrition_bounds` | the ledger's least and most for it while they differ, over the draws nothing showed (a Fast hero's bites, an unaware hero's turns, the item an eat prompt's unechoed answer took, what a drink gave) and narrowed by every status line before and after; null when they meet |
 | `eaten` | the hero's partly eaten items by the same ledger, each `{base, let, left}`: what it is, its letter in the pack (absent when unknown) and the nutrition left on it (obj->oeaten) |
 | `unrec` | turns not covered by any recording so far (sessions missing between those kept) |
 | `ll` | the turn of the last full inventory listing |

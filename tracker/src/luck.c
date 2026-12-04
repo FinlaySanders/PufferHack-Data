@@ -25,6 +25,7 @@ typedef struct {
                                        a first bite's words said only of food not yet bitten (eat.c fprefx) */
     int sev; /* angry: the least rn2(maxanger) the god's words need (pray.c angrygods) */
     int nnut; int64_t nt, nlo[6], nhi[6];  /* drinknut: what a drink gave, NT the likeliest, NLO..NHI each outcome's span */
+    int minion;  /* kill: "<kind> of <god>", the hero's own god's minion (minion.c summon_minion, sent by the hero's angry god) */
     int tmiss, saved, late;  /* blow: 1 a missile that missed, 2 the first blow sure to anger after such; kill: the victim lifesaved (mon.c xkilled
                                 returns); bystander: told after the hero's next blow, so not of the last anger (the victim fleeing from it) */
     int pet, attacked, hidden, hostile, far, ray;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
@@ -401,6 +402,18 @@ static int pray_altar(Tracker *tr, S t) {
     return 0;
 }
 
+/* priest.c priestname: "<kind> of <god>" with the god the hero's own (role.c's pantheon, the alignment the status line shows) */
+static int own_god_minion(Tracker *tr, S who) {
+    const char *al = tr->stats.align;
+    int ai = !al ? 0 : !strcmp(al, "Lawful") ? 1 : !strcmp(al, "Neutral") ? 2 : !strcmp(al, "Chaotic") ? 3 : 0;
+    for (int g = 0; ai && tr->hero.role.p && g < LEN(GODS); g++) {
+        if (!seqc(tr->hero.role, GODS[g][0])) continue;
+        int n = (int) strlen(GODS[g][ai]);
+        return who.n > n + 4 && endsc(who, GODS[g][ai]) && !memcmp(who.p + who.n - n - 4, " of ", 4);
+    }
+    return 0;
+}
+
 void lk_observe(Tracker *tr, S t) {
     struct Luck *L = tr->luck;
     L->nmsg++;
@@ -662,6 +675,7 @@ void lk_observe(Tracker *tr, S t) {
         L->blow_m = L->nmsg; L->blow_f = tr->f;
         L->obs.v[i].has_what = 1; L->obs.v[i].what = what;
         L->obs.v[i].far = L->zap || L->blast;
+        L->obs.v[i].minion = own_god_minion(tr, who);
         L->obs.v[i].ray = L->zap && !L->blast && !L->imm;
         L->obs.v[i].hostile = struck;
         if (startsc(who, "poor ")) { /* mon.c xkilled names a tame victim so: the pets' view gives a named one's species */
@@ -879,6 +893,7 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->tmiss) { bs(b, ",\"tmiss\":"); bi(b, o->tmiss); }
         if (o->saved) bs(b, ",\"saved\":true");
         if (o->late) bs(b, ",\"late\":true");
+        if (o->minion) bs(b, ",\"minion\":true");
         if (o->moloch) bs(b, ",\"moloch\":true");
         if (o->same) bs(b, ",\"same\":true");
         if (!strcmp(o->k, "altar")) { bs(b, ",\"un\":"); bs(b, o->un ? "true" : "false"); }

@@ -278,8 +278,11 @@ def test_alignment_record_from_kills_growls_and_meals(tmp_path):
     r = records([(b'In what direction?', {'turn': 20}), (b'The pony neighs!  The dagger hits the pony.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 30}),
                  (b'The pony neighs!', {'turn': 40}), (b'You see here a newt corpse.', {'turn': 41})])
     assert r[20] == 9 and r[30] == 9 and r[41] == 9
-    r = records([(b'You feel guilty.', {'turn': 20}), (b'You feel guilty.', {'turn': 21}), (b'You see here a newt corpse.', {'turn': 30})])
+    monk = b'Hello Agent, welcome to NetHack!  You are a lawful male human Monk.'
+    r = records([(b'You feel guilty.', {'turn': 20}), (b'You feel guilty.', {'turn': 21}), (b'You see here a newt corpse.', {'turn': 30})], welcome=monk)
     assert r[21] == 8
+    r = records([(b'You feel guilty.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 30})])  # read.c: a confused scroll of punishment
+    assert r[30] == 10
     r = records([(b'Really attack the watchman? [yn] (n)', {'turn': 30}), (b'The watchman gets angry!', {'turn': 30}),
                  (b'The watch captain gets angry!', {'turn': 30}), (b'You see here a newt corpse.', {'turn': 31})])
     assert r[30] == 8
@@ -308,17 +311,17 @@ def test_alignment_record_from_kills_growls_and_meals(tmp_path):
     # a kill hidden behind --More--: the experience points rise (xl 2 = 20 points) with no kill message, the victim the monster
     # the hero's blow landed on last (a lawful's dwarf +4, the cap 10)
     r = records([(b'You feel guilty.', {'turn': 2}), (b'You feel guilty.', {'turn': 3}), (b'You feel guilty.', {'turn': 4}),
-                 (b'In what direction?', {'turn': 20}), (b'The dagger hits the dwarf.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 21, 'xl': 2}), (b'You see here a newt corpse.', {'turn': 22, 'xl': 2})])
+                 (b'In what direction?', {'turn': 20}), (b'The dagger hits the dwarf.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 21, 'xl': 2}), (b'You see here a newt corpse.', {'turn': 22, 'xl': 2})], welcome=monk)
     assert r[4] == 7 and r[21] == 10
     r = records([(b'You feel guilty.', {'turn': 2}), (b'You feel guilty.', {'turn': 3}), (b'You feel guilty.', {'turn': 4}),
-                 (b'In what direction?', {'turn': 20}), (b'The dagger hits the dwarf.', {'turn': 20}), (b'You feel more experienced.', {'turn': 21, 'xl': 2}), (b'You see here a newt corpse.', {'turn': 22, 'xl': 2})])
+                 (b'In what direction?', {'turn': 20}), (b'The dagger hits the dwarf.', {'turn': 20}), (b'You feel more experienced.', {'turn': 21, 'xl': 2}), (b'You see here a newt corpse.', {'turn': 22, 'xl': 2})], welcome=monk)
     assert r[22] == 7
     # a kill that life saving undid moves nothing (mon.c xkilled); a lawful's nameless answer to a vault guard and a shop robbed
     # are -1 each (vault.c, shk.c)
     r = records([(b'You feel guilty.', {'turn': 2}), (b'You feel guilty.', {'turn': 3}), (b'You feel guilty.', {'turn': 4}),
                  (b'You kill the dwarf!  But wait...', {'turn': 20}), (b"The dwarf's medallion begins to glow!", {'turn': 20}), (b'You see here a newt corpse.', {'turn': 21}),
                  (b'"Hello stranger, who are you?" -', {'turn': 30}), (b'"Hello stranger, who are you?" -', {'turn': 30}), (b'You see here a newt corpse.', {'turn': 31}),
-                 (b'You stole 8 zorkmids worth of merchandise.', {'turn': 40}), (b'You see here a newt corpse.', {'turn': 41})])
+                 (b'You stole 8 zorkmids worth of merchandise.', {'turn': 40}), (b'You see here a newt corpse.', {'turn': 41})], welcome=monk)
     assert r[21] == 7 and r[31] == 6 and r[41] == 5
 
 

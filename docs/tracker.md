@@ -672,14 +672,15 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   of steps, which hold every wrong band of an unsettled record (1,114); settled records have none. A pet killed is "You kill poor X!" (-15 and the pet's worth
   as a peaceful's, the pets' view naming a named one's species) or, when the kill message is hidden, "You hear the rumble
   of distant thunder" with the pet seen last, counted once; a pet gone wild and killed by its name is worth a peaceful's.
-  A Monk's "You feel guilty." (eat.c violated_vegetarian), a Knight's "You caitiff!", a Samurai's dishonour and a
+  A Monk's "You feel guilty." (eat.c violated_vegetarian; another hero's is read.c's confused punishment, at no cost), a Knight's "You caitiff!", a Samurai's dishonour and a
   lawful's "You feel like an evil coward for using a poisoned weapon." (uhitm.c) -1; a lawful hero's answer to a vault
   guard that is not the hero's name (vault.c, settled when the prompt shows no answer typed) -1; robbing a shop (but a
   Rogue), a Knight's "You feel like a common thief." and refusing to pay for damage (shk.c) -sgn(alignment). A kill
   that a life-saving amulet or a vampire's rising undid ("But wait...", "Maybe not...", mon.c xkilled) moves nothing. A
-  minion ("<kind> of <god>": an angel, an elemental, a demon) is made hostile after makemon.c set_malign gave it its
-  kind's worth (minion.c summon_minion), peaceful as peace_minded drew it: an angel of the hero's alignment when the
-  record was not negative, an elemental by a draw;
+  minion of the hero's own god ("<kind> of <god>": an angel, an elemental, a demon) that the god's anger sent ("Thou durst
+  call upon me?", pray.c angrygods) is made hostile after makemon.c set_malign gave it its kind's worth (minion.c
+  summon_minion), peaceful as peace_minded drew it: an angel when the record was not negative, an elemental by a draw
+  (other minions, priest.c mk_roamer's, get set_malign's own);
   attacking from an engraved Elbereth -5 (or less when the record is low); an alignment change resets it to 0. The
   god's answers to prayer (well-pleased, pleased, satisfied) and the enlightenment bands anchor it; an answer from a god
   not the hero's own (role.c's pantheon of the role, the alignment the status line shows; a Priest's is drawn, so never)

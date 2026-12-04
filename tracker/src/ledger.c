@@ -731,7 +731,8 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
     qsort(ev, m, sizeof *ev, cmp_ev);
     int64_t T = 300, tt = 1, rec = role && strstr("Cav Pri Tou Val Wiz", role) && strlen(role) == 3 ? 0 : 10, lo = rec, hi = rec, gifts = 0, pray_t = NONE, pray_T = NONE, prev_pray = NONE, pet_t = NONE, turn = 1, ct = 1;
     int anger = 0, crowned = 0, demigod = 0, has_pray = 0, pray_lk = 1, devout = 0, npeace = 0, worst = 3;
-    int alo = 0, ahi = 0, pray_drawn = 0, pray_alt = 0;  /* u.ugangr's bounds over failed prayers too soon or too naughty by a timeout drawn in secret; the prayer's altar (pray_align) */
+    int alo = 0, ahi = 0, pray_drawn = 0, pray_alt = 0, sent = 0;  /* u.ugangr's bounds over failed prayers too soon or too naughty by a timeout drawn
+                                                                       in secret; the prayer's altar (pray_align); minions the god's anger sent */
     int drawn = 0;  /* the timeout holds a draw nothing showed (rnz after a prayer or a gift, a wish's rn1) until the game says it ran out */
     int64_t hid_t = NONE;  /* the hero's last anger of a peaceful: a humanoid that saw it and was not seen turned hostile with no word */
     int quiet = 0;  /* ... and of a kind that says nothing when angered (a silent beast, not humanoid: mon.c setmangry), -1 none */
@@ -791,16 +792,17 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             if (jv_truth(jv_get(o, "saved"))) continue;  /* lifesaved: mon.c xkilled returns before the record moves */
             S name = kill_species(a, get_s(o, "what"));
             const MonDiff *d = name.p && name.n ? diff_of(name) : NULL;
-            int ko = !d && name.p ? sfind(name, sc(" of "), 0) : -1;
+            int ko = !d && name.p && sent > 0 && jv_truth(jv_get(o, "minion")) ? sfind(name, sc(" of "), 0) : -1;
             const MonClass *mc = ko > 0 ? mon(sub(name, 0, ko)) : NULL;
             if (mc && (mc->sym == 'A' || mc->sym == 'E' || mc->sym == '&') && (d = diff_of(sub(name, 0, ko)))) {
-                /* priest.c priestname: "<kind> of <god>" is a minion (an angel, an elemental, a demon), made hostile by minion.c
-                   summon_minion after makemon.c set_malign gave it its kind's worth, peaceful as peace_minded drew it then: an
-                   angel of the hero's alignment when the record was not negative, an elemental by a draw */
+                /* priest.c priestname: "<kind> of <god>" with the hero's own god, after its anger sent one ("Thou durst ...": pray.c
+                   angrygods summon_minion), is a minion made hostile by minion.c summon_minion after makemon.c set_malign gave it its
+                   kind's worth, peaceful as peace_minded drew it then: an angel when the record was not negative, an elemental by a draw */
                 int co = d->align != -128 && (d->align > 0) - (d->align < 0) == asgn;
                 int born = d->peaceful ? 1 : d->hostile || !co ? 0 : mc->sym == 'A' ? rec >= 0 : -1;
                 if (born >= 0) ADJ(malign_of(d, asgn, born));
                 else ADJ3(malign_of(d, asgn, 0), malign_of(d, asgn, 1), malign_of(d, asgn, 0));
+                sent--;
                 continue;
             }
             int pet = (int) jv_i(jv_get(o, "pet"), 0);  /* 1 "You kill poor X!" (mon.c xkilled: tame, -15), 2 a pet gone wild by its name */
@@ -948,10 +950,11 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             }
             pet_t = turn;
         }
-        else if (seqc(k, "monk_meat") || seqc(k, "caitiff") || seqc(k, "dishonor") || seqc(k, "coward")) ADJ(-1); /* eat.c violated_vegetarian "You feel guilty."; uhitm.c a lawful's poisoned weapon */
+        else if ((seqc(k, "monk_meat") && role && !strncmp(role, "Mon", 3)) || seqc(k, "caitiff") || seqc(k, "dishonor") || seqc(k, "coward")) ADJ(-1);
+            /* eat.c violated_vegetarian: a Monk's "You feel guilty." (read.c's confused punishment says it too, at no cost); uhitm.c a lawful's poisoned weapon */
         else if (seqc(k, "liar")) { if (asgn == 1) { if (jv_truth(jv_get(o, "prob"))) ADJ3(-1, -1, 0); else ADJ(-1); } }  /* vault.c: a lawful hero's false name */
         else if (seqc(k, "seduced")) { if (chaotic) ADJ(1); }  /* mhitu.c doseduce */
-        else if (seqc(k, "stole") || seqc(k, "thief")) { if (seqc(k, "thief") || !role || strcmp(role, "Rog")) ADJ(-asgn); }  /* shk.c: -sgn(alignment) */
+        else if (seqc(k, "stole") || seqc(k, "thief")) { if (seqc(k, "thief") || !role || strncmp(role, "Rog", 3)) ADJ(-asgn); }  /* shk.c: -sgn(alignment) */
         else if (seqc(k, "pet_lost")) { anger++; alo++; ahi++; ADJ(-15); } /* hack.c: "You feel guilty about losing your pet like this." */
         else if (seqc(k, "devotion")) devout = 1;
         else if (seqc(k, "hypocrite")) { /* mon.c setmangry: -5 above 5, else -rnd(5) */
@@ -996,6 +999,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                 if (sure) { alo += soon; ahi += soon; } else ahi++;
             }
             if (seqc(k, "angry")) T = SMITE; /* inferred (pray_end): the timeout stays, as for a hidden pray_ok */
+            if (seqc(k, "angry") && jv_i(jv_get(o, "sev"), 0) == 7) sent++;
             if (seqc(k, "angry") && has_pray && turn - pray_t <= 8 && lycn_pray.p) lycn = lycn_pray;  /* pray.c: only pleased fixes troubles */
             has_pray = 0; devout = 0; drawn = 1;
         }

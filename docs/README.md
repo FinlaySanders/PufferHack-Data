@@ -22,5 +22,5 @@ achievements, nor attribute exercise.
 The README's clip is `python tracker/demo.py PHDATA/groundtruth/g001681_1bc38af61e73a4e1 70599 70639 docs/demo.webp`:
 a held-out engine game in PufferLib's NetHack renderer (`demo_render` in `ocean/nethack/nethack.c`, drawn as its web shell
 draws it), the 40 turns of its last quarter with the most messages, chosen before any check ran. Each turn is checked as
-`scoreboard.py` checks the engine games, so the table's numbers are the chart's, live. On a human game the same command
-shows what the tracker holds, without the checks.
+`scoreboard.py` checks the engine games, and the chart underneath is the README's, over the turns checked so far. It needs
+an engine game: a human game has nothing to check against until its end.

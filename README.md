@@ -6,9 +6,8 @@ instead of guessing, so PufferHack can start a game from any moment of any recor
 
 ![demo](docs/demo.webp)
 
-A trained agent's game, one never used to write the tracker's rules, in PufferLib's NetHack renderer. Each turn the
-tracker's state is checked against the game's own, as the chart below is measured: per part, the share of exact values
-correct and of ranges holding the truth so far, the game's value beside each counter the screen hides, and any miss in red.
+A trained agent's game, one never used to write the tracker's rules, in PufferLib's NetHack renderer. Underneath is
+the chart below, live: each turn, the tracker's state is checked against the game's own.
 
 <!-- status: scoreboard.py --write -->
 On 140 engine games never used to write its rules, the tracker's exact values are 99.8% correct and its ranges hold the true value 99.3% of the time; on 515 human games, 99.6% of what it gives matches the end-of-game dump.

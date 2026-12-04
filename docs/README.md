@@ -20,5 +20,6 @@ maps, monsters, items on the floor and shops are left to the builder, which make
 achievements, nor attribute exercise.
 
 The README's clip is `python tracker/demo.py PHDATA/data/games/nao/AcEkim/1646846280 43428 43457 docs/demo.gif`: a human
-player's last turns on the Astral Plane, the screen beside what the tracker holds. Amber is a range or a doubt, grey what
-the hero never learned. On an engine game the clip also shows the game's true values.
+player's last turns on the Astral Plane. Beside the screen: the counters NetHack never shows, each property with where it
+comes from, the hero, equipment, inventory, knowledge and conduct. On an engine game the counters also show the game's
+true values.

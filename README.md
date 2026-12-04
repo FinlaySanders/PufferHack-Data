@@ -6,6 +6,9 @@ instead of guessing, so PufferHack can start a game from any moment of any recor
 
 ![demo](docs/demo.gif)
 
+A human player's last turns, the screen beside what the tracker holds: green is exact, amber a range or a doubt, grey
+what the hero never learned; a value lights up as it changes.
+
 <!-- status: scoreboard.py --write -->
 On 140 engine games never used to write its rules, the tracker's exact values are 99.8% correct and its ranges hold the true value 99.3% of the time; on 515 human games, 99.6% of what it gives matches the end-of-game dump.
 

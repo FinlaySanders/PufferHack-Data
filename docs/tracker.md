@@ -622,7 +622,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   moveloop: 12 / its movement turns) is the gap. A change shown at a frame stopped at --More-- after the turn counter
   moved (moveloop's turn end: a polymorph, a lycanthrope's change) holds from that turn alone, and one shown on a later
   frame still before the turn's gethungry has the turn recounted, the count without it kept open (the monsters' moves,
-  whose messages such frames show too, follow the turn's gethungry). Meals give it back bite by bite with eat.c's own arithmetic (doeat, start_eating,
+  whose messages such frames show too, follow the turn's gethungry). Meals give it back bite by bite with eat.c's own
+  arithmetic (doeat, start_eating,
   bite): a sitting begins at its prompt on what is left of the item (rotten food halved, a rotten corpse quartered; a
   stale egg, "Ugh.  Rotten egg.", is eaten all the same: eat.c fprefx; an orc's whole lembas wafer is cut to 599:
   obj_nutrition), its time rounddiv(eating time x left / nutrition), each bite left / time; a finished meal gives
@@ -634,14 +635,17 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   have lasted shows the prompt's turn lagged, since allmain.c moveloop sets no time_botl while running, and opens its
   bites down to the turns since the first bite's screen); a meal the status line shows further on
   than its bites took the bites it needs (a Fast hero's); "You're having a hard time getting all of it down." is the bite
-  that reached 1500 (with no first bite's words before it, a whole food ration's); "You resume your meal." goes on with
+  that reached 1500 (with no first bite's words before it, a whole food ration's; one the count had not reached leaves
+  it at 1500 to a bite less one past, eat.c lesshungry); "You resume your meal." goes on with
   the same meal, another prompt on the item begins a new one on what is left; a meal whose item is named only at its
   end, or only when a later eat prompt's letters show which item is gone, gives its bites from its start, less what the
-  status line had already raised the count by meanwhile (from its prompt's screen on, and until its end, while it has
-  no name or its item is a guess, the status floors the count but not the draws open, which hold none of its bites or
-  another item's); a race's lembas and cram modifiers.
+  status line had already raised the count by meanwhile (from its prompt's screen on; a named meal's raises are given
+  back at its end, whose bites they were; while it is under way, and to its end when it has no name or its item is a
+  guess, the status floors the count but not the draws open, which hold none of its bites or another item's); a race's
+  lembas and cram modifiers.
   Where the prompt's answer
-  is not on the screen (or the end on the first bite's screen marks its letter a guess), a meal's end picks its item: the one taken for it, and when that was a known piece or cannot
+  is not on the screen (or the end on the first bite's screen marks its letter a guess), a meal's end picks its item:
+  the one taken for it, and when that was a known piece or cannot
   have been it the hero's other pieces of that name, a whole one the pack holds, or whole bites of a partly eaten one no
   piece is known for; the first whose total keeps the count in the status's range, by the time it took (a Fast hero's
   keeps the one taken while it can be). Every other item it can have been stays open: the hero's other pieces of that
@@ -652,7 +656,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   first bite's words was of a whole one (fprefx is silent on a food ration at 700 and over). "Blecch!  Rotten food!"
   names nothing: when the prompt's answer is not known, the first bite is one of those the items the prompt offered
   would give (not a lichen, lizard or Rider corpse, a fortune cookie, or a lembas wafer or cram ration known not cursed:
-  eat.c nonrotting_corpse, nonrotting_food; rotten food halved, a corpse quartered; a meal left one bite long ends at once with no words:
+  eat.c nonrotting_corpse, nonrotting_food; rotten food halved, a corpse quartered; a meal left one bite long ends at
+  once with no words:
   start_eating, done_eating(FALSE)), the one most of them give taken and the others open, undone when the meal is named
   after all or knocks the hero out. "You resume your meal." (more than the last bite left: usedtime + 1 < reqtime) or
   "the last bite of" rules out the stopped meal's bites that contradict it, counting every stop of the meal since (a
@@ -661,8 +666,11 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   uncursed water rnd(10) (a draw), booze 10 x (2 + bcsign) (cursed when the hero passes out), fruit juice the same,
   halved diluted ("reconstituted"), and see invisible, which says the same words, nothing; the item's text settles the
   type, blessing and dilution where it is known. A tin gives what "You consume <how> <monster>." names (eat.c
-  consume_tin's tintxts; a rotten one nothing, the hero vomits instead). A spell spends its hunger by the power it dropped (spell.c), not a drop
-  that lowers the maximum too (exper.c losexp, a drain, or trap.c drain_en, "You feel your magical energy drain away").
+  consume_tin's tintxts; a rotten one nothing, the hero vomits instead), the status on its screen maybe the one
+  before it (consume_tin's messages come before its lesshungry). A spell spends its hunger by the power it
+  dropped (spell.c), not a drop that lowers the maximum too (exper.c losexp, a drain, or trap.c drain_en, "You feel your
+  magical energy drain away"), and each "You fail to cast the spell correctly." a first-level spell's at the least
+  (spelleffects spends the whole hunger before the failure, which drops half the power).
   A prayer that fixes hunger ("Your stomach feels content.", or Weak to Not hungry within a few turns of praying with no
   meal, named or not) sets 900 as it ends, three turns after it began, and a prayer in the shimmering light spends
   nothing for those turns (pray.c dopray: u.uinvulnerable), nor one the god is pleased with that a blind hero prayed

@@ -1081,7 +1081,7 @@ typedef struct { S base; int let, credited, vic, corpse, id, agd, unk, idg, bts;
    on add to the credit taken; unk: what was left when found is not known; idg: which item it is was a guess; bts: its bites are open */
 /* the sitting under way or last ended, by the frame of the prompt that began it: the piece before it began, as it began
    and now; on: bites still to come; named: the piece is known; ended: its end message was seen */
-typedef struct { int64_t pf, t0, tb, clup, prov, asl[16], ash[16], atop[16]; int on, named, ended, had, bites, gain, rot, res, partial, guess, let, whole, pe, moved, nalt, nasp, i0, prov_id; Piece pre, p0, p; Meal alt[16]; uint8_t awk[16]; } Sitting;  /* prov: what an unnamed rotten bite was taken to give, its draw PROV_ID */
+typedef struct { int64_t pf, t0, tb, clup, mup, prov, asl[16], ash[16], atop[16]; int on, named, ended, had, bites, gain, rot, res, partial, guess, let, whole, pe, moved, nalt, nasp, i0, prov_id; Piece pre, p0, p; Meal alt[16]; uint8_t awk[16]; } Sitting;  /* prov: what an unnamed rotten bite was taken to give, its draw PROV_ID */
 enum { NPART = 24, NSALT = 16 };
 /* what a hidden draw left open (a Fast hero's bites, an unaware hero's turns, the other items a meal fits as well): the
    counts its outcomes give, as offsets from the one taken. The outcomes of the draws open at once are followed together
@@ -1586,6 +1586,7 @@ static void sit_fit(Hunger *H, int64_t span, int done, int64_t lo, int64_t hi) {
    moves leave it open */
 static void sit_end(Hunger *H, int done, int ko, int64_t span, int let, int64_t lo, int64_t hi) {
     Sitting *s = &H->sit;
+    H->h -= s->mup; s->mup = 0; /* the status's raises while it was under way were bites its end gives */
     if (!ko && !s->res) sit_fit(H, span, done, lo, hi);
     Piece q = s->p0;
     int g = 0;
@@ -1843,9 +1844,10 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         int64_t pwmax = st0 ? jv_i(jv_get(st0, "pwmax"), NONE) : NONE;
         if (pwmax != NONE && pwmax_prev != NONE && pwmax < pwmax_prev) drained = 1; /* a cast never lowers the maximum (exper.c losexp does) */
         if (pwmax != NONE) pwmax_prev = pwmax;
-        if (pw != NONE && pw_prev != NONE && pw_prev - pw >= 2 && !drained) {
+        if (pw != NONE && pw_prev != NONE && (pw_prev - pw >= 2 || failed) && !drained) {
             int64_t drop = pw_prev - pw, energy = failed ? drop * 2 : drop;
             energy = ((energy + 2) / 5) * 5;             /* 5 a spell level, give or take a turn's regeneration */
+            if (energy < 5 * failed) energy = 5 * failed; /* each "You fail to cast the spell correctly." spent a spell's whole hunger */
             if (energy >= 5) H.h -= cast_hunger(energy, role, int_prev, H.h);
         }
         if (pw != NONE) pw_prev = pw;
@@ -1877,11 +1879,15 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             if (seqc(k, "castfail") || seqc(k, "endrain")) continue;
             if (seqc(k, "hardtime")) { /* eat.c lesshungry: the bite that reached 1500 */
                 while (H.h < 1500 && sit_bite(&H)) ;
-                if (H.h < 1500) H.h = 1500, H.un.on = 0, reset = 1;
+                if (H.h < 1500) {
+                    int64_t b0 = 0, b1 = sit->named && sit->p.m.nmod < 0 ? -sit->p.m.nmod - 1 : 0; /* reached by that bite: 1500 to a bite less one past it */
+                    H.h = 1500, H.un.on = 0, reset = 1, sit->mup = 0;
+                    un_sum(&H, 1, &b0, &b1, NULL);
+                }
                 continue;
             }
             if (seqc(k, "stomach")) { /* "Your stomach feels content.": the prayer fixed hunger as it ended, three turns after it began */
-                H.h = 900; stomach = T; H.un.on = 0; reset = 1;
+                H.h = 900; stomach = T; H.un.on = 0; reset = 1; sit->mup = 0;
                 for (int64_t m = prayed != NONE && T - prayed <= 6 ? prayed + 4 : T + 1; m <= T; m++) H.h = spend_turn(H.h, m, &sp);
                 continue;
             }
@@ -1933,7 +1939,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             }
             if (seqc(k, "meal") && what.p && (tin_kind(what) >= 0 || has_sub(what, "spinach"))) { /* a tin's contents, at once */
                 int req;
-                H.h += meal_value(a, what, race, &req); last_meal = T;
+                H.h += meal_value(a, what, race, &req); last_meal = end_t = T; /* the status shown may still be the one before it */
                 continue;
             }
             if (pf == NONE || sit->pf != pf) { /* another sitting */
@@ -1989,16 +1995,17 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
            the prayer fixed hunger and its message was not seen (an agent's ESC at --More-- drops it) */
         if (was.p && (seqc(was, "Weak") || seqc(was, "Fainting") || seqc(was, "Fainted")) && (!word.p || !word.n || seqc(word, "Satiated"))
             && prayed != NONE && T - prayed <= 6 && (stomach == NONE || stomach < prayed) && (last_meal == NONE || last_meal < prayed))
-            H.h = 900, H.un.on = 0, reset = 1;
+            H.h = 900, H.un.on = 0, reset = 1, sit->mup = 0;
         while (H.h < lo && sit->on && sit->named && !sit->ended && sit_bite(&H)) ; /* a meal under way ran ahead of the moves counted (a Fast hero's) */
         int64_t h0 = H.h;
-        if ((sit->pf != NONE && !sit->ended && (sit->on || !sit->named || T - sit->t0 <= sit->p.m.req + 1)) || T == end_t)
+        int mid = sit->pf != NONE && !sit->ended && (sit->on || !sit->named || T - sit->t0 <= sit->p.m.req + 1);
+        if (mid || T == end_t)
             hi = INT64_MAX; /* mid-meal and on the turn it ends the status shown may lag: eat.c newuhs holds it while eating */
         if (H.h < lo) H.h = lo;
         if (H.h > hi) H.h = hi;
-        int unnamed = sit->pf != NONE && !sit->ended && (!sit->named || sit->guess || !sit->let); /* the meal's bites are not in the count yet,
+        int unnamed = mid || (sit->pf != NONE && !sit->ended && (sit->guess || !sit->let)); /* the meal's bites are not all in the count yet,
                                                                                    or are another item's for all the screen says */
-        if (unnamed && !sit->named && H.h > h0 && !H.un.on) sit->clup += H.h - h0;
+        if (unnamed && H.h > h0 && !H.un.on) { if (sit->named) sit->mup += H.h - h0; else sit->clup += H.h - h0; } /* its end gives them */
         if (i < n) up[i] = H.h > h0 ? H.h - h0 : 0, rowT[i] = T, uon[i] = H.un.on; /* with draws open the raise is theirs */
         Unsure *u = &H.un;
         int64_t flo = H.h, fhi = H.h;

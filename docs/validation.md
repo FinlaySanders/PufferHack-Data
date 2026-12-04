@@ -59,12 +59,12 @@ By part, as the README's chart draws it:
 | spells and skills | 100.0 | 0.0 | 0.0 | 99.9 | – | – |
 | Luck | 96.7 | 3.2 | 0.0 | 99.9 | 100.0 | 99.0 |
 | alignment | 77.0 | 22.9 | 0.0 | 99.9 | 99.3 | 99.8 |
-| prayer timeout | 6.8 | 93.1 | 0.0 | 100.0 | no range yet | – |
+| prayer timeout | 6.8 | 93.1 | 0.0 | 100.0 | 100.0 | – |
 | nutrition | 77.8 | 22.1 | 0.0 | 99.6 | 98.6 | – |
 | conduct | 97.9 | 2.0 | 0.0 | 99.7 | 99.9 | 99.3 |
 | pets | 100.0 | 0.0 | 0.0 | 99.4 | – | – |
 
-Every field, engine games held out from rule writing (140), tracker d69928d:
+Every field, engine games held out from rule writing (140), tracker 9267659:
 
 | field | compared | right | no value | wrong |
 |---|---|---|---|---|
@@ -168,6 +168,7 @@ Every field, engine games held out from rule writing (140), tracker d69928d:
 | nutrition: unsettled | 1,674 | 80.8% | 0.0% | 19.2% |
 | pets | 7,554 | 99.5% | 0.0% | 0.5% |
 | prayer | 7,554 | 70.6% | 0.0% | 29.4% |
+| prayer: bounds hold | 6,758 | 100.0% | 0.0% | 0.0% |
 | prayer: counted | 514 | 100.0% | 0.0% | 0.0% |
 | prayer: drawn | 7,040 | 68.5% | 0.0% | 31.5% |
 | progress flag | 4 | 0.0% | 0.0% | 100.0% |

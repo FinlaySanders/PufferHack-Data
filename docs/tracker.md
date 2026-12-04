@@ -735,7 +735,12 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   eat.c nonrotting_corpse, nonrotting_food; rotten food halved, a corpse quartered; a meal left one bite long ends at
   once with no words:
   start_eating, done_eating(FALSE)), the one most of them give taken and the others open, undone when the meal is named
-  after all or knocks the hero out. "You resume your meal." (more than the last bite left: usedtime + 1 < reqtime) or
+  after all or knocks the hero out. A knock-out on an unnamed item halves what is left of food that is not a corpse all
+  the same (eat.c doeat: consume_oeaten after rottenfood): a partly eaten candidate is halved when it was the only one,
+  else both remainders stay candidates until a meal's time picks one; the item becomes the one "You resume your meal."
+  goes on with (context.victual.piece, its meal begun anew), one of the knock-out's candidates whose halved meal "the
+  last bite" (one bite) or its absence allows, the others open. "You resume your meal." (more than the last bite left:
+  usedtime + 1 < reqtime) or
   "the last bite of" rules out the stopped meal's bites that contradict it, counting every stop of the meal since (a
   later stop's bites open from the fewest the earlier ones may have left); with nothing open, the bites it implies the
   stop had, or took back, are open against the meal being another item. A drink gives what potion.c peffects says:

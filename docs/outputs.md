@@ -149,8 +149,9 @@ know whose look's types weigh differently: o_init.c shuffles looks, not weights)
 listed in full) and the unsure row; `enc` into `settled`, `polymorphed form` (the status line shows `HD:`: hack.c
 weight_cap by the form, and no start is polymorphed) and `unsure or drawn weights` (the weights' bounds reach another
 level of hack.c calc_capacity).
-`bag stack` rows pair each true container stack with a tracked one of its type (then one of no known type, by class),
-the same count and blessed/cursed first; a BUC the hero does not know (`null`) fits any. A stack in a container the
+`bag stack` rows pair each true container stack with a tracked one of its type (a corpse, egg or tin by its name), then
+of the same name (the player's fruit), then of no known type by class, the same count and blessed/cursed first; a BUC
+the hero does not know (`null`) fits any. A stack in a container the
 tracker never listed, or listed only in part (`in_partial`), goes to `bag stack (partial list)`: mkobj.c mkbox_cnts
 drew what a found container holds, and nothing shows it until it is opened.
 `props.ends` maps a timed condition to the turn the recording shows it ending: the first later status line of the

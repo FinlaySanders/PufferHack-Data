@@ -205,6 +205,15 @@ def item_fields(sc, gid, l, truth_text, it):
     sc.add(f"{w('worn/wielded')}: worn/wielded", worn_slots(tp.get('worn')), worn_slots(it.get('worn')), gid, note)
 
 
+def bag_kind(name, otyp):
+    """an object's type, or that of a corpse, egg or tin whose name gives its contents (objnam.c xname, tin_details)"""
+    if otyp is None and name:
+        for t, ok in (('corpse', name.endswith(' corpse')), ('egg', name.endswith(' egg')), ('tin', name.startswith('tin of '))):
+            if ok:
+                return OBJ_BY[t]['nle_otyp']
+    return otyp
+
+
 def bag_fields(sc, gid, conts, inv):
     """the dump's container stacks against the tracker's lists; a stack the tracker found in a list it knows to be partial
     (in_partial), or missing while any carried container's list is partial or was never listed, is counted apart"""
@@ -221,33 +230,32 @@ def bag_fields(sc, gid, conts, inv):
             stack.append(x)
             if it.get('in_partial'):
                 partial.add(id(x))
-    left = collections.defaultdict(list)
-    for x in mine:
-        left[x.get('otyp')].append(x)
-    # within a type (then among the stacks of no known type, by class), the tracked stack with the same count and
-    # blessed/cursed first; one whose BUC the hero does not know (null: the dump discloses it) fits any
+    # within a type (a corpse, egg or tin by its name: objnam.c names the contents), then by the same name (the player's
+    # fruit), then among the stacks of no known type by class: the tracked stack with the same count and blessed/cursed
+    # first; one whose BUC the hero does not know (null: the dump discloses it) fits any
+    kind = {id(x): bag_kind(x.get('base'), x.get('otyp')) for x in mine}
+    tk = [bag_kind(td.get('singular'), td.get('nle')) for _, td, _ in truth]
     q = lambda v: v.get('q') or 1
     fits = (lambda y, n, b: q(y) == n and y.get('buc') == b, lambda y, n, b: q(y) == n and y.get('buc') in (None, b),
             lambda y, n, b: y.get('buc') in (None, b), lambda y, n, b: True)
-    pair = {}
-    for typed in (True, False):
+    stages = (lambda i, y: tk[i] is not None and kind[id(y)] == tk[i], lambda i, y: y.get('base') == truth[i][1].get('singular'),
+              lambda i, y: kind[id(y)] is None and (y.get('cls') == truth[i][1].get('cls') or None in (y.get('cls'), truth[i][1].get('cls'))))
+    pair, left = {}, list(mine)
+    for s in stages:
         for f in fits:
             for i, (tp, td, t) in enumerate(truth):
-                o = td.get('nle')
-                L = (left.get(o) if o is not None else None) if typed else left.get(None)
-                if i in pair or not L:
-                    continue
-                y = next((y for y in L if (typed or y.get('cls') == td.get('cls')) and f(y, tp.get('quan') or 1, dump_buc(tp, t))), None)
+                y = None if i in pair else next((y for y in left if s(i, y) and f(y, tp.get('quan') or 1, dump_buc(tp, t))), None)
                 if y is not None:
-                    L.remove(y)
+                    left.remove(y)
                     pair[i] = y
     for i, (tp, td, t) in enumerate(truth):
-        o, x = td.get('nle'), pair.get(i)
+        x = pair.get(i)
         w = 'bag stack (partial list)' if (id(x) in partial if x is not None else gaps) else 'bag stack'
         sc.add(f'{w}: present', True, True if x is not None else False, gid, t)
         if x is None:
             continue
-        sc.add(f'{w}: type', o, x.get('otyp'), gid, t)
+        o = tk[i] if tk[i] is not None or x.get('base') != td.get('singular') else kind[id(x)]
+        sc.add(f'{w}: type', o, kind[id(x)], gid, t)
         sc.add(f'{w}: quantity', tp.get('quan') or 1, x.get('q') or 1, gid, t)
         sc.add(f'{w}: blessed/cursed', dump_buc(tp, t), x.get('buc'), gid, t)
 

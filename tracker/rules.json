@@ -1478,6 +1478,68 @@
    "piety_P_17_1"
   ]
  ],
+ "piety_gods": {
+  "Archeologist": [
+   "Quetzalcoatl",
+   "Camaxtli",
+   "Huhetotl"
+  ],
+  "Barbarian": [
+   "Mitra",
+   "Crom",
+   "Set"
+  ],
+  "Caveman": [
+   "Anu",
+   "Ishtar",
+   "Anshar"
+  ],
+  "Healer": [
+   "Athena",
+   "Hermes",
+   "Poseidon"
+  ],
+  "Knight": [
+   "Lugh",
+   "Brigit",
+   "Manannan Mac Lir"
+  ],
+  "Monk": [
+   "Shan Lai Ching",
+   "Chih Sung-tzu",
+   "Huan Ti"
+  ],
+  "Ranger": [
+   "Mercury",
+   "Venus",
+   "Mars"
+  ],
+  "Rogue": [
+   "Issek",
+   "Mog",
+   "Kos"
+  ],
+  "Samurai": [
+   "Amaterasu Omikami",
+   "Raijin",
+   "Susanowo"
+  ],
+  "Tourist": [
+   "Blind Io",
+   "The Lady",
+   "Offler"
+  ],
+  "Valkyrie": [
+   "Tyr",
+   "Odin",
+   "Loki"
+  ],
+  "Wizard": [
+   "Ptah",
+   "Thoth",
+   "Anhur"
+  ]
+ },
  "role_names": {
   "Archeologist": "Archeologist",
   "Barbarian": "Barbarian",

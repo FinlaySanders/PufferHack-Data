@@ -420,6 +420,8 @@ def luck_tab():
     out += ['};', 'static const LKind PIETY_P[] = {']
     out += ['    {%s, &RX_%s, 0, NULL},' % (cstr(k), pat) for k, pat in RULES['piety_kinds']]
     out.append('};')
+    out.append('static const char *const GODS[][4] = {%s};  /* role.c: each role\'s lawful, neutral and chaotic gods */' % ', '.join(
+        '{%s}' % ', '.join(map(cstr, [r] + g)) for r, g in RULES['piety_gods'].items()))
     open(os.path.join(OUT, 'luck_tab.h'), 'w').write('\n'.join(out) + '\n')
 
 

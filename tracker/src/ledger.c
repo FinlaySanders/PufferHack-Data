@@ -892,9 +892,12 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
         }
         else if (seqc(k, "defect")) ADJ(-99);                          /* on another god's */
         else if (seqc(k, "moloch")) CLAMP(-INT32_MAX, -99);            /* on Moloch's */
-        else if (seqc(k, "god_well")) CLAMP(14, INT32_MAX);            /* "well-pleased": DEVOUT or more */
-        else if (seqc(k, "god_pleased")) CLAMP(4, 13);                 /* "pleased": STRIDENT .. FERVENT */
-        else if (seqc(k, "god_sat")) CLAMP(0, 3);                      /* "satisfied": 0 .. 3 */
+        else if (seqc(k, "god_well") || seqc(k, "god_pleased") || seqc(k, "god_sat")) {
+            if (seqc(k, "god_well")) CLAMP(14, INT32_MAX);             /* "well-pleased": DEVOUT or more */
+            else if (seqc(k, "god_pleased")) CLAMP(4, 13);             /* "pleased": STRIDENT .. FERVENT */
+            else CLAMP(0, 3);                                          /* "satisfied": 0 .. 3 */
+            if (jv_truth(jv_get(o, "other"))) ADJ(-1);                /* pray.c pleased: another's god, on its altar */
+        }
         else if (seqc(k, "enl")) {
             if (jv_truth(jv_get(o, "final"))) continue;
             if (jv_truth(jv_get(o, "crowned"))) crowned = 1;

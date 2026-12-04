@@ -55,3 +55,4 @@ static const LKind PIETY_P[] = {
     {"moloch", &RX_piety_P_16_1, 0, NULL},
     {"coward", &RX_piety_P_17_1, 0, NULL},
 };
+static const char *const GODS[][4] = {{"Archeologist", "Quetzalcoatl", "Camaxtli", "Huhetotl"}, {"Barbarian", "Mitra", "Crom", "Set"}, {"Caveman", "Anu", "Ishtar", "Anshar"}, {"Healer", "Athena", "Hermes", "Poseidon"}, {"Knight", "Lugh", "Brigit", "Manannan Mac Lir"}, {"Monk", "Shan Lai Ching", "Chih Sung-tzu", "Huan Ti"}, {"Ranger", "Mercury", "Venus", "Mars"}, {"Rogue", "Issek", "Mog", "Kos"}, {"Samurai", "Amaterasu Omikami", "Raijin", "Susanowo"}, {"Tourist", "Blind Io", "The Lady", "Offler"}, {"Valkyrie", "Tyr", "Odin", "Loki"}, {"Wizard", "Ptah", "Thoth", "Anhur"}};  /* role.c: each role's lawful, neutral and chaotic gods */

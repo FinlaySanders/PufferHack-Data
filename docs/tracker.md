@@ -537,7 +537,9 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   A Monk's "You feel guilty." (eat.c violated_vegetarian), a Knight's "You caitiff!", a Samurai's dishonour and a
   lawful's "You feel like an evil coward for using a poisoned weapon." (uhitm.c) -1;
   attacking from an engraved Elbereth -5 (or less when the record is low); an alignment change resets it to 0. The
-  god's answers to prayer (well-pleased, pleased, satisfied) and the enlightenment bands anchor it. A step's state holds
+  god's answers to prayer (well-pleased, pleased, satisfied) and the enlightenment bands anchor it; an answer from a god
+  not the hero's own (role.c's pantheon of the role, the alignment the status line shows; a Priest's is drawn, so never)
+  was a prayer on that god's altar, pleased at -1 (pray.c pleased). A step's state holds
   the events of its own turn (the kill message and the status line's new T arrive on one frame; the engine's dump at that
   key has the kill: 44,083 of 45,228 record moves in the held-out replays sit on the message's turn). A kill whose message
   the agents' ESC at --More-- hid (a Ranger's volleys: 23% of their kills) shows as the status line's experience points

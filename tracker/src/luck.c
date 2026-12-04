@@ -16,8 +16,9 @@ typedef struct {
     int64_t band, more, good_stays, bad_stays, pray, anger, crowned, page, npages;
     int meal, done, let, partial; int64_t t0;  /* meal: a meal observation, done 1 finished 0 stopped, t0 the turn it began (NONE
                                                    unknown); let the item's letter ('@' the floor, 0 unknown); partial: partly eaten */
-    int moloch, un, same;  /* altar_blood: said after "You'll regret", so on Moloch's altar; altar: described as unaligned;
-                              amulet_offer: the altar under the hero is of the alignment the status line shows */
+    int moloch, un, same, other;  /* altar_blood: said after "You'll regret", so on Moloch's altar; altar: described as unaligned;
+                              amulet_offer: the altar under the hero is of the alignment the status line shows; god_*: the
+                              god pleased is not the hero's own */
     int64_t pf;              /* the frame of the prompt that began the sitting */
     int rot, ko, res, held, guess;  /* the sitting's food was rotten; it knocked the hero out; the meal was resumed (2: its last bite);
                                        the frame stopped at a --More--; the letter is a guess among items alike */
@@ -667,6 +668,15 @@ void pi_observe(Tracker *tr, S t) {
         int k_ = add(tr, PIETY_P[i].k);
         LObs *o = &L->obs.v[k_];
         if (!strcmp(o->k, "new_dir") && has(t, "sudden")) o->sudden = 1;
+        else if (!strcmp(o->k, "god_well") || !strcmp(o->k, "god_pleased") || !strcmp(o->k, "god_sat")) {
+            /* pray.c pleased: a god not the hero's own (prayed to on another's altar) is pleased all the same, at -1 */
+            const char *al = tr->stats.align;
+            int ai = !al ? 0 : !strcmp(al, "Lawful") ? 1 : !strcmp(al, "Neutral") ? 2 : !strcmp(al, "Chaotic") ? 3 : 0;
+            int is = sfind(t, sc(" is "), 0);
+            S god = startsc(t, "You feel that ") && is > 14 ? sub(t, 14, is) : (S){0};
+            for (int g = 0; ai && god.n && tr->hero.role.p && g < LEN(GODS); g++)
+                if (seqc(tr->hero.role, GODS[g][0]) && !seqc(god, GODS[g][ai])) o->other = 1;
+        }
         else if (!strcmp(o->k, "bad_idea") && has(t, "probably")) o->prob = 1;  /* a guardian, or the leader once the quest is done */
     }
     for (int pos = 0; pos <= t.n && rx_search(&RX_piety_GENO, t, pos, &c); pos = c.v[1] > c.v[0] ? c.v[1] : c.v[1] + 1) {
@@ -751,6 +761,7 @@ void lk_json(Tracker *tr, Buf *b) {
         }
         if (o->how) STR("how", sc(o->how));
         if (o->sudden) bs(b, ",\"sudden\":1");
+        if (o->other) bs(b, ",\"other\":1");
         if (o->sev) { bs(b, ",\"sev\":"); bi(b, o->sev); }
         if (o->meal) { bs(b, ",\"done\":"); bi(b, o->done); NUM("t0", o->t0); }
         else if (!strcmp(o->k, "bite")) NUM("t0", o->t0);

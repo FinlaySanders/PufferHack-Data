@@ -40,6 +40,8 @@ replaced whole, except `stats`, which holds only the stats that changed (`null`:
 | `ll` | the turn of the last full inventory listing |
 | `record`, `record_bounds`, `prayer`, `anger` | the alignment record, the ledger's two bounds on it while they differ (null when they meet: nothing the screen left untold could have moved it), the prayer timeout and the god's anger (`ledger.c`) |
 | `prayer_drawn` | whether the timeout holds a draw nothing showed (rnz after a prayer or a gift, a wish's addition): `prayer` is then the likeliest value, and counted exactly otherwise |
+| `prayer_bounds` | the least and most the timeout may be while they differ: each draw since it was last known exactly at its extremes (rnd.c rnz at the hero's level's cap), one off each turn; null when they meet |
+| `prayer_draws` | those draws, oldest first, `[kind, turn, a, b]` (ledger.c PrayOp): `set` a, `rnz` set to rnz(a) at cap b, `addrnz`, `add` a, `addrange` one of a..b, `sub` one of a..b (at least 1 left), `maybe_rnz` (a prayer whose end nothing showed: kept or set rnz(a)); `library.py sample` replays them |
 | `anger_bounds` | the least and most the god's anger (`anger`, u.ugangr) may be while they differ: a failed prayer too soon (+1) or too naughty (none) by a timeout drawn in secret |
 | `genocided` | the species genocided by this step; a lower bound when `conduct.open` has `genocides` |
 | `lycn` | while the hero has lycanthropy: its species, `true` when no message named one (`props.c`, carried through prayers by `ledger.c`) |
@@ -102,6 +104,7 @@ changed, with `turn: null`.
 | `rot` | (trajectory only) 1: the piece went rotten: the world spun as the hero began on it (eat.c doeat, eatcorpse) |
 | `uk` | (trajectory only) 1: whether the hero knows the piece's proofing is in doubt: the stacks it may have split from (mkobj.c splitobj copies rknown, and bknown with it, so the piece's BUC word picks among them) differ |
 | `uc` | 1: only its charge count may have changed unseen: a zap, engraving or apply whose letter the screen never showed may have spent one of it (`items.c spend_charge`); cleared when that use is settled, its effect rules the item out, or the item is shown again |
+| `ug` | the unseen events behind its `ub`, `uc` or `uq`, while that flag stands: `[id, kind, turn, a, b]` (track.h Doubt); the items sharing an id are its candidates. Kinds: 0 a curse (sit.c rndcurse; a: the non-gold items carried then), 1 a charge spent by one candidate, 2 one charged to a guess (a: the letter guessed), 3 a use of a items from one candidate, 4 one charged to a guess (b: the letter guessed). `library.py sample` draws them |
 | `qu` | 1: the count is a guess (random starting count); it is never taken below 1 |
 | `cut` | 1: the panel row was cut |
 | `rk` | 1: the hero knows whether the item is erodeproof though its text names no proofing (a starting-kit item, u_init.c; an identified one; a weapon showing its enchantment). The flag stays with the letter while the same item is shown there. On a partly eaten piece (trajectory) it is the stack's it split from, where those its BUC word picks agree |

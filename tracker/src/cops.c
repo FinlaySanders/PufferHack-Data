@@ -186,7 +186,7 @@ static void op(Tracker *tr, const CRule *e, S t, Cap *c) {
             for (int k = 0; e->otyps[k]; k++) if (has(sb, e->otyps[k])) { cands[nc++] = it->l; break; }
         }
         if (nc == 1) tr_remove(tr, cands[0], why, 1);
-        else for (int i = 0; i < nc; i++) may_lose(inv_get(tr, cands[i]), 1);
+        else { int ev = doubt_new(tr, DB_USE, 1, 0); for (int i = 0; i < nc; i++) { may_lose(inv_get(tr, cands[i]), 1); doubt_tag(inv_get(tr, cands[i]), ev); } }
         break;
     case OP_enchant: case OP_enchant_wielded: case OP_enchant_worn_armor: {
         if (!by_name(tr, g[CG_obj], e->op == OP_enchant_wielded ? M(W_WEAPON) : 0, hits)) break;

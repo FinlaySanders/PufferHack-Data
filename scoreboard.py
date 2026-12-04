@@ -10,7 +10,7 @@
 # For each field: how many values the dump gives, and of those how many the tracker has right, has no value for (the
 # start-state library then fills them by a rule), and has wrong. Every disagreement goes to PHDATA/scoreboard/TIER.json;
 # --show FIELD [N] prints N of one field from there without measuring again.
-import os, re, sys, glob, json, hashlib, subprocess, collections
+import os, re, sys, glob, json, random, hashlib, subprocess, collections
 from concurrent.futures import ThreadPoolExecutor
 import paths, track, library
 from tracker import trajectory, binding
@@ -911,6 +911,116 @@ def score_engine(d, out):
     return sc
 
 
+def calibrate(dirs, out, K=20, fit=False):
+    """the starts' draws (library.sample) against the engine games' truth, wherever the tracker held a value open, at the
+    engine tier's points: per number, how often the truth fell in the middle 80% of K draws (80% when the draws are
+    calibrated; ties split at random) and how often a draw or the tracker's own value hit it; per item doubt (a curse, a
+    charge, a count), the draws' odds of the truth against the tracker's own value, and their reliability (outcomes the
+    draws gave p came true p of the time). fit: instead, the odds the draws take where no rule of the game draws the value
+    (library.py ODDS): how far the truth fell from the tracker's own value, per number, and how often an unseen event of
+    each kind left the items as the tracker holds them"""
+    off = collections.defaultdict(collections.Counter)
+    kept = collections.defaultdict(lambda: [0, 0])
+    BUC = {'blessed': 1, 'uncursed': 0, 'cursed': -1}
+    num = collections.defaultdict(lambda: [0, 0, 0.0, 0, 0, 0])
+    cat = collections.defaultdict(lambda: [0, 0.0, 0])
+    rel = collections.defaultdict(lambda: [0, 0.0, 0])
+    KIND = {0: 'blessed/cursed after a curse', 1: 'charges after an unseen use', 2: 'charges after an unseen use',
+            3: 'count after an unseen use', 4: 'count after an unseen use'}
+
+    def one(d):
+        traj, _ = run(d, out)
+        if traj is None:
+            return
+        tr = truths(d + '/truth.txt.gz')
+        at = {t: T for T, (t, _) in tr.items() if T % STEP == 0}
+        it = trajectory.read(traj)
+        head = next(it)
+        for _, st in it:
+            if st.get('t') not in at:
+                continue
+            rec, T = {**head, **st}, at[st['t']]
+            items = [x for x in rec.get('inv') or [] if x.get('ug')]
+            bounds = {k: rec.get(k) for k in ('prayer_bounds', 'luck_bounds', 'record_bounds', 'anger_bounds', 'nutrition_bounds')}
+            if not items and not any(bounds.values()):
+                continue
+            t = parse_dump(tr[T][1])
+            own = t['luck'] - (t.get('moon') == 4) + t.get('friday13', 0) if isinstance(t.get('luck'), int) else None
+            if fit:
+                for key, bk, y in (('luck', 'luck_bounds', own), ('record', 'record_bounds', t.get('align')), ('anger', 'anger_bounds', t.get('anger')),
+                                   ('nutrition', 'nutrition_bounds', t.get('nutrition'))):
+                    if bounds[bk] and isinstance(y, int) and isinstance(rec.get(key), int):
+                        off[key][y - rec[key]] += 1
+                        off[f'{key}|{library.width_band(*bounds[bk])}'][y - rec[key]] += 1
+                        off[f'{key}|{library.width_band(*bounds[bk])}|{library.edge(rec[key], *bounds[bk])}'][y - rec[key]] += 1
+                ev = collections.defaultdict(list)
+                for x in items:
+                    for g in x['ug']:
+                        ev[(g[0], g[1])].append(x)
+                for (eid, kind), xs in ev.items():
+                    if kind == 0:
+                        continue
+                    right = True
+                    for x in xs:
+                        ti = t['items'].get(x['l'])
+                        if kind in (1, 2):
+                            right &= ti is not None and library._charges(x) == ti['spe']
+                        else:
+                            right &= (ti['quan'] if ti else 0) == (x.get('q') or 1)
+                    k = kept['charge' if kind in (1, 2) else 'use']
+                    k[0] += 1; k[1] += right
+                continue
+            draws = [library.sample(rec, k) for k in range(K)]
+            rng = random.Random(f'{d}|{T}')
+            for name, key, bk, y in (('prayer timeout', 'prayer', 'prayer_bounds', t.get('prayer')), ('Luck', 'luck', 'luck_bounds', own),
+                                     ('alignment record', 'record', 'record_bounds', t.get('align')),
+                                     ("god's anger", 'anger', 'anger_bounds', t.get('anger')),
+                                     ('nutrition', 'nutrition', 'nutrition_bounds', t.get('nutrition'))):
+                if not bounds[bk] or not isinstance(y, int):
+                    continue
+                v = [dr[key] for dr in draws]
+                lt, eq = sum(x < y for x in v), sum(x == y for x in v)
+                u = (lt + rng.random() * eq) / K
+                n = num[name]
+                n[0] += 1; n[1] += 0.1 <= u <= 0.9; n[2] += eq / K; n[3] += rec.get(key) == y; n[4] += u < 0.1; n[5] += u > 0.9
+            for x in items:
+                ti = t['items'].get(x['l'])
+                for kind in sorted({g[1] for g in x['ug']}):
+                    if kind == 0 and x.get('buc') not in ('blessed', 'uncursed'):
+                        continue  # a blessed/cursed state the hero never knew: unknowable, nothing held to draw from
+                    if kind == 0:
+                        get, y, mine = lambda r: BUC.get(r.get('buc')), ti and ti['buc'], BUC.get(x.get('buc'))
+                    elif kind in (1, 2):
+                        get, y, mine = library._charges, ti and ti['spe'], library._charges(x)
+                    else:
+                        get, y, mine = lambda r: r.get('q') or 1, ti['quan'] if ti else 0, x.get('q') or 1
+                    vals = collections.Counter(next((get(r) for r in dr['inv'] if r.get('l') == x['l']), 0 if kind >= 3 else None) for dr in draws)
+                    c = cat[KIND[kind]]
+                    c[0] += 1; c[1] += vals.get(y, 0) / K; c[2] += mine == y
+                    for val, m in vals.items():
+                        r = rel[(KIND[kind], min(9, m * 10 // K))]
+                        r[0] += 1; r[1] += m / K; r[2] += val == y
+
+    with ThreadPoolExecutor(min(len(dirs), (os.cpu_count() or 8) - 4)) as ex:  # tracked in parallel first, then read in order
+        list(ex.map(lambda d: run(d, out), dirs))
+    for d in dirs:
+        one(d)
+    if fit:
+        return {'offset': {k: {str(o): n for o, n in sorted(c.items())} for k, c in off.items()},
+                'kept': {k: round(r / n, 4) for k, (n, r) in kept.items()}, 'events': {k: n for k, (n, _) in kept.items()},
+                'games': len(dirs), 'tracker': track.version()}
+    pc = lambda a, b: f'{100 * a / b:.1f}%' if b else '-'  # noqa: E731
+    lines = [f'{len(dirs)} games, {K} draws a point, tracker {track.version()}', '',
+             '| value | open points | truth in the draws\' middle 80% | below, above it | a draw hits it | the tracker\'s own value hits it |',
+             '|---|---|---|---|---|---|']
+    lines += [f'| {k} | {n[0]:,} | {pc(n[1], n[0])} | {pc(n[4], n[0])}, {pc(n[5], n[0])} | {pc(n[2], n[0])} | {pc(n[3], n[0])} |' for k, n in num.items()]
+    lines += ['', '| item doubt | doubted items | the draws\' odds of the truth | the tracker\'s own value right |', '|---|---|---|---|']
+    lines += [f'| {k} | {c[0]:,} | {pc(c[1], c[0])} | {pc(c[2], c[0])} |' for k, c in cat.items()]
+    lines += ['', '| item doubt | odds given | outcomes | came true |', '|---|---|---|---|']
+    lines += [f'| {k} | {pc(r[1], r[0])} | {r[0]:,} | {pc(r[2], r[0])} |' for (k, b), r in sorted(rel.items())]
+    return '\n'.join(lines)
+
+
 def table(sc):
     n_ = sc.n if isinstance(sc, Score) else sc
     rows = ['| field | compared | right | no value | wrong |', '|---|---|---|---|---|']
@@ -1123,6 +1233,19 @@ if __name__ == '__main__':
         paths.usage(__file__, 0)
     if args and args[0] in ('--write', '--check'):
         status(args[0] == '--write')
+        sys.exit()
+    if args and args[0] == 'calibrate':  # calibrate dev|rules|wide|heldout [K]: the starts' draws against the truth
+        rules = sorted(os.path.dirname(f) for f in glob.glob(f'{paths.DATA}/groundtruth_rules/*/truth.txt.gz'))
+        sets = {'dev': [d for d in games('engine') if os.path.basename(d).startswith('g0000')], 'rules': rules[:100], 'wide': rules[100:400],
+                'heldout': [d for d in games('engine') if not os.path.basename(d).startswith('g0000')]}
+        subprocess.check_call(['make', '-s', '-C', paths.REPO])
+        os.makedirs(f'{paths.DATA}/scoreboard/calibrate', exist_ok=True)
+        if args[1] == 'fit':  # the odds library.py draws by, from the 400 rule games (never the held-out ones)
+            odds = calibrate(rules, f'{paths.DATA}/scoreboard/calibrate', fit=True)
+            json.dump(odds, open(f'{paths.REPO}/nethack/draw_odds.json', 'w'), indent=1)
+            print(json.dumps({k: v for k, v in odds.items() if k != 'offset'}), {k: sum(c.values()) for k, c in odds['offset'].items()})
+            sys.exit()
+        print(calibrate(sets[args[1]], f'{paths.DATA}/scoreboard/calibrate', int(args[2]) if len(args) > 2 else 20))
         sys.exit()
     tier = args[0] if args and args[0] in TIERS else 'fixtures'
     out = f'{paths.DATA}/scoreboard/{tier}'

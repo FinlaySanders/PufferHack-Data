@@ -181,7 +181,7 @@ static Jv *canon(Ctx *x, Jv *it) {
         for (int i = 0; i < c->n; i++) jv_setS(a, out, c->k[i], c->v[i]);
     }
     if (jv_truth(v = jv_get(it, "w"))) jv_set(a, out, "worn", v);
-    static const char *const KEEP[] = {"k", "ul", "ub", "ut", "ue", "ur", "uq", "uc", "qu", "id", "cut", "rk", "idd", "load"};
+    static const char *const KEEP[] = {"k", "ul", "ub", "ut", "ue", "ur", "uq", "uc", "ug", "qu", "id", "cut", "rk", "idd", "load"};
     for (int i = 0; i < (int)(sizeof KEEP / sizeof *KEEP); i++) if (jv_truth(v = jv_get(it, KEEP[i]))) jv_set(a, out, KEEP[i], v);
     if (jv_truth(v = jv_get(it, "ua"))) jv_set(a, out, "u", v);  /* every field in doubt (the timeline's u is any doubt) */
     Jv *in = jv_get(it, "in");

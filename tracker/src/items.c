@@ -395,9 +395,11 @@ void spend_charge(Tracker *tr, Sel *s, int nodir) {
         s->zap_pending = nodir ? 2 : 1;
         for (int i = 0; i < s->ncands; i++) if (charge_fits(tr, s, inv_get(tr, s->cands[i]), nodir)) c[n++] = s->cands[i];
         if (n == 1 && seqc(s->verb, "zap")) { resolve_sel_letter(tr, c[0], sc("charge-fit")); return; }
+        int ev = n ? doubt_new(tr, DB_CHARGE, 1, 0) : -1;
         for (int i = 0; i < n; i++) {
             TItem *it = inv_get(tr, c[i]);
             if (it && it->d && it->d->charges != NONE && !it->uc) { it->uc = 1; s->charge_u |= 1ull << letord(c[i]); changed(tr); }
+            if (it && it->d && it->d->charges != NONE) doubt_tag(it, ev);
         }
         return;
     }
@@ -407,9 +409,10 @@ void spend_charge(Tracker *tr, Sel *s, int nodir) {
     if (!it || !it->d || it->d->charges == NONE || it->d->charges <= 0) return;
     if ((nodir && !nodir_wand(tr, it)) || (seqc(s->verb, "write with") && it->c != '/')) return;
     set_charges(tr, it, it->d->recharged, it->d->charges - 1);
+    int ev = s->ntie > 1 ? doubt_new(tr, DB_CHARGE_GUESS, s->letter, 0) : -1;
     for (int i = 0; s->ntie > 1 && i < s->ntie; i++) {  /* charged to a guess among alike items: any of them may be the one */
         TItem *x = inv_get(tr, s->tie[i]);
-        if (x && x->d && x->d->charges != NONE) x->uc = 1;
+        if (x && x->d && x->d->charges != NONE) { x->uc = 1; doubt_tag(x, ev); }
     }
 }
 
@@ -429,8 +432,17 @@ void may_lose(TItem *it, int64_t n) {
     it->qdn += (int32_t)n;
 }
 
+/* an unseen event (Doubt), and an item it may have touched */
+int doubt_new(Tracker *tr, int k, int64_t a, int64_t b) { Doubt d = {k, tr->turn, a, b}; PUSH(tr->doubts, d); return tr->doubts.n - 1; }
+void doubt_tag(TItem *it, int id) {
+    if (!it || id < 0) return;
+    for (int i = 0; i < it->nug; i++) if (it->ug[i] == id) return;
+    if (it->nug == 6) { memmove(it->ug, it->ug + 1, 5 * sizeof *it->ug); it->nug = 5; }
+    it->ug[it->nug++] = id;
+}
+
 /* the item shown whole: none of its fields is in doubt */
-void unsure_clear(TItem *it) { it->u = it->us = it->ul = it->ub = it->ut = it->ue = it->ur = 0; it->qdn = it->qup = 0; }
+void unsure_clear(TItem *it) { it->u = it->us = it->ul = it->ub = it->ut = it->ue = it->ur = 0; it->qdn = it->qup = 0; it->nug = 0; }
 
 /* remove n (all if NONE) from slot l; returns a copy of the slot before the change */
 TItem *tr_remove(Tracker *tr, int l, S why, int64_t n) {

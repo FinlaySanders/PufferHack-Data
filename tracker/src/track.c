@@ -398,6 +398,18 @@ static void inv_json(Tracker *tr, Buf *b, Buf *key, Buf *fkey) {
         if ((it->qdn || it->qup) && it->q != NONE) {
             bs(b, ",\"uq\":["); bi(b, it->q > it->qdn ? it->q - it->qdn : 0); bs(b, ","); bi(b, it->q + it->qup); bs(b, "]");
         }
+        {  /* the unseen events it may have been touched by, those since its flag for them was last clear: [id, kind, turn, a, b] */
+            static const int FAM[] = {0, 1, 1, 2, 2};
+            int live[3] = {it->ub, it->uc, it->qdn || it->qup}, ng = 0;
+            for (int f = 0; f < 3; f++) if (!live[f]) it->gclear[f] = tr->doubts.n;
+            for (int g = 0; g < it->nug; g++) {
+                const Doubt *d = &tr->doubts.v[it->ug[g]];
+                if (!live[FAM[d->k]] || it->ug[g] < it->gclear[FAM[d->k]]) continue;
+                bs(b, ng++ ? ",[" : ",\"ug\":[["); bi(b, it->ug[g]); bs(b, ","); bi(b, d->k); bs(b, ","); bi(b, d->t); bs(b, ",");
+                bi(b, d->a); bs(b, ","); bi(b, d->b); bs(b, "]");
+            }
+            if (ng) bs(b, "]");
+        }
         if (fkey) { bput(fkey, (char *)&l, 1); bput(fkey, b->p + f0, b->n - f0); }
         bs(b, ",\"c\":"); if (c) bstr(b, (S){&c, 1}); else bs(b, "null");
         bs(b, ",\"k\":"); bstr(b, sc(CONF_NAME[it->k]));
@@ -746,7 +758,7 @@ void tk_free(void *h) {
     free(k->probe); free(k->probe_done); free(k->probes.p); free(k->pscratch.p);
     for (int i = 0; i < k->keep.n; i++) afree(&k->keep.v[i]);
     free(k->keep.v);
-    free(tr->stash.v); free(tr->pending.v); free(tr->log.v); free(tr->disco.v); free(tr->called.v); free(tr->disco_doubt.v);
+    free(tr->stash.v); free(tr->doubts.v); free(tr->pending.v); free(tr->log.v); free(tr->disco.v); free(tr->called.v); free(tr->disco_doubt.v);
     free(tr->final_identified.v); free(tr->final_contents.v); free(tr->final_attributes.v); free(tr->take_view.rows.v); free(tr->loot.rows.v); free(tr->cont_view.rows.v); free(tr->astray.v);
     afree(&tr->A); afree(&tr->T);
     free(k->efk.p); free(k->ftmp.p); free(k->ibody.p);

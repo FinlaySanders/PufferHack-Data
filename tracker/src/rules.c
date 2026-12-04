@@ -249,6 +249,7 @@ H(h_prinv) {
             it->k = K_LINEP;
             it->u = old->u; it->ul = old->ul; it->ub = old->ub; it->ut = old->ut; it->ue = old->ue; it->ur = old->ur;  /* the merged stack keeps the doubts */
             it->qdn = old->qdn; it->qup = old->qup;
+            for (int g = 0; g < old->nug; g++) doubt_tag(it, old->ug[g]);
         }
     }
     tr->shown = display;
@@ -549,7 +550,8 @@ static void stop_eating(Tracker *tr, S text) {
         if (tr->pending.v[i]->sel == s) {
             memmove(&tr->pending.v[i], &tr->pending.v[i + 1], (tr->pending.n - i - 1) * sizeof *tr->pending.v);
             tr->pending.n--;
-            for (int k = 0; k < s->ncands; k++) { TItem *c = inv_get(tr, s->cands[k]); if (c) may_lose(c, 1), c->ur |= c->q == NONE || c->q <= 1; }  /* eat.c touchfood: one partly eaten, or a stack one fewer */
+            int ev = doubt_new(tr, DB_USE, 1, 0);
+            for (int k = 0; k < s->ncands; k++) { TItem *c = inv_get(tr, s->cands[k]); if (c) may_lose(c, 1), c->ur |= c->q == NONE || c->q <= 1, doubt_tag(c, ev); }  /* eat.c touchfood: one partly eaten, or a stack one fewer */
             return;
         }
     TItem *snap = s->has_removed ? s->removed : NULL;
@@ -1340,7 +1342,10 @@ H(h_tin) {
 
 /* rndcurse (sit.c:337) curses or unblesses random items silently: the BUC of any not known cursed may have changed */
 H(h_rndcurse) {
-    EACH(tr, it) if (it->c != '$' && !(it->d && seqc(it->d->buc, "cursed"))) it->ub = 1;
+    int nobj = 0;
+    EACH(tr, it) if (it->c != '$') nobj++;
+    int ev = doubt_new(tr, DB_CURSE, nobj, 0);
+    EACH(tr, it) if (it->c != '$' && !(it->d && seqc(it->d->buc, "cursed"))) { it->ub = 1; doubt_tag(it, ev); }
     changed(tr);
 }
 

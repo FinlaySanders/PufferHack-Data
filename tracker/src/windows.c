@@ -906,7 +906,8 @@ void tin_done(Tracker *tr, int eaten, S x) {
     if (!tn.on || tn.floor) return;
     if (tn.letter) tr_remove(tr, tn.letter, sc("tin"), 1);
     else {
-        for (int i = 0; i < tn.ncands; i++) { TItem *it = inv_get(tr, tn.cands[i]); if (it) may_lose(it, 1); }
+        int ev = doubt_new(tr, DB_USE, 1, 0);
+        for (int i = 0; i < tn.ncands; i++) { TItem *it = inv_get(tr, tn.cands[i]); if (it) { may_lose(it, 1); doubt_tag(it, ev); } }
         changed(tr);
     }
 }

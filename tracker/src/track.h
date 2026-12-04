@@ -32,7 +32,15 @@ typedef struct TItem {
     int64_t q, f, in_seen[3];
     Strs *in;  /* shared with the stash entry or the slot it came from; NULL: contents never seen */
     int cid;  /* the container's own number once something was put in it as a container, 0 before */
+    int32_t ug[6], gclear[3]; uint8_t nug;  /* the unseen events it may have been touched by (Tracker.doubts), while its flag for them stays;
+                                             gclear: by kind (BUC, charges, count), the events there were when its flag was last seen clear */
 } TItem;
+
+/* an unseen event whose effect on the items the screen never settled, kept so a start can draw it by the game's rule: a curse
+   (sit.c rndcurse; a: the non-gold items carried then), a charge spent by one of its candidates (a: 1) or charged to a guess (a:
+   the letter guessed), a use of a items from one of its candidates or charged to a guess (b: the letter guessed) */
+enum { DB_CURSE, DB_CHARGE, DB_CHARGE_GUESS, DB_USE, DB_USE_GUESS };
+typedef struct { int k; int64_t t, a, b; } Doubt;
 
 typedef struct { Strs *in; uint8_t in_partial; int into, cid; } StashEnt;  /* into: the cid of the container it sits in, 0 none */
 typedef struct { BaseKey k; StashEnt *v; int n, cap; } Stash;
@@ -181,6 +189,7 @@ typedef struct Tracker {
     uint8_t alts[54];
     int nalts;
     int64_t alts_f;
+    VEC(Doubt) doubts;
 } Tracker;
 
 static inline void changed(Tracker *tr) { tr->inv_changed = 1; tr->inv_ver++; }
@@ -212,6 +221,8 @@ void loot_settle(Tracker *tr, int later);
 int predict_letter(Tracker *tr);
 void set_quan(Tracker *tr, TItem *it, int64_t q);
 void may_lose(TItem *it, int64_t n);
+int doubt_new(Tracker *tr, int k, int64_t a, int64_t b);
+void doubt_tag(TItem *it, int id);
 void unsure_clear(TItem *it);
 void spend_charge(Tracker *tr, Sel *s, int nodir);
 void charge_narrow(Tracker *tr, Sel *s, uint64_t fit);

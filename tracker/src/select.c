@@ -154,8 +154,9 @@ static void toss_prompt(Tracker *tr, const uint8_t *lets, int n) {
             int l = k == 1 ? t->cands[0] : toss_guess(tr, t->cands, k, t->named ? 3 : 1);
             toss_charge(tr, t, l, sc(k == 1 ? "listed" : "repeat"));
             if (k > 1) {  /* a guess: the stack charged may have kept them, the others may have lost them */
-                for (int j = 0; j < k; j++) if (t->cands[j] != l && inv_get(tr, t->cands[j])) may_lose(inv_get(tr, t->cands[j]), t->n);
-                if (inv_get(tr, l) && t->n > 0) inv_get(tr, l)->qup += (int32_t)t->n;
+                int ev = doubt_new(tr, DB_USE_GUESS, t->n, l);
+                for (int j = 0; j < k; j++) if (t->cands[j] != l && inv_get(tr, t->cands[j])) { may_lose(inv_get(tr, t->cands[j]), t->n); doubt_tag(inv_get(tr, t->cands[j]), ev); }
+                if (inv_get(tr, l) && t->n > 0) { inv_get(tr, l)->qup += (int32_t)t->n; doubt_tag(inv_get(tr, l), ev); }
             }
         }
     }
@@ -171,11 +172,13 @@ static void pending_settled(Tracker *tr, Pending *p) {
 
 /* a use charged to a guess among alike stacks: the one charged may have kept them, the others may have lost them */
 static void tie_doubt(Tracker *tr, Sel *s, int l, int64_t n) {
+    int ev = s->ntie > 1 ? doubt_new(tr, DB_USE_GUESS, n == NONE ? 1 : n, l) : -1;
     for (int i = 0; s->ntie > 1 && i < s->ntie; i++) {
         TItem *it = inv_get(tr, s->tie[i]);
         if (!it) continue;
         if (s->tie[i] != l) may_lose(it, n);
         else if (n != NONE && n > 0) it->qup += (int32_t)n;
+        doubt_tag(it, ev);
     }
 }
 
@@ -261,7 +264,8 @@ void use_selected(Tracker *tr, S why, int64_t n, const char *verb) {
         Pending *p = aalloc(&tr->A, sizeof *p);
         *p = (Pending){s, n, tr->f, why};
         PUSH(tr->pending, p);
-        for (int i = 0; i < s->ncands; i++) { TItem *it = inv_get(tr, s->cands[i]); if (it) may_lose(it, n); }
+        int ev = doubt_new(tr, DB_USE, n == NONE ? 1 : n, 0);
+        for (int i = 0; i < s->ncands; i++) { TItem *it = inv_get(tr, s->cands[i]); if (it) { may_lose(it, n); doubt_tag(it, ev); } }
         changed(tr);
     }
     if (thrown) toss_set(tr, s, s->cands, sure ? 0 : s->ncands);

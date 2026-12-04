@@ -715,10 +715,11 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
         if (!d->hostile && d->align != -128 && (d->align > 0) - (d->align < 0) == asgn && !d->sound && !d->humanoid && !(d->race & hate)) quiet = imax(quiet, imax(ab, 3));
     }
     enum { SEEN, ANGERED, FIGHT, FOE, LOST };
-    struct { S name; int64_t turn; int owed, kind, used, guess, maybe; } peace[64]; /* what is known of a species the hero met. SEEN: peaceful by the prompt;
+    struct { S name; int64_t turn; int owed, kind, used, guess, maybe, pend; } peace[64]; /* what is known of a species the hero met. SEEN: peaceful by the prompt;
         ANGERED: by "gets angry" or a growl (owed: the setmangry -1 still to apply, when a kill confirms the growl was an attack),
         named "it" when unseen and "?" for a bystander that only exclaimed: either answers for one kill of a species that fits;
-        FIGHT: a silent one the hero struck, peaceful or not by a hidden draw (guess: taken as peaceful); FOE: one that had struck first;
+        FIGHT: a silent one the hero struck, peaceful or not by a hidden draw (guess: taken as peaceful; pend: only missiles that missed so far,
+        each angering one time in three); FOE: one that had struck first;
         LOST: a pet left behind on another level */
     #define ADJ1(x_, n_) do { int64_t d_ = (n_), nn_ = (x_) + d_; if (d_ < 0) { if (nn_ < (x_)) (x_) = nn_; } \
                               else if (nn_ > (x_)) { (x_) = nn_; if ((x_) > cap(ct)) (x_) = cap(ct); } } while (0)
@@ -760,8 +761,21 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
         if (!o) { out[ev[e].i] = (PietyAt){1, anger, devout, drawn, T, rec, lo, hi, lycn, alo, ahi}; continue; }
         S k = get_s(o, "k");
         if (seqc(k, "kill")) {
+            if (jv_truth(jv_get(o, "saved"))) continue;  /* lifesaved: mon.c xkilled returns before the record moves */
             S name = kill_species(a, get_s(o, "what"));
             const MonDiff *d = name.p && name.n ? diff_of(name) : NULL;
+            int ko = !d && name.p ? sfind(name, sc(" of "), 0) : -1;
+            const MonClass *mc = ko > 0 ? mon(sub(name, 0, ko)) : NULL;
+            if (mc && (mc->sym == 'A' || mc->sym == 'E' || mc->sym == '&') && (d = diff_of(sub(name, 0, ko)))) {
+                /* priest.c priestname: "<kind> of <god>" is a minion (an angel, an elemental, a demon), made hostile by minion.c
+                   summon_minion after makemon.c set_malign gave it its kind's worth, peaceful as peace_minded drew it then: an
+                   angel of the hero's alignment when the record was not negative, an elemental by a draw */
+                int co = d->align != -128 && (d->align > 0) - (d->align < 0) == asgn;
+                int born = d->peaceful ? 1 : d->hostile || !co ? 0 : mc->sym == 'A' ? rec >= 0 : -1;
+                if (born >= 0) ADJ(malign_of(d, asgn, born));
+                else ADJ3(malign_of(d, asgn, 0), malign_of(d, asgn, 1), malign_of(d, asgn, 0));
+                continue;
+            }
             int pet = (int) jv_i(jv_get(o, "pet"), 0);  /* 1 "You kill poor X!" (mon.c xkilled: tame, -15), 2 a pet gone wild by its name */
             Jv *pt = jv_get(o, "pt");
             if (pt && pt->t == J_INT) ct = imax(pt->i, turn - 1);  /* the game's turn at the kill: the message came a frame later */
@@ -855,8 +869,19 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             const MonDiff *d = name.p && name.n ? diff_of(name) : NULL;
             int known = 0;
             for (int q = 0; q < npeace; q++) if (seq(peace[q].name, name) && LIVE(q)) known = 1;
+            int tm = (int) jv_i(jv_get(o, "tmiss"), 0), foe = jv_truth(jv_get(o, "hostile"));
+            if (tm == 2) {  /* the fight's first blow sure to anger after missiles that missed: a peaceful they left calm angers now, one
+                               below the likeliest record at most (that took the anger at the first missile, or none) */
+                for (int q = npeace - 1; q >= 0; q--)
+                    if (seq(peace[q].name, name) && peace[q].kind == FIGHT && peace[q].pend && !peace[q].used) {
+                        peace[q].pend = 0;
+                        if (!foe) lo = imin(lo, rec - 1);
+                        break;
+                    }
+                continue;
+            }
             if (d && !known && (d->align > 0) - (d->align < 0) == asgn) {
-                int foe = jv_truth(jv_get(o, "hostile")), guess = !foe && (d->align >= 3 || d->align <= -3), seen = 0, pre = 0;
+                int guess = !foe && (d->align >= 3 || d->align <= -3), seen = 0, pre = 0;
                 /* only setmangry stirs bystanders: it was peaceful (one of its own kind fleeing is the victim itself, struck) */
                 #define OTHER(j_) (seqc(get_s(ev[j_].o, "k"), "bystander") && !seq(kill_species(a, get_s(ev[j_].o, "what")), name))
                 SAME_TURN(j) if (OTHER(j)) seen = 1;
@@ -866,6 +891,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                 else {
                     PEACE(name, 0, foe ? FOE : FIGHT);
                     peace[npeace - 1].guess = guess;
+                    peace[npeace - 1].pend = tm == 1;  /* dothrow.c tmiss: a missile that missed angers one time in three */
                     if (!foe) ADJ3(-guess, -1, 0);
                 }
             }
@@ -886,6 +912,8 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             pet_t = turn;
         }
         else if (seqc(k, "monk_meat") || seqc(k, "caitiff") || seqc(k, "dishonor") || seqc(k, "coward")) ADJ(-1); /* eat.c violated_vegetarian "You feel guilty."; uhitm.c a lawful's poisoned weapon */
+        else if (seqc(k, "liar")) { if (asgn == 1) { if (jv_truth(jv_get(o, "prob"))) ADJ3(-1, -1, 0); else ADJ(-1); } }  /* vault.c: a lawful hero's false name */
+        else if (seqc(k, "stole") || seqc(k, "thief")) { if (seqc(k, "thief") || !role || strcmp(role, "Rog")) ADJ(-asgn); }  /* shk.c: -sgn(alignment) */
         else if (seqc(k, "pet_lost")) { anger++; alo++; ahi++; ADJ(-15); } /* hack.c: "You feel guilty about losing your pet like this." */
         else if (seqc(k, "devotion")) devout = 1;
         else if (seqc(k, "hypocrite")) { /* mon.c setmangry: -5 above 5, else -rnd(5) */

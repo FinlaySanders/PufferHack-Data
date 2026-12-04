@@ -25,6 +25,7 @@ typedef struct {
                                        a first bite's words said only of food not yet bitten (eat.c fprefx) */
     int sev; /* angry: the least rn2(maxanger) the god's words need (pray.c angrygods) */
     int nnut; int64_t nt, nlo[6], nhi[6];  /* drinknut: what a drink gave, NT the likeliest, NLO..NHI each outcome's span */
+    int tmiss, saved;  /* blow: 1 a missile that missed, 2 the first blow sure to anger after such; kill: the victim lifesaved (mon.c xkilled returns) */
     int pet, attacked, hidden, hostile, far, ray;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
                                             points, far: by a zap, a spell or a blast (the victim died as peaceful as it stood), ray: the zap
                                             was a ray (zap.c dobuzz: zap_over_floor angers a monster before it is hit); growl: the hero's blow
@@ -58,7 +59,9 @@ struct Luck {
     S eat_what;                 /* the floor item as the prompt named it */
     int eat_on, eat_rot, eat_ko; /* the meal that prompt began: a bite was seen and no end yet; rotten; knocked out by it */
     S hit_sp[4]; int64_t hit_t[4]; int nhit; /* the last monsters the hero's blows landed on or missed, with the turn */
-    S blow_sp[4]; int64_t blow_t[4]; int nblow; /* the silent species the hero is fighting, with the turn of the last blow (one blow obs a fight) */
+    S blow_sp[4]; int64_t blow_t[4]; int nblow, blow_un[4]; /* the silent species the hero is fighting, with the turn of the last blow (one blow obs a fight,
+                                                     and one more at the first blow sure to anger after missiles that missed: blow_un) */
+    int64_t wait_f;           /* the frame of "Wait!  There's something there you can't see!" (uhitm.c attack_checks: wakeup angers it) */
     S atk_sp[8]; int64_t atk_t[8]; int natk;    /* the monsters whose blows at the hero were last told, with the turn */
     int64_t exp_seen, exp_f, kill_f; int exp_msg, exp_hd; /* the experience points last read and their frame, the last kill message's frame,
                                                      "You feel more experienced." on this frame: a rise with no kill message is a hidden kill;
@@ -77,6 +80,7 @@ void lk_new(Tracker *tr) {
     L->exp_seen = NONE; L->exp_f = L->kill_f = -1;
     L->pray_t = L->regret_t = L->bash_t = NONE;
     L->atk_f = -1;
+    L->wait_f = -10;
     tr->luck = L;
 }
 
@@ -143,16 +147,33 @@ void lk_obs(Tracker *tr, const char *k) { add(tr, k); }
 /* a blow of the hero's at a species that cannot growl (sounds.c: msound MS_SILENT), which gives no sign of having been
    peaceful: the first of a fight (blows no more than 30 turns apart) is an observation for the ledger, 'hostile' when the
    species had struck at the hero before it, as a peaceful never does */
-static void quiet_blow(Tracker *tr, S target) {
+static void quiet_blow(Tracker *tr, S target, int miss) {  /* miss: a missile that missed, which angers one time in three (dothrow.c tmiss) */
     struct Luck *L = tr->luck;
     if (!mon_quiet(target)) return;
-    for (int q = 0; q < L->nblow && q < 4; q++)
-        if (L->blow_t[q] >= tr->turn - 30 && seq(L->blow_sp[q], target)) { L->blow_t[q] = tr->turn; return; }
-    int q = L->nblow++ % 4;
-    L->blow_sp[q] = target; L->blow_t[q] = tr->turn;
+    int q = -1, cont = 0;
+    for (int j = 0; j < L->nblow && j < 4; j++)
+        if (L->blow_t[j] >= tr->turn - 30 && seq(L->blow_sp[j], target)) q = j;
+    if (q >= 0) {
+        L->blow_t[q] = tr->turn;
+        if (!L->blow_un[q] || miss) return;
+        L->blow_un[q] = 0; cont = 1;
+    } else {
+        q = L->nblow++ % 4;
+        L->blow_sp[q] = target; L->blow_t[q] = tr->turn; L->blow_un[q] = miss;
+    }
     int i = add(tr, "blow");
     L->obs.v[i].has_what = 1; L->obs.v[i].what = target;
+    L->obs.v[i].tmiss = cont ? 2 : miss;
     for (int h = 0; h < L->natk && h < 8; h++) if (L->atk_t[h] >= tr->turn - 30 && seq(L->atk_sp[h], target)) L->obs.v[i].hostile = 1;
+}
+/* mon.c setmangry growls once for the monster it angers, before the blow's own message, and its bystanders of the same class
+   may growl after it at no cost: a blow at TARGET marks the earliest of its kind's growls this turn not yet taken */
+static void growl_hit(Tracker *tr, S target) {
+    struct Luck *L = tr->luck;
+    int k = -1;
+    for (int i = L->obs.n - 1; i >= 0 && L->obs.v[i].turn >= tr->turn - 1; i--)
+        if (!strcmp(L->obs.v[i].k, "growl") && L->obs.v[i].has_what && seq(L->obs.v[i].what, target) && !L->obs.v[i].attacked) k = i;
+    if (k >= 0) L->obs.v[k].attacked = 1;
 }
 void lk_obs_what(Tracker *tr, const char *k, S what) { int i = add(tr, k); tr->luck->obs.v[i].has_what = 1; tr->luck->obs.v[i].what = what; }
 
@@ -586,17 +607,38 @@ void lk_observe(Tracker *tr, S t) {
     /* the alignment ledger: a kill names its victim (mon.c xkilled adjusts the record by the monster's worth); the prompt before
        attacking a peaceful names one that was peaceful */
     if (startsc(t, "You kill ") || startsc(t, "You destroy ")) L->kill_f = tr->f;
+    /* mon.c xkilled: a victim its amulet of life saving or a vampire's rising kept alive returns before the record and Luck move */
+    if (seqc(t, "Maybe not...") || endsc(t, " medallion begins to glow!") || (has(t, " suddenly ") && has(t, " and rises as ")))
+        for (int j = L->obs.n - 1; j >= 0 && L->obs.v[j].f >= tr->f - 2; j--)
+            if (!strcmp(L->obs.v[j].k, "kill")) {
+                S w = L->obs.v[j].what, w1 = startsc(w, "the ") ? sub(w, 4, w.n) : w;
+                if (seqc(t, "Maybe not...") || (w1.n && sfind(t, w1, 0) >= 0)) L->obs.v[j].saved = 1;
+                break;
+            }
+    if (startsc(t, "Wait!  There's ") && endsc(t, " there you can't see!")) L->wait_f = tr->f;
+    /* vault.c invault: a lawful hero who answers the guard with other than the hero's name lied (-1); getlin asks again while
+       the answer is empty, and an answer typed would follow the prompt on its line (prob: one shown, which may be the name) */
+    if (startsc(t, "\"Hello stranger, who are you?\" -") || startsc(t, "You are required to supply your name. -")) {
+        int n = L->obs.n;
+        if (!(n && !strcmp(L->obs.v[n - 1].k, "liar") && L->obs.v[n - 1].turn == tr->turn)) {
+            int i = add(tr, "liar");
+            L->obs.v[i].prob = !endsc(t, " -");
+        }
+    }
+    /* shk.c: robbing a shop (but a Rogue), a Knight digging in one, refusing to pay for damage: -sgn(alignment) */
+    if (startsc(t, "You stole ") && endsc(t, " worth of merchandise.")) lk_obs(tr, "stole");
+    if (seqc(t, "You feel like a common thief.")) lk_obs(tr, "thief");
+    if (seqc(t, "\"Oh, yes!  You'll pay!\"")) lk_obs(tr, "thief");
     if (startsc(t, "You feel more experienced") || startsc(t, "Yak - dog food!") || startsc(t, "Yuk, this water tastes awful"))
         L->exp_msg = 1; /* points gained with no kill: exper.c pluslvl, eat.c's tripe ration, fountain.c */
     if ((startsc(t, "You kill ") ? t.n > 10 : startsc(t, "You destroy ") && t.n > 13) && t.p[t.n - 1] == '!') {
         S what = sub(t, startsc(t, "You kill ") ? 9 : 12, t.n - 1);
         S who = startsc(what, "the ") ? sub(what, 4, what.n) : what;
-        quiet_blow(tr, who);  /* a kill with no blow told before it is the fight's first */
+        quiet_blow(tr, who, 0);  /* a kill with no blow told before it is the fight's first */
         int struck = 0;  /* the victim had struck at the hero: hostile as it died */
         for (int q = 0; q < L->nblow && q < 4; q++) if (seq(L->blow_sp[q], who)) L->blow_t[q] = -1000;
         for (int h = 0; h < L->natk && h < 8; h++) if (seq(L->atk_sp[h], who)) { struck |= L->atk_t[h] >= tr->turn - 30; L->atk_t[h] = -1000; }  /* its strikes spoke for it alone */
-        for (int j = L->obs.n - 1; j >= 0 && L->obs.v[j].turn >= tr->turn - 1; j--)  /* the killing blow angered it first */
-            if (!strcmp(L->obs.v[j].k, "growl") && L->obs.v[j].has_what && seq(L->obs.v[j].what, who)) L->obs.v[j].attacked = 1;
+        growl_hit(tr, who);  /* the killing blow angered it first */
         int i = add(tr, "kill");
         L->obs.v[i].has_what = 1; L->obs.v[i].what = what;
         L->obs.v[i].far = L->zap || L->blast;
@@ -638,7 +680,7 @@ void lk_observe(Tracker *tr, S t) {
                 L->obs.v[i].has_what = 1; L->obs.v[i].what = sp;
                 if (pt_with(tr, sp)) L->obs.v[i].pet = 1;
                 for (int h = 0; h < L->nhit && h < 4; h++) if (L->hit_t[h] >= tr->turn - 1 && seq(L->hit_sp[h], sp)) L->obs.v[i].attacked = 1;
-                if (L->blast) L->obs.v[i].attacked = 1;  /* explode.c: the hero's blast angers each monster it leaves alive */
+                if (L->blast || tr->f - L->wait_f <= 1) L->obs.v[i].attacked = 1;  /* explode.c: the hero's blast angers each monster it leaves alive */
                 break;
             }
     }
@@ -671,9 +713,8 @@ void lk_observe(Tracker *tr, S t) {
         if (target.n) {
             int h = L->nhit % 4;
             L->hit_sp[h] = target; L->hit_t[h] = tr->turn; L->nhit++;
-            for (int i = L->obs.n - 1; i >= 0 && L->obs.v[i].turn >= tr->turn - 1; i--)
-                if (!strcmp(L->obs.v[i].k, "growl") && L->obs.v[i].has_what && seq(L->obs.v[i].what, target)) L->obs.v[i].attacked = 1;
-            quiet_blow(tr, target);
+            growl_hit(tr, target);
+            quiet_blow(tr, target, !startsc(t, "You ") && (has(t, " misses ") || has(t, " miss ")));
         }
     }
     Cap cs, cc, cn, c;
@@ -808,6 +849,8 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->hostile) bs(b, ",\"hostile\":true");
         if (o->far) bs(b, ",\"far\":true");
         if (o->ray) bs(b, ",\"ray\":true");
+        if (o->tmiss) { bs(b, ",\"tmiss\":"); bi(b, o->tmiss); }
+        if (o->saved) bs(b, ",\"saved\":true");
         if (o->moloch) bs(b, ",\"moloch\":true");
         if (o->same) bs(b, ",\"same\":true");
         if (!strcmp(o->k, "altar")) { bs(b, ",\"un\":"); bs(b, o->un ? "true" : "false"); }

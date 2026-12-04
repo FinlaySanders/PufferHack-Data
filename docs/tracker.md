@@ -635,6 +635,9 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   that fits; an angered one not killed then stays hostile with its born worth, so a later kill of its species past those
   windows, or after an unseen kill that may have been it, lies between a born peaceful's worth and a hostile's. A pet
   the hero strikes growls too, at no cost (dog.c abuse_dog): a growl of a species a pet with the hero has is skipped.
+  setmangry growls once for its victim, before the blow's message; a second growl of the kind in that turn is a bystander
+  of the same class at no cost. A growl after "Wait!  There's something there you can't see!" is an anger (uhitm.c
+  attack_checks wakes the monster).
   A species that cannot growl (MS_SILENT, not always hostile or peaceful) gives no sign: when coaligned it was peaceful
   by makemon.c peace_minded's draw (3 in 4 or more when strongly aligned, 1 in 2 at alignment 0), so the first blow of a
   fight on one is taken as the -1 and its kill as a peaceful's worth when |alignment| >= 3, and as a hostile's
@@ -642,7 +645,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   was peaceful, and each bystander costs -1 and keeps its peaceful worth for a later kill. Such a victim's bystanders
   are told before the blow's own message (uhitm.c hmon_hitmon wakes the victim first); one of the victim's own kind
   fleeing is the victim. A fight with one that struck first is still open while an earlier fight with its kind never
-  ended in a kill. A missile told landing ("The dagger hits the gnome.") is the hero's blow only after the hero aimed in
+  ended in a kill. A missile that missed angers one time in three (dothrow.c tmiss), so the fight's first blow sure to
+  anger after only such misses leaves the record one below the likeliest at most. A missile told landing ("The dagger hits the gnome.") is the hero's blow only after the hero aimed in
   that command and before a monster threw or shot (mthrowu.c thrwmu). makemon.c peace_minded makes some kinds peaceful
   or hostile for sure: always peaceful or of a kind the hero's race loves (role.c: dwarves and gnomes for dwarves and
   gnomes, elves for elves), always hostile or of a kind it hates (gnomes and orcs for humans, orcs for elves and dwarves,
@@ -668,7 +672,13 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   as a peaceful's, the pets' view naming a named one's species) or, when the kill message is hidden, "You hear the rumble
   of distant thunder" with the pet seen last, counted once; a pet gone wild and killed by its name is worth a peaceful's.
   A Monk's "You feel guilty." (eat.c violated_vegetarian), a Knight's "You caitiff!", a Samurai's dishonour and a
-  lawful's "You feel like an evil coward for using a poisoned weapon." (uhitm.c) -1;
+  lawful's "You feel like an evil coward for using a poisoned weapon." (uhitm.c) -1; a lawful hero's answer to a vault
+  guard that is not the hero's name (vault.c, settled when the prompt shows no answer typed) -1; robbing a shop (but a
+  Rogue), a Knight's "You feel like a common thief." and refusing to pay for damage (shk.c) -sgn(alignment). A kill
+  that a life-saving amulet or a vampire's rising undid ("But wait...", "Maybe not...", mon.c xkilled) moves nothing. A
+  minion ("<kind> of <god>": an angel, an elemental, a demon) is made hostile after makemon.c set_malign gave it its
+  kind's worth (minion.c summon_minion), peaceful as peace_minded drew it: an angel of the hero's alignment when the
+  record was not negative, an elemental by a draw;
   attacking from an engraved Elbereth -5 (or less when the record is low); an alignment change resets it to 0. The
   god's answers to prayer (well-pleased, pleased, satisfied) and the enlightenment bands anchor it; an answer from a god
   not the hero's own (role.c's pantheon of the role, the alignment the status line shows; a Priest's is drawn, so never)

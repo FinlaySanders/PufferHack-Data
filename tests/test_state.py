@@ -309,6 +309,13 @@ def test_alignment_record_from_kills_growls_and_meals(tmp_path):
     r = records([(b'You feel guilty.', {'turn': 2}), (b'You feel guilty.', {'turn': 3}), (b'You feel guilty.', {'turn': 4}),
                  (b'In what direction?', {'turn': 20}), (b'The dagger hits the dwarf.', {'turn': 20}), (b'You feel more experienced.', {'turn': 21, 'xl': 2}), (b'You see here a newt corpse.', {'turn': 22, 'xl': 2})])
     assert r[22] == 7
+    # a kill that life saving undid moves nothing (mon.c xkilled); a lawful's nameless answer to a vault guard and a shop robbed
+    # are -1 each (vault.c, shk.c)
+    r = records([(b'You feel guilty.', {'turn': 2}), (b'You feel guilty.', {'turn': 3}), (b'You feel guilty.', {'turn': 4}),
+                 (b'You kill the dwarf!  But wait...', {'turn': 20}), (b"The dwarf's medallion begins to glow!", {'turn': 20}), (b'You see here a newt corpse.', {'turn': 21}),
+                 (b'"Hello stranger, who are you?" -', {'turn': 30}), (b'"Hello stranger, who are you?" -', {'turn': 30}), (b'You see here a newt corpse.', {'turn': 31}),
+                 (b'You stole 8 zorkmids worth of merchandise.', {'turn': 40}), (b'You see here a newt corpse.', {'turn': 41})])
+    assert r[21] == 7 and r[31] == 6 and r[41] == 5
 
 
 def test_prayer_outcomes_inferred_when_hidden(tmp_path):

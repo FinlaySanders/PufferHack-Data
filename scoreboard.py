@@ -224,16 +224,25 @@ def bag_fields(sc, gid, conts, inv):
     left = collections.defaultdict(list)
     for x in mine:
         left[x.get('otyp')].append(x)
-    for tp, td, t in truth:  # within a type, the tracked stack with the same count and blessed/cursed first
-        o = td.get('nle')
-        same = [y for y in left.get(o) or () if (y.get('q') or 1) == (tp.get('quan') or 1) and y.get('buc') == (tp.get('buc') or 'uncursed')]
-        x = (same or left.get(o) or [None])[0]
-        if x is not None:
-            left[o].remove(x)
-        if x is None and left.get(None):
-            x = next((y for y in left[None] if y.get('cls') == td.get('cls')), None)
-            if x is not None:
-                left[None].remove(x)
+    # within a type (then among the stacks of no known type, by class), the tracked stack with the same count and
+    # blessed/cursed first; one whose BUC the hero does not know (null: the dump discloses it) fits any
+    q = lambda v: v.get('q') or 1
+    fits = (lambda y, n, b: q(y) == n and y.get('buc') == b, lambda y, n, b: q(y) == n and y.get('buc') in (None, b),
+            lambda y, n, b: y.get('buc') in (None, b), lambda y, n, b: True)
+    pair = {}
+    for typed in (True, False):
+        for f in fits:
+            for i, (tp, td, t) in enumerate(truth):
+                o = td.get('nle')
+                L = (left.get(o) if o is not None else None) if typed else left.get(None)
+                if i in pair or not L:
+                    continue
+                y = next((y for y in L if (typed or y.get('cls') == td.get('cls')) and f(y, tp.get('quan') or 1, dump_buc(tp, t))), None)
+                if y is not None:
+                    L.remove(y)
+                    pair[i] = y
+    for i, (tp, td, t) in enumerate(truth):
+        o, x = td.get('nle'), pair.get(i)
         w = 'bag stack (partial list)' if (id(x) in partial if x is not None else gaps) else 'bag stack'
         sc.add(f'{w}: present', True, True if x is not None else False, gid, t)
         if x is None:
@@ -669,13 +678,15 @@ def hero_diff(sc, gid, t, b, inv=(), props=None, form=False):
     wc = capacity(b)
     part = 'polymorphed form' if form else 'settled' if wc is None or enc_level(lo, wc) == enc_level(hi, wc) else 'unsure or drawn weights'
     sc.add(f'enc: {part}', t.get('enc'), b.get('enc'), gid)
+    # a container the tracker never listed, or listed only in part, holds what mkobj.c mkbox_cnts drew: its stacks apart
+    full = {l for l, it in mine.items() if 'in' in it and not it.get('in_partial')}
     mine = list(b['bags'])
     for x in t['bags']:
         y = next((y for y in mine if y['otyp'] == x['otyp']), None)
         y = y or next((y for y in mine if OBJ.get(y['otyp'], {}).get('cls') == OBJ.get(x['otyp'], {}).get('cls')), None)
         if y is not None:
             mine.remove(y)
-        item_diff(sc, gid, x, y, t['disco'], 'bag stack')
+        item_diff(sc, gid, x, y, t['disco'], 'bag stack' if x['l'] in full else 'bag stack (partial list)')
     for y in mine:
         sc.add('bag stack: extra', False, True, gid, y['text'])
     own = lambda f: f.get('luck', 0) - (f.get('moon') == 4) + f.get('friday13', 0)  # Luck less the day's base

@@ -725,7 +725,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         if (ro.p) { int k = ro.n < 7 ? ro.n : 7; memcpy(role, ro.p, k); role[k] = 0; }
         if (has_obs) {
             uint8_t *pk;
-            const int64_t *prec = lg_piety(&L, obs, rows, al, role, race, at, nat, pi, &pk);
+            const int64_t *prec = lg_piety(&L, a, obs, rows, al, role, race, at, nat, pi, &pk);
             lg_luck(&L, obs, rows, al, prec, pk, at, nat, luck);
         }
         lg_hunger(&L, a, has_obs ? obs : NULL, rows, race, role, at, nat, hu);
@@ -870,6 +870,21 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
             jv_set(a, b, "record_bounds", rb);
             jv_set(a, b, "prayer", jv_int(a, P->timeout));
             jv_set(a, b, "prayer_drawn", jv_bool(P->drawn));
+            Jv *pb = &JNULL, *po = jv_arr(a);
+            if (P->plo != P->phi) { pb = jv_arr(a); jv_push(a, pb, jv_int(a, P->plo)); jv_push(a, pb, jv_int(a, P->phi)); }
+            jv_set(a, b, "prayer_bounds", pb);
+            static const char *const PO[] = {"set", "rnz", "addrnz", "add", "addrange", "sub", "maybe_rnz"};
+            int nop = 0;
+            for (const PrayOp *q = P->ops; q; q = q->prev) nop++;
+            const PrayOp **v = aalloc(a, (nop + 1) * sizeof *v);
+            for (const PrayOp *q = P->ops; q; q = q->prev) v[--nop] = q;
+            for (const PrayOp *q = P->ops; q; q = q->prev) nop++;
+            for (int i = 0; i < nop; i++) {  /* oldest first: [kind, turn, a, b] */
+                Jv *x = jv_arr(a);
+                jv_push(a, x, jv_str(a, sc(PO[v[i]->k]))); jv_push(a, x, jv_int(a, v[i]->t)); jv_push(a, x, jv_int(a, v[i]->a)); jv_push(a, x, jv_int(a, v[i]->b));
+                jv_push(a, po, x);
+            }
+            jv_set(a, b, "prayer_draws", po);
             jv_set(a, b, "anger", jv_int(a, P->anger));
             Jv *ab = &JNULL;
             if (P->alo != P->ahi) { ab = jv_arr(a); jv_push(a, ab, jv_int(a, P->alo)); jv_push(a, ab, jv_int(a, P->ahi)); }

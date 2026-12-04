@@ -902,6 +902,10 @@ def score_engine(d, out):
             if mb and isinstance(t.get('moreluck'), int) and isinstance(b.get('moreluck'), int):
                 sc.add('moreluck: bounds hold', True, mb[0] <= t['moreluck'] - (b['moreluck'] - (rec.get('moreluck') or 0)) <= mb[1], f'{gid} t{T}', f"truth={t['moreluck']} bounds={mb[0]},{mb[1]}")
             sc.add('prayer: drawn' if rec.get('prayer_drawn') else 'prayer: counted', t.get('prayer'), b.get('prayer'), f'{gid} t{T}')
+            pb = rec.get('prayer_bounds')  # the timeout's bounds over the draws nothing showed (ledger.c PrayOp)
+            if pb and isinstance(t.get('prayer'), int) and isinstance(b.get('prayer'), int):
+                sc.add('prayer: bounds hold', True, pb[0] <= t['prayer'] - (b['prayer'] - (rec.get('prayer') or 0)) <= pb[1], f'{gid} t{T}',
+                       f"truth={t['prayer']} bounds={pb[0]},{pb[1]}")
             if isinstance(t.get('align'), int) and isinstance(b.get('align'), int):
                 sc.add('alignment record (band)', piety(t['align']), piety(b['align']), f'{gid} t{T}')
     return sc
@@ -963,7 +967,7 @@ PARTS = (
     ('spells and skills', lambda F: (['spell known', 'spell retention', 'skill level', 'slots'], [], [], []), (), False),
     ('Luck', lambda F: both('Luck', 'moreluck'), ('Luck (band): settled', 'extra luck: settled'), False),
     ('alignment', lambda F: both('align', 'anger'), ('alignment record (band): settled', 'god angry'), False),
-    ('prayer timeout', lambda F: (['prayer: counted'], ['prayer: drawn'], [], []), (), True),
+    ('prayer timeout', lambda F: (['prayer: counted'], ['prayer: drawn'], [], ['prayer: bounds hold']), (), False),
     ('nutrition', lambda F: pair('nutrition'), (), False),
     ('conduct', lambda F: (['conduct: settled'], ['conduct: lower bound holds', 'conduct: bounds hold'], [],
                            ['conduct: lower bound holds', 'conduct: bounds hold']), ('wishes made: settled', 'genocided species: settled'), False),

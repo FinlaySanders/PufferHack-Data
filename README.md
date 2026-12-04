@@ -1,26 +1,33 @@
 # PufferHack-Data
 
 Start [PufferHack](https://github.com/FinlaySanders/PufferHack) from any moment of a recorded human NetHack game. A tracker
-replays each recording screen by screen and rebuilds the hero's whole state: every item and what the hero knows of it,
-intrinsics, skills, conduct, and the counters NetHack never shows. Where the game hides a value, it keeps the range the
-rules allow.
+replays each recording and rebuilds everything the screen never shows: the inventory and what the hero knows of each item,
+intrinsics, skills, conduct, and the counters NetHack keeps hidden.
 
 ![demo](docs/demo.webp)
 
-A human player's last turns before ascending. Above, the recording exactly as the screen showed it; below, what the
-tracker rebuilt from it that the screen never shows: the hidden stats, every intrinsic and where it comes from, and the
-inventory. Green where it knows a value, amber with a ? where the rules leave a doubt, grey where the hero never learned
-it. Near the end an Angel casts a curse; the game does not say which items it cursed, so the tracker marks every item not
-already cursed as maybe cursed.
+A human player's last turns before ascending: above, the recording; below, the tracker's state. Each value is **exact**
+(green: the screen settled it), a **range** (amber, marked ?: hidden, but the game's rules bound it) or **unknown** (grey:
+the hero never learned it). Near the end an Angel's curse hits items the game never names, so the tracker marks every item
+not already cursed as maybe cursed.
+
+## How well it works
 
 <!-- status: scoreboard.py --write -->
-On 140 engine games never used to write its rules, the tracker's exact values are 99.8% correct and its ranges hold the true value 99.3% of the time; on 515 human games, 99.6% of what it gives matches the end-of-game dump.
+Per part of the hero: how much is exact, a range or unknown, how often the exact values are **correct**, and how often the ranges **cover** the true value, on 140 engine games never used to write the tracker's rules, whose true state is known at every turn. Overall 99.8% correct and 99.3% covered; on 515 human games, 99.6% of what the tracker gives matches the end-of-game dump.
 
 ![status](docs/status.svg)
 
-**Exact**: the screen settles it. **Range**: hidden, but the game's rules bound it. **Unknown**: the hero never learned it. **Correct**: exact values that match the game. **Covered**: ranges that hold the true value. Details: `docs/validation.md`.
+Red is under target (99.5% correct, 99% covered). Details: `docs/validation.md`.
 <!-- /status -->
 
-`ingest.py` fetches recorded games from NAO, `track.py` tracks them, and `library.py build` turns any moment into a
-PufferHack start state. `make && make test` builds and tests the tracker; `docs/` covers how it works and how it is
-measured.
+## Use
+
+```
+make && make test # build and test the tracker
+python ingest.py nao 2022 # fetch a year of NAO's recorded ascensions
+python track.py # track every fetched game
+python library.py build out/castle special castle # each ascension on reaching the Castle, as PufferHack start states
+```
+
+How the tracker works, what it writes and how it is measured: [`docs/`](docs/).

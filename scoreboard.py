@@ -1052,12 +1052,12 @@ def status_svg(parts):
 def status_readme(st):
     ec, ev = overall(st['engine'])
     hc, _ = overall(st['human'], True)
-    return (f"On {st['heldout_games']} engine games never used to write its rules, the tracker's exact values are {pct(ec)}% "
-            f"correct and its ranges hold the true value {pct(ev)}% of the time; on {st['human_games']} human games, {pct(hc)}% "
-            "of what it gives matches the end-of-game dump.\n\n![status](docs/status.svg)\n\n"
-            "**Exact**: the screen settles it. **Range**: hidden, but the game's rules bound it. **Unknown**: the hero never "
-            "learned it. **Correct**: exact values that match the game. **Covered**: ranges that hold the true value. "
-            "Details: `docs/validation.md`.")
+    return (f"Per part of the hero: how much is exact, a range or unknown, how often the exact values are **correct**, and how "
+            f"often the ranges **cover** the true value, on {st['heldout_games']} engine games never used to write the tracker's "
+            f"rules, whose true state is known at every turn. Overall {pct(ec)}% correct and {pct(ev)}% covered; on "
+            f"{st['human_games']} human games, {pct(hc)}% of what the tracker gives matches the end-of-game dump.\n\n"
+            "![status](docs/status.svg)\n\n"
+            f"Red is under target ({TARGET['correct']:g}% correct, {TARGET['covered']:g}% covered). Details: `docs/validation.md`.")
 
 
 def status_table(st):

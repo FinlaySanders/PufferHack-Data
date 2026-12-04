@@ -19,7 +19,9 @@ shows (Luck, the alignment record, the prayer timeout, the god's anger, nutritio
 maps, monsters, items on the floor and shops are left to the builder, which makes fresh levels; nor story events and
 achievements, nor attribute exercise.
 
-The README's clip is `python tracker/demo.py PHDATA/data/games/nao/AcEkim/1646846280 43428 43457 docs/demo.webp`: a
+The README's clip is `python tracker/demo.py PHDATA/data/games/nao/SpeedyCat8/1603152590 3904 3911 docs/demo.webp`: a
 human player's last turns before ascending, in PufferLib's NetHack renderer (`demo_render` in `ocean/nethack/nethack.c`,
 drawn as its web shell draws it), in two halves: the recording as the screen showed it, and the tracker's inventory and
-estimates of what NetHack never shows, coloured as the chart is.
+estimates of what NetHack never shows, coloured word by word as the chart is. The game is the one, of 150 sampled
+ascensions with at most one unidentified item 30 turns from the end (the median has none), whose last 30 turns have the
+most messages.

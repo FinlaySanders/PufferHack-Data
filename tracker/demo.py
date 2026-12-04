@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """A clip of a game in PufferLib's NetHack renderer (demo_render in ocean/nethack/nethack.c, drawn as its web shell draws
 it), in two labelled halves: the recording (its messages, map and status lines, as the screen showed them) and the
-tracker (the inventory, and underneath what NetHack never shows), the tracker's values coloured as the README's chart is:
-exact, a range, or unknown (the hero never learned it). python tracker/demo.py GAME_DIR TURN0 TURN1 OUT.webp [--fps N] [--scale K] (Pillow and ffmpeg): lossless
+tracker (the inventory, and underneath what NetHack never shows), the tracker's values coloured as the README's chart is,
+word by word: exact, a range or doubt (marked ?), or unknown (the hero never learned it). python tracker/demo.py GAME_DIR TURN0 TURN1 OUT.webp [--fps N] [--scale K] (Pillow and ffmpeg): lossless
 at twice the shell's pixels, or OUT.gif, or OUT.png for the last frame only. The README's docs/demo.webp:
-nao/AcEkim/1646846280, turns 43428-43457, a human player's last turns before ascending."""
+nao/SpeedyCat8/1603152590, turns 3904-3911: of 150 sampled ascensions, those with at most one unidentified item 30 turns
+from the end (the median has none), the one whose last 30 turns have the most messages."""
 import argparse
 import bisect
 import glob
@@ -72,29 +73,32 @@ class Grid:
             self.put(y, c1, '│')
 
 
-def name(it):
-    """the item as the game would list it (doname)"""
-    q, spe = it.get('q') or 1, it.get('spe')
-    words = [it.get('buc') or '', it.get('pre') or '', f'{spe:+d}' if spe is not None else '', it.get('base') or '?']
-    text = ' '.join(w for w in words if w)
-    art = str(q) if q > 1 else 'the' if (it.get('base') or 'a')[0].isupper() else 'an' if text[0] in 'aeiou' else 'a'
-    text = f'{art} {text}' + (f" ({it['chg']})" if it.get('chg') is not None else '')
-    for w in it.get('worn') or ():
-        text += f" ({WORN.get(w, 'being worn')})"
-    return text
+def words(it):
+    """the item as the game lists it (doname), word by word, each coloured by what the tracker holds of it: exact, in doubt
+    (amber, marked ?), or a type the hero never identified (grey)"""
+    q, spe, uq = it.get('q') or 1, it.get('spe'), it.get('uq')
+    w = lambda t, doubt, unknown=False: (t + ('?' if doubt else ''), RANGE if doubt else UNKNOWN if unknown else EXACT)  # noqa: E731
+    out = [w(it['buc'], it.get('ub'))] if it.get('buc') else []
+    out += [w(it['pre'], 0)] if it.get('pre') else []
+    out += [w(f'{spe:+d}', it.get('ue'))] if spe is not None else []
+    out += [w(it.get('base') or '?', it.get('ut'), it.get('otyp') is None and it.get('cls') in LOOKS)]
+    out += [w(f"({it['chg']})", it.get('uc'))] if it.get('chg') is not None else []
+    out += [(f"({WORN.get(x, 'being worn')})", EXACT) for x in it.get('worn') or ()]
+    base = it.get('base') or 'a'
+    unique = base[0].isupper() and base.split()[0] not in ('Hawaiian', 'C-ration', 'K-ration', 'T-shirt')
+    head = (f'{uq[0]} to {uq[1]}', RANGE) if uq else (str(q), EXACT) if q > 1 else \
+        ('the' if unique else 'an' if out[0][0][0] in 'aeiou' else 'a', EXACT)
+    return [(f"{it['l']})", RANGE if it.get('ul') else EXACT), head] + out
 
 
 def inv_pane(inv):
-    """the inventory by class in the game's order (demo_inv_pane), each item coloured by what the tracker holds of it:
-    exact, a range (it is unsure of something about it), or unknown (the hero never identified it)"""
+    """the inventory by class in the game's order (demo_inv_pane), each line its words"""
     out = []
     for cls in ORDER:
         its = [it for it in inv if it.get('cls') == cls]
         if its:
-            out.append((CLASS[cls], None, 1))
-        for it in its:
-            col = RANGE if any(it.get(k) for k in DOUBT) else UNKNOWN if it.get('otyp') is None and cls in LOOKS else EXACT
-            out.append((f"{it['l']}) {name(it)}", col, 0))
+            out.append(([(CLASS[cls], None)], 1))
+        out += [(words(it), 0) for it in its]
     return out
 
 
@@ -181,7 +185,7 @@ def compose(fr, i, st, head, msgs, foot):
     g.put(0, 1, 'Recording', None, 1)
     g.put(0, 11, 'what the screen showed', None, 0, 1)
     c = g.put(0, x0 + 1, 'Tracker', None, 1) + 2
-    for t, col in (('■', EXACT), (' exact  ', None), ('■', RANGE), (' range  ', None), ('■', UNKNOWN), (' unknown', None)):
+    for t, col in (('■', EXACT), (' exact  ', None), ('■', RANGE), (' range ?  ', None), ('■', UNKNOWN), (' unknown', None)):
         c = g.put(0, c, t, col, 0, col is None)
     # left column, the recording: message box, map box, status box (demo_render)
     g.edge(top, 0, '┌', '┐', COLS, 'Messages')
@@ -222,11 +226,13 @@ def compose(fr, i, st, head, msgs, foot):
     g.edge(last, x0, '└', '┘', INV_W)
     g.sides(top + 1, last, x0, x0 + INV_W + 1)
     room = last - top - 1
-    for k, (t, fg, bold) in enumerate(pane[:room]):
+    for k, (ws, bold) in enumerate(pane[:room]):
         if k == room - 1 and len(pane) > room:
             g.put(top + 1 + k, x0 + 2, f'... +{len(pane) - room + 1} more', None, 0, 1)
-        else:
-            g.put(top + 1 + k, x0 + 2, t, fg, bold, end=x0 + INV_W)
+            continue
+        c = x0 + 2
+        for t, col in ws:
+            c = g.put(top + 1 + k, c, t, col, bold, end=x0 + INV_W) + 1
     hidden(g, last + 2, st, foot)
     return g
 

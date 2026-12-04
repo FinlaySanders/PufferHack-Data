@@ -493,7 +493,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   with a blow moved the record by -1 in the held-out replays, 11 of 12 without did not; one without a blow is still
   charged if the kill follows, or the hero's own blast went off in the command: explode.c angers each monster it leaves
   alive), the prompt only when no anger or growl follows it in the turn (declined, or a silent
-  species). Each "turns to flee." or exclamation ("Gasp!", "Uh-oh.", "Oh my!", "What?", "Why?") in an anger's turn is a
+  species). Each "turns to flee." or exclamation ("Gasp!", "Uh-oh.", "Oh my!", "What?", "Why?") in an anger's turn (or on
+  the next frame, when the status line's turn moved under the --More--, unless of the victim's own kind) is a
   peaceful humanoid that saw the attack and turned hostile too, -1 each (51 of 52 and 17 of 18), and it is remembered as
   angered: the next kill of its species is a born peaceful's worth, as is the next kill of a coaligned humanoid when it
   only exclaimed, or of any coaligned species within 50 turns of an anger by a monster unseen ("It gets angry!"). One

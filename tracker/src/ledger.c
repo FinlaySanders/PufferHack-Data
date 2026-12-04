@@ -667,7 +667,10 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
     /* the same turn's later observations, from e: setmangry's bystanders (each "turns to flee." or exclamation of a peaceful that saw
        the attack is one more -1: 51 of 52 and 17 of 18 in the held-out replays), and whether the attack a prompt asked about followed */
     #define SAME_TURN(j_) for (int j_ = e + 1; j_ < m && ev[j_].s == ev[e].s && ev[j_].turn == turn; j_++) if (ev[j_].o)
-    #define BYSTANDERS() SAME_TURN(j) BYSTANDER(ev[j].o)
+    /* ... and on the next frame past a --More-- that the status line's turn moved under (the same command's messages; not
+       the victim itself fleeing from the blow) */
+    #define BYSTANDERS() for (int j = e + 1; j < m && ev[j].s == ev[e].s && (ev[j].turn == turn || (ev[j].turn == turn + 1 && ev[j].f <= ev[e].f + 1)); j++) \
+                             if (ev[j].o && (ev[j].turn == turn || !seq(kill_species(a, get_s(ev[j].o, "what")), name))) BYSTANDER(ev[j].o)
     /* ... and its earlier ones, back to the turn's previous attack: a victim with no word of its own (a silent species) has
        its bystanders told before the blow that angered it (uhitm.c hmon_hitmon: wakeup first, the hit message last) */
     #define PRE_TURN(j_) for (int j_ = e - 1; j_ >= 0 && ev[j_].s == ev[e].s && ev[j_].turn == turn && !(ev[j_].o && \

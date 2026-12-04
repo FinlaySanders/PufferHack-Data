@@ -837,10 +837,11 @@ def hero_diff(sc, gid, t, b, inv=(), props=None, form=False, hid=None, conduct=N
         sc.add(f'unparsed export line: {k}', n, None, gid)
 
 
-def score_engine(d, out):
+def score_engine(d, out, turns=None):
     """a ground-truth game: the tracker on its recording, a start built from the tracker's state every STEP turns, and
     each built hero against the real one at that moment (hero_diff): the tracker's state after the very screen the truth
-    was taken at (run: a step for every key), the game waiting for a command on both sides"""
+    was taken at (run: a step for every key), the game waiting for a command on both sides. With turns: those turns
+    instead, each turn's checks apart ({turn: Score}, for tracker/demo.py)"""
     traj, summ = run(d, out)
     gid = d.rsplit('/', 1)[-1]
     sc = Score()
@@ -850,7 +851,7 @@ def score_engine(d, out):
     tr = truths(d + '/truth.txt.gz')
     it = trajectory.read(traj)
     head = next(it)
-    at = {t: T for T, (t, _) in tr.items() if T % STEP == 0}
+    at = {t: T for T, (t, _) in tr.items() if (T in turns if turns else T % STEP == 0)}
     known, last, rows = set(), None, []  # rows: (turn, the tracker's state when the truth of that turn was taken)
     for _, st in it:
         inv = st.get('inv')
@@ -869,7 +870,9 @@ def score_engine(d, out):
     res = subprocess.run([BUILD, f'{paths.PH}/build/dat', f'{out}/{gid}/manifest.tsv', f'{out}/{gid}'], capture_output=True,
                          text=True, env={**os.environ, 'BUILD_DUMP': f'{out}/{gid}'}).stdout
     built = {l.split('\t')[0]: l for l in res.splitlines()}
+    per = {}
     for T, rec in rows:
+        sc = per[T] = Score() if turns else sc
         name = f'{gid}_t{T}'
         ok = os.path.exists(f'{out}/{gid}/{name}.truth') and '\trc=0\t' in built.get(name, '')
         sc.add('starts: built', True, ok, gid, built.get(name, 'no result')[-200:])
@@ -904,7 +907,7 @@ def score_engine(d, out):
             sc.add('prayer: drawn' if rec.get('prayer_drawn') else 'prayer: counted', t.get('prayer'), b.get('prayer'), f'{gid} t{T}')
             if isinstance(t.get('align'), int) and isinstance(b.get('align'), int):
                 sc.add('alignment record (band)', piety(t['align']), piety(b['align']), f'{gid} t{T}')
-    return sc
+    return per if turns else sc
 
 
 def table(sc):
@@ -991,19 +994,28 @@ def status_parts(st):
     return out
 
 
+SPLITS = (': settled', ': unsettled', ': counted', ': drawn')  # a scalar checked again apart, by what the tracker held
+
+
+def kind(k, F):
+    """what a check counts toward: 'correct' (an exact value), 'covered' (a range holding the truth) or neither (what the
+    hero could not know, a range's own value, a scalar whose settled and unsettled checks are kept apart)"""
+    if k.startswith('games') or k.startswith('starts') or k.endswith(': extra') or any(k + x in F for x in SPLITS):
+        return None
+    if 'bounds hold' in k or 'lower bound holds' in k:
+        return 'covered'
+    if k.endswith(': unsettled') or 'unsure' in k or 'drawn' in k or 'does not know' in k or 'polymorphed' in k or 'unknown' in k:
+        return None
+    return 'correct'
+
+
 def overall(F, human=False):
     """(correct, covered) over every field: what the hero could not know is left out of both"""
     tot = {'correct': [0, 0], 'covered': [0, 0]}
     for k, (n, ok, un) in F.items():
-        if k.startswith('games') or k.startswith('starts') or k.endswith(': extra') or k + ': settled' in F:
-            continue
-        if 'bounds hold' in k or 'lower bound holds' in k:
-            c = 'covered'
-        elif k.endswith(': unsettled') or 'unsure' in k or 'drawn' in k or 'does not know' in k or 'polymorphed' in k or 'unknown' in k:
-            continue
-        else:
-            c = 'correct'
-        tot[c][0] += n - (un if human else 0); tot[c][1] += ok
+        c = kind(k, F)
+        if c:
+            tot[c][0] += n - (un if human else 0); tot[c][1] += ok
     return [100 * ok / n if n else None for n, ok in (tot['correct'], tot['covered'])]
 
 

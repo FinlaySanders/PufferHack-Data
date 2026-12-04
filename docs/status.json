@@ -1,0 +1,964 @@
+{
+"engine": {
+"Luck": [
+7554,
+7407,
+0
+],
+"Luck: bounds hold": [
+445,
+445,
+0
+],
+"Luck: settled": [
+7109,
+7105,
+0
+],
+"Luck: unsettled": [
+445,
+302,
+0
+],
+"align": [
+7554,
+6948,
+0
+],
+"align: bounds hold": [
+2781,
+2757,
+0
+],
+"align: settled": [
+4773,
+4766,
+0
+],
+"align: unsettled": [
+2781,
+2182,
+0
+],
+"alignment record (band)": [
+7554,
+7499,
+0
+],
+"anger": [
+7554,
+7503,
+0
+],
+"anger: bounds hold": [
+679,
+679,
+0
+],
+"anger: settled": [
+6875,
+6875,
+0
+],
+"anger: unsettled": [
+679,
+628,
+0
+],
+"attribute base": [
+45324,
+45321,
+0
+],
+"attribute base: bounds hold": [
+158,
+158,
+0
+],
+"attribute base: settled": [
+45166,
+45164,
+0
+],
+"attribute base: unsettled": [
+158,
+157,
+0
+],
+"attribute shown": [
+45324,
+45323,
+0
+],
+"bag stack (partial list): present": [
+155,
+0,
+0
+],
+"called type": [
+1,
+0,
+1
+],
+"conduct": [
+83094,
+82863,
+0
+],
+"conduct: bounds hold": [
+170,
+169,
+0
+],
+"conduct: lower bound holds": [
+1503,
+1503,
+0
+],
+"conduct: settled": [
+81421,
+81244,
+0
+],
+"discovery": [
+228778,
+227838,
+0
+],
+"enc": [
+7554,
+7425,
+0
+],
+"enc: polymorphed form": [
+35,
+3,
+0
+],
+"enc: settled": [
+5042,
+5032,
+0
+],
+"enc: unsure or drawn weights": [
+2477,
+2390,
+0
+],
+"exp": [
+7554,
+7552,
+0
+],
+"games: tracked": [
+140,
+140,
+0
+],
+"gold": [
+7554,
+7554,
+0
+],
+"hero": [
+7554,
+7554,
+0
+],
+"hp": [
+7554,
+7554,
+0
+],
+"hpmax": [
+7554,
+7554,
+0
+],
+"hunger": [
+7554,
+7552,
+0
+],
+"item (unsure): blessed/cursed (hero does not know)": [
+932,
+837,
+0
+],
+"item (unsure): blessed/cursed (hero knows)": [
+367,
+364,
+0
+],
+"item (unsure): charges (hero does not know)": [
+3,
+1,
+0
+],
+"item (unsure): charges (hero knows)": [
+13,
+9,
+0
+],
+"item (unsure): enchantment (hero does not know)": [
+124,
+82,
+0
+],
+"item (unsure): enchantment (hero knows)": [
+155,
+155,
+0
+],
+"item (unsure): erodeproof (hero does not know)": [
+900,
+900,
+0
+],
+"item (unsure): erodeproof (hero knows)": [
+309,
+309,
+0
+],
+"item (unsure): erosion": [
+327,
+327,
+0
+],
+"item (unsure): extra": [
+603,
+0,
+0
+],
+"item (unsure): greased": [
+1209,
+1209,
+0
+],
+"item (unsure): hero has seen": [
+1233,
+1233,
+0
+],
+"item (unsure): hero knows blessed/cursed": [
+1299,
+1299,
+0
+],
+"item (unsure): hero knows enchantment/charges/contents": [
+1208,
+1176,
+0
+],
+"item (unsure): hero knows enchantment/charges/contents (type drawn)": [
+1,
+1,
+0
+],
+"item (unsure): hero knows proofing": [
+1263,
+1263,
+0
+],
+"item (unsure): present": [
+12725,
+12613,
+0
+],
+"item (unsure): quantity": [
+18572,
+17049,
+0
+],
+"item (unsure): quantity: bounds hold": [
+17851,
+17730,
+0
+],
+"item (unsure): recharged (hero does not know)": [
+3,
+3,
+0
+],
+"item (unsure): recharged (hero knows)": [
+13,
+13,
+0
+],
+"item (unsure): rotten (food)": [
+2238,
+2151,
+0
+],
+"item (unsure): type (hero does not know)": [
+96,
+71,
+0
+],
+"item (unsure): type (hero knows)": [
+1137,
+1124,
+0
+],
+"item (unsure): weight": [
+39152,
+33454,
+0
+],
+"item (unsure): worn/wielded": [
+1209,
+1181,
+0
+],
+"item: blessed/cursed (hero does not know)": [
+207728,
+151386,
+0
+],
+"item: blessed/cursed (hero knows)": [
+78859,
+78841,
+0
+],
+"item: charges (hero does not know)": [
+16458,
+2153,
+0
+],
+"item: charges (hero knows)": [
+1767,
+1767,
+0
+],
+"item: enchantment (hero does not know)": [
+62949,
+39551,
+0
+],
+"item: enchantment (hero knows)": [
+41158,
+41101,
+0
+],
+"item: erodeproof (hero does not know)": [
+239239,
+239239,
+0
+],
+"item: erodeproof (hero knows)": [
+47438,
+47438,
+0
+],
+"item: erosion": [
+225220,
+225202,
+0
+],
+"item: extra": [
+178,
+0,
+0
+],
+"item: greased": [
+286677,
+286677,
+0
+],
+"item: hero has seen": [
+286653,
+286651,
+0
+],
+"item: hero knows blessed/cursed": [
+286587,
+286524,
+0
+],
+"item: hero knows enchantment/charges/contents": [
+282994,
+282820,
+0
+],
+"item: hero knows enchantment/charges/contents (type drawn)": [
+3683,
+2200,
+0
+],
+"item: hero knows proofing": [
+286623,
+286536,
+0
+],
+"item: present": [
+276214,
+275273,
+0
+],
+"item: quantity": [
+269314,
+269192,
+0
+],
+"item: recharged (hero does not know)": [
+16458,
+16458,
+0
+],
+"item: recharged (hero knows)": [
+1767,
+1767,
+0
+],
+"item: rotten (food)": [
+60101,
+60101,
+0
+],
+"item: type (hero does not know)": [
+111299,
+40000,
+0
+],
+"item: type (hero knows)": [
+175354,
+175298,
+0
+],
+"item: weight": [
+247051,
+246508,
+0
+],
+"item: weight (contents unknown)": [
+186,
+39,
+0
+],
+"item: weight (type drawn)": [
+1497,
+960,
+0
+],
+"item: worn/wielded": [
+286677,
+286356,
+0
+],
+"lycanthropy": [
+7554,
+7554,
+0
+],
+"moreluck": [
+7554,
+7517,
+0
+],
+"moreluck: bounds hold": [
+49,
+49,
+0
+],
+"moreluck: settled": [
+7505,
+7505,
+0
+],
+"moreluck: unsettled": [
+49,
+12,
+0
+],
+"nutrition": [
+7554,
+7214,
+0
+],
+"nutrition: bounds hold": [
+1674,
+1651,
+0
+],
+"nutrition: settled": [
+5880,
+5861,
+0
+],
+"nutrition: unsettled": [
+1674,
+1353,
+0
+],
+"pets": [
+7554,
+7516,
+0
+],
+"prayer": [
+7554,
+5333,
+0
+],
+"prayer: counted": [
+514,
+514,
+0
+],
+"prayer: drawn": [
+7040,
+4819,
+0
+],
+"progress flag": [
+4,
+0,
+0
+],
+"property held": [
+23649,
+23483,
+0
+],
+"property held: drawn": [
+202,
+92,
+0
+],
+"property held: settled": [
+23442,
+23442,
+0
+],
+"property held: unsure": [
+5,
+0,
+0
+],
+"property timed": [
+178,
+163,
+0
+],
+"property timed: drawn": [
+18,
+8,
+0
+],
+"property timed: settled": [
+155,
+155,
+0
+],
+"property timed: unsure": [
+5,
+0,
+0
+],
+"property timeout (drawn)": [
+168,
+129,
+5
+],
+"protection": [
+7554,
+7554,
+0
+],
+"pw": [
+7554,
+7554,
+0
+],
+"pwmax": [
+7554,
+7554,
+0
+],
+"skill level": [
+169905,
+169764,
+0
+],
+"slots": [
+7554,
+7549,
+0
+],
+"spell known": [
+3550,
+3542,
+0
+],
+"spell retention": [
+3542,
+3534,
+0
+],
+"spellprot": [
+7554,
+7554,
+0
+],
+"starts: built": [
+7555,
+7554,
+0
+],
+"turn": [
+7554,
+7552,
+0
+],
+"xl": [
+7554,
+7554,
+0
+]
+},
+"heldout_games": 140,
+"human": {
+"Luck (band)": [
+506,
+489,
+0
+],
+"Luck (band): bounds hold": [
+431,
+428,
+0
+],
+"Luck (band): settled": [
+75,
+74,
+0
+],
+"alignment record (band)": [
+506,
+505,
+0
+],
+"alignment record (band): bounds hold": [
+326,
+326,
+0
+],
+"alignment record (band): settled": [
+180,
+180,
+0
+],
+"armour class": [
+506,
+506,
+0
+],
+"attribute base": [
+2982,
+2746,
+228
+],
+"attribute base: bounds hold": [
+228,
+228,
+0
+],
+"attribute base: settled": [
+2754,
+2746,
+0
+],
+"attribute base: unsettled": [
+228,
+175,
+0
+],
+"attribute shown": [
+3036,
+3034,
+0
+],
+"bag stack (partial list): blessed/cursed": [
+16891,
+13919,
+2967
+],
+"bag stack (partial list): present": [
+17256,
+16891,
+0
+],
+"bag stack (partial list): quantity": [
+16891,
+16675,
+0
+],
+"bag stack (partial list): type": [
+16891,
+15713,
+1178
+],
+"bag stack: blessed/cursed": [
+18350,
+15503,
+2847
+],
+"bag stack: present": [
+18381,
+18350,
+0
+],
+"bag stack: quantity": [
+18350,
+18318,
+0
+],
+"bag stack: type": [
+18350,
+17323,
+1027
+],
+"encumbrance": [
+506,
+506,
+0
+],
+"energy points": [
+506,
+505,
+0
+],
+"experience level": [
+487,
+487,
+0
+],
+"experience points": [
+497,
+275,
+222
+],
+"experience points: bounds hold": [
+222,
+222,
+0
+],
+"experience points: settled": [
+275,
+275,
+0
+],
+"extra luck": [
+506,
+502,
+0
+],
+"extra luck: bounds hold": [
+169,
+169,
+0
+],
+"extra luck: settled": [
+337,
+334,
+0
+],
+"games: recorded to the end": [
+515,
+506,
+0
+],
+"games: tracked": [
+515,
+515,
+0
+],
+"genocided species": [
+5647,
+5608,
+0
+],
+"genocided species: lower bound holds": [
+146,
+146,
+0
+],
+"genocided species: settled": [
+4066,
+4042,
+0
+],
+"god angry": [
+506,
+505,
+0
+],
+"gold": [
+506,
+506,
+0
+],
+"hit points": [
+506,
+505,
+0
+],
+"hunger status": [
+506,
+506,
+0
+],
+"item (unsure): blessed/cursed": [
+1958,
+1720,
+155
+],
+"item (unsure): charges": [
+711,
+601,
+1
+],
+"item (unsure): enchantment": [
+19,
+18,
+1
+],
+"item (unsure): erodeproof (hero does not know)": [
+38,
+38,
+0
+],
+"item (unsure): erodeproof (hero knows)": [
+11,
+11,
+0
+],
+"item (unsure): erosion": [
+49,
+49,
+0
+],
+"item (unsure): present": [
+143,
+143,
+0
+],
+"item (unsure): quantity": [
+164,
+157,
+0
+],
+"item (unsure): quantity: bounds hold": [
+115,
+115,
+0
+],
+"item (unsure): type": [
+142,
+82,
+60
+],
+"item (unsure): worn/wielded": [
+49,
+49,
+0
+],
+"item: blessed/cursed": [
+16634,
+14914,
+1682
+],
+"item: charges": [
+4470,
+3218,
+1249
+],
+"item: enchantment": [
+5207,
+4963,
+243
+],
+"item: erodeproof (hero does not know)": [
+13005,
+12954,
+0
+],
+"item: erodeproof (hero knows)": [
+5538,
+5537,
+0
+],
+"item: erosion": [
+18543,
+18540,
+0
+],
+"item: present": [
+18466,
+18449,
+0
+],
+"item: quantity": [
+18428,
+18402,
+0
+],
+"item: type": [
+18450,
+17409,
+1035
+],
+"item: worn/wielded": [
+18543,
+18523,
+0
+],
+"max energy points": [
+506,
+506,
+0
+],
+"max hit points": [
+506,
+506,
+0
+],
+"properties": [
+9309,
+9178,
+0
+],
+"properties: drawn": [
+55,
+0,
+0
+],
+"properties: settled": [
+9184,
+9144,
+0
+],
+"properties: unsure": [
+70,
+34,
+0
+],
+"wishes made": [
+506,
+495,
+0
+],
+"wishes made: lower bound holds": [
+146,
+146,
+0
+],
+"wishes made: settled": [
+360,
+356,
+0
+]
+},
+"human_games": 515,
+"tracker": "d69928d"
+}

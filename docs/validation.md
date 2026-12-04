@@ -47,6 +47,206 @@ Every field, as `scoreboard.py --write` last wrote it from `docs/status.json` (t
 same numbers):
 
 <!-- fields: scoreboard.py --write -->
+Engine games held out from rule writing (140), tracker d69928d:
+
+| field | compared | right | no value | wrong |
+|---|---|---|---|---|
+| games: tracked | 140 | 100.0% | 0.0% | 0.0% |
+| Luck | 7,554 | 98.1% | 0.0% | 1.9% |
+| Luck: bounds hold | 445 | 100.0% | 0.0% | 0.0% |
+| Luck: settled | 7,109 | 99.9% | 0.0% | 0.1% |
+| Luck: unsettled | 445 | 67.9% | 0.0% | 32.1% |
+| align | 7,554 | 92.0% | 0.0% | 8.0% |
+| align: bounds hold | 2,781 | 99.1% | 0.0% | 0.9% |
+| align: settled | 4,773 | 99.9% | 0.0% | 0.1% |
+| align: unsettled | 2,781 | 78.5% | 0.0% | 21.5% |
+| alignment record (band) | 7,554 | 99.3% | 0.0% | 0.7% |
+| anger | 7,554 | 99.3% | 0.0% | 0.7% |
+| anger: bounds hold | 679 | 100.0% | 0.0% | 0.0% |
+| anger: settled | 6,875 | 100.0% | 0.0% | 0.0% |
+| anger: unsettled | 679 | 92.5% | 0.0% | 7.5% |
+| attribute base | 45,324 | 100.0% | 0.0% | 0.0% |
+| attribute base: bounds hold | 158 | 100.0% | 0.0% | 0.0% |
+| attribute base: settled | 45,166 | 100.0% | 0.0% | 0.0% |
+| attribute base: unsettled | 158 | 99.4% | 0.0% | 0.6% |
+| attribute shown | 45,324 | 100.0% | 0.0% | 0.0% |
+| bag stack (partial list): present | 155 | 0.0% | 0.0% | 100.0% |
+| called type | 1 | 0.0% | 100.0% | 0.0% |
+| conduct | 83,094 | 99.7% | 0.0% | 0.3% |
+| conduct: bounds hold | 170 | 99.4% | 0.0% | 0.6% |
+| conduct: lower bound holds | 1,503 | 100.0% | 0.0% | 0.0% |
+| conduct: settled | 81,421 | 99.8% | 0.0% | 0.2% |
+| discovery | 228,778 | 99.6% | 0.0% | 0.4% |
+| enc | 7,554 | 98.3% | 0.0% | 1.7% |
+| enc: polymorphed form | 35 | 8.6% | 0.0% | 91.4% |
+| enc: settled | 5,042 | 99.8% | 0.0% | 0.2% |
+| enc: unsure or drawn weights | 2,477 | 96.5% | 0.0% | 3.5% |
+| exp | 7,554 | 100.0% | 0.0% | 0.0% |
+| gold | 7,554 | 100.0% | 0.0% | 0.0% |
+| hero | 7,554 | 100.0% | 0.0% | 0.0% |
+| hp | 7,554 | 100.0% | 0.0% | 0.0% |
+| hpmax | 7,554 | 100.0% | 0.0% | 0.0% |
+| hunger | 7,554 | 100.0% | 0.0% | 0.0% |
+| item (unsure): blessed/cursed (hero does not know) | 932 | 89.8% | 0.0% | 10.2% |
+| item (unsure): blessed/cursed (hero knows) | 367 | 99.2% | 0.0% | 0.8% |
+| item (unsure): charges (hero does not know) | 3 | 33.3% | 0.0% | 66.7% |
+| item (unsure): charges (hero knows) | 13 | 69.2% | 0.0% | 30.8% |
+| item (unsure): enchantment (hero does not know) | 124 | 66.1% | 0.0% | 33.9% |
+| item (unsure): enchantment (hero knows) | 155 | 100.0% | 0.0% | 0.0% |
+| item (unsure): erodeproof (hero does not know) | 900 | 100.0% | 0.0% | 0.0% |
+| item (unsure): erodeproof (hero knows) | 309 | 100.0% | 0.0% | 0.0% |
+| item (unsure): erosion | 327 | 100.0% | 0.0% | 0.0% |
+| item (unsure): extra | 603 | 0.0% | 0.0% | 100.0% |
+| item (unsure): greased | 1,209 | 100.0% | 0.0% | 0.0% |
+| item (unsure): hero has seen | 1,233 | 100.0% | 0.0% | 0.0% |
+| item (unsure): hero knows blessed/cursed | 1,299 | 100.0% | 0.0% | 0.0% |
+| item (unsure): hero knows enchantment/charges/contents | 1,208 | 97.4% | 0.0% | 2.6% |
+| item (unsure): hero knows enchantment/charges/contents (type drawn) | 1 | 100.0% | 0.0% | 0.0% |
+| item (unsure): hero knows proofing | 1,263 | 100.0% | 0.0% | 0.0% |
+| item (unsure): present | 12,725 | 99.1% | 0.0% | 0.9% |
+| item (unsure): quantity | 18,572 | 91.8% | 0.0% | 8.2% |
+| item (unsure): quantity: bounds hold | 17,851 | 99.3% | 0.0% | 0.7% |
+| item (unsure): recharged (hero does not know) | 3 | 100.0% | 0.0% | 0.0% |
+| item (unsure): recharged (hero knows) | 13 | 100.0% | 0.0% | 0.0% |
+| item (unsure): rotten (food) | 2,238 | 96.1% | 0.0% | 3.9% |
+| item (unsure): type (hero does not know) | 96 | 74.0% | 0.0% | 26.0% |
+| item (unsure): type (hero knows) | 1,137 | 98.9% | 0.0% | 1.1% |
+| item (unsure): weight | 39,152 | 85.4% | 0.0% | 14.6% |
+| item (unsure): worn/wielded | 1,209 | 97.7% | 0.0% | 2.3% |
+| item: blessed/cursed (hero does not know) | 207,728 | 72.9% | 0.0% | 27.1% |
+| item: blessed/cursed (hero knows) | 78,859 | 100.0% | 0.0% | 0.0% |
+| item: charges (hero does not know) | 16,458 | 13.1% | 0.0% | 86.9% |
+| item: charges (hero knows) | 1,767 | 100.0% | 0.0% | 0.0% |
+| item: enchantment (hero does not know) | 62,949 | 62.8% | 0.0% | 37.2% |
+| item: enchantment (hero knows) | 41,158 | 99.9% | 0.0% | 0.1% |
+| item: erodeproof (hero does not know) | 239,239 | 100.0% | 0.0% | 0.0% |
+| item: erodeproof (hero knows) | 47,438 | 100.0% | 0.0% | 0.0% |
+| item: erosion | 225,220 | 100.0% | 0.0% | 0.0% |
+| item: extra | 178 | 0.0% | 0.0% | 100.0% |
+| item: greased | 286,677 | 100.0% | 0.0% | 0.0% |
+| item: hero has seen | 286,653 | 100.0% | 0.0% | 0.0% |
+| item: hero knows blessed/cursed | 286,587 | 100.0% | 0.0% | 0.0% |
+| item: hero knows enchantment/charges/contents | 282,994 | 99.9% | 0.0% | 0.1% |
+| item: hero knows enchantment/charges/contents (type drawn) | 3,683 | 59.7% | 0.0% | 40.3% |
+| item: hero knows proofing | 286,623 | 100.0% | 0.0% | 0.0% |
+| item: present | 276,214 | 99.7% | 0.0% | 0.3% |
+| item: quantity | 269,314 | 100.0% | 0.0% | 0.0% |
+| item: recharged (hero does not know) | 16,458 | 100.0% | 0.0% | 0.0% |
+| item: recharged (hero knows) | 1,767 | 100.0% | 0.0% | 0.0% |
+| item: rotten (food) | 60,101 | 100.0% | 0.0% | 0.0% |
+| item: type (hero does not know) | 111,299 | 35.9% | 0.0% | 64.1% |
+| item: type (hero knows) | 175,354 | 100.0% | 0.0% | 0.0% |
+| item: weight | 247,051 | 99.8% | 0.0% | 0.2% |
+| item: weight (contents unknown) | 186 | 21.0% | 0.0% | 79.0% |
+| item: weight (type drawn) | 1,497 | 64.1% | 0.0% | 35.9% |
+| item: worn/wielded | 286,677 | 99.9% | 0.0% | 0.1% |
+| lycanthropy | 7,554 | 100.0% | 0.0% | 0.0% |
+| moreluck | 7,554 | 99.5% | 0.0% | 0.5% |
+| moreluck: bounds hold | 49 | 100.0% | 0.0% | 0.0% |
+| moreluck: settled | 7,505 | 100.0% | 0.0% | 0.0% |
+| moreluck: unsettled | 49 | 24.5% | 0.0% | 75.5% |
+| nutrition | 7,554 | 95.5% | 0.0% | 4.5% |
+| nutrition: bounds hold | 1,674 | 98.6% | 0.0% | 1.4% |
+| nutrition: settled | 5,880 | 99.7% | 0.0% | 0.3% |
+| nutrition: unsettled | 1,674 | 80.8% | 0.0% | 19.2% |
+| pets | 7,554 | 99.5% | 0.0% | 0.5% |
+| prayer | 7,554 | 70.6% | 0.0% | 29.4% |
+| prayer: counted | 514 | 100.0% | 0.0% | 0.0% |
+| prayer: drawn | 7,040 | 68.5% | 0.0% | 31.5% |
+| progress flag | 4 | 0.0% | 0.0% | 100.0% |
+| property held | 23,649 | 99.3% | 0.0% | 0.7% |
+| property held: drawn | 202 | 45.5% | 0.0% | 54.5% |
+| property held: settled | 23,442 | 100.0% | 0.0% | 0.0% |
+| property held: unsure | 5 | 0.0% | 0.0% | 100.0% |
+| property timed | 178 | 91.6% | 0.0% | 8.4% |
+| property timed: drawn | 18 | 44.4% | 0.0% | 55.6% |
+| property timed: settled | 155 | 100.0% | 0.0% | 0.0% |
+| property timed: unsure | 5 | 0.0% | 0.0% | 100.0% |
+| property timeout (drawn) | 168 | 76.8% | 3.0% | 20.2% |
+| protection | 7,554 | 100.0% | 0.0% | 0.0% |
+| pw | 7,554 | 100.0% | 0.0% | 0.0% |
+| pwmax | 7,554 | 100.0% | 0.0% | 0.0% |
+| skill level | 169,905 | 99.9% | 0.0% | 0.1% |
+| slots | 7,554 | 99.9% | 0.0% | 0.1% |
+| spell known | 3,550 | 99.8% | 0.0% | 0.2% |
+| spell retention | 3,542 | 99.8% | 0.0% | 0.2% |
+| spellprot | 7,554 | 100.0% | 0.0% | 0.0% |
+| starts: built | 7,555 | 100.0% | 0.0% | 0.0% |
+| turn | 7,554 | 100.0% | 0.0% | 0.0% |
+| xl | 7,554 | 100.0% | 0.0% | 0.0% |
+
+Human games (515), against their dumps:
+
+| field | compared | right | no value | wrong |
+|---|---|---|---|---|
+| games: recorded to the end | 515 | 98.3% | 0.0% | 1.7% |
+| games: tracked | 515 | 100.0% | 0.0% | 0.0% |
+| Luck (band) | 506 | 96.6% | 0.0% | 3.4% |
+| Luck (band): bounds hold | 431 | 99.3% | 0.0% | 0.7% |
+| Luck (band): settled | 75 | 98.7% | 0.0% | 1.3% |
+| alignment record (band) | 506 | 99.8% | 0.0% | 0.2% |
+| alignment record (band): bounds hold | 326 | 100.0% | 0.0% | 0.0% |
+| alignment record (band): settled | 180 | 100.0% | 0.0% | 0.0% |
+| armour class | 506 | 100.0% | 0.0% | 0.0% |
+| attribute base | 2,982 | 92.1% | 7.6% | 0.3% |
+| attribute base: bounds hold | 228 | 100.0% | 0.0% | 0.0% |
+| attribute base: settled | 2,754 | 99.7% | 0.0% | 0.3% |
+| attribute base: unsettled | 228 | 76.8% | 0.0% | 23.2% |
+| attribute shown | 3,036 | 99.9% | 0.0% | 0.1% |
+| bag stack (partial list): blessed/cursed | 16,891 | 82.4% | 17.6% | 0.0% |
+| bag stack (partial list): present | 17,256 | 97.9% | 0.0% | 2.1% |
+| bag stack (partial list): quantity | 16,891 | 98.7% | 0.0% | 1.3% |
+| bag stack (partial list): type | 16,891 | 93.0% | 7.0% | 0.0% |
+| bag stack: blessed/cursed | 18,350 | 84.5% | 15.5% | 0.0% |
+| bag stack: present | 18,381 | 99.8% | 0.0% | 0.2% |
+| bag stack: quantity | 18,350 | 99.8% | 0.0% | 0.2% |
+| bag stack: type | 18,350 | 94.4% | 5.6% | 0.0% |
+| encumbrance | 506 | 100.0% | 0.0% | 0.0% |
+| energy points | 506 | 99.8% | 0.0% | 0.2% |
+| experience level | 487 | 100.0% | 0.0% | 0.0% |
+| experience points | 497 | 55.3% | 44.7% | 0.0% |
+| experience points: bounds hold | 222 | 100.0% | 0.0% | 0.0% |
+| experience points: settled | 275 | 100.0% | 0.0% | 0.0% |
+| extra luck | 506 | 99.2% | 0.0% | 0.8% |
+| extra luck: bounds hold | 169 | 100.0% | 0.0% | 0.0% |
+| extra luck: settled | 337 | 99.1% | 0.0% | 0.9% |
+| genocided species | 5,647 | 99.3% | 0.0% | 0.7% |
+| genocided species: lower bound holds | 146 | 100.0% | 0.0% | 0.0% |
+| genocided species: settled | 4,066 | 99.4% | 0.0% | 0.6% |
+| god angry | 506 | 99.8% | 0.0% | 0.2% |
+| gold | 506 | 100.0% | 0.0% | 0.0% |
+| hit points | 506 | 99.8% | 0.0% | 0.2% |
+| hunger status | 506 | 100.0% | 0.0% | 0.0% |
+| item (unsure): blessed/cursed | 1,958 | 87.8% | 7.9% | 4.2% |
+| item (unsure): charges | 711 | 84.5% | 0.1% | 15.3% |
+| item (unsure): enchantment | 19 | 94.7% | 5.3% | 0.0% |
+| item (unsure): erodeproof (hero does not know) | 38 | 100.0% | 0.0% | 0.0% |
+| item (unsure): erodeproof (hero knows) | 11 | 100.0% | 0.0% | 0.0% |
+| item (unsure): erosion | 49 | 100.0% | 0.0% | 0.0% |
+| item (unsure): present | 143 | 100.0% | 0.0% | 0.0% |
+| item (unsure): quantity | 164 | 95.7% | 0.0% | 4.3% |
+| item (unsure): quantity: bounds hold | 115 | 100.0% | 0.0% | 0.0% |
+| item (unsure): type | 142 | 57.7% | 42.3% | 0.0% |
+| item (unsure): worn/wielded | 49 | 100.0% | 0.0% | 0.0% |
+| item: blessed/cursed | 16,634 | 89.7% | 10.1% | 0.2% |
+| item: charges | 4,470 | 72.0% | 27.9% | 0.1% |
+| item: enchantment | 5,207 | 95.3% | 4.7% | 0.0% |
+| item: erodeproof (hero does not know) | 13,005 | 99.6% | 0.0% | 0.4% |
+| item: erodeproof (hero knows) | 5,538 | 100.0% | 0.0% | 0.0% |
+| item: erosion | 18,543 | 100.0% | 0.0% | 0.0% |
+| item: present | 18,466 | 99.9% | 0.0% | 0.1% |
+| item: quantity | 18,428 | 99.9% | 0.0% | 0.1% |
+| item: type | 18,450 | 94.4% | 5.6% | 0.0% |
+| item: worn/wielded | 18,543 | 99.9% | 0.0% | 0.1% |
+| max energy points | 506 | 100.0% | 0.0% | 0.0% |
+| max hit points | 506 | 100.0% | 0.0% | 0.0% |
+| properties | 9,309 | 98.6% | 0.0% | 1.4% |
+| properties: drawn | 55 | 0.0% | 0.0% | 100.0% |
+| properties: settled | 9,184 | 99.6% | 0.0% | 0.4% |
+| properties: unsure | 70 | 48.6% | 0.0% | 51.4% |
+| wishes made | 506 | 97.8% | 0.0% | 2.2% |
+| wishes made: lower bound holds | 146 | 100.0% | 0.0% | 0.0% |
+| wishes made: settled | 360 | 98.9% | 0.0% | 1.1% |
 <!-- /fields -->
 
 ## 2. The end state against the dump
@@ -58,7 +258,7 @@ CI measures the fixture games on every push, and `check.py --full` all local gam
 <!-- accuracy: check.py --write -->
 | games | recorded to the end | carried items right | bag stacks right | games with every bag stack right |
 |---|---|---|---|---|
-| `fixtures/` (CI, every push) | 10 of 10 | 389/393 = 99.0% | 530/568 = 93.3% | 1/10 |
+| `fixtures/` (CI, every push) | 10 of 10 | 390/393 = 99.2% | 541/568 = 95.2% | 5/10 |
 | 7,981 NAO games with a dump, run locally (bcec9c7) | 7793 of 7981 | 282973/284327 = 99.5% | 515491/539718 = 95.5% | 867/7539 |
 <!-- /accuracy -->
 

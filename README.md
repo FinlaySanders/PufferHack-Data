@@ -11,6 +11,14 @@ shows: Luck, the alignment record, the prayer timeout, the god's anger and nutri
 a range or marks the field unsure instead of guessing. It does not follow the world: level maps, monsters, items on the
 floor and shops are left to the builder, which makes fresh levels.
 
+![demo](docs/demo.gif)
+
+An engine game replayed: the screen on the left, what the tracker holds on the right, and the game's true values beside
+it. Luck becomes a range when something shatters out of sight, the alignment record when the hero's spell kills its own
+dog, and a corpse stack's count when a meal could have taken from either of two; each range holds the truth. A red
+cross is a disagreement with the game (nutrition, on three turns here). `tracker/demo.py` makes such a clip from any
+game.
+
 It is measured, not assumed. `scoreboard.py` checks the tracker against the exact state of engine games replayed on
 PufferHack, and against the end-of-game dumps of human games; how, and every field: `docs/validation.md`. The table below is
 its current state, written by `scoreboard.py --write` and checked by CI.

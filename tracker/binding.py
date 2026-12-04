@@ -210,8 +210,8 @@ def screen_text(chars, attrs):
 
 
 class Frames:
-    def __init__(self, t, chars, attrs, cursor, rec):
-        self.t, self.chars, self.attrs, self.cursor, self.rec = t, chars, attrs, cursor, rec
+    def __init__(self, t, chars, attrs, cursor, rec, fg=None, bg=None):
+        self.t, self.chars, self.attrs, self.cursor, self.rec, self.fg, self.bg = t, chars, attrs, cursor, rec, fg, bg
 
     def __len__(self):
         return len(self.t)
@@ -242,7 +242,7 @@ def decode(buf, rows=None, cols=None, mode='settled', gap_ms=5.0, chunk=4096):
                             _ptr(ch), _ptr(at), _ptr(fg), _ptr(bg), _ptr(ts), _ptr(cur), _ptr(ri), _ptr(ev))
         if k == 0:
             break
-        out.append((ts[:k].copy(), ch[:k].copy(), at[:k].copy(), cur[:k].copy(), ri[:k].copy()))
+        out.append((ts[:k].copy(), ch[:k].copy(), at[:k].copy(), cur[:k].copy(), ri[:k].copy(), fg[:k].copy(), bg[:k].copy()))
     if not out:
         z = np.zeros((0, rows, cols), np.uint8)
         return Frames(np.zeros(0, np.int64), z, z, np.zeros((0, 3), np.int32), np.zeros(0, np.int64))

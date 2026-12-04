@@ -12,9 +12,9 @@ typedef struct { const char *name; const char *const *props; } PForm;
 
 #define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
 #define WERE_WINDOW 200  /* turns a named were stays the candidate biter */
-#define TIMED_SLACK 3
+#define TIMED_SLACK 3  /* a message's turn can lag the game's by a few (the status line redraws after the hero acts) */
 #define FOREVER (INT64_MAX / 4)
-#define UNREC_TURNS 20  /* a gap between sessions longer than a cut recording loses is play not recorded */  /* a message's turn can lag the game's by a few (the status line redraws after the hero acts) */
+#define UNREC_TURNS 20  /* a gap between sessions longer than a cut recording loses is play not recorded */
 /* vomiting_dialogue (timeout.c): the turns left when each text shows; the end ("You vomit!") is often behind an ESC */
 static const struct { const char *text; int left; } VOMIT_LEFT[] = {
     {"mildly nauseated", 14}, {"slightly confused", 11}, {"think straight", 8}, {"incredibly sick", 5}, {"about to vomit", 2},
@@ -61,7 +61,7 @@ struct Props {
     int64_t ouch_t, dx, dx_drop_t, blind_t;
     Msg **msgs_cast;  /* the session and the first message after the last cast menu read */
     int cast_lo, new_sess;
-    int64_t turn_last, unrec_t;  /* the last turn a status line showed; the turn the latest play no recording holds ended (0: none) */
+    int64_t turn_last, unrec_t, blindish_t;  /* the last turn a status line showed; the turn the latest play no recording holds ended (0: none); the last turn a status line showed Blind or may have hidden it */
     VEC(S) since;  /* the properties a text or a proof has shown held or not since unrec_t */
     const StEnt *st_sess;  /* the session the timed conditions' ends (-1: none in it) were looked for in */  /* the turn of the last kick that hurt, of the last drop of the status line's Dx by one */
     Buf last, cur;
@@ -111,6 +111,7 @@ static void shown(Tracker *tr, S p) {
 static void intr(Tracker *tr, S p, int src, int value) {
     struct Props *P = tr->props;
     shown(tr, p);
+    for (int i = P->maybe.n - 1; i >= 0; i--) if (!P->maybe.v[i].from && seq(P->maybe.v[i].p, p)) DEL(P->maybe, i);  /* settled by this text */
     int i = intr_at(P, p);
     if (value) {
         if (i < 0) PUSH(P->intr, ((Intr){sdup(&tr->A, p), src}));
@@ -120,6 +121,10 @@ static void intr(Tracker *tr, S p, int src, int value) {
         if (!P->intr.v[i].src) DEL(P->intr, i);
     }
 }
+
+static int held(Tracker *tr, S p);
+static void proof(Tracker *tr, S p, int src);
+static int blind_near(Tracker *tr);
 
 /* ---------------------------------------------------------------- level tables and the status line */
 
@@ -290,6 +295,8 @@ void props_conditions(Tracker *tr, const Status *st) {
     struct Props *P = tr->props;
     int lev = 0;
     for (int k = 0; k < st->nconds; k++) lev |= st->conds[k] == COND_LEV;
+    for (int k = 0; HAS(st, K_TURN) && k < st->nconds; k++) if (st->conds[k] == COND_BLIND) P->blindish_t = st->v[K_TURN];
+    if (HAS(st, K_TURN) && (st->edge_cut || st->cond_more)) P->blindish_t = st->v[K_TURN];  /* Blind may be cut off */
     if (P->st_sess != tr->status) {  /* a new session: the ends its status lines may show are looked for again */
         P->st_sess = tr->status;
         P->new_sess = 1;
@@ -311,7 +318,18 @@ void props_conditions(Tracker *tr, const Status *st) {
     /* attrib.c uchangealign, the only change of u.ualign.type, zeroes u.ublessed */
     if (st->align) { if (P->align && strcmp(P->align, st->align)) unblessed(P); P->align = st->align; }
     for (int i = P->timed.n - 1; i >= 0; i--) {
-        if (P->timed.v[i].msg) { if (P->timed.v[i].until && tr->turn > P->timed.v[i].until) DEL(P->timed, i); continue; }
+        if (P->timed.v[i].msg) {
+            if (P->timed.v[i].until && tr->turn > P->timed.v[i].until) {
+                /* timeout.c nh_timeout: timed invisibility running out says so unless something else keeps the hero invisible */
+                int inv = seqc(P->timed.v[i].p, "invis") && P->timed.v[i].sure, quiet = P->blindish_t >= P->timed.v[i].sure;
+                DEL(P->timed, i);
+                if (inv && !held(tr, sc("invis"))) {
+                    if (!quiet && !blind_near(tr)) proof(tr, sc("invis"), SRC_PROOF);
+                    else PUSH(P->maybe, ((Maybe){sc("invis"), FOREVER, 0}));  /* blind, it may have ended unsaid */
+                }
+            }
+            continue;
+        }
         int k;
         for (k = 0; k < st->nconds; k++) if (COND_PROP[st->conds[k]] && seqc(P->timed.v[i].p, COND_PROP[st->conds[k]])) break;
         if (k == st->nconds) DEL(P->timed, i);
@@ -458,6 +476,13 @@ static void proof(Tracker *tr, S p, int src) {
 
 /* ---------------------------------------------------------------- messages */
 
+/* a stalker corpse named in the last few messages (a meal of one just ended) */
+static int stalker_near(Tracker *tr) {
+    for (int i = tr->cur_i - 1; i >= 0 && i >= tr->cur_i - 12 && tr->msgs[i]->turn >= tr->turn - 50; i--)
+        if (has(tr->msgs[i]->text, "stalker corpse")) return 1;
+    return 0;
+}
+
 /* the selection just answered was for this verb */
 static int verb(Tracker *tr, const char *v) { return tr->sel && tr->sel->n_after <= 4 && seqc(tr->sel->verb, v); }
 
@@ -516,6 +541,14 @@ static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
         }
         if (verb(tr, "put on")) break;  /* do_wear.c Ring_on: the ring's own */
         if (permanent_invis(tr)) { intr(tr, p, SRC_OUTSIDE, 1); break; }
+        /* potion.c peffects (a potion or the spell): rn1(15, 31) turns; eat.c cpostfx: a stalker's rn1(100, 50) */
+        if (seqc(p, "invis") && e->value) {
+            int st = stalker_near(tr), drink = verb(tr, "drink");
+            timed_add(tr, p, st ? 50 : 31, st ? 149 : drink ? 45 : 149, 0);
+            int64_t end = msg_end(tr, p, (st || !drink ? 149 : 45) + TIMED_SLACK);
+            if (end != NONE) P->timed.v[timed_at(P, p)].end = end;
+            break;
+        }
         /* fall through */
     case PO_timed: {
         int i = timed_at(P, p);
@@ -636,8 +669,9 @@ static int names_monster(S rest) {
     return 0;
 }
 
-/* blind about now: a status line within a turn of it shows Blind (or is cut at the edge), or a text that blinds came just before or one that ends
- * blindness just after (the status line lags the messages); a telepath sees invisible monsters then (display.h tp_sensemon) */
+/* blind about now: a status line within a turn of it shows Blind (or is cut at the edge where Blind would be), or a text that
+ * blinds came just before or one that ends blindness just after (the status line lags the messages); a telepath sees
+ * invisible monsters then (display.h tp_sensemon) */
 static int blind_near(Tracker *tr) {
     if (tr->props->blind_t >= tr->turn - 1) return 1;
     for (int i = tr->st_i - 2 < 0 ? 0 : tr->st_i - 2; tr->status && i < tr->nstatus; i++) {
@@ -656,7 +690,8 @@ static int blind_near(Tracker *tr) {
  * not blind, with no telepathy that shows it (no extrinsic kind, no unidentified amulet or helmet that may be one), no
  * monster detection and no warning of its kind (Sting, Orcrist, Grimtooth; a form's), it is seen (mondata.h mon_visible:
  * See_invisible). Texts that name it whether spotted or not (noit_Monnam: a pet's, a seducer's, the engulfer's, probing,
- * a saddle, a vampire rising) and a saddled one (the steed's) are left out; mcastu.c MGC_DISAPPEAR's "becomes transparent" is See_invisible's own */
+ * a saddle, a vampire rising) and a saddled one (the steed's) are left out; mcastu.c MGC_DISAPPEAR's "becomes transparent"
+ * is See_invisible's own */
 static void invisible_seen(Tracker *tr, S text) {
     Cap c;
     struct Props *P = tr->props;
@@ -699,6 +734,13 @@ static int eyes_worn(Tracker *tr) {
     return 0;
 }
 
+/* a meal of a stalker ends with this text: its own "You finish eating", or a resumed one's end with the stalker named just
+ * before */
+static int stalker_meal(Tracker *tr, S text) {
+    if (startsc(text, "You finish eating ")) return has(text, "stalker corpse");
+    return seqc(text, "You're finally finished.") && stalker_near(tr);
+}
+
 /* eat.c cpostfx PM_STALKER: eaten while invisible, intrinsic invisibility and see invisible ("You feel hidden!" only when the
  * invisibility was not intrinsic); else timed invisibility, whose self_invis_message undoes this */
 static void stalker_eaten(Tracker *tr) {
@@ -722,7 +764,7 @@ void props_watch(Tracker *tr, S text) {
     /* monmove.c dochug: a psychic blast locks on to telepathy when the flayer is sensed (sensemon: telepathy, or monster
      * detection) */
     if (seqc(text, "It locks on to your telepathy!") && !held(tr, sc("telepat")) && !held(tr, sc("detect_monsters"))) proof(tr, sc("telepat"), SRC_PROOF);
-    if (startsc(text, "You finish eating ") && has(text, "stalker corpse")) stalker_eaten(tr);
+    if (stalker_meal(tr, text)) stalker_eaten(tr);
     /* no speed left: mhitu.c u_slow_down and timeout.c stoned_dialogue zero HFast, do_wear.c Boots_off says so */
     if (seqc(text, "You slow down.") || seqc(text, "Your quickness feels less natural.") || seqc(text, "You are slowing down.") ||
         seqc(text, "You feel yourself slow down.")) {

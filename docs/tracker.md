@@ -299,7 +299,12 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   affected." after a lightning ray (a death ray's: magic resistance; zap.c zhitu) and "You seem unaffected by it." after a
   freezing, flaming or shocking sphere explodes (mhitu.c explmu).
 - Invisibility and see invisible: a stalker eaten while invisible gives both as intrinsics (eat.c cpostfx, whose "You
-  feel hidden!" shows only when the invisibility was not intrinsic; the stalker's own "Gee! ..." undoes it); a ring's
+  feel hidden!" shows only when the invisibility was not intrinsic; the stalker's own "Gee! ..." undoes it, a resumed
+  meal's "You're finally finished." with the stalker named just before counts); a timed "Gee! ..." lasts 31 to 45 turns
+  from a potion or the spell (potion.c peffects), 50 to 149 from a stalker eaten while visible (eat.c cpostfx), and one
+  that runs out without its end text (timeout.c nh_timeout: shown unless something else keeps the hero invisible or the
+  hero is blind) is proved held, or unsure when a status line showed Blind, or was cut where Blind would be, since its
+  least end; a ring's
   "Gee! ..." on putting it on is the ring's (do_wear.c Ring_on). Texts shown only with no invisibility left end every
   source of it ("Your body seems to unfade", "You are no longer invisible.", "You can no longer see through
   yourself."); texts shown only while invisible ("Suddenly you are transparent, but there!", "Suddenly you cannot see

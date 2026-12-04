@@ -143,6 +143,13 @@ def test_zap_letter_not_shown():
         tl = c.track(game(wands + [(b'What do you want to zap? [fgh or ?*]', {'turn': 3}), (b'In what direction?', {'turn': 3}),
                                    (shown, {'turn': 3})]))
         assert inv(tl)['g'] == 'wand of death (0:4)' and not tl.tracker.inv['f'].get('uc')
+    tl = c.track(game(wands[:1] + [(b's - a wand of striking (0:3).', {}), (b'What do you want to zap? [fs or ?*]', {'turn': 3}),
+                                   (b'In what direction?', {'turn': 3}), (b'The wand misses the newt.', {'turn': 3})]))
+    assert inv(tl)['s'] == 'wand of striking (0:2)' and inv(tl)['f'] == 'wand of digging (0:4)'  # zap.c bhitm
+    tl = c.track(game(wands + [(b'd - a wand of death (0:2).', {}), (b'What do you want to zap? [dfgh or ?*]', {'turn': 3}),
+                               (b'In what direction?', {'turn': 3}), (b'The death ray bounces!', {'turn': 3})]))
+    i = tl.tracker.inv
+    assert i['d'].get('uc') and i['g'].get('uc') and not i['f'].get('uc')  # two can be the one: the digging is not
     tl = c.track(game(wands[::2] + [(b'What do you want to zap? [fh or ?*]', {'turn': 3}), (b'In what direction?', {'turn': 3})]))
     assert inv(tl)['f'] == 'wand of digging (0:3)'
     tl = c.track(game(wands[1:2] + [(b'What do you want to write with? [- g or ?*]', {'turn': 3}),

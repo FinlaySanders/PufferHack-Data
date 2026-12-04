@@ -407,6 +407,14 @@ void spend_charge(Tracker *tr, Sel *s, int nodir) {
     set_charges(tr, it, it->d->recharged, it->d->charges - 1);
 }
 
+/* a use's effect showed its item to be one of fit (by letord): the other candidates it flagged lose uc */
+void charge_narrow(Tracker *tr, Sel *s, uint64_t fit) {
+    if (!fit || !(s->charge_u & ~fit)) return;
+    EACH(tr, x) if ((s->charge_u & ~fit) >> letord(x->l) & 1) x->uc = 0;
+    s->charge_u &= fit;
+    changed(tr);
+}
+
 /* remove n (all if NONE) from slot l; returns a copy of the slot before the change */
 TItem *tr_remove(Tracker *tr, int l, S why, int64_t n) {
     TItem *it = inv_get(tr, l);

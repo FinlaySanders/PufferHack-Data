@@ -202,6 +202,7 @@ void loot_settle(Tracker *tr, int later);
 int predict_letter(Tracker *tr);
 void set_quan(Tracker *tr, TItem *it, int64_t q);
 void spend_charge(Tracker *tr, Sel *s, int nodir);
+void charge_narrow(Tracker *tr, Sel *s, uint64_t fit);
 void set_charges(Tracker *tr, TItem *it, int64_t r, int64_t c);
 int nodir_wand(Tracker *tr, TItem *it);
 TItem *copy_item(Tracker *tr, const TItem *it);

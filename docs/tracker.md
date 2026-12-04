@@ -162,20 +162,23 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   fades is digging (dig.c zap_dig), a door crashing open striking, unlocking opening, locking locking (lock.c doorlock),
   each learned (zap.c weffects, bhit learnwand); a ray named right after the direction ("The death ray bounces!", zap.c
   buzz) settles on the one candidate that can be that wand, a kill there ("You kill ...!", spoken first only by a ray,
-  undead turning, cancellation or an unseen system shock: buzz, bhitm) on the one that can be one of those, a flash
-  ("... is blinded by the flash!", uhitm.c flash_hits_mon) an apply's on the one camera. Engraving with a wand spends
-  one too (engrave.c doengrave zappable) unless the engraving stops first (no free hand, an altar, a grave's undead,
-  engulfed); the fingers are always offered, so a lone letter is not the stylus until the line "You write in the dust
-  with ..." (or "add to the writing", "scribble on", ...) names it ("your fingertip": none spent), and the wands whose
-  count shows are flagged `uc` meanwhile. **Apply** spends one the same way when a direction is asked of a tool whose
-  charges show (apply.c use_camera, dohorn), the cameras and fire or frost horns among the candidates flagged `uc` when
-  the letter is not known (leashes, keys and other tools ask a direction too), and when a magic flute, harp or drum of
-  earthquake plays its tune (music.c do_improvisation). A magic marker's writing costs a secret draw, so its count is no
-  longer known after the outcome (write.c dowrite), 0 if it dries out; engraving with it costs one per two letters,
-  spaces not counted, at least one, or dries it to 0 (engrave.c). **Recharging** (read.c recharge) sets what its message
-  fixes: a wand that glows a colour reached its limit (3 wishing, 15 NODIR, else 8; one at or above it goes one up),
-  "vibrates briefly" strips to 0 (not blind), a marker, camera or tinning kit goes to 50 or 75 when every draw lands
-  there, a crystal ball to 6 or one up; any other count is a secret draw and becomes unknown.
+  undead turning, cancellation or an unseen system shock: buzz, bhitm) on the one that can be one of those, "The wand
+  hits" or "Boing!" on striking, a speed change (worn.c mon_adjust_speed) on speed or slow monster, "... turns into
+  ...!" or "... shudders!" on polymorph, a flash ("... is blinded by the flash!", uhitm.c flash_hits_mon) an apply's on
+  the one camera; none shown at 0 or less counts, a look is never a type already discovered, and when several remain
+  (here or for an identifying effect, `ident.c`) the others lose `uc`. Engraving with a wand spends one too (engrave.c
+  doengrave zappable) unless the engraving stops first (no free hand, an altar, a grave's undead, engulfed); the fingers
+  are always offered, so a lone letter is not the stylus until the line "You write in the dust with ..." (or "add to the
+  writing", "scribble on", ...) names it ("your fingertip": none spent), and the wands whose count shows are flagged
+  `uc` meanwhile. **Apply** spends one the same way when a direction is asked of a tool whose charges show (apply.c
+  use_camera, dohorn), the cameras and fire or frost horns among the candidates flagged `uc` when the letter is not
+  known (leashes, keys and other tools ask a direction too), and when a magic flute, harp or drum of earthquake plays
+  its tune (music.c do_improvisation). A magic marker's writing costs a secret draw, so its count is no longer known
+  after the outcome (write.c dowrite), 0 if it dries out; engraving with it costs one per two letters, spaces not
+  counted, at least one, or dries it to 0 (engrave.c). **Recharging** (read.c recharge) sets what its message fixes: a
+  wand that glows a colour reached its limit (3 wishing, 15 NODIR, else 8; one at or above it goes one up), "vibrates
+  briefly" strips to 0 (not blind), a marker, camera or tinning kit goes to 50 or 75 when every draw lands there, a
+  crystal ball to 6 or one up; any other count is a secret draw and becomes unknown.
 - **Quaff** removes one potion when the prompt is answered (potion.c:585 useup); **read** on "As you read the scroll,
   it disappears." (read.c:387); **eat** removes one item, and an interrupted meal ("You stop eating") leaves a single
   item partly eaten or splits a stack, the partly eaten piece taking the letter invent.c:585 assigninvlet gives it

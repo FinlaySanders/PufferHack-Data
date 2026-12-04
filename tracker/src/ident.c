@@ -38,6 +38,7 @@ const char *ident_check(Tracker *tr, S text) {
         if (!l) {
             const Obj *want = dn_obj_lookup(&tr->T, name), *ts[64];
             int nh = 0, h = 0, nx = 0, x = 0;
+            uint64_t fit = 0;
             /* a candidate with no text (kit template, placeholder) can be any type of the prompt's class */
             for (int k = 0; k < s->ncands; k++) {
                 TItem *it = inv_get(tr, s->cands[k]);
@@ -50,10 +51,13 @@ const char *ident_check(Tracker *tr, S text) {
                     for (int j = 0; j < nt && j < 64 && !ok; j++) ok = ts[j]->otyp == want->otyp;
                     if (ok && seq(dn_singular(&tr->T, it->d->base), name)) { nx++; x = s->cands[k]; }
                 }
-                if (ok) { nh++; h = s->cands[k]; }
+                if (ok) { nh++; h = s->cands[k]; fit |= 1ull << letord(s->cands[k]); }
             }
             /* a type shown by its name is discovered, so one still shown by its look is another type (objnam.c xname) */
             if (nx == 1) { nh = 1; h = x; }
+            /* the effect right after the direction: the others' charges were not spent */
+            int first = tr->cur_msg && tr->cur_i > 0 && seqc(tr->msgs[tr->cur_i - 1]->text, "In what direction?");
+            if (nh > 1 && first) charge_narrow(tr, s, fit);
             if (nh == 1) {
                 resolve_sel_letter(tr, h, sc("ident")); l = h;
                 /* the effect follows "You finish your dressing maneuver." (hack.c unmul: nomovemsg, then afternmv), which named no piece */

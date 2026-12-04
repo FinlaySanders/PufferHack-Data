@@ -1996,8 +1996,9 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             hi = INT64_MAX; /* mid-meal and on the turn it ends the status shown may lag: eat.c newuhs holds it while eating */
         if (H.h < lo) H.h = lo;
         if (H.h > hi) H.h = hi;
-        int unnamed = sit->pf != NONE && !sit->named && !sit->ended; /* the meal's bites are not in the count yet */
-        if (unnamed && H.h > h0 && !H.un.on) sit->clup += H.h - h0;
+        int unnamed = sit->pf != NONE && !sit->ended && (!sit->named || sit->guess || !sit->let); /* the meal's bites are not in the count yet,
+                                                                                   or are another item's for all the screen says */
+        if (unnamed && !sit->named && H.h > h0 && !H.un.on) sit->clup += H.h - h0;
         if (i < n) up[i] = H.h > h0 ? H.h - h0 : 0, rowT[i] = T, uon[i] = H.un.on; /* with draws open the raise is theirs */
         Unsure *u = &H.un;
         int64_t flo = H.h, fhi = H.h;

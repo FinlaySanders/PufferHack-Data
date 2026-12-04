@@ -637,8 +637,9 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   that reached 1500 (with no first bite's words before it, a whole food ration's); "You resume your meal." goes on with
   the same meal, another prompt on the item begins a new one on what is left; a meal whose item is named only at its
   end, or only when a later eat prompt's letters show which item is gone, gives its bites from its start, less what the
-  status line had already raised the count by meanwhile (from its prompt's screen on, and while it has no name the
-  status floors the count but not the draws open, which hold none of its bites); a race's lembas and cram modifiers.
+  status line had already raised the count by meanwhile (from its prompt's screen on, and until its end, while it has
+  no name or its item is a guess, the status floors the count but not the draws open, which hold none of its bites or
+  another item's); a race's lembas and cram modifiers.
   Where the prompt's answer
   is not on the screen (or the end on the first bite's screen marks its letter a guess), a meal's end picks its item: the one taken for it, and when that was a known piece or cannot
   have been it the hero's other pieces of that name, a whole one the pack holds, or whole bites of a partly eaten one no

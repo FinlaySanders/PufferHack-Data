@@ -619,9 +619,10 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   shows: a load, ring or property the hero changed holds from the next turn (allmain.c moveloop: gethungry after the
   hero's move); a longer gap is a count or an occupation, which such a change interrupts at its end, and spends as the
   earlier one showed, unless it is a load of Stressed or worse the hero's action took on, whose own slow move (allmain.c
-  moveloop: 12 / its movement turns) is the gap. A change shown at a frame stopped at --More-- after the turn counter moved (moveloop's turn end: a
-  polymorph, a lycanthrope's change) holds from that turn alone, and one shown on a later frame still before the turn's
-  gethungry has the turn recounted. Meals give it back bite by bite with eat.c's own arithmetic (doeat, start_eating,
+  moveloop: 12 / its movement turns) is the gap. A change shown at a frame stopped at --More-- after the turn counter
+  moved (moveloop's turn end: a polymorph, a lycanthrope's change) holds from that turn alone, and one shown on a later
+  frame still before the turn's gethungry has the turn recounted, the count without it kept open (the monsters' moves,
+  whose messages such frames show too, follow the turn's gethungry). Meals give it back bite by bite with eat.c's own arithmetic (doeat, start_eating,
   bite): a sitting begins at its prompt on what is left of the item (rotten food halved, a rotten corpse quartered; a
   stale egg, "Ugh.  Rotten egg.", is eaten all the same: eat.c fprefx; an orc's whole lembas wafer is cut to 599:
   obj_nutrition), its time rounddiv(eating time x left / nutrition), each bite left / time; a finished meal gives

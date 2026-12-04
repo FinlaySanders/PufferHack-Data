@@ -1801,7 +1801,11 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         }
         if (gap > 0) spent_t = spent;
         else if (pre && memcmp(&sp_new, &sp_t, sizeof sp_t) && (light == NONE || T > light + 3)) { /* changed before the turn's gethungry */
+            int64_t was_t = spent_t, d[2];
+            uint8_t wk[2] = {0, 1};
             H.h += spent_t; spent_t = H.h; H.h = spend_turn(H.h, T, &sp_new); spent_t -= H.h; sp_t = sp_new;
+            d[0] = 0, d[1] = spent_t - was_t; /* or after it: the monsters' moves follow the turn's once-a-turn things */
+            un_sum(&H, 2, d, d, wk);
         }
         pre = more && (gap > 0 || pre);
         sp = sp_new; H.mv = mv_new; H.mlo = mlo; H.mhi = mhi;

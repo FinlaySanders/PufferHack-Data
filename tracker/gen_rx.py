@@ -404,12 +404,15 @@ def props_tab(rx):
         res = arg.lower() if kind == 'prop' and not arg.startswith(('LUCK', 'PROTECTION(', 'INVIS(')) else None
         out.append('    {&RX_catalog_enl_%d, %d, %s, %d},' % (i, kind == 'phrase', cstr(res), r.groupindex['p'] if kind == 'phrase' else 0))
     out.append('};')
-    forms = json.load(open(os.path.join(DATA, 'objdata.json')))['forms']
+    od = json.load(open(os.path.join(DATA, 'objdata.json')))
+    forms, sheds = od['forms'], od['form_sheds']
+    slots = ['body', 'cloak', 'shirt', 'helmet', 'horns', 'gloves', 'shield', 'boots', 'weapon']  # props.c SHED_*
     for i, (k, v) in enumerate(forms.items()):
         if v:
             out.append('static const char *const PF_%d[] = {%s, NULL};' % (i, ', '.join(map(cstr, v))))
     out.append('static const PForm PFORMS[] = {%s};' % ', '.join(
-        '{%s, %s}' % (cstr(k), 'PF_%d' % i if v else 'NULL') for i, (k, v) in enumerate(forms.items())))
+        '{%s, %s, %d}' % (cstr(k), 'PF_%d' % i if v else 'NULL', sum(1 << slots.index(s) for s in sheds[k]))
+        for i, (k, v) in enumerate(forms.items())))
     open(os.path.join(OUT, 'props_tab.h'), 'w').write('\n'.join(out) + '\n')
 
 

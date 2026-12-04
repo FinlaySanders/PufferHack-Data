@@ -7,7 +7,9 @@ typedef struct { const Rx *rx; const char *id; int op, prompt; const char *prop;
 typedef struct { const Rx *rx; struct { const char *p; int v; } e[3]; } PExtra;
 typedef struct { const char *who, *prop; int level; } PLevel;
 typedef struct { const Rx *rx; int phrase; const char *res; int g; } EnlPat;
-typedef struct { const char *name; const char *const *props; } PForm;
+typedef struct { const char *name; const char *const *props; int sheds; } PForm;  /* sheds: SHED_* (gen_rx.py, form_sheds) */
+enum { SHED_BODY = 1, SHED_CLOAK = 2, SHED_SHIRT = 4, SHED_HELMET = 8, SHED_HORNS = 16, SHED_GLOVES = 32, SHED_SHIELD = 64, SHED_BOOTS = 128,
+       SHED_WEAPON = 256 };
 #include "props_tab.h"
 
 #define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
@@ -21,7 +23,7 @@ static const struct { const char *text; int left; } VOMIT_LEFT[] = {
     {"gag uncontrollably", 2}, {"about to hurl", 2}};
 #define M(w) (1u << (w))
 static const uint32_t WORN_SLOTS = M(S_BODY) | M(S_SHIELD) | M(S_HELMET) | M(S_GLOVES) | M(S_BOOTS) | M(S_CLOAK) | M(S_SHIRT) | M(S_ARMOR) |
-                                   M(W_LEFT_RING) | M(W_RIGHT_RING) | M(S_AMULET);
+                                   M(W_LEFT_RING) | M(W_RIGHT_RING) | M(S_AMULET) | M(S_BLINDFOLD);  /* worn.c: W_TOOL too */
 
 /* intrinsic sources, in sorted order */
 enum { SRC_ENLIGHT = 1, SRC_EXPER = 2, SRC_OUTSIDE = 4, SRC_PROOF = 8, SRC_RACE = 16 };
@@ -33,7 +35,7 @@ typedef struct { S p; int msg; int64_t until, end, sure; } Timed;  /* msg: from 
 typedef struct { S p; int64_t until, from; } Maybe;  /* may be held through until (FOREVER: no end), the screen not telling; from: the drink that may have given it */
 typedef struct { S k, s; int64_t v; } KV2;
 typedef struct { S name, retention, school; int64_t t, wt, well, learned_f, level, fail, f; int has_ret; } Spell;
-typedef struct { S p, sig, form; } Proof;  /* form: the polymorph form at the proof, a possible source */
+typedef struct { S p, sig, form; int all; } Proof;  /* form: the polymorph form at the proof, a possible source; all: proof_ex's */
 typedef struct { const char *p; char src[14][12]; int n; } Ext;
 typedef struct { uint8_t l, trip; int64_t moved; } Fumble;  /* worn gloves or boots that may fumble: tripped, the moved turns at the wear or last fumble */
 
@@ -51,6 +53,8 @@ struct Props {
     int lycanthropy;
     int64_t were_turn;
     int64_t spells_doubt, skills_lost, xl, xl_max, ext_ver;
+    const PForm *ext_fm;  /* the form extrinsics() last saw */
+    uint8_t invoked[2];  /* the carried artifact whose invoked power is on (INVOKED), 0 none */
     Ext ext[64];
     int next;
     Fumble fum[2];  /* gloves, boots */
@@ -63,6 +67,10 @@ struct Props {
     int cast_lo, new_sess;
     int64_t turn_last, unrec_t, blindish_t;  /* the last turn a status line showed; the turn the latest play no recording holds ended (0: none); the last turn a status line showed Blind or may have hidden it */
     VEC(S) since;  /* the properties a text or a proof has shown held or not since unrec_t */
+    VEC(S) enl;  /* the properties the pages of the enlightenment being read have shown, enl_seen its pages (bits), of enl_np */
+    uint64_t enl_seen;
+    int enl_np, enl_magic;  /* enl_magic: a page showed "Current Attributes:" (cmd.c attributes_enlightenment) */
+    int64_t enl_f;
     const StEnt *st_sess;  /* the session the timed conditions' ends (-1: none in it) were looked for in */  /* the turn of the last kick that hurt, of the last drop of the status line's Dx by one */
     Buf last, cur;
     int has_last;
@@ -81,7 +89,7 @@ void props_new(Tracker *tr) {
 void props_free(Tracker *tr) {
     struct Props *P = tr->props;
     free(P->intr.v); free(P->timed.v); free(P->status.v); free(P->skills.v); free(P->skill_adv.v); free(P->spells.v);
-    free(P->proof_worn.v); free(P->maybe.v); free(P->since.v); free(P->last.p); free(P->cur.p);
+    free(P->proof_worn.v); free(P->maybe.v); free(P->since.v); free(P->enl.v); free(P->last.p); free(P->cur.p);
 }
 
 #define DEL(vec, i) do { memmove(&(vec).v[i], &(vec).v[(i) + 1], ((vec).n - (i) - 1) * sizeof *(vec).v); (vec).n--; } while (0)
@@ -370,23 +378,58 @@ static void ext_add(struct Props *P, const char *p, const char *kind, int l) {
     if (P->ext[i].n < LEN(P->ext[i].src)) snprintf(P->ext[i].src[P->ext[i].n++], sizeof P->ext[i].src[0], "%s:%c", kind, l);
 }
 
+/* artifact.c arti_invoke: the powers an artifact's #invoke toggles, with their texts on and off; on until invoked again
+ * or the artifact leaves the pack (set_artifact_intrinsic) */
+static const struct { const char *inv, *prop, *on, *off; } INVOKED[] = {
+    {"CONFLICT", "conflict", "You feel like a rabble-rouser.", "You feel the tension decrease around you."},
+    {"INVIS", "invis", "Your body takes on a ", "Your body seems to unfade..."}};
+
+/* the item worn (1) or wielded (2): what a slot the polymorph form empties held is gone while the form lasts (polyself.c
+ * break_armor, drop_weapon; do_wear.c canwearobj keeps it empty) */
+static int on_hero(Tracker *tr, TItem *it) {
+    struct Props *P = tr->props;
+    const PForm *fm = P->form.n ? form_of(P->form) : NULL;
+    int sh = fm ? fm->sheds : 0, r = 0;
+    const Obj *x = sh && it->d ? dn_obj_lookup(&tr->T, it->d->base) : NULL;
+    for (int i = 0; i < it->nw; i++) {
+        int w = it->w[i], s = 0;
+        if (w == W_WEAPON) { if (!(sh & SHED_WEAPON)) r |= 2; continue; }
+        if (!(WORN_SLOTS & M(w))) continue;
+        if (w == S_ARMOR && x && x->armcat) {
+            static const struct { const char *cat; int slot; } C[] = {{"suit", S_BODY}, {"cloak", S_CLOAK}, {"shirt", S_SHIRT},
+                {"helm", S_HELMET}, {"gloves", S_GLOVES}, {"shield", S_SHIELD}, {"boots", S_BOOTS}};
+            for (int k = 0; k < LEN(C); k++) if (!strcmp(x->armcat, C[k].cat)) w = C[k].slot;
+        }
+        s = w == S_BODY ? SHED_BODY : w == S_CLOAK ? SHED_CLOAK : w == S_SHIRT ? SHED_SHIRT : w == S_GLOVES ? SHED_GLOVES :
+            w == S_SHIELD ? SHED_SHIELD : w == S_BOOTS ? SHED_BOOTS : 0;
+        if (w == S_HELMET) s = sh & SHED_HELMET ? SHED_HELMET : x && x->mat > 7 ? SHED_HORNS : 0;  /* obj.h is_flimsy: LEATHER or less */
+        if (s == SHED_BODY && x && seqc(P->form, "hobbit") && !strncmp(x->name, "elven ", 6)) s = 0;  /* worn.c racial_exception */
+        if (!(sh & s)) r |= 1;
+    }
+    return r;
+}
+
 /* props conferred by the inventory: worn armor and accessories by objects.c oc_oprop, artifacts when wielded or worn,
  * or carried (artilist.h) */
 static void extrinsics(Tracker *tr) {
     struct Props *P = tr->props;
-    if (P->ext_ver == tr->inv_ver) return;
-    P->ext_ver = tr->inv_ver;
+    const PForm *fm = P->form.n ? form_of(P->form) : NULL;
+    if (P->ext_ver == tr->inv_ver && P->ext_fm == fm) return;
+    P->ext_ver = tr->inv_ver; P->ext_fm = fm;
     P->next = 0;
     EACH(tr, it) {
         Name *d = it->d;
         if (!d) continue;
-        int worn = 0, weapon = has_slot(it, W_WEAPON);
-        for (int i = 0; i < it->nw; i++) if (WORN_SLOTS & M(it->w[i])) worn = 1;
+        int o = on_hero(tr, it), worn = o & 1, weapon = o & 2;
         const Art *art = d->named.p && d->named.n ? dn_artifact(d->named) : NULL;
         if (!art) art = dn_artifact(d->base);
         if (art) {
             for (int i = 0; art->carried[i]; i++) ext_add(P, art->carried[i], "artifact", it->l);
             if (weapon || worn) for (int i = 0; art->wielded[i]; i++) ext_add(P, art->wielded[i], "artifact", it->l);
+            /* worn.c setworn: a worn artifact named as such gives its type's oc_oprop too (the Eye of the Aethiopica's ESP) */
+            const Obj *b = worn && dn_artifact(d->base) ? dn_by_name(sc(art->base)) : NULL;
+            if (b && b->prop && b->prop[0]) ext_add(P, b->prop, "item", it->l);
+            for (int k = 0; k < LEN(INVOKED); k++) if (P->invoked[k] == it->l && !strcmp(art->invoke, INVOKED[k].inv)) ext_add(P, INVOKED[k].prop, "artifact", it->l);
         }
         if (!worn) continue;
         const Obj *x = dn_obj_lookup(&tr->T, d->base);
@@ -417,25 +460,37 @@ static int held(Tracker *tr, S p) {
     return 0;
 }
 
-/* worn or wielded and of a type not known: a possible unseen source of a property */
-static int unid_src(Tracker *tr, TItem *it) {
-    int worn = has_slot(it, W_WEAPON);
-    for (int i = 0; i < it->nw; i++) if (WORN_SLOTS & M(it->w[i])) worn = 1;
-    return worn && (!it->d || !dn_obj_lookup(&tr->T, it->d->base));
-}
-
-static int unid_worn(Tracker *tr) {
-    EACH(tr, it) if (unid_src(tr, it)) return 1;
+/* worn or wielded, and p may be its own while extrinsics() does not list it: of a type not known whose possible types
+ * include one that gives p (objects.c oc_oprop, and the alchemy smock's acid resistance), or known only by an appearance
+ * one type has: a possible unseen source of p */
+static int may_give(Tracker *tr, TItem *it, S p) {
+    if (!on_hero(tr, it)) return 0;
+    if (!it->d) return 1;
+    if (dn_artifact(it->d->base)) return 0;
+    const Obj *x[64];
+    int n = dn_types_for(&tr->T, it->d->base, x, 64);
+    if (!n) return 1;
+    if (n == 1) {
+        S sb = dn_singular(&tr->T, it->d->base), nm = sc(x[0]->name);
+        if (seqc(sb, x[0]->full) || seq(sb, nm) || seq(sb, scat(&tr->T, sc("pair of "), nm)) || seq(sb, scat(&tr->T, sc("set of "), nm))) return 0;
+    }
+    for (int i = 0; i < n && i < 64; i++)
+        if ((x[i]->prop && seqc(p, x[i]->prop)) || (!strcmp(x[i]->name, "alchemy smock") && seqc(p, "acid_res"))) return 1;
     return 0;
 }
 
-/* the unidentified items worn or wielded, with their slots: a proof (resisted ray, control prompt) holds while each stays
- * so, since one of them may be its source */
-static S worn_sig(Tracker *tr, Arena *a) {
+static int unid_for(Tracker *tr, S p) {
+    EACH(tr, it) if (may_give(tr, it, p)) return 1;
+    return 0;
+}
+
+/* the items worn or wielded that may be p's source (all of them with all), with their slots: a proof (resisted ray,
+ * control prompt) holds while each stays so */
+static S worn_sig(Tracker *tr, Arena *a, int all, S pr) {
     uint8_t *p = aalloc(a, 54 * 10 + 1);
     int n = 0;
     EACH(tr, it) {
-        if (!unid_src(tr, it)) continue;
+        if (all ? !on_hero(tr, it) : !may_give(tr, it, pr)) continue;
         p[n++] = it->l; p[n++] = it->nw;
         memcpy(p + n, it->w, it->nw); n += it->nw;
     }
@@ -451,7 +506,8 @@ static int sig_holds(Tracker *tr, S sig) {
 }
 
 static void timed_add(Tracker *tr, S p, int64_t lo, int64_t hi, int64_t cap);
-static void proof(Tracker *tr, S p, int src) {
+/* all: the property only an item or the form gives, so any worn or wielded item may be its source */
+static void proof_ex(Tracker *tr, S p, int src, int all) {
     struct Props *P = tr->props;
     /* a drink that may have been see invisible explains it: its potion's, held through 750 turns from it at least */
     for (int i = 0; i < P->maybe.n; i++)
@@ -465,14 +521,15 @@ static void proof(Tracker *tr, S p, int src) {
             return;
         }
     intr(tr, p, src, 1);  /* shown since any unrecorded play */
-    if (!unid_worn(tr) && !P->form.n) return;
+    if (!all && !unid_for(tr, p) && !P->form.n) return;
     /* an unidentified worn item or the polymorph form may be the source: holds while they stay */
-    S sig = worn_sig(tr, &tr->A), form = P->form.n ? sdup(&tr->A, P->form) : (S){0};
+    S sig = worn_sig(tr, &tr->A, all, p), form = P->form.n ? sdup(&tr->A, P->form) : (S){0};
     int i;
     for (i = 0; i < P->proof_worn.n; i++) if (seq(P->proof_worn.v[i].p, p)) break;
-    if (i < P->proof_worn.n) { P->proof_worn.v[i].sig = sig; P->proof_worn.v[i].form = form; }
-    else PUSH(P->proof_worn, ((Proof){sdup(&tr->A, p), sig, form}));
+    if (i < P->proof_worn.n) { P->proof_worn.v[i].sig = sig; P->proof_worn.v[i].form = form; P->proof_worn.v[i].all = all; }
+    else PUSH(P->proof_worn, ((Proof){sdup(&tr->A, p), sig, form, all}));
 }
+static void proof(Tracker *tr, S p, int src) { proof_ex(tr, p, src, 0); }
 
 /* ---------------------------------------------------------------- messages */
 
@@ -581,28 +638,49 @@ static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
 
 /* potion.c peffects POT_SEE_INVISIBLE: it tastes like fruit juice, and one not cursed ends blindness at once ("which will
  * help them identify the potion"); blessed gives the intrinsic, any other rn1(100, 750) more turns */
+static void maybe_from(Tracker *tr, S p, int64_t until) {
+    struct Props *P = tr->props;
+    int i;
+    for (i = 0; i < P->maybe.n; i++) if (seq(P->maybe.v[i].p, p)) break;
+    if (i < P->maybe.n) { if (until > P->maybe.v[i].until) P->maybe.v[i].until = until; P->maybe.v[i].from = tr->turn; }
+    else PUSH(P->maybe, ((Maybe){p, until, tr->turn}));
+}
+
+/* 1 blessed, 0 not, -1 not known: objnam.c doname names every known state but a Priest's uncursed */
+static int blessed_of(Tracker *tr, TItem *it) {
+    if (!it || !it->d) return -1;
+    if (it->d->buc.n) return seqc(it->d->buc, "blessed");
+    return tr->hero.role.p && seqc(tr->hero.role, "Priest") ? 0 : -1;
+}
+
 static void see_invis_potion(Tracker *tr, S text) {
     Sel *s = tr->sel;
     if (!s || s->n_after > 4 || !seqc(s->verb, "drink")) return;
     TItem *it = s->has_removed && s->removed ? s->removed : s->letter ? inv_get(tr, s->letter) : NULL;
     int known = it && it->d && seqc(dn_singular(&tr->T, it->d->base), "potion of see invisible");
+    int bl = blessed_of(tr, it), typed = !it || !it->d || dn_obj_lookup(&tr->T, it->d->base);
+    if (!it) {  /* the answer not shown: the prompt's potions that may be see invisible, all alike or not known */
+        const Obj *si = dn_by_name(sc("potion of see invisible"));
+        int n = 0, nk = 0, nt = 0, b = -2;
+        for (int i = 0; si && i < s->ncands; i++) {
+            TItem *c = inv_get(tr, s->cands[i]);
+            if (!c || !c->d || !may_be(tr, c, si)) continue;
+            int cb = blessed_of(tr, c);
+            n++; nk += seqc(dn_singular(&tr->T, c->d->base), "potion of see invisible"); nt += !!dn_obj_lookup(&tr->T, c->d->base);
+            b = b == -2 || b == cb ? cb : -1;
+        }
+        if (s->ncands && !n) return;
+        if (n) { known = nk == n; typed = nt == n; bl = b; }
+    }
     int taste = startsc(text, "This tastes like ") || startsc(text, "Yecch!  This tastes ");
     int cured = seqc(text, "You can see again.") && tr->cur_i > 0 && startsc(tr->msgs[tr->cur_i - 1]->text, "This tastes like ");
     S p = sc("see_invis");
-    int blessed = it && it->d && seqc(it->d->buc, "blessed");
     /* a juice taste from a potion of no known type: fruit juice or see invisible, the screen not telling which */
-    if (!known && taste && it && it->d && !dn_obj_lookup(&tr->T, it->d->base)) {
-        struct Props *P = tr->props;
-        int64_t until = blessed || !it->d->buc.n ? FOREVER : tr->turn + 849 + TIMED_SLACK;
-        int i;
-        for (i = 0; i < P->maybe.n; i++) if (seq(P->maybe.v[i].p, p)) break;
-        if (i < P->maybe.n) { if (until > P->maybe.v[i].until) P->maybe.v[i].until = until; P->maybe.v[i].from = tr->turn; }
-        else PUSH(P->maybe, ((Maybe){p, until, tr->turn}));
-        return;
-    }
+    if (!known && taste && !typed) { maybe_from(tr, p, bl ? FOREVER : tr->turn + 849 + TIMED_SLACK); return; }
     if (known ? !taste : !cured && !seqc(text, "You can see through yourself, but you are visible!")) return;
-    if (blessed) { intr(tr, p, SRC_OUTSIDE, 1); return; }
+    if (bl == 1) { intr(tr, p, SRC_OUTSIDE, 1); return; }
     timed_add(tr, p, 750, 849, 0);
+    if (bl < 0) maybe_from(tr, p, FOREVER);  /* blessed or not, the screen not telling */
 }
 
 /* potion.c peffects POT_MONSTER_DETECTION, blessed (a Skilled cast of the spell too, spell.c): rn1(40, 21) more turns of it,
@@ -688,7 +766,7 @@ static int blind_near(Tracker *tr) {
 
 /* do_name.c x_monnam: a monster the hero cannot spot (display.h canspotmon) is "it", so one named "invisible" is spotted:
  * not blind, with no telepathy that shows it (no extrinsic kind, no unidentified amulet or helmet that may be one), no
- * monster detection and no warning of its kind (Sting, Orcrist, Grimtooth; a form's), it is seen (mondata.h mon_visible:
+ * monster detection, held or unsure, and no warning of its kind (Sting, Orcrist, Grimtooth; a form's), it is seen (mondata.h mon_visible:
  * See_invisible). Texts that name it whether spotted or not (noit_Monnam: a pet's, a seducer's, the engulfer's, probing,
  * a saddle, a vampire rising) and a saddled one (the steed's) are left out; mcastu.c MGC_DISAPPEAR's "becomes transparent"
  * is See_invisible's own */
@@ -700,10 +778,11 @@ static void invisible_seen(Tracker *tr, S text) {
     int i = sfind(text, sc("invisible "), 0);
     if ((i < 0 ? !endsc(text, " suddenly becomes transparent!") : !names_monster(sub(text, i + 10, text.n))) || held(tr, sc("see_invis"))) return;
     if (held(tr, sc("blinded")) || blind_near(tr) || held(tr, sc("detect_monsters")) || P->form.n) return;
+    for (int k = 0; k < P->maybe.n; k++) if (seqc(P->maybe.v[k].p, "detect_monsters") && P->maybe.v[k].until >= tr->turn) return;  /* unsure */
     extrinsics(tr);
     for (int k = 0; k < P->next; k++) if (!strcmp(P->ext[k].p, "telepat")) return;
     EACH(tr, it) {
-        if ((has_slot(it, S_AMULET) || has_slot(it, S_HELMET)) && unid_src(tr, it)) return;
+        if ((has_slot(it, S_AMULET) || has_slot(it, S_HELMET)) && may_give(tr, it, sc("telepat"))) return;
         const Art *a = has_slot(it, W_WEAPON) && it->d ? dn_artifact(it->d->named.n ? it->d->named : it->d->base) : NULL;
         if (a && (!strcmp(a->name, "Sting") || !strcmp(a->name, "Orcrist") || !strcmp(a->name, "Grimtooth"))) return;
     }
@@ -734,12 +813,31 @@ static int eyes_worn(Tracker *tr) {
     return 0;
 }
 
-/* a meal of a stalker ends with this text: its own "You finish eating", or a resumed one's end with the stalker named just
- * before */
-static int stalker_meal(Tracker *tr, S text) {
-    if (startsc(text, "You finish eating ")) return has(text, "stalker corpse");
-    return seqc(text, "You're finally finished.") && stalker_near(tr);
+/* a meal of monster mon's corpse or tin ends with this text (eat.c done_eating, consume_tin, both calling cpostfx): "You
+ * finish eating the mon corpse.", "You consume homemade mon.", or "You're finally finished." with mon's corpse the last
+ * one an eating text named before */
+static int meal_of(Tracker *tr, S text, const char *mon) {
+    char the[64], own[64], tin[64], baby[64], any[64];
+    snprintf(the, sizeof the, "the %s corpse", mon); snprintf(own, sizeof own, "%s's corpse", mon);
+    snprintf(tin, sizeof tin, " %s.", mon); snprintf(baby, sizeof baby, "baby %s", mon); snprintf(any, sizeof any, " %s corpse", mon);
+    if (startsc(text, "You finish eating ")) return has(text, the) || has(text, own);
+    if (startsc(text, "You consume ")) return endsc(text, tin) && !has(text, baby);
+    if (!seqc(text, "You're finally finished.")) return 0;
+    for (int i = tr->cur_i - 1; i >= 0 && i >= tr->cur_i - 40 && tr->msgs[i]->turn >= tr->turn - 200; i--) {
+        S t = tr->msgs[i]->text;
+        if ((startsc(t, "There is ") && has(t, " corpse here; eat it?")) || (startsc(t, "This ") && has(t, " corpse tastes")) ||
+            startsc(t, "You stop eating ") || startsc(t, "You begin eating ") || startsc(t, "You resume "))
+            return (has(t, any) || has(t, own)) && !has(t, baby);
+    }
+    return 0;
 }
+
+/* eat.c cpostfx: the monsters whose meal always conveys an intrinsic: the only one intrinsic_possible gives, and a level
+ * givit's chance never beats (floating eye: telepathy, chance 1; dragons and uniques: level 15 or more, chance 15) */
+static const char *const CONVEY[][2] = {{"floating eye", "telepat"}, {"red dragon", "fire_res"}, {"white dragon", "cold_res"},
+                                        {"orange dragon", "sleep_res"}, {"black dragon", "disint_res"}, {"blue dragon", "shock_res"},
+                                        {"green dragon", "poison_res"}, {"Medusa", "poison_res"}, {"Ixoth", "fire_res"},
+                                        {"Master Kaen", "poison_res"}, {"Scorpius", "poison_res"}};
 
 /* eat.c cpostfx PM_STALKER: eaten while invisible, intrinsic invisibility and see invisible ("You feel hidden!" only when the
  * invisibility was not intrinsic); else timed invisibility, whose self_invis_message undoes this */
@@ -764,20 +862,35 @@ void props_watch(Tracker *tr, S text) {
     /* monmove.c dochug: a psychic blast locks on to telepathy when the flayer is sensed (sensemon: telepathy, or monster
      * detection) */
     if (seqc(text, "It locks on to your telepathy!") && !held(tr, sc("telepat")) && !held(tr, sc("detect_monsters"))) proof(tr, sc("telepat"), SRC_PROOF);
-    if (stalker_meal(tr, text)) stalker_eaten(tr);
-    /* no speed left: mhitu.c u_slow_down and timeout.c stoned_dialogue zero HFast, do_wear.c Boots_off says so */
+    if (startsc(text, "You finish eating ") || startsc(text, "You consume ") || seqc(text, "You're finally finished.")) {
+        if (meal_of(tr, text, "stalker")) stalker_eaten(tr);
+        for (int k = 0; k < LEN(CONVEY); k++) if (meal_of(tr, text, CONVEY[k][0])) intr(tr, sc(CONVEY[k][1]), SRC_OUTSIDE, 1);
+    }
+    /* no speed left: mhitu.c u_slow_down and timeout.c stoned_dialogue zero HFast, do_wear.c Boots_off says so; a later
+     * stage of stoning or sliming shows the stage that zeroed it has passed (timeout.c stoned_dialogue 5, slime_dialogue 3) */
     if (seqc(text, "You slow down.") || seqc(text, "Your quickness feels less natural.") || seqc(text, "You are slowing down.") ||
-        seqc(text, "You feel yourself slow down.")) {
+        seqc(text, "You feel yourself slow down.") || seqc(text, "Your limbs are stiffening.") || seqc(text, "Your extremities are stiffening.") ||
+        seqc(text, "Your limbs have turned to stone.") || seqc(text, "Your extremities have turned to stone.") ||
+        seqc(text, "You have turned to stone.") || seqc(text, "You are a statue.") || endsc(text, " are getting oozy.") ||
+        seqc(text, "Your skin begins to peel away.") || startsc(text, "You are turning into ") || startsc(text, "You have become ")) {
         intr(tr, sc("fast"), SRC_OUTSIDE, 0);
         int i = timed_at(P, sc("fast"));
         if (i >= 0) DEL(P->timed, i);
     }
     /* priest.c priest_talk: each blessing adds rn1(500, 500) turns of clairvoyance */
     if (seqc(text, "\"I bestow upon thee a blessing.\"")) timed_add(tr, sc("clairvoyant"), 500, 999, 0);
-    /* eat.c cpostfx: telepathy is all a floating eye conveys, and givit always gives it (chance 1) */
-    if (startsc(text, "You finish eating ") && has(text, "floating eye corpse")) intr(tr, sc("telepat"), SRC_OUTSIDE, 1);
     /* monmove.c dochug: a mind flayer's psychic blast names latent telepathy only when the hero has it (Blind_telepat) */
     if (seqc(text, "It locks on to your latent telepathy!") && !held(tr, sc("telepat"))) proof(tr, sc("telepat"), SRC_PROOF);
+    /* an invoked power's texts: the carried artifact that has it (the answer to #invoke is not always shown) */
+    for (int k = 0; k < LEN(INVOKED); k++) {
+        if (seqc(text, INVOKED[k].off)) { P->invoked[k] = 0; P->ext_ver = -1; }
+        if (!startsc(text, INVOKED[k].on) || (k == 1 && !endsc(text, " transparency..."))) continue;
+        EACH(tr, it) {
+            const Art *a = it->d ? dn_artifact(it->d->named.n ? it->d->named : it->d->base) : NULL;
+            if (a && !strcmp(a->invoke, INVOKED[k].inv)) P->invoked[k] = it->l;
+        }
+        P->ext_ver = -1;
+    }
     /* do_wear.c Ring_off_or_gone, Cloak_off, timeout.c nh_timeout: shown only when no invisibility is left (artifact.c
      * arti_invoke's unfading is not) */
     int invoked = verb(tr, "invoke");
@@ -811,12 +924,14 @@ void props_watch(Tracker *tr, S text) {
          seqc(text, "You can see through yourself.") || seqc(text, "You can no longer see yourself.")) && !held(tr, sc("invis")))
         proof(tr, sc("invis"), SRC_PROOF);
     /* potion.c make_blinded: blindness the Eyes of the Overworld override (Blinded, not Blind) is seeing while blind
-     * (cmd.c), from a dimming, their putting on while blind or a blinding while they are worn to the brightening at its end */
+     * (cmd.c), from a dimming, their putting on while blind or a blinding while they are worn (or whose vision clears at once)
+ * to the brightening at its end */
     if (startsc(text, "Your vision seems to brighten for a moment")) {
         intr(tr, sc("see_while_blind"), SRC_OUTSIDE, 0);
         int i = timed_at(P, sc("see_while_blind"));
         if (i >= 0) DEL(P->timed, i);
     } else if (startsc(text, "Your vision seems to dim for a moment") || seqc(text, "You can see!") ||  /* do_wear.c Blindf_on */
+               seqc(text, "Your vision quickly clears.") ||  /* decl.c vision_clears: blinded and still not Blind (mhitu.c, potion.c) */
                ((startsc(text, "You are blinded by ") || startsc(text, "You are momentarily blinded by ")) && eyes_worn(tr))) {
         int i = timed_at(P, sc("see_while_blind"));
         if (i < 0) PUSH(P->timed, ((Timed){sc("see_while_blind"), 1, 0}));
@@ -896,6 +1011,20 @@ S props_enl_line(Tracker *tr, S ln) {
  * blessed monster detection adds rn1(40, 21) while under 300 left; seeing while blind ends at its own message) */
 static const struct { const char *p; int max; } ENL_TIMED[] = {{"detect_monsters", 359}, {"see_while_blind", 0}};
 
+/* the properties the hero's own intrinsic can hold: the FROMOUTSIDE and FROMRACE gains (eat.c, pray.c, potion.c, sit.c,
+ * fountain.c, zap.c, priest.c, u_init.c), the timeouts (incr_itimeout, set_itimeout) and attrib.c's level tables; any other
+ * comes only from an item or the form */
+static int intrinsic_can(S p) {
+    static const char *const H[] = {"aggravate_monster", "cold_res", "disint_res", "fast", "fire_res", "fumbling", "invis", "jumping",
+                                    "poison_res", "protection", "see_invis", "shock_res", "sleep_res", "sleepy", "stealth", "telepat",
+                                    "teleport_control", "teleport", "warn_of_mon", "clairvoyant", "deaf", "detect_monsters", "levitation",
+                                    "passes_walls", "confusion", "halluc", "stunned", "see_while_blind"};
+    for (int i = 0; i < LEN(H); i++) if (seqc(p, H[i])) return 1;
+    for (int i = 0; i < LEN(PLEVELS); i++) if (seqc(p, PLEVELS[i].prop)) return 1;
+    for (int i = 0; i < LEN(PROLE_OUT); i++) if (seqc(p, PROLE_OUT[i][1])) return 1;
+    return 0;
+}
+
 void props_enlightenment(Tracker *tr, Win *w) {
     S found[128];
     int n = 0;
@@ -906,14 +1035,20 @@ void props_enlightenment(Tracker *tr, Win *w) {
         S p = props_enl_line(tr, ln);
         if (p.p && p.n && n < 128) found[n++] = p;
     }
-    int unid = unid_worn(tr);
-    if (w->npages == NONE || w->npages <= 1 || w->page == w->npages) {  /* the whole list: every property shown, held or not */
-        struct Props *P = tr->props;
+    struct Props *P = tr->props;
+    /* the pages of one enlightenment, read in turn: the whole list once every page has shown */
+    int pg = w->page == NONE || w->page < 1 ? 1 : w->page, np = w->npages == NONE || w->npages < 1 ? 1 : w->npages;
+    if (pg == 1 || np != P->enl_np || pg > 63 || w->f - P->enl_f > 3) { P->enl.n = 0; P->enl_seen = 0; P->enl_np = np; P->enl_magic = 0; }
+    P->enl_seen |= 1ull << (pg & 63); P->enl_f = w->f_last;
+    for (int i = 0; i < n; i++) PUSH(P->enl, found[i]);
+    for (int i = 0; i < w->nitems; i++) P->enl_magic |= seqc(strip(w->items[i].text), "Current Attributes:");
+    /* every property shown, held or not: the magic list (^X's basic one has none, cmd.c doattributes) */
+    if (P->enl_magic && np < 63 && P->enl_seen == ((1ull << (np + 1)) - 2)) {
         P->unrec_t = 0; P->since.n = 0;
         for (int i = P->maybe.n - 1; i >= 0; i--) {
             int k;
-            for (k = 0; k < n; k++) if (seq(found[k], P->maybe.v[i].p)) break;
-            if (k == n) DEL(P->maybe, i);
+            for (k = 0; k < P->enl.n; k++) if (seq(P->enl.v[k], P->maybe.v[i].p)) break;
+            if (k == P->enl.n) DEL(P->maybe, i);
         }
     }
     for (int i = 0; i < n; i++) {
@@ -926,7 +1061,8 @@ void props_enlightenment(Tracker *tr, Win *w) {
             else PUSH(tr->props->timed, ((Timed){sc(ENL_TIMED[k].p), 1, 0}));
             continue;
         }
-        if (unid) proof(tr, found[i], SRC_ENLIGHT);
+        if (unid_for(tr, found[i]) || P->form.n) proof(tr, found[i], SRC_ENLIGHT);
+        else if (!intrinsic_can(found[i])) proof_ex(tr, found[i], SRC_ENLIGHT, 1);  /* an item's the tracker has wrong, or the form's */
         else intr(tr, found[i], SRC_ENLIGHT, 1);
     }
 }
@@ -1117,6 +1253,13 @@ static void props_build(Tracker *tr) {
                 P->intr.v[k].src &= ~(SRC_PROOF | SRC_ENLIGHT);
                 if (!P->intr.v[k].src) DEL(P->intr, k);
             }
+            /* the source of a property only an item gives, which the inventory does not explain: whether the item that
+             * came off was it the screen does not tell */
+            if (P->proof_worn.v[i].all) {
+                for (k = 0; k < P->maybe.n && !seq(P->maybe.v[k].p, P->proof_worn.v[i].p); k++) ;
+                if (k == P->maybe.n) PUSH(P->maybe, ((Maybe){P->proof_worn.v[i].p, FOREVER, 0}));
+                else P->maybe.v[k].until = FOREVER;
+            }
             DEL(P->proof_worn, i);
         }
     }
@@ -1212,6 +1355,11 @@ static void props_build(Tracker *tr) {
         int k = timed_at(P, P->maybe.v[i].p);
         if (k >= 0 && P->timed.v[k].msg && P->timed.v[k].sure) continue;  /* held for certain, or unsure by its own bound */
         if (intr_at(P, P->maybe.v[i].p) >= 0) continue;
+        const PForm *fm = P->form.n ? form_of(P->form) : NULL;
+        for (k = 0; fm && fm->props && fm->props[k]; k++) if (seqc(P->maybe.v[i].p, fm->props[k])) break;
+        if (fm && fm->props && fm->props[k]) continue;
+        for (k = 0; k < P->next; k++) if (seqc(P->maybe.v[i].p, P->ext[k].p)) break;
+        if (k < P->next) continue;  /* an item or the form gives it */
         bs(b, nu++ ? "," : ",\"unsure\":{"); bstr(b, P->maybe.v[i].p); bs(b, ":");
         if (P->maybe.v[i].until == FOREVER) bs(b, "null"); else bi(b, P->maybe.v[i].until);
     }

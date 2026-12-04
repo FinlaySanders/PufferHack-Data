@@ -131,6 +131,7 @@ def shuffle_groups(objs):
 MR = [(0x01, 'fire_res'), (0x02, 'cold_res'), (0x04, 'sleep_res'), (0x08, 'disint_res'), (0x10, 'shock_res'),
       (0x20, 'poison_res'), (0x40, 'acid_res'), (0x80, 'stone_res')]
 S_EYE, S_LIGHT, S_BAT, S_DRAGON, S_FUNGUS = 5, 25, 28, 30, 32
+S_IMP, S_VORTEX, S_CENTAUR, S_VAMPIRE, S_GHOST = 9, 22, 29, 48, 54
 
 
 def monsters():
@@ -205,7 +206,30 @@ def form_props():
             p.append('regeneration')
         if name == 'silver dragon':
             p.append('reflecting')
+        if f2 & (0x4 | 0x100) or mlet == S_VAMPIRE or name == 'shade' or (mlet == S_IMP and name != 'tengu'):
+            p.append('hate_silver')  # youprop.h Hate_silver: mondata.c hates_silver() of the form
         out[name] = p
+    return out
+
+
+def form_sheds():
+    """polyself.c break_armor and drop_weapon per monster form (mondata.c breakarm, sliparm, num_horns; mondata.h nohands,
+    verysmall, slithy, cantwield): the worn slots a polymorph into it empties, which do_wear.c canwearobj then keeps empty
+    -> {name: [slots]}; 'horns': a helmet that is not flimsy, 'body': but a hobbit's elven armor (worn.c racial_exception)"""
+    out = {}
+    for f in monsters():
+        name, mlet, f1, size = f[1], int(f[2]), int(f[4]), int(f[14])
+        nohands, verysmall = f1 & 0x2000, size < 1
+        slip = mlet in (S_VORTEX, S_GHOST) or name == 'air elemental' or size <= 1
+        brk = not slip and (size >= 3 or (size > 1 and not f1 & 0x20000) or name in ('marilith', 'winged gargoyle'))
+        s = ['body', 'cloak', 'shirt'] if slip or brk else []
+        if name in ('horned devil', 'minotaur', 'Asmodeus', 'balrog', 'white unicorn', 'gray unicorn', 'black unicorn', 'ki-rin'):
+            s.append('horns')
+        if nohands or verysmall:
+            s += ['gloves', 'shield', 'helmet', 'weapon']
+        if nohands or verysmall or f1 & 0x80000 or mlet == S_CENTAUR:
+            s.append('boots')
+        out[name] = s
     return out
 
 
@@ -217,7 +241,7 @@ def main():
             objs[i]['shuffle'] = gi
     arts = artifacts(objs)
     json.dump({'source': 'NetHack 3.6.6 objects.c, prop.h, artilist.h, monst.c', 'props': [pn[k] for k in sorted(pn)],
-               'objects': objs, 'artifacts': arts, 'forms': form_props()},
+               'objects': objs, 'artifacts': arts, 'forms': form_props(), 'form_sheds': form_sheds()},
               open(os.path.join(ROOT, 'nethack/objdata.json'), 'w'), indent=0)
     monster_tables()
     print(len(objs), 'objects', len(arts), 'artifacts')

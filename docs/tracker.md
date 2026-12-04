@@ -297,14 +297,18 @@ the others' counts as low and the one charged as high as the use, until a listin
   the hero dreams while asleep or fainted ("You dream that you feel ...", pline.c You_feel, You_hear, You_see) is read
   as the message itself.
 - A proof (a resisted ray, a control prompt) or an enlightenment line that no known source explains is recorded as
-  `proof` or `enlight`; if unidentified equipment was worn or wielded then, it lapses when one of those items comes off,
-  and if the hero was polymorphed, when the form changes (the form's own properties explain a line). Monster detection
+  `proof` or `enlight`; if equipment that may give it was worn or wielded then (of a type not known one of whose
+  possible types gives it, objects.c oc_oprop, or known only by an appearance one type has, as an apron), it lapses when
+  one of those items comes off, and if the hero was polymorphed, when the form changes (the form's own properties explain
+  a line). A line of a property no intrinsic can hold (none of the FROMOUTSIDE gains, timeouts or attrib.c level tables
+  give it: drain resistance, regeneration, reflection, conflict, ...) with no such item is an item's the inventory has
+  wrong: when any worn or wielded item comes off it is unsure, the screen not telling which was its source. Monster detection
   and seeing while blind are only ever timed: such a line starts them, to lapse as their causes allow. A farlook's
   "[seen: ...]" proves each sense it lists (pager.c look_at_monster, vision.c howmonseen: see invisible, infravision,
   telepathy, monster detection). A monster named "invisible" is one the hero spots (do_name.c x_monnam, else "it"): not
   blind about then (a status line within a turn, unless cut at the terminal's edge, a blinding or blind-only text just
   before, "You can see again." just after), with no
-  extrinsic or possible telepathy (an unidentified amulet or helmet), no monster detection, no warning of its kind and no
+  extrinsic or possible telepathy (an unidentified amulet or helmet), no monster detection held or unsure, no warning of its kind and no
   form, that is see invisible (mondata.h mon_visible); texts that name it unseen (noit_Monnam) are left out, and a spell's
   "suddenly becomes transparent!" says the same (mcastu.c). "It locks on to your telepathy!" proves telepathy unless monster
   detection explains it (monmove.c dochug: sensemon). A resistance's own text proves it: a passive's mild chill, warmth or
@@ -312,8 +316,9 @@ the others' counts as low and the one charged as high as the use, until a listin
   affected." after a lightning ray (a death ray's: magic resistance; zap.c zhitu) and "You seem unaffected by it." after a
   freezing, flaming or shocking sphere explodes (mhitu.c explmu).
 - Invisibility and see invisible: a stalker eaten while invisible gives both as intrinsics (eat.c cpostfx, whose "You
-  feel hidden!" shows only when the invisibility was not intrinsic; the stalker's own "Gee! ..." undoes it, a resumed
-  meal's "You're finally finished." with the stalker named just before counts); a timed "Gee! ..." lasts 31 to 45 turns
+  feel hidden!" shows only when the invisibility was not intrinsic; the stalker's own "Gee! ..." undoes it; a tin's
+  "You consume ... stalker." and a resumed meal's "You're finally finished." with a stalker corpse the last one an eating
+  text named count); a timed "Gee! ..." lasts 31 to 45 turns
   from a potion or the spell (potion.c peffects), 50 to 149 from a stalker eaten while visible (eat.c cpostfx), and one
   that runs out without its end text (timeout.c nh_timeout: shown unless something else keeps the hero invisible or the
   hero is blind) is proved held, or unsure when a status line showed Blind, or was cut where Blind would be, since its
@@ -324,7 +329,15 @@ the others' counts as low and the one charged as high as the use, until a listin
   yourself.", the mummy wrapping's) prove it, and each text's wording proves or ends see invisible (do_wear.c,
   potion.c self_invis_message, timeout.c).
 - Extrinsics from worn armor and accessories whose type is known (objects.c oc_oprop, and the alchemy smock's acid
-  resistance) and from artifacts wielded or carried (artilist.h).
+  resistance; a worn artifact's own type's too, worn.c setworn: the Eye of the Aethiopica's ESP; the blindfold slot is
+  worn) and from artifacts wielded or carried (artilist.h), and an artifact's invoked conflict or invisibility from its
+  text on ("You feel like a rabble-rouser.", "Your body takes on a strange transparency...") to its text off, while it
+  is carried (artifact.c arti_invoke, set_artifact_intrinsic). While a polymorph form shows, the slots it empties hold
+  nothing (polyself.c break_armor, drop_weapon; do_wear.c canwearobj): a form that breaks out of or slips from armor loses
+  suit, cloak and shirt (a hobbit keeps elven armor, worn.c racial_exception), one with horns a helmet that is not flimsy,
+  one without hands or very small gloves, shield, helmet and weapon, and those and slithy forms and centaurs boots
+  (`nethack/objdata.json form_sheds`); a death by sliming polymorphs the hero into a green slime first (timeout.c
+  slimed_to_death).
 - Fumbling: worn gloves or boots of a fumbling kind (gauntlets of fumbling, fumble boots) rearm its timeout with
   rnd(20) at each lapse, and a lapse at the end of a turn the hero stepped in trips the hero unless levitating
   (timeout.c nh_timeout, slip_or_trip; do_wear.c Gloves_on, Boots_on start it). A fumble message while only one worn
@@ -344,12 +357,21 @@ the others' counts as low and the one charged as high as the use, until a listin
   prompt, a failure, monster_detect's texts, or a text of the hero's that another spell gives. A juice taste from a
   potion of no known type is fruit juice or see invisible (potion.c peffects): see invisible is unsure for 849 turns, for
   good if the potion may have been blessed, and a later proof of it within them is that potion's (held 750 turns from
-  the drink at least). A whole enlightenment settles what is unsure. Play no recording holds (a
+  the drink at least); a potion of see invisible whose blessing is not known (objnam.c doname: a Priest's are) is timed
+  and then unsure for good. A drink whose answer is not shown is the prompt's potion that may be see invisible when only
+  one may, else whatever all of them share. A whole enlightenment (every page of one with its "Current Attributes:" read; ^X's basic list has none, cmd.c doattributes) settles what is unsure. Play no recording holds (a
   recording that starts late, or more than 20 turns between sessions, as the ledger's) leaves every property not held
   unsure (`"*"`: it may have come), and every intrinsic held that something takes away (sit.c attrcurse, mon.c xkilled's
   murder, eat.c) may be gone, until a text, a proof (`props.since`) or a whole enlightenment shows it again.
-- A whole floating eye corpse always gives telepathy (eat.c cpostfx, givit); a mind flayer's blast that locks on to
-  latent telepathy proves it (monmove.c dochug); "You slow down.", its boots' and stoning's wordings leave no speed.
+- A whole corpse or a tin of a monster whose meal always conveys an intrinsic gives it (eat.c cpostfx, givit: the only
+  one intrinsic_possible gives, at a level givit's chance never beats): a floating eye telepathy, the red, white, orange,
+  black, blue and green dragons fire, cold, sleep, disintegration, shock and poison resistance, Medusa, Master Kaen and
+  Scorpius poison and Ixoth fire resistance. A mind flayer's blast that locks on to latent telepathy proves it (monmove.c
+  dochug); "You slow down.", its boots' and stoning's wordings leave no speed, and so does any stage of stoning or sliming
+  past the one that zeroes HFast (timeout.c stoned_dialogue, slime_dialogue: "Your limbs are stiffening.", "You are
+  turning into a green slime.", ...). "Your vision quickly clears." (decl.c vision_clears) follows a blinding that left
+  the hero not Blind: seeing while blind until its brightening. Forms that hate silver (mondata.c hates_silver) give
+  `hate_silver` (youprop.h Hate_silver).
 - Divine protection (a priest's or a prayer's, intrinsic `protection`) ends where u.ublessed is zeroed: an angry god
   (pray.c angrygods: "You feel that ... is displeased.", "Thou must relearn thy lessons!", "Thou hast angered me.",
   "Thou durst ... me?"), a change of alignment (attrib.c uchangealign: conversion, a helm of opposite alignment on or
@@ -358,7 +380,7 @@ the others' counts as low and the one charged as high as the use, until a listin
   role.c).
 - Status-line conditions give blinded, deaf, confusion, stunned, halluc, stoned, slimed, strangled, sick, levitation
   and flying. While `HD:` shows, the status title names the polymorph form, whose properties (polyself.c:56-98
-  set_uasmon, and youprop.h's breathing, `nethack/objdata.json forms`) are added with source `form`.
+  set_uasmon, and youprop.h's breathing and silver hatred, `nethack/objdata.json forms`) are added with source `form`.
 - Timed conditions the status line never shows come from their messages (source `timed`): vomiting from the countdown's
   texts (timeout.c vomiting_dialogue: 14, 11, 8, 5 and 2 turns left), ended by "You vomit!" or a cure; wounded legs from
   each cause's message (a bear trap, a land mine, a xan's prick, a strained muscle, a fall from a steed), and from a kick

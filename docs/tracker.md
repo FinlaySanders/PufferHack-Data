@@ -818,6 +818,13 @@ unsure mask, or a partly eaten item with no piece; not a stack left whole), `rot
   - *Losses*: a cursed bag of holding loses objects as it is opened (pickup.c boh_loss: "X has vanished!", "You see X
     disappear!"); they leave the carried bag of holding holding such an object, else the one on the floor just
     offered for #loot.
+  - *Hidden*: the kept list holds one outcome where the screen shows none. "Water gets into your X!" names the
+    container, then each scroll, spellbook and potion stack inside fades or dilutes, and iron rusts, unless (Luck + 5)
+    > rn2(20), silently (trap.c water_damage); the list keeps them as they were. A put-in beside an alike stack merges
+    only when the fields the screen hides agree (invent.c mergable: a blessed/cursed the hero does not know, a tin's
+    contents, a scroll of scare monster's spe); the list merges by what shows. A found container holds what mkobj.c
+    mkbox_cnts drew until it is opened. Lists carry no per-stack flag, so the scoreboard counts their stacks as they
+    stand (`bag stack`), apart only where the list is partial.
 - **Before curses borders are drawn**, the welcome line can scroll away: a curses game without the hero from its
   xlogfile line reads the role from the rank title, but not the race. A curses game played without the inventory
   panel starts with no kit, so the inventory is empty until a listing.

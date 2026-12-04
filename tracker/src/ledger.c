@@ -732,8 +732,10 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                     if (!peaceful && d->humanoid && hid_t != NONE && turn - hid_t <= 200) open = 1;  /* or one angered unseen */
                     /* a zap, spell or blast kills outright with no anger said: it may have died still peaceful (xkilled -5); a ray
                        angered it first (-1), and only one that says nothing then (a silent beast) can have been peaceful */
-                    if (!peaceful && far) { open = 1; first = 2; }
-                    else if (!peaceful && !open && ray && !d->sound && !d->humanoid) { open = 1; first = 3; }
+                    /* one that struck at the hero first was hostile as it died */
+                    int foe = jv_truth(jv_get(o, "hostile"));
+                    if (!peaceful && far && !foe) { open = 1; first = 2; }
+                    else if (!peaceful && !open && ray && !foe && !d->sound && !d->humanoid) { open = 1; first = 3; }
                 }
                 /* one angered long ago, or perhaps killed unseen, is hostile now and keeps the worth it was made with (mon.c setmangry) */
                 if (!peaceful && !open && old >= 0) { open = 1; peace[old].used = 1; }

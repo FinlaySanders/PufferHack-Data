@@ -520,7 +520,7 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   into, lies between that worth and a hostile's. What the screen cannot tell
   leaves the record between two bounds around that value: both cases of a silent species (a kill that is the fight's
   first blow may have died still peaceful, xkilled's -5 in place of setmangry's -1, as may any coaligned victim of a
-  zap, spell or blast that said no anger), a victim unseen ("You kill it!") that had not struck at the hero (any
+  zap, spell or blast that said no anger and had not struck at the hero), a victim unseen ("You kill it!") that had not struck at the hero (any
   coaligned peaceful's worth and -5 for a zap, spell or blast; for a blow only a kind that says nothing when angered, a
   silent beast, and -1), the draw of the Elbereth penalty when the record is low. The cap closes the bounds again as
   kills raise both to it. `record_bounds` holds the two while they differ (on the first 60 engine games 76% of the truth's

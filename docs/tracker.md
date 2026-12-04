@@ -87,8 +87,11 @@ and go through one state. A row is written each time the turn counter changes.
 
 The inventory maps a letter to an item: the description as shown (article stripped), its parse (`doname.c`; a
 parenthesised group right after `named` is the name, not a suffix), class,
-quantity, worn slots, where the description came from (`k`) and flags (`u`: may have changed unseen; `qu`: the count
-is a guess; `cut`; `rk`: the hero knows whether it is erodeproof, `idd`: identified, so the enchantment or charges are
+quantity, worn slots, where the description came from (`k`) and flags (what may have changed unseen, each set only for
+the fields its rule can change, named by its engine source: `ua` any field, `ul` the letter, `ub` BUC, `ut` the type or
+look, `ue` the enchantment, `uc` the charges, `uq` the count between bounds; a listing showing the item clears them, and
+a row whose inventory differs only in them is `invq`, which the ledgers do not read;
+`qu`: the count is a guess; `cut`; `rk`: the hero knows whether it is erodeproof, `idd`: identified, so the enchantment or charges are
 known even where none shows; the library passes them as the spec flags `rknown` and `known`). Both are set on the kit
 (u_init.c ini_inv) and on an identified item (invent.c fully_identify_obj). The kit fills the letters from a on, so in a
 game seen from its start a letter first shown by a listing or prompt below the first letter a pick-up was given
@@ -112,7 +115,8 @@ the like). What sets an item, strongest first:
    covers every unidentified object asks nothing: its lines follow the read, invent.c identify_pack), carries an
    #adjust prefix, or pairs with another weapon line (a perm_invent class header between them is not a message).
    Otherwise, if the letter already holds the same object (same
-   description apart from count and worn suffix: mergable() needs equal knowledge), the count is added; a pick-up
+   description apart from count and worn suffix: mergable() needs equal knowledge) of a type that merges at all
+   (objects.c oc_merge: never rings, amulets, wands, armor or books), the count is added; a pick-up
    merged into the wielded stack prints no suffix (objnam.c:1186 mrg_to_wielded), so the stack keeps its worn state.
    A lone gray stone of no name is a loadstone (`load`) when its pick-up line shows the load rising with no question
    before it (pickup.c lift_object asks before any other object that takes the load past the pickup_burden option's
@@ -123,8 +127,10 @@ the like). What sets an item, strongest first:
    off (do_wear.c off_msg/on_msg and the simple names), erosion, BUC glows from dipping and prayer, wand dust, item and
    armor destruction (`cops.c`). Names are matched by full description first, by type only for xname texts (eating
    and missile messages have no BUC or enchantment). An enchanting scroll's "for a while" is a blessed rnd(3 - spe / 3)
-   above 1: +2 from +3 to +5, otherwise drawn, so the enchantment is no longer known; "violently ... for a moment"
-   is no change (read.c SCR_ENCHANT_ARMOR, wield.c chwepon). A magic lamp rubbed until its djinni comes out is an oil
+   above 1: +2 from +3 to +5, otherwise drawn, so the enchantment is no longer known (`ue`); "violently ... for a moment"
+   is no change (read.c SCR_ENCHANT_ARMOR, wield.c chwepon). The armor takes the scroll's BUC (black: cursed; "for a
+   while": blessed; otherwise blessed or uncursed, `ub`), a weapon's rise lifts a curse; only armor or a weapon is
+   meant (a recharged wand glows alike). A magic lamp rubbed until its djinni comes out is an oil
    lamp (apply.c dorub). A scroll of remove curse read, its BUC known, uncurses everything when blessed and what is
    worn or wielded when uncursed (the other weapon only two-weaponing, the quiver only mergeable weapons, a loadstone,
    a leash in use; read.c seffects); otherwise the cursed items are only in doubt.
@@ -145,7 +151,9 @@ is the only non-gold or the only missile; the dip prompt `What do you want to di
 (its appearance); an identifying effect only one candidate's appearance group allows, or whose type only one
 candidate is shown by name as (a discovered type is never shown by its look, objnam.c xname) (`ident.c`); the AC
 change after wearing; a thrown object picked back up into its letter. A use-up whose item stays unknown is kept
-pending with its candidates flagged `u`; a later full or class-complete list settles it.
+pending, each candidate's count bounded below by what the use takes (`uq`, invent.c useup); a later full or
+class-complete list settles it. A use charged to a guess among alike stacks (a tie on the name, `resolve_sel`) leaves
+the others' counts as low and the one charged as high as the use, until a listing shows them.
 
 - **Zap** spends one charge of a wand whose count shows, none below 0 (zap.c zappable; a worn-out wand's zap does
   nothing), once "In what direction?" follows the prompt or the wand needs no direction (objects.c NODIR: light, secret
@@ -173,23 +181,27 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   `uc` meanwhile. **Apply** spends one the same way when a direction is asked of a tool whose charges show (apply.c
   use_camera, dohorn), the cameras and fire or frost horns among the candidates flagged `uc` when the letter is not
   known (leashes, keys and other tools ask a direction too), and when a magic flute, harp or drum of earthquake plays
-  its tune (music.c do_improvisation). A magic marker's writing costs a secret draw, so its count is no longer known
-  after the outcome (write.c dowrite), 0 if it dries out; engraving with it costs one per two letters, spaces not
+  its tune (music.c do_improvisation), a charged Bell of Opening rung ("You ring ...", not muffled, apply.c use_bell)
+  and a crystal ball peered into or too much for the hero (detect.c use_crystal_ball; "The vision is unclear." is 0). A
+  magic marker's writing costs a secret draw, so its count is no longer known after the outcome (write.c dowrite), 0 if
+  it dries out; with several markers among the apply's candidates each one's count is flagged `uc`; engraving with it costs one per two letters, spaces not
   counted, at least one, or dries it to 0 (engrave.c). **Recharging** (read.c recharge) sets what its message fixes: a
   wand that glows a colour reached its limit (3 wishing, 15 NODIR, else 8; one at or above it goes one up), "vibrates
   briefly" strips to 0 (not blind), a marker, camera or tinning kit goes to 50 or 75 when every draw lands there, a
-  crystal ball to 6 or one up; any other count is a secret draw and becomes unknown.
+  crystal ball to 6 or one up; any other count is a secret draw and becomes unknown. A charge spent on a guess among
+  alike items (a tie on the name) flags each of them `uc`.
 - **Quaff** removes one potion when the prompt is answered (potion.c:585 useup); **read** on "As you read the scroll,
   it disappears." (read.c:387); **eat** removes one item, and an interrupted meal ("You stop eating") leaves a single
   item partly eaten or splits a stack, the partly eaten piece taking the letter invent.c:585 assigninvlet gives it
-  (eat.c:341 touchfood) and the stack's `rk` and `idd` (mkobj.c splitobj copies the whole object).
+  (eat.c:341 touchfood) and the stack's `rk` and `idd` (mkobj.c splitobj copies the whole object), flagged `ul`; a stop
+  whose item is not known bounds each candidate's count one lower.
 - **Throw and fire**: one item leaves the stack per throw; "You throw/shoot N X." gives N and, like a hit or miss
   line, only X's type (dothrow.c:208 throw_obj prints xname: no erosion, BUC or enchantment). A bare "In what
   direction?" with a quivered stack is a fire, confirmed by a missile line naming the quiver's item. The last dozen
   throws are kept with the stacks each may have left (`Toss`). At the next throw prompt a candidate no longer
   listed was the one thrown, and a listed stack no larger than the throw with no pick-up since was not; a throw still
   open among several is charged to a guess (the stack thrown last, else the one picked up last, else for a named
-  throw the largest) and flagged `u`. An object picked back up returns to the stack it left (invent.c addinv,
+  throw the largest), whose count may be the throw's higher and the others' lower (`uq`). An object picked back up returns to the stack it left (invent.c addinv,
   mergable), so a pick-up settles, in order: a throw charged to that letter whose objects surely still lie there
   (dothrow.c thitmonst: a projectile that hits may break without a message; one that misses, or flies on past a
   kill, does not), a named throw a guess had charged to a like stack, then the newest other throw of the last 20
@@ -686,7 +698,8 @@ uncursed; armour the player called is shown by its kind's word, "helmet called X
 `otyp`, objnam.c xname), each unidentified item annotated with the type it turns out to be (from its own
 identification later, another item with the same name, the player's own name for it, or the dump; the start-state
 library does not use it), the identifications learned so far, the ledgers' values, the profile points and each one's
-health.
+health. A partly eaten piece the hunger ledger is not sure of (its letter in the ledger's unsure mask, or no piece for
+it) is flagged `ur`.
 
 ## 7. Limits
 
@@ -736,7 +749,9 @@ health.
 - **Not used**: price identification (shop quotes) and engrave hints that narrow a wand to a set of types.
 - **Random and never shown**, so a rule in the start-state library rather than a count: the prayer timeout after a
   prayer (rnz), whether a bad prayer angered the god, the hidden fields of items never identified, the remaining
-  duration of a timed effect whose end the recording does not show.
+  duration of a timed effect whose end the recording does not show. Fields a draw or an unechoed answer may have changed
+  since they were shown carry their own flags (2.1), never the whole item; a restored session flags every item only
+  when turns before it went unrecorded (save.c and restore.c keep the objects as they were).
 - **Agents' recordings** (groundtruth/) hide messages with ESC at `--More--`; players read on. The engine tier of the
   scoreboard is therefore a floor for message-dependent fields.
 - **Conduct counters are lower bounds** (counted from what was displayed); the xlogfile's conduct bits are exact.

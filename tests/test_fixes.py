@@ -107,7 +107,7 @@ def test_k2_later_page_of_a_titled_menu():
     """PR F2261 is page 2 of 'Pick up what?' (the title is on page 1 only): floor items are not the inventory"""
     st, _ = at(PR, [2260, 2261])
     assert st[2261]['inv'] == st[2260]['inv']
-    assert text(st, 2261, 'c') == '2 wands of polymorph (0:5)'
+    assert text(st, 2261, 'c') == 'wand of polymorph (0:5)'  # a wand shown again is not merged (objects.c oc_merge)
 
 
 def test_k3_score_at_the_last_column():
@@ -330,11 +330,13 @@ def test_r12_theft_takes_the_stack_with_that_count():
 
 
 def test_r13_silent_curse_and_amnesia():
-    """rndcurse (WizGDQ F6741 'You feel as if you need some help.') and forget_objects flag what may have changed"""
+    """rndcurse (WizGDQ F6741 'You feel as if you need some help.') and forget_objects flag what may have changed: the BUC
+    of what is not known cursed (sit.c rndcurse), the type of an identified look (read.c forget_objects)"""
     st, _ = at(WIZ, [6740, 6741])
-    assert all(v[4] for l, v in st[6741]['inv'].items() if l != '$')
+    assert all(x.get('ub') or 'cursed' in (x.get('t') or '').split() for x in st[6741]['inv_rows'] if x['l'] != '$')
+    assert not any(x.get('ua') for x in st[6741]['inv_rows'])
     tl = track(game([(b'f - a potion of healing.', {}), (b'g - a dagger.', {}), (b'Who was that Maud person anyway?', {})]))
-    assert tl.tracker.inv['f'].get('u') and not tl.tracker.inv['g'].get('u')
+    assert tl.tracker.inv['f'].get('ut') and not tl.tracker.inv['g'].get('ut') and not tl.tracker.inv['f'].get('ua')
 
 
 def test_minor_catalogue_effects():

@@ -116,7 +116,7 @@ static void adjust(Tracker *tr, S prefix, int l, TItem *it, Msg *m) {
         TItem *o = copy_item(tr, old);
         o->l = src; o->why = sc("adjust-swap");
         inv_put(tr, o);
-    } else if (swapping && old) old->u = 1;  /* the displaced stack went to the source letter, which is not known */
+    } else if (swapping && old) old->ul = 1;  /* the displaced stack went to the source letter, which is not known */
     else if (splitting && src) {
         set_quan(tr, inv_get(tr, src), inv_get(tr, src)->q - n);
         if (old) tr->adjust_bumped = tr->f;
@@ -124,7 +124,6 @@ static void adjust(Tracker *tr, S prefix, int l, TItem *it, Msg *m) {
     else if (seqc(prefix, "Merging:"))
         for (int i = 0; i < no; i++)
             if (adj_match(tr, others[i], it, 1)) { tr_remove(tr, others[i], sc("adjust-merge"), NONE); tr->recent_removed[letord(others[i])] = NULL; }
-    if (!src && (moving || swapping || splitting || splitmerge)) it->u = 1;
     set_item(tr, it, sc("adjust"));
 }
 
@@ -233,7 +232,9 @@ H(h_prinv) {
         if (!s->letter) { s->letter = l; s->how = sc("prinv"); }
     }
     if (old && old->d && it->d && !display && !base_eq(tr, old->d, it->d)) meal_gone(tr, old); /* its letter was free */
-    if (old && old->d && !display && key_eq(tr, old->d, it->d)) {
+    const Obj *ot = it->d ? dn_obj_lookup(&tr->T, it->d->base) : NULL;
+    int merges = ot ? ot->merge : !(it->c && strchr("=\"/[+", it->c));  /* invent.c mergable: objects.c oc_merge; rings, amulets, wands, armor, books never */
+    if (old && old->d && !display && merges && key_eq(tr, old->d, it->d)) {
         if (has_slot(it, W_WEAPON)) ;  /* a pick-up merged into the wielded stack prints no suffix (objnam.c:1186): this shows the stack */
         else if (old->q != NONE) {
             if (!it->nw && old->nw) {
@@ -246,7 +247,8 @@ H(h_prinv) {
              * quiver first, invent.c:908): the line shows the count picked up */
             set_quan(tr, it, old->q + it->q);
             it->k = K_LINEP;
-            if (old->u) it->u = 1;
+            it->u = old->u; it->ul = old->ul; it->ub = old->ub; it->ut = old->ut; it->ue = old->ue; it->ur = old->ur;  /* the merged stack keeps the doubts */
+            it->qdn = old->qdn; it->qup = old->qup;
         }
     }
     tr->shown = display;
@@ -311,7 +313,7 @@ H(h_altar) {
 /* sight back: items picked up blind learn their appearance silently (invent.c learn_unseen_invent) */
 H(h_sight_back) {
     static const char *const BARE[] = {"potion", "scroll", "wand", "ring", "spellbook", "amulet", "gem", "stone", NULL};
-    EACH(tr, it) if (it->d && in_list(dn_singular(&tr->T, it->d->base), BARE)) { it->u = 1; changed(tr); }
+    EACH(tr, it) if (it->d && in_list(dn_singular(&tr->T, it->d->base), BARE)) { it->ut = 1; changed(tr); }
 }
 
 /* #name an object (do_name.c do_oname): the typed name; naming an elven dagger Sting makes the artifact */
@@ -545,7 +547,7 @@ static void stop_eating(Tracker *tr, S text) {
         if (tr->pending.v[i]->sel == s) {
             memmove(&tr->pending.v[i], &tr->pending.v[i + 1], (tr->pending.n - i - 1) * sizeof *tr->pending.v);
             tr->pending.n--;
-            for (int k = 0; k < s->ncands; k++) { TItem *c = inv_get(tr, s->cands[k]); if (c) c->u = 1; }
+            for (int k = 0; k < s->ncands; k++) { TItem *c = inv_get(tr, s->cands[k]); if (c) may_lose(c, 1), c->ur = 1; }  /* eat.c touchfood: one of them split or partly eaten */
             return;
         }
     TItem *snap = s->has_removed ? s->removed : NULL;
@@ -568,7 +570,7 @@ static void stop_eating(Tracker *tr, S text) {
             d->nsfx = d->nworn = d->has_worn = 0;
             TItem *it = aalloc(&tr->A, sizeof *it);
             memset(it, 0, sizeof *it);
-            it->l = l2; it->t = dn_render(&tr->A, d, 1); it->d = d; it->c = snap->c; it->q = 1; it->k = K_PREDICTED; it->f = tr->f; it->u = 1;
+            it->l = l2; it->t = dn_render(&tr->A, d, 1); it->d = d; it->c = snap->c; it->q = 1; it->k = K_PREDICTED; it->f = tr->f; it->ul = 1;
             it->rk = snap->rk; it->idd = snap->idd;  /* mkobj.c splitobj copies the whole object, the hero's knowledge with it */
             set_item(tr, it, sc("eat-split"));
             lk_meal_let(tr, mi, l2); /* the ledger's piece is the one split off */
@@ -773,7 +775,7 @@ H(h_now_wield) {
     sfx_add(tr, it->d, "weapon in hand"); worn_add(tr, it->d, W_WEAPON);
     add_slot(it, W_WEAPON);
     it->t = dn_render(&tr->A, it->d, 1);
-    it->k = K_MSG; it->u = 1;
+    it->k = K_MSG;
     set_item(tr, it, sc("wield-msg"));
 }
 
@@ -1138,7 +1140,12 @@ H(h_recharged) {
     S how = G(2);
     int l = s->letter ? s->letter : resolve_sel(tr, G(1), sc("charge-name"), 1);
     TItem *it = l ? inv_get(tr, l) : NULL;
-    if (!it || !it->d || it->d->charges == NONE || endsc(s->how, "-tie")) return;  /* a guess among alike items */
+    if (it && endsc(s->how, "-tie")) {  /* a guess among alike items: the count of each may be the one recharged */
+        for (int i = 0; i < s->ntie; i++) { TItem *c = inv_get(tr, s->tie[i]); if (c && c->d && c->d->charges != NONE) c->uc = 1; }
+        changed(tr);
+        return;
+    }
+    if (!it || !it->d || it->d->charges == NONE) return;
     Name *d = it->d;
     int strip = !blind(tr) && seqc(how, "vibrates briefly"), glow2 = endsc(how, "for a moment");
     int64_t old = d->charges, r = d->recharged, nw = NONE;
@@ -1175,14 +1182,36 @@ H(h_magic_tune) {
     if (it && it->d && it->d->charges != NONE && it->d->charges > 0) set_charges(tr, it, it->d->recharged, it->d->charges - 1);
 }
 
+/* apply.c use_bell: a Bell of Opening with charges rung spends one unless the sound is muffled; detect.c use_crystal_ball:
+   one too much for the hero (its five outcomes) or peered into spends one, "The vision is unclear." one at 0 or less */
+H(h_charged_use) {
+    Sel *s = tr->sel;
+    if (!s || !seqc(s->verb, "use or apply") || s->stale || s->n_after > 4) return;
+    S what = G(1).p ? G(1) : G(2);
+    int l = s->letter ? s->letter : resolve_sel(tr, what, sc("charged-use"), 1);
+    TItem *it = l ? inv_get(tr, l) : NULL;
+    if (!it || !it->d || it->d->charges == NONE) return;
+    Msg *nx = msg_at(tr, m, 1);
+    S after = nx ? nx->text : S0;
+    if (startsc(t, "You ring ") && seqc(after, "But the sound is muffled.")) return;
+    if (startsc(t, "You peer into ") && seqc(after, "The vision is unclear.")) { set_charges(tr, it, it->d->recharged, it->d->charges > 0 ? 0 : it->d->charges); return; }
+    if (it->d->charges > 0) set_charges(tr, it, it->d->recharged, it->d->charges - 1);
+}
+
 /* write.c dowrite: the marker's ink goes once the scroll or book is written, failed or not, by a draw (rn1) unless it
    dries out ("Your marker dries out!", to 0); the new scroll's line is an outcome too */
 static void pen_outcome(Tracker *tr, S t) {
     Sel *s = tr->sel;
     Cap c;
-    if (!s || !seqc(s->verb, "write on") || !s->pen || s->stale || s->n_after > 4) return;
+    if (!s || !seqc(s->verb, "write on") || !(s->pen || s->pens) || s->stale || s->n_after > 4) return;
     int dry = seqc(t, "Your marker dries out!");
     if (!dry && !rx_match(&RX_state_PEN_SPENT, t, 0, &c) && !rx_match(&RX_state_PRINV, t, 0, &c)) return;
+    if (s->pens) {  /* one of several markers wrote: each one's count may be the one spent */
+        EACH(tr, x) if (x->d && x->d->charges != NONE && seqc(dn_singular(&tr->T, x->d->base), "magic marker")) x->uc = 1;
+        s->pens = 0;
+        changed(tr);
+        return;
+    }
     TItem *it = inv_get(tr, s->pen);
     if (it && it->d) set_charges(tr, it, it->d->recharged, dry ? 0 : NONE);
     s->pen = 0;
@@ -1212,6 +1241,7 @@ void rules_watch(Tracker *tr, S t, Msg *m) {
     else if (rx_match(&RX_state_ALIGN_FLIP, t, 0, &c)) h_align_flip(tr, t, &c, m);
     else if (rx_match(&RX_state_RECHARGED, t, 0, &c)) h_recharged(tr, t, &c, m);
     else if (rx_match(&RX_state_MAGIC_TUNE, t, 0, &c)) h_magic_tune(tr, t, &c, m);
+    else if (rx_match(&RX_state_CHARGED_USE, t, 0, &c)) h_charged_use(tr, t, &c, m);
     else if (rx_match(&RX_state_USE_SHOWN, t, 0, &c)) h_use_shown(tr, t, &c, m);
     else if (rx_match(&RX_state_DJINNI_OUT, t, 0, &c)) lamp_spent(tr);
     pen_outcome(tr, t);
@@ -1265,7 +1295,6 @@ H(h_dip_mix_result) {
     if (has(x, "explode") || has(x, "evaporates")) { tr_remove(tr, l, sc("dip-mix"), n); return; }
     if (n != NONE && q > n) {
         set_quan(tr, it, it->q - n);  /* the mixed part was split off and re-added (hold_another_object) */
-        it->u = 1;
         return;
     }
     Name *d = it->d;
@@ -1280,7 +1309,8 @@ H(h_dip_mix_result) {
         }
         it->t = dn_render(&tr->A, d, 1);
     }
-    it->k = K_MSG; it->u = 1;
+    it->k = K_MSG;
+    if (!startsc(x, "The mixture looks ") && !startsc(x, "The mixture bubbles")) it->ut = 1;  /* potion.c mixtype: blind, unnamed */
     changed(tr);
 }
 
@@ -1301,9 +1331,9 @@ H(h_tin) {
 
 /* ---------------------------------------------------------------- silent changes */
 
-/* rndcurse (sit.c:332) curses random items silently: every item's BUC may have changed */
+/* rndcurse (sit.c:337) curses or unblesses random items silently: the BUC of any not known cursed may have changed */
 H(h_rndcurse) {
-    EACH(tr, it) if (it->c != '$') it->u = 1;
+    EACH(tr, it) if (it->c != '$' && !(it->d && seqc(it->d->buc, "cursed"))) it->ub = 1;
     changed(tr);
 }
 
@@ -1312,7 +1342,7 @@ H(h_confused_uncurse) {
     EACH(tr, it) if (it->nw && it->d) {
         it->d->buc = (S){0};
         it->t = dn_render(&tr->A, it->d, 1);
-        it->u = 1; it->k = K_MSG;
+        it->ub = 1; it->k = K_MSG;
     }
     changed(tr);
 }
@@ -1333,7 +1363,7 @@ H(h_amnesia) {
         const Obj *x = dn_obj_lookup(&tr->T, d->base);
         if ((d->called.p && d->called.n) ||
             (it->c && strchr("!?/=\"+[(", it->c) && x && x->desc && x->desc[0] && dn_types_for(&tr->T, dn_singular(&tr->T, d->base), ts, 64) == 1))
-            it->u = 1;
+            it->ut = 1;
     }
     changed(tr);
 }

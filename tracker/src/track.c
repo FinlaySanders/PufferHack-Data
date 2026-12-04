@@ -10,7 +10,7 @@ typedef struct { const char *role, *race; uint8_t l, c; const char *text; int op
 
 typedef struct {
     Tracker tr;
-    Buf rows, sessions, lvmsgs, einv, tmp, sig, esig, probes, pscratch, epet;
+    Buf rows, sessions, lvmsgs, einv, tmp, sig, esig, probes, pscratch, epet, efk, ftmp, ibody;
     int64_t *probe;
     uint8_t *probe_done;
     int nprobe, nprobes, every;
@@ -144,6 +144,10 @@ static void on_status(Tracker *tr, const Status *st, int partial) {
     TStats *k = &tr->stats;
     k->any = 1;
     if (tr->loot.on && !tr->loot.open && tr->turn > tr->loot.turn) loot_settle(tr, 1);
+    if (tr->restored != NONE && HAS(st, K_TURN) && !partial) {
+        if (st->v[K_TURN] > tr->restored) { EACH(tr, it) it->u = 1; changed(tr); }
+        tr->restored = NONE;
+    }
     for (int i = 0; i < LEN(NUM); i++) if (HAS(st, NUM[i])) SET(k, NUM[i], st->v[NUM[i]]);
     if (st->has_st) { k->has_st = 1; k->st = st->st; SET(k, K_ST_RAW, st->v[K_ST_RAW]); }
     if (st->align) {  /* u.ualign.type changed (a helm of opposite alignment, a conversion): attrib.c uchangealign wipes the record */
@@ -329,7 +333,9 @@ static int nest_json(Tracker *tr, const Strs *in, int cid, Buf *b, StashEnt **us
 }
 
 /* the inventory as a row gives it; key: the part of it whose change makes a row carry the inventory again */
-static void inv_json(Tracker *tr, Buf *b, Buf *key) {
+/* key: what the rows compare to tell a new inventory, the doubts only as u (any, or not shown since a restore: what the
+ * ledgers read); fkey, when given: the doubts field by field (ua: every field) */
+static void inv_json(Tracker *tr, Buf *b, Buf *key, Buf *fkey) {
     int first = 1;
     bs(b, "[");
     for (int i = 0; i < 54; i++) {
@@ -345,7 +351,7 @@ static void inv_json(Tracker *tr, Buf *b, Buf *key) {
         bs(b, ",\"w\":[");
         for (int w = 0; w < it->nw; w++) { if (w) bs(b, ","); bstr(b, sc(SLOT_NAME[it->w[w]])); }
         bs(b, "]");
-        if (it->u) bs(b, ",\"u\":1");
+        if (it->u || it->us || it->ul || it->ub || it->ut || it->ue || it->ur || it->qdn || it->qup) bs(b, ",\"u\":1");
         if (it->uc) bs(b, ",\"uc\":1");
         if (it->qu) bs(b, ",\"qu\":1");
         if (it->in) {
@@ -357,6 +363,17 @@ static void inv_json(Tracker *tr, Buf *b, Buf *key) {
         /* an empty list and no list are the same to the key */
         if (it->in && !it->in->n) key->n -= 8;
         (void)k0;
+        int64_t f0 = b->n;
+        if (it->u) bs(b, ",\"ua\":1");
+        if (it->ul) bs(b, ",\"ul\":1");
+        if (it->ub) bs(b, ",\"ub\":1");
+        if (it->ut) bs(b, ",\"ut\":1");
+        if (it->ue) bs(b, ",\"ue\":1");
+        if (it->ur) bs(b, ",\"ur\":1");
+        if ((it->qdn || it->qup) && it->q != NONE) {
+            bs(b, ",\"uq\":["); bi(b, it->q > it->qdn ? it->q - it->qdn : 0); bs(b, ","); bi(b, it->q + it->qup); bs(b, "]");
+        }
+        if (fkey) { bput(fkey, (char *)&l, 1); bput(fkey, b->p + f0, b->n - f0); }
         bs(b, ",\"c\":"); if (c) bstr(b, (S){&c, 1}); else bs(b, "null");
         bs(b, ",\"k\":"); bstr(b, sc(CONF_NAME[it->k]));
         if (it->in) {
@@ -394,12 +411,16 @@ static void emit(Tk *k, int64_t f, int64_t turn) {
     for (int i = k->mi; i < g->nmsgs && g->msgs[i]->f == f; i++) more = g->msgs[i]->more;
     if (more) bs(b, ",\"more\":1");
     if (tr->inv_changed) {
-        Buf *key = &k->tmp;
-        int64_t b0 = b->n;
-        key->n = 0;
-        bs(b, ",\"inv\":"); inv_json(tr, b, key);
-        if (k->has_einv && k->einv.n == key->n && !memcmp(k->einv.p, key->p, key->n)) b->n = b0;
-        else { k->einv.n = 0; bput(&k->einv, key->p, key->n); k->has_einv = 1; }
+        /* a new inventory goes out as inv; one whose doubts alone changed as invq, which the ledgers do not read */
+        Buf *key = &k->tmp, *fk = &k->ftmp, *body = &k->ibody;
+        key->n = fk->n = body->n = 0;
+        inv_json(tr, body, key, fk);
+        int same = k->has_einv && k->einv.n == key->n && !memcmp(k->einv.p, key->p, key->n);
+        if (!same || k->efk.n != fk->n || memcmp(k->efk.p, fk->p, fk->n)) {
+            bs(b, same ? ",\"invq\":" : ",\"inv\":"); bput(b, body->p, body->n);
+        }
+        if (!same) { k->einv.n = 0; bput(&k->einv, key->p, key->n); k->has_einv = 1; }
+        k->efk.n = 0; bput(&k->efk, fk->p, fk->n);
         tr->inv_changed = 0;
     }
     int64_t b0 = b->n;
@@ -464,7 +485,7 @@ static void probe_range(Tk *k, int64_t f0, int64_t f1) {
         if (k->nprobes++) bs(b, ",");
         bs(b, "{\"f\":"); bi(b, k->probe[i]); bs(b, ",\"s\":"); bi(b, k->si);
         k->pscratch.n = 0;
-        bs(b, ",\"inv\":"); inv_json(tr, b, &k->pscratch);
+        bs(b, ",\"inv\":"); inv_json(tr, b, &k->pscratch, NULL);
         bs(b, ",\"props\":"); props_state(tr, b);
         bs(b, ",\"conduct\":{");
         for (int c = 0; c < CD_N; c++) { bs(b, c ? ",\"" : "\""); bs(b, CONDUCT[c]); bs(b, "\":"); bi(b, tr->conduct[c]); }
@@ -499,9 +520,10 @@ static void session(void *ud, Game *g) {
     k->g = g;
     if (!k->nsessions) tr->curses = g->curses == 1;
     else {
-        /* a restored session: every carried item is in doubt until a listing or panel shows it */
-        EACH(tr, it) it->u = 1;
-        changed(tr);
+        /* a restored session (save.c, restore.c keep the objects as they were): turns before it no recording holds leave
+           every carried item in doubt until a listing or panel shows it */
+        tr->restored = HAS(&tr->stats, K_TURN) ? tr->stats.v[K_TURN] : 0;
+        EACH(tr, it) it->us = 1;
     }
     Buf *b = &k->sessions;
     if (k->nsessions++) bs(b, ",");
@@ -594,7 +616,7 @@ void *tk_new(const char *version, int wizard, int ll, const char *role, const ch
     tr->hero = (Hero){OPT(role), OPT(race), OPT(gender), OPT(align)};
     #undef OPT
     tr->ended = tr->end_f = tr->end_turn = tr->type_inventory = tr->resume = tr->whole_bite = tr->identify = tr->adjust_bumped = tr->poly_f = tr->poly_turn = tr->ac_at_prompt =
-        tr->last_full = tr->score_ok = tr->maxdepth = NONE;
+        tr->last_full = tr->score_ok = tr->maxdepth = tr->restored = NONE;
     tr->turn = tr->f = tr->lastinvnr = -1;
     tr->kit_min = tr->kit_n = -1;
     tr->nalts = tr->ndrop_sel = tr->cur_i = -1;
@@ -673,7 +695,7 @@ char *tk_json(void *h, int64_t *len) {
     bs(b, ",\"luck_obs\":"); lk_json(tr, b);
     bs(b, ",\"end_f\":"); bin(b, tr->end_f);
     int64_t n0 = k->esig.n;  /* the inventory as it stands, and the order its letters were taken in */
-    bs(b, ",\"end_inv\":"); inv_json(tr, b, &k->esig);
+    bs(b, ",\"end_inv\":"); inv_json(tr, b, &k->esig, NULL);
     k->esig.n = n0;
     bs(b, ",\"inv_order\":"); bstr(b, (S){tr->inv.order, tr->inv.n});
     bs(b, ",\"end_props\":"); props_state(tr, b);
@@ -700,6 +722,7 @@ void tk_free(void *h) {
     free(tr->stash.v); free(tr->pending.v); free(tr->log.v); free(tr->disco.v); free(tr->called.v); free(tr->disco_doubt.v);
     free(tr->final_identified.v); free(tr->final_contents.v); free(tr->final_attributes.v); free(tr->take_view.rows.v); free(tr->loot.rows.v); free(tr->cont_view.rows.v); free(tr->astray.v);
     afree(&tr->A); afree(&tr->T);
+    free(k->efk.p); free(k->ftmp.p); free(k->ibody.p);
     free(k->rows.p); free(k->sessions.p); free(k->lvmsgs.p); free(k->einv.p); free(k->tmp.p); free(k->epet.p); free(k->sig.p); free(k->esig.p);
     free(k);
 }

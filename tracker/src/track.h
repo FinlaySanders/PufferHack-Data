@@ -19,8 +19,12 @@ typedef struct { S *v; int n, cap; } Strs;
 
 typedef struct TItem {
     uint8_t l, c, k, nw, w[8];
-    uint8_t u, qu, cut, in_partial, has_seen;
+    uint8_t u, qu, cut, in_partial, has_seen;  /* u: any field may have changed unseen */
     uint8_t uc;  /* only its charge count may have changed unseen: a use whose letter was never shown (spend_charge) */
+    uint8_t ul, ub, ut, ue, ur;  /* only these may have: the letter (a predicted one), BUC, the type or its look, the enchantment,
+                                   * a partly eaten remainder */
+    int32_t qdn, qup;  /* the count may be up to qdn fewer or qup more than q: uses whose letter was never shown */
+    uint8_t us;  /* not shown since a restored session began: no doubt of its own, the ledgers' (ledger.c carried) */
     uint8_t rk, idd;  /* the hero knows its proofing (kit item, identified); fully identified (enchantment/charges known too) */
     uint8_t load;  /* a lone gray stone lifted as only a loadstone is (rules.c lifted_load) */
     S t, why, rwhy;
@@ -52,7 +56,8 @@ typedef struct Sel {
     int zap_pending; /* a zap answered, its wand not yet known: the charge waits for it (spend_charge); 2: a NODIR wand's only */
     uint64_t charge_u; /* ... and the candidates it flagged uc meanwhile, by letord */
     int map_done; /* scene.c looked at what the map showed of this read */
-    uint8_t pen; /* a write on: the magic marker applied (write.c dowrite) */
+    uint8_t pen, pens; /* a write on: the magic marker applied (write.c dowrite); pens: one of several, not known which */
+    uint8_t tie[56]; int ntie; /* the letter a guess among alike stacks (resolve_sel): the others may be the one used */
 } Sel;
 typedef struct { Sel *sel; int64_t n, f; S why; } Pending;
 /* a throw of the last few: the stacks it may have left (one when the screen told which), the one charged (0: none), how
@@ -101,6 +106,7 @@ struct Luck;
 typedef struct Tracker {
     Arena A, T;  /* T: scratch, emptied before each event */
     int64_t inv_ver, turn, pturn, f, last_full, lastinvnr;  /* pturn: the turn the frame before showed */
+    int64_t restored;  /* a restored session's first turn not yet shown: the turn the one before ended on (NONE: none) */
     int inv_changed, wizard, curses, emit_ll;
     S version;
     Hero hero;
@@ -201,6 +207,8 @@ void loot_msg(Tracker *tr, const Msg *m);
 void loot_settle(Tracker *tr, int later);
 int predict_letter(Tracker *tr);
 void set_quan(Tracker *tr, TItem *it, int64_t q);
+void may_lose(TItem *it, int64_t n);
+void unsure_clear(TItem *it);
 void spend_charge(Tracker *tr, Sel *s, int nodir);
 void charge_narrow(Tracker *tr, Sel *s, uint64_t fit);
 void set_charges(Tracker *tr, TItem *it, int64_t r, int64_t c);

@@ -80,7 +80,7 @@ static void upsert_listed(Tracker *tr, const Item *x, const char *why) {
         return;
     }
     S raw = rstrip(x->text);
-    if (old && old->t.n && starts(old->t, raw)) { old->k = K_SEEN; old->f = tr->f; old->u = 0; return; }
+    if (old && old->t.n && starts(old->t, raw)) { old->k = K_SEEN; old->f = tr->f; unsure_clear(old); return; }
     int sfx_known;
     S text = dn_complete_cut(&tr->A, raw, old ? old->d : NULL, &sfx_known);
     TItem *it = mk_item(tr, x->letter, text, K_SEEN_CUT, x->cls, 1, NONE);
@@ -115,7 +115,7 @@ static void listing(Tracker *tr, Win *w, Item **items, int n) {
         for (int i = 0; i < no; i++) if (!lst->lets[order[i]] && order[i] != '$') tr_remove(tr, order[i], sc("listing-absent"), NONE);
         clear_pending(tr);
         meals_listed(tr);
-        EACH(tr, it) it->u = 0;
+        EACH(tr, it) unsure_clear(it);
         tr->last_full = tr->turn;
     }
 }
@@ -146,7 +146,7 @@ void on_panel(Tracker *tr, Panel *p) {
             TItem *it = inv_get(tr, order[i]);
             if (!shown[order[i]] && it->c && nc > 1 && memchr(cls_order, it->c, nc - 1)) tr_remove(tr, order[i], sc("panel-absent"), NONE);
         }
-    EACH(tr, it) if (shown[it->l]) it->u = 0;
+    EACH(tr, it) if (shown[it->l]) unsure_clear(it);
 }
 
 static void discoveries(Tracker *tr, Win *w) {
@@ -620,7 +620,7 @@ static void wear_diff(Tracker *tr, S verb, const uint8_t *lets, int n) {
    candidate that can be one */
 static int marker_applied(Tracker *tr) {
     Sel *s = tr->sel;
-    if (s && seqc(s->verb, "write on")) return s->pen;  /* the prompt shown again */
+    if (s && seqc(s->verb, "write on")) return s->pens ? -1 : s->pen;  /* the prompt shown again */
     if (!s || !seqc(s->verb, "use or apply")) return 0;
     if (s->letter) return s->letter;
     int n = 0, h = 0;
@@ -629,7 +629,7 @@ static int marker_applied(Tracker *tr) {
         if (c && c->d && seqc(dn_singular(&tr->T, c->d->base), "magic marker")) { n++; h = s->cands[i]; }
     }
     if (n == 1) resolve_sel_letter(tr, h, sc("write-on"));
-    return n == 1 ? h : 0;
+    return n == 1 ? h : n > 1 ? -1 : 0;
 }
 
 int prompt(Tracker *tr, Msg *m, S t) {
@@ -661,7 +661,7 @@ int prompt(Tracker *tr, Msg *m, S t) {
         if (seqc(verb, "wear") || seqc(verb, "take off")) check_ac(tr, 1);
         wear_diff(tr, verb, lets, n);
         set_sel(tr, verb, lets, n, tr->f, ans);
-        tr->sel->pen = pen;
+        tr->sel->pen = pen > 0 ? pen : 0; tr->sel->pens = pen < 0;
         if (seqc(verb, "wear") || seqc(verb, "take off")) tr->ac_at_prompt = HAS(&tr->stats, K_AC) ? tr->stats.v[K_AC] : NONE;
         return 1;
     }
@@ -866,7 +866,7 @@ void tin_done(Tracker *tr, int eaten, S x) {
     if (!tn.on || tn.floor) return;
     if (tn.letter) tr_remove(tr, tn.letter, sc("tin"), 1);
     else {
-        for (int i = 0; i < tn.ncands; i++) { TItem *it = inv_get(tr, tn.cands[i]); if (it) it->u = 1; }
+        for (int i = 0; i < tn.ncands; i++) { TItem *it = inv_get(tr, tn.cands[i]); if (it) may_lose(it, 1); }
         changed(tr);
     }
 }

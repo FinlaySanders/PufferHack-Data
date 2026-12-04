@@ -82,6 +82,7 @@ extern const Rx RX_state_ALIGN_FLIP;
 extern const Rx RX_state_RECHARGED;
 extern const Rx RX_state_USE_SHOWN;
 extern const Rx RX_state_MAGIC_TUNE;
+extern const Rx RX_state_CHARGED_USE;
 extern const Rx RX_state_PEN_SPENT;
 extern const Rx RX_state_DJINNI_OUT;
 extern const Rx RX_state_HANDLERS_71_0_0;

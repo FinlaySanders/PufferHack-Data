@@ -161,6 +161,20 @@ def test_zap_letter_not_shown():
     assert inv(tl)['g'] == 'wand of death (0:5)' and not tl.tracker.inv['g'].get('uc')
 
 
+def test_unseen_changes_flag_only_their_fields():
+    """an unechoed use may have taken one of each candidate (invent.c useup): only the counts, between bounds; "Some of
+    your" is 2 to all but one of the stack (zap.c destroy_item); rndcurse touches only BUC (sit.c)"""
+    tl = c.track(game([(b'f - 2 pink potions.', {}), (b'g - a ruby potion.', {}), (b'What do you want to drink? [fg or ?*]', {'turn': 4}),
+                       (b'This tastes like water.', {'turn': 5})]))
+    i = tl.tracker.inv
+    assert i['f'].get('uq') == [1, 2] and i['g'].get('uq') == [0, 1] and not (i['f'].get('ua') or i['f'].get('ub'))
+    tl = c.track(game([(b'f - 5 pink potions.', {}), (b'Some of your pink potions boil and explode!', {'turn': 4})]))
+    assert tl.tracker.inv['f']['q'] == 3 and tl.tracker.inv['f'].get('uq') == [1, 3]
+    tl = c.track(game([(b'f - 2 cursed pink potions.', {}), (b'g - a dagger.', {}), (b'You feel as if you need some help.', {'turn': 4})]))
+    i = tl.tracker.inv
+    assert i['g'].get('ub') and not i['f'].get('ub') and not (i['g'].get('ua') or i['g'].get('uq'))
+
+
 def test_yummy_fruit_names_the_eaten_stack():
     tl = c.track(game([(b'z - 2 slime molds.', {}), (b'What do you want to eat? [dz or ?*]', {'turn': 3}),
                        (b'My, this is a yummy slime mold!', {'turn': 4})]))

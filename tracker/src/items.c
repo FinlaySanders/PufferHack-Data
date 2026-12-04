@@ -405,6 +405,10 @@ void spend_charge(Tracker *tr, Sel *s, int nodir) {
     if (!it || !it->d || it->d->charges == NONE || it->d->charges <= 0) return;
     if ((nodir && !nodir_wand(tr, it)) || (seqc(s->verb, "write with") && it->c != '/')) return;
     set_charges(tr, it, it->d->recharged, it->d->charges - 1);
+    for (int i = 0; s->ntie > 1 && i < s->ntie; i++) {  /* charged to a guess among alike items: any of them may be the one */
+        TItem *x = inv_get(tr, s->tie[i]);
+        if (x && x->d && x->d->charges != NONE) x->uc = 1;
+    }
 }
 
 /* a use's effect showed its item to be one of fit (by letord): the other candidates it flagged lose uc */
@@ -414,6 +418,17 @@ void charge_narrow(Tracker *tr, Sel *s, uint64_t fit) {
     s->charge_u &= fit;
     changed(tr);
 }
+
+/* a use whose letter the screen never showed may have taken up to n of it (invent.c useup, splitobj); NONE: all */
+void may_lose(TItem *it, int64_t n) {
+    if (!it) return;
+    if (it->q != NONE && (n == NONE || n > it->q)) n = it->q;
+    else if (n == NONE) n = 1;
+    it->qdn += (int32_t)n;
+}
+
+/* the item shown whole: none of its fields is in doubt */
+void unsure_clear(TItem *it) { it->u = it->us = it->ul = it->ub = it->ut = it->ue = it->ur = 0; it->qdn = it->qup = 0; }
 
 /* remove n (all if NONE) from slot l; returns a copy of the slot before the change */
 TItem *tr_remove(Tracker *tr, int l, S why, int64_t n) {

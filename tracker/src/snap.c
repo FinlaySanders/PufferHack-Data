@@ -5,7 +5,7 @@
 #include "ledger.h"
 #include "rx.h"
 
-static const char *const STATS[] = {"st", "st_raw", "dx", "co", "in", "wi", "ch", "align", "hp", "hpmax", "pw", "pwmax", "ac", "xl",
+static const char *const STATS[] = {"st", "st_raw", "dx", "co", "in", "wi", "ch", "align", "hp", "hpmax", "pw", "pwmax", "ac", "xl", "hd",
     "exp", "gold", "depth", "dungeon", "hunger", "enc", "conds", "loc", "home", "branch", "special", "lv"};
 static const int64_t TURNS[] = {1000, 2000, 5000, 10000, 20000, 30000, 50000, 100000};
 #define BAG_MIS 20  /* health(): a bag's shown count may differ from the tracked list by this % of the stacks shown */
@@ -180,8 +180,9 @@ static Jv *canon(Ctx *x, Jv *it) {
         for (int i = 0; i < c->n; i++) jv_setS(a, out, c->k[i], c->v[i]);
     }
     if (jv_truth(v = jv_get(it, "w"))) jv_set(a, out, "worn", v);
-    static const char *const KEEP[] = {"k", "u", "uc", "qu", "id", "cut", "rk", "idd", "load"};
-    for (int i = 0; i < 9; i++) if (jv_truth(v = jv_get(it, KEEP[i]))) jv_set(a, out, KEEP[i], v);
+    static const char *const KEEP[] = {"k", "ul", "ub", "ut", "ue", "ur", "uq", "uc", "qu", "id", "cut", "rk", "idd", "load"};
+    for (int i = 0; i < (int)(sizeof KEEP / sizeof *KEEP); i++) if (jv_truth(v = jv_get(it, KEEP[i]))) jv_set(a, out, KEEP[i], v);
+    if (jv_truth(v = jv_get(it, "ua"))) jv_set(a, out, "u", v);  /* every field in doubt (the timeline's u is any doubt) */
     Jv *in = jv_get(it, "in");
     if (in && in->t != J_NULL) {
         jv_set(a, out, "n_in", jv_int(a, in->n));
@@ -735,7 +736,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
     Arena T[2] = {{0}}, R[2] = {{0}};
     int nres = 0;
     Jv *inv = jv_arr(a), *props = jv_obj(a), *conduct = jv_obj(a), *disco = jv_obj(a), *pet = jv_arr(a), *res = NULL;
-    int j = -1, resj = -2, pi_ = 0, an = 0;
+    int j = -1, resj = -2, jq = 0, resq = 0, pi_ = 0, an = 0;
     int64_t unrec = 0, seen_s = NONE, seen_t = 1;
     for (int i = 0; i < rows->n; i++) {
         Jv *r = rows->v[i], *t = jv_get(r, "turn"), *v;
@@ -746,6 +747,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
             seen_t = t->i > seen_t ? t->i : seen_t;
         }
         if ((v = jv_get(r, "inv"))) { inv = v; j++; }
+        else if ((v = jv_get(r, "invq"))) { inv = v; jq++; }  /* the same inventory, its doubts changed */
         if ((v = jv_get(r, "props"))) props = v;
         if ((v = jv_get(r, "conduct"))) conduct = v;
         if ((v = jv_get(r, "disco"))) disco = v;
@@ -756,7 +758,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         if (only_last && i != rows->n - 1) continue;
         Arena *ta = only_last ? a : &T[i & 1];
         if (!only_last) areset(ta);
-        if (resj != j) {
+        if (resj != j || resq != jq) {
             Arena *ra = only_last ? a : &R[nres & 1];
             if (!only_last) areset(ra);
             nres++;
@@ -770,7 +772,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
                 for (int g = 0; ob && l.p && l.n && g < ob->n; g++) if (ob->v[g].l == l.p[0]) id = &ob->v[g].id;
                 jv_push(ra, res, resolved(x, it, id, &I, &fruit));
             }
-            resj = j;
+            resj = j; resq = jq;
             x->o = a;
         }
         a = ta;
@@ -812,10 +814,10 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
                 uns = 1;
                 for (int e = 0; e < Hg->neat; e++) if (Hg->eat[e].let == let) uns = 0;
             }
-            if (!uns || jv_truth(jv_get(it, "u"))) continue;
+            if (!uns || jv_truth(jv_get(it, "u")) || jv_truth(jv_get(it, "ur")) || !seqc(jv_s(jv_get(it, "cls")), "%")) continue;  /* the ledger's pieces are food */
             if (inv2 == res) inv2 = jv_copy(a, res);
             Jv *c = jv_copy(a, it);
-            jv_set(a, c, "u", jv_int(a, 1));
+            jv_set(a, c, "ur", jv_int(a, 1));
             inv2->v[q] = c;
         }
         jv_set(a, b, "inv", inv2);

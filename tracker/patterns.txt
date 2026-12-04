@@ -75,6 +75,7 @@ state_ALIGN_FLIP	^Your mind (?:oscillates (?:briefly|wildly)|is (?:back in sync 
 state_RECHARGED	^Your (.+?) (glows [a-z ]+ for a moment|vibrates for a moment|glows briefly|vibrates briefly)\.$
 state_USE_SHOWN	^(?:The (magic missile|bolt of fire|bolt of cold|sleep ray|death ray|bolt of lightning) (?:bounces!|hits .+|misses .+|whizzes by you!)|You (?:kill|destroy) .+!|The wand (?:hits|misses) .+|Boing!|You bash yourself!|.+ is suddenly moving (?:much )?faster\.|.+ seems to be moving (?:much )?slower\.|You speed up\.|You slow down\.|Your quickness feels (?:more|less) natural\.|.+ turns into .+!|.+ shudders!|.+ is blinded by the flash!|The flash awakens .+\.|You take a picture of the .+\.)$
 state_MAGIC_TUNE	^(?:You (?:seem to )?produce (?:soft|piped) music\.|.+ produces? very attractive music\.|You feel very soothing vibrations\.|You produce a heavy, thunderous rolling!)$
+state_CHARGED_USE	^(?:You (?:ring|peer into) (.+?)(?:\.\.\.|\.)|(.+?) (?:(?:is|are) too much to comprehend!|confuses? you!|damages? your vision!|assaults? your vision\.|zaps? your mind!))$
 state_PEN_SPENT	^(?:You don't know how to write that!|You fail to write that!|You write in your best handwriting:  .+|You write ".+" and the scroll disappears\.|You fail to write the scroll correctly and it disappears\.|The spellbook warps strangely, then turns .+\.)$
 state_DJINNI_OUT	^In a cloud of smoke, .+ emerges!$
 state_HANDLERS_71_0_0	^Wiped out (?:all|some) .+\.$

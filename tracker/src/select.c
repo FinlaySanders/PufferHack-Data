@@ -153,18 +153,37 @@ static void toss_prompt(Tracker *tr, const uint8_t *lets, int n) {
         if (!t->letter && k) {
             int l = k == 1 ? t->cands[0] : toss_guess(tr, t->cands, k, t->named ? 3 : 1);
             toss_charge(tr, t, l, sc(k == 1 ? "listed" : "repeat"));
-            if (k > 1 && inv_get(tr, l)) inv_get(tr, l)->u = 1;
+            if (k > 1) {  /* a guess: the stack charged may have kept them, the others may have lost them */
+                for (int j = 0; j < k; j++) if (t->cands[j] != l && inv_get(tr, t->cands[j])) may_lose(inv_get(tr, t->cands[j]), t->n);
+                if (inv_get(tr, l) && t->n > 0) inv_get(tr, l)->qup += (int32_t)t->n;
+            }
         }
+    }
+}
+
+/* a use settled: its candidates' counts are no longer in doubt for it */
+static void pending_settled(Tracker *tr, Pending *p) {
+    for (int i = 0; i < p->sel->ncands; i++) {
+        TItem *it = inv_get(tr, p->sel->cands[i]);
+        if (it) it->qdn = p->n == NONE || p->n >= it->qdn ? 0 : it->qdn - (int32_t)p->n;
+    }
+}
+
+/* a use charged to a guess among alike stacks: the one charged may have kept them, the others may have lost them */
+static void tie_doubt(Tracker *tr, Sel *s, int l, int64_t n) {
+    for (int i = 0; s->ntie > 1 && i < s->ntie; i++) {
+        TItem *it = inv_get(tr, s->tie[i]);
+        if (!it) continue;
+        if (s->tie[i] != l) may_lose(it, n);
+        else if (n != NONE && n > 0) it->qup += (int32_t)n;
     }
 }
 
 void apply_pending(Tracker *tr, Pending *p, int l) {
     pending_del(tr, p);
     p->sel->removed = tr_remove(tr, l, p->why, p->n); p->sel->removed_n = p->n; p->sel->has_removed = 1;
-    for (int i = 0; i < p->sel->ncands; i++) {
-        TItem *it = inv_get(tr, p->sel->cands[i]);
-        if (it && p->sel->cands[i] != l) it->u = 0;
-    }
+    pending_settled(tr, p);
+    tie_doubt(tr, p->sel, l, p->n);
 }
 
 void resolve_sel_letter(Tracker *tr, int l, S how) {
@@ -225,6 +244,7 @@ int resolve_sel(Tracker *tr, S text, S how, int xname) {
             for (int i = 0; i < ni; i++) if (hits[i] == l) { hits[i] = hits[0]; hits[0] = l; }
             how = scat(&tr->A, how, sc("-tie"));
             tie = ni;
+            memcpy(s->tie, hits, ni); s->ntie = ni;
         }
     }
     resolve_sel_letter(tr, hits[0], how);
@@ -236,12 +256,12 @@ void use_selected(Tracker *tr, S why, int64_t n, const char *verb) {
     Sel *s = tr->sel;
     if (!s || (verb && !seqc(s->verb, verb))) { log_ev(tr, "use_unknown", "why", why); return; }
     int thrown = seqc(s->verb, "throw"), sure = s->letter && !seqc(s->how, "missile-type");
-    if (s->letter) { s->removed = tr_remove(tr, s->letter, why, n); s->removed_n = n; s->has_removed = 1; }
+    if (s->letter) { s->removed = tr_remove(tr, s->letter, why, n); s->removed_n = n; s->has_removed = 1; tie_doubt(tr, s, s->letter, n); }
     else {
         Pending *p = aalloc(&tr->A, sizeof *p);
         *p = (Pending){s, n, tr->f, why};
         PUSH(tr->pending, p);
-        for (int i = 0; i < s->ncands; i++) { TItem *it = inv_get(tr, s->cands[i]); if (it) it->u = 1; }
+        for (int i = 0; i < s->ncands; i++) { TItem *it = inv_get(tr, s->cands[i]); if (it) may_lose(it, n); }
         changed(tr);
     }
     if (thrown) toss_set(tr, s, s->cands, sure ? 0 : s->ncands);
@@ -270,7 +290,7 @@ static void pending_from_brackets(Tracker *tr, S verb, const uint8_t *lets, int 
             if (!it && gl) it = tr->recent_removed[letord(gl)];
             if (seqc(verb, "eat") && it) lk_mealitem(tr, it->t, gl, s->f); /* the hunger ledger: what an earlier meal was */
             pending_del(tr, ps[k]);
-            for (int i = 0; i < s->ncands; i++) { TItem *it = inv_get(tr, s->cands[i]); if (it) it->u = 0; }
+            pending_settled(tr, ps[k]);
         }
     }
 }
@@ -348,7 +368,7 @@ static int ac_fit(Tracker *tr, uint8_t *cands, int n, int on, int64_t bonus) {
     if (fit_spe != NONE) {
         it->d->spe = fit_spe;
         it->t = dn_render(&tr->A, it->d, 1);
-        it->k = K_AC_INFERRED; it->u = 0;
+        it->k = K_AC_INFERRED; it->ue = 0;
         changed(tr);
     }
     return 1;

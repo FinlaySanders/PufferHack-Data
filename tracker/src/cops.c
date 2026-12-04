@@ -171,11 +171,12 @@ static void op(Tracker *tr, const CRule *e, S t, Cap *c) {
         S mult = g[CG_mult];
         if (mult.p && (seqc(mult, "Your") || seqc(mult, "All of your"))) tr_remove(tr, hits[0], why, NONE);
         else if (mult.p && seqc(mult, "Both of your")) tr_remove(tr, hits[0], why, 2);
-        else {
-            tr_remove(tr, hits[0], why, 1);
+        else if (mult.p && seqc(mult, "Some of your")) {  /* zap.c destroy_item: 2 to all but one of the stack */
             TItem *it = inv_get(tr, hits[0]);
-            if (mult.p && seqc(mult, "Some of your") && it) it->u = 1;
-        }
+            int64_t q0 = it ? it->q : NONE;
+            tr_remove(tr, hits[0], why, q0 != NONE && q0 >= 3 ? 2 : 1);
+            if ((it = inv_get(tr, hits[0])) && it->q != NONE && it->q > 1) it->qdn += (int32_t)(it->q - 1);
+        } else tr_remove(tr, hits[0], why, 1);
         break;
     }
     case OP_remove_one_of_class:
@@ -185,11 +186,13 @@ static void op(Tracker *tr, const CRule *e, S t, Cap *c) {
             for (int k = 0; e->otyps[k]; k++) if (has(sb, e->otyps[k])) { cands[nc++] = it->l; break; }
         }
         if (nc == 1) tr_remove(tr, cands[0], why, 1);
-        else for (int i = 0; i < nc; i++) inv_get(tr, cands[i])->u = 1;
+        else for (int i = 0; i < nc; i++) may_lose(inv_get(tr, cands[i]), 1);
         break;
     case OP_enchant: case OP_enchant_wielded: case OP_enchant_worn_armor: {
         if (!by_name(tr, g[CG_obj], e->op == OP_enchant_wielded ? M(W_WEAPON) : 0, hits)) break;
         TItem *it = inv_get(tr, hits[0]);
+        /* wield.c chwepon, read.c SCR_ENCHANT_ARMOR: a weapon or weapon-tool, a piece of armor (read.c recharge glows alike) */
+        if ((e->op == OP_enchant_wielded && it->c && it->c != ')' && it->c != '(') || (e->op == OP_enchant_worn_armor && it->c && it->c != '[')) break;
         Name *d = it->d;
         if (!d) break;
         int64_t delta = e->delta;
@@ -203,8 +206,16 @@ static void op(Tracker *tr, const CRule *e, S t, Cap *c) {
             drawn = a_while && delta == NONE;
         }
         if (d->spe != NONE && delta != NONE) { d->spe += delta; retext(tr, it); }
-        else if (drawn && d->spe != NONE) { d->spe = NONE; retext(tr, it); it->u = 1; }
-        else it->u = 1;
+        else if (drawn && d->spe != NONE) { d->spe = NONE; retext(tr, it); it->ue = 1; }
+        else it->ue = 1;
+        /* the scroll's own BUC goes to the piece (read.c SCR_ENCHANT_ARMOR): black is cursed, "for a while" blessed, the rest
+           blessed or uncursed; a weapon's rise lifts a curse (wield.c chwepon) */
+        if (d->buc.n && e->op == OP_enchant_worn_armor && !e->has_delta) {
+            int black = (g[CG_color].p && has(g[CG_color], "black")) || (g[CG_color2].p && has(g[CG_color2], "black"));
+            if (black || (g[CG_dur].p && seqc(g[CG_dur], "while"))) d->buc = sc(black ? "cursed" : "blessed");
+            else if (!seqc(d->buc, "blessed")) it->ub = 1;
+            retext(tr, it);
+        } else if (d->buc.n && e->op == OP_enchant_wielded && (delta == NONE || delta > 0) && seqc(d->buc, "cursed")) { d->buc = sc("uncursed"); retext(tr, it); }
         changed(tr);
         break;
     }
@@ -218,7 +229,7 @@ static void op(Tracker *tr, const CRule *e, S t, Cap *c) {
                 if (s->letter) { l = s->letter; n = 1; }
                 else for (int i = 0; i < s->ncands; i++) {  /* a candidate known not to be cursed is not the one */
                     TItem *c = inv_get(tr, s->cands[i]);
-                    if (!c || !c->d || c->u || !c->d->buc.n || seqc(c->d->buc, e->buc)) { l = s->cands[i]; n++; }
+                    if (!c || !c->d || c->u || c->ub || !c->d->buc.n || seqc(c->d->buc, e->buc)) { l = s->cands[i]; n++; }
                 }
             }
             TItem *it = n == 1 ? inv_get(tr, l) : NULL;
@@ -241,8 +252,8 @@ static void op(Tracker *tr, const CRule *e, S t, Cap *c) {
         S sb = rd && rd->d && rd->c == '?' ? rd->d->buc : S0;
         int known = e->op == OP_buc_maybe_uncurse && sb.n;
         EACH(tr, it) {
-            if (!(e->op == OP_buc_maybe_curse || (it->d && seqc(it->d->buc, "cursed")))) continue;
-            if (!known) { it->u = 1; continue; }
+            if (it->c == '$' || (e->op == OP_buc_maybe_curse) == (it->d && seqc(it->d->buc, "cursed"))) continue;  /* sit.c rndcurse leaves the cursed */
+            if (!known) { it->ub = 1; continue; }
             if (seqc(sb, "cursed") || !(seqc(sb, "blessed") || uncursed_by_scroll(tr, it))) continue;
             it->d->buc = sc("uncursed");
             retext(tr, it);
@@ -267,12 +278,16 @@ static void op(Tracker *tr, const CRule *e, S t, Cap *c) {
         if (by_name(tr, g[CG_obj], 0, hits)) {
             TItem *it = inv_get(tr, hits[0]);
             if (it->c == '!' && it->d && g[CG_verb].p && startsc(g[CG_verb], "dilute")) { it->d->diluted = 1; retext(tr, it); }
-            else it->u = 1;
+            else it->ut = 1;  /* trap.c water_damage: a scroll or book fades to blank */
             changed(tr);
         }
         break;
     case OP_otyp:
-        if (by_name(tr, g[CG_obj], 0, hits)) { inv_get(tr, hits[0])->u = 1; changed(tr); }
+        if (by_name(tr, g[CG_obj], 0, hits)) {  /* trap.c water_damage: diluted again it is uncursed water */
+            TItem *it = inv_get(tr, hits[0]);
+            it->ut = it->ub = 1;
+            changed(tr);
+        }
         break;
     }
 }

@@ -134,38 +134,89 @@ def worn_slots(slots):
     return sorted('worn' if s in ARMOUR else s for s in slots or ())
 
 
+def doubts(it):
+    """the fields the tracker flags as maybe changed unseen on its item (track.c): every one (u: play no recording holds, a
+    kit letter known by its class; ul: a predicted letter), else those its own flags name: uq the count (between its
+    bounds, the item maybe gone when they reach 0), ub BUC, ut the type or its look, ue the enchantment, uc the charges,
+    ur a partly eaten piece the hunger ledger is not sure of"""
+    if not it:
+        return set()
+    if it.get('u') or it.get('ul'):
+        return ALL_FIELDS
+    f = set()
+    if it.get('uq'):
+        f |= {'quantity', 'weight'} | ({'present'} if it['uq'][0] <= 0 else set())
+    if it.get('ub'):
+        f |= {'blessed/cursed', 'hero knows blessed/cursed'}
+    if it.get('ut'):
+        f |= {'type', 'hero has seen', 'weight'}
+    if it.get('ue'):
+        f |= {'enchantment', 'hero knows enchantment/charges/contents'}
+    if it.get('uc'):
+        f |= {'charges', 'recharged'}
+    if it.get('ur'):  # the piece's meal: what it left, whether it went rotten (eat.c rottenfood), what it took from its stack (mkobj.c splitobj)
+        f |= {'weight', 'rotten', 'hero knows proofing'}
+    return f
+
+
+ALL_FIELDS = {'present', 'type', 'quantity', 'blessed/cursed', 'enchantment', 'charges', 'recharged', 'erosion', 'rotten', 'erodeproof',
+              'greased', 'weight', 'worn/wielded', 'hero knows blessed/cursed', 'hero knows enchantment/charges/contents',
+              'hero has seen', 'hero knows proofing'}
+
+
+def quantity_rows(sc, gid, it, q, note):
+    """an item whose count the tracker gives between bounds: whether the real count (0: gone) lies between them"""
+    if it and it.get('uq') and not (it.get('u') or it.get('ul')):
+        lo, hi = it['uq']
+        sc.add('item (unsure): quantity: bounds hold', True, lo <= q <= hi, gid, f'{note} truth={q} bounds={lo},{hi}')
+
+
 def item_fields(sc, gid, l, truth_text, it):
-    """one dump line against the tracker's item; one it flags as maybe changed unseen (u) is counted apart"""
+    """one dump line against the tracker's item; a field its flags say may have changed unseen is counted apart (doubts)"""
     tp, td = parse(truth_text)
-    sc.add('item: present', True, True if it else False, gid, l)
+    fs = doubts(it)
+    w = lambda k: 'item (unsure)' if k in fs else 'item'
+    sc.add(f"{w('present')}: present", True, True if it else False, gid, l)
     if not it:
         return
     note = f'{l} {truth_text}'
-    w = 'item (unsure)' if it.get('u') else 'item'
-    sc.add(f'{w}: type', td.get('nle'), it.get('otyp'), gid, note)
-    sc.add(f'{w}: quantity', tp.get('quan') or 1, it.get('q') or 1, gid, note)
-    sc.add(f'{w}: blessed/cursed', dump_buc(tp, truth_text), it.get('buc'), gid, note)
+    ty = td.get('nle')
+    if ty is None and (td.get('singular') or '').startswith('tin of '):  # objnam.c tin_details names the contents, not the type
+        ty = OBJ_BY['tin']['nle_otyp']
+    elif ty is None and td.get('singular') and td['singular'] == ((binding.doname(it.get('base') or '') or {}).get('singular')):
+        ty = it.get('otyp')  # a name the text gives no type for (the player's fruit, objnam.c xname): the same name is the same object
+    sc.add(f"{w('type')}: type", ty, it.get('otyp'), gid, note)
+    sc.add(f"{w('quantity')}: quantity", tp.get('quan') or 1, it.get('q') or 1, gid, note)
+    quantity_rows(sc, gid, it, tp.get('quan') or 1, note)
+    sc.add(f"{w('blessed/cursed')}: blessed/cursed", dump_buc(tp, truth_text), it.get('buc'), gid, note)
     if tp.get('spe') is not None:
-        sc.add(f'{w}: enchantment', tp['spe'], it.get('spe'), gid, note)
-    if tp.get('charges') is not None:  # uc: only the count may have changed unseen
-        sc.add(f"{'item (unsure)' if it.get('uc') else w}: charges", tp['charges'], it.get('chg'), gid, note)
+        sc.add(f"{w('enchantment')}: enchantment", tp['spe'], it.get('spe'), gid, note)
+    if tp.get('charges') is not None:
+        sc.add(f"{w('charges')}: charges", tp['charges'], it.get('chg'), gid, note)
     mp, _ = parse(f"{it.get('pre') or ''} {it.get('base') or ''}".strip())
-    sc.add(f'{w}: erosion', erosion(tp)[:2], erosion(mp)[:2], gid, note)
+    sc.add(f"{w('erosion')}: erosion", erosion(tp)[:2], erosion(mp)[:2], gid, note)
     # the dump names every proofing: the hero knew it only where the screen showed it (its word, or rk)
     kn = ' (hero knows)' if erosion(mp)[2] or it.get('rk') else ' (hero does not know)'
-    sc.add(f'{w}: erodeproof' + kn, erosion(tp)[2], erosion(mp)[2], gid, note)
-    sc.add(f'{w}: worn/wielded', worn_slots(tp.get('worn')), worn_slots(it.get('worn')), gid, note)
+    sc.add(f"{w('erodeproof')}: erodeproof" + kn, erosion(tp)[2], erosion(mp)[2], gid, note)
+    sc.add(f"{w('worn/wielded')}: worn/wielded", worn_slots(tp.get('worn')), worn_slots(it.get('worn')), gid, note)
 
 
 def bag_fields(sc, gid, conts, inv):
+    """the dump's container stacks against the tracker's lists; a stack the tracker found in a list it knows to be partial
+    (in_partial), or missing while any carried container's list is partial or was never listed, is counted apart"""
     truth = [parse(t) + (t,) for _, lst in conts for t in lst]
-    mine = []
+    mine, partial, gaps = [], set(), False
     stack = list(inv)
     while stack:
         it = stack.pop()
+        if it.get('n_in') is None and 'in' not in it and (it.get('base') or '').split(' ')[-1] in ('bag', 'sack', 'box', 'chest'):
+            gaps = True
+        gaps |= bool(it.get('in_partial'))
         for x in it.get('in') or ():
             mine.append(x)
             stack.append(x)
+            if it.get('in_partial'):
+                partial.add(id(x))
     left = collections.defaultdict(list)
     for x in mine:
         left[x.get('otyp')].append(x)
@@ -179,12 +230,13 @@ def bag_fields(sc, gid, conts, inv):
             x = next((y for y in left[None] if y.get('cls') == td.get('cls')), None)
             if x is not None:
                 left[None].remove(x)
-        sc.add('bag stack: present', True, True if x is not None else False, gid, t)
+        w = 'bag stack (partial list)' if (id(x) in partial if x is not None else gaps) else 'bag stack'
+        sc.add(f'{w}: present', True, True if x is not None else False, gid, t)
         if x is None:
             continue
-        sc.add('bag stack: type', o, x.get('otyp'), gid, t)
-        sc.add('bag stack: quantity', tp.get('quan') or 1, x.get('q') or 1, gid, t)
-        sc.add('bag stack: blessed/cursed', dump_buc(tp, t), x.get('buc'), gid, t)
+        sc.add(f'{w}: type', o, x.get('otyp'), gid, t)
+        sc.add(f'{w}: quantity', tp.get('quan') or 1, x.get('q') or 1, gid, t)
+        sc.add(f'{w}: blessed/cursed', dump_buc(tp, t), x.get('buc'), gid, t)
 
 
 def num(s):
@@ -367,6 +419,7 @@ def _score_game(d, out):
 
 
 OBJ = {o['nle_otyp']: o for o in json.load(open(f'{paths.REPO}/nethack/objdata.json'))['objects'] if o.get('nle_otyp') is not None}
+OBJ_BY = {o['name']: o for o in OBJ.values()}
 SHUFFLED = {c: [p for p in OBJ.values() if p['cls'] == c and p.get('desc') and not p.get('known')] for c in '"!=?+/'}
 PROPS = json.load(open(f'{paths.REPO}/nethack/objdata.json'))['props']
 FROMFORM = 0x10000000  # prop.h: conferred by the polymorph form
@@ -462,34 +515,122 @@ def known_drawn(x, disco):
     return len({p['uses_known'] for p in pool}) > 1
 
 
-def item_diff(sc, gid, x, y, disco, where, chg_where=None):
+SHUFFLE_RANGES = [(OBJ_BY[a]['otyp'], OBJ_BY[b]['otyp']) for a, b in (('helmet', 'helm of telepathy'), ('leather gloves', 'gauntlets of dexterity'),
+                  ('cloak of protection', 'cloak of displacement'), ('speed boots', 'levitation boots'))]
+CONTAINERS = {'large box', 'chest', 'ice box', 'sack', 'oilskin sack', 'bag of holding'}  # obj.h Is_container
+
+
+def look_weights(x, disco):
+    """the weights of the types an object's look may be, as the start draws one for a type the hero does not know
+    (library.py draw_unknown): o_init.c shuffle swaps looks, never weights; the pool as obj_shuffle_range gives it, or the
+    types sharing the look, less the ones discovered"""
+    o = OBJ.get(x['otyp'])
+    if o is None:
+        return set()
+    rng = next(((a, b) for a, b in SHUFFLE_RANGES if a <= o['otyp'] <= b), None)
+    if o['cls'] in SHUFFLED:
+        pool = [p for p in SHUFFLED[o['cls']] if p['otyp'] not in disco]
+    elif rng:
+        pool = [p for p in OBJ.values() if rng[0] <= p['otyp'] <= rng[1] and p['otyp'] not in disco]
+    else:
+        pool = [p for p in OBJ.values() if p['cls'] == o['cls'] and p.get('desc') == o['desc']]
+    return {p['wt'] for p in pool} | {o['wt']}
+
+
+def weight_drawn(x, disco):
+    """the type is unknown to the hero and the types its look may be weigh differently"""
+    return not known_type(x, disco) and len(look_weights(x, disco)) > 1
+
+
+def weight_bounds(x, y, it, disco):
+    """the least and most the built object y may weigh, as the tracker holds it (x: the real one at its letter, for the
+    hero's knowledge): its count between bounds, a partly eaten remainder (1 to whole), a type drawn among its look's,
+    contents never listed in full (any), any field in doubt (anything)"""
+    if it and (it.get('u') or it.get('ul')):
+        return 0, INF
+    lo = hi = y['owt']
+    q = y['quan'] or 1
+    if it and it.get('uq'):
+        lo, hi = lo * it['uq'][0] // q, -(-hi * it['uq'][1] // q)
+    o = OBJ.get(y['otyp'], {})
+    if it and it.get('ur'):
+        base = (it.get('base') or '').lower()
+        full = (library.MON_DIFF.get(base[:-7]) or [0] * 5)[4] if base.endswith(' corpse') else o.get('wt', 0)
+        lo, hi = min(lo, 1), max(hi, full * max(q, (it.get('uq') or [0, 0])[1]))
+    if (it and it.get('ut')) or (x and weight_drawn(x, disco)):
+        ws = look_weights(x or y, disco)
+        lo, hi = min(lo, min(ws) * q), max(hi, max(ws) * q)
+    if o.get('name') in CONTAINERS and (not it or 'in' not in it or it.get('in_partial')):
+        lo, hi = min(lo, o['wt']), INF
+    return lo, hi
+
+
+def capacity(f):
+    """hack.c weight_cap for a hero in its own form: 25 * (Str, acurrstr's scale, + Con) + 50, at most 1000, or 1000 while
+    levitating"""
+    a, lev = f['attr'], f['prop'].get('levitation')
+    if 0 not in a or 4 not in a:
+        return None
+    s = a[0][2]
+    s = s if s <= 18 else 19 + s // 50 if s <= 121 else min(s, 125) - 100
+    return 1000 if lev and (lev['intrinsic'] or lev['extrinsic']) else min(25 * (s + a[4][2]) + 50, 1000)
+
+
+def enc_level(w, wc):
+    """hack.c calc_capacity: the load past the capacity in halves of it"""
+    return 0 if w <= wc else 5 if wc <= 1 else min((w - wc) * 2 // wc + 1, 5)
+
+
+INF = 10 ** 9
+
+
+def weight_part(x, it, disco, fs):
+    """the weight row an object falls in: unsure (a flag on the count, the type or a partly eaten remainder), type drawn, a
+    container whose contents the tracker never listed in full, else settled"""
+    if 'weight' in fs:
+        return 'item (unsure): weight'
+    if weight_drawn(x, disco):
+        return 'item: weight (type drawn)'
+    if OBJ.get(x['otyp'], {}).get('name') in CONTAINERS and (not it or 'in' not in it or it.get('in_partial')):
+        return 'item: weight (contents unknown)'
+    return 'item: weight'
+
+
+def item_diff(sc, gid, x, y, disco, where, it=None):
     """one object of the real hero (x) against the built one (y): every field the export holds, the ones the hero may not
-    know split by whether they knew (what they did not know, the start draws by a rule); chg_where: the charge rows' own"""
+    know split by whether they knew (what they did not know, the start draws by a rule); it: the tracker's item, whose
+    flags put the fields they doubt apart (doubts)"""
     kn = lambda flag: ' (hero knows)' if flag else ' (hero does not know)'
+    fs = doubts(it)
+    w = lambda k: 'item (unsure)' if k in fs else where
     note = f"{x['l']} {x['text']}"
-    sc.add(f'{where}: present', True, y is not None, gid, note)
+    sc.add(f"{w('present')}: present", True, y is not None, gid, note)
     if y is None:
         return
-    sc.add(f'{where}: type' + kn(known_type(x, disco)), x['otyp'], y['otyp'], gid, note)
-    sc.add(f'{where}: quantity', x['quan'], y['quan'], gid, note)
-    sc.add(f'{where}: blessed/cursed' + kn(x['bknown']), x['buc'], y['buc'], gid, note)
+    sc.add(f"{w('type')}: type" + kn(known_type(x, disco)), x['otyp'], y['otyp'], gid, note)
+    sc.add(f"{w('quantity')}: quantity", x['quan'], y['quan'], gid, note)
+    quantity_rows(sc, gid, it, x['quan'], note)
+    sc.add(f"{w('blessed/cursed')}: blessed/cursed" + kn(x['bknown']), x['buc'], y['buc'], gid, note)
     cls = OBJ.get(x['otyp'], {}).get('cls')
     if cls in ('[', ')', '='):  # a ring shows an enchantment only by its type: one of a type unknown is not known (mkobj.c sets known on the rest)
-        sc.add(f'{where}: enchantment' + kn(x['known'] and (cls != '=' or known_type(x, disco))), x['spe'], y['spe'], gid, note)
+        sc.add(f"{w('enchantment')}: enchantment" + kn(x['known'] and (cls != '=' or known_type(x, disco))), x['spe'], y['spe'], gid, note)
     elif cls == '/' or (cls == '(' and OBJ.get(x['otyp'], {}).get('charged')):
-        sc.add(f'{chg_where or where}: charges' + kn(x['known']), x['spe'], y['spe'], gid, note)
-        sc.add(f'{chg_where or where}: recharged' + kn(x['known']), x['recharged'], y['recharged'], gid, note)
-    sc.add(f'{where}: erosion', (x['eroded'], x['eroded2']), (y['eroded'], y['eroded2']), gid, note)
-    sc.add(f'{where}: erodeproof' + kn(x['rknown']), x['proof'], y['proof'], gid, note)
-    sc.add(f'{where}: greased', x['greased'], y['greased'], gid, note)
+        sc.add(f"{w('charges')}: charges" + kn(x['known']), x['spe'], y['spe'], gid, note)
+        sc.add(f"{w('recharged')}: recharged" + kn(x['known']), x['recharged'], y['recharged'], gid, note)
+    if cls == '%':  # obj.h: food keeps orotten in oeroded (eat.c rottenfood)
+        sc.add(f"{w('rotten')}: rotten (food)", x['eroded'], y['eroded'], gid, note)
+    else:
+        sc.add(f"{w('erosion')}: erosion", (x['eroded'], x['eroded2']), (y['eroded'], y['eroded2']), gid, note)
+    sc.add(f"{w('erodeproof')}: erodeproof" + kn(x['rknown']), x['proof'], y['proof'], gid, note)
+    sc.add(f"{w('greased')}: greased", x['greased'], y['greased'], gid, note)
     if 'owt' in x and 'owt' in y:  # the engine's weight (quantity, a corpse's species, a container's contents, partly eaten)
-        sc.add(f'{where}: weight', x['owt'], y['owt'], gid, note)
+        sc.add(weight_part(x, it, disco, fs) if where == 'item' else f'{where}: weight', x['owt'], y['owt'], gid, note)
     for k, what in (('bknown', 'knows blessed/cursed'), ('known', 'knows enchantment/charges/contents'), ('dknown', 'has seen'),
                     ('rknown', 'knows proofing')):
         drawn = k == 'known' and known_drawn(x, disco)
-        sc.add(f'{where}: hero {what}' + (' (type drawn)' if drawn else ''), x[k], y[k], gid, note)
+        sc.add(f"{w('hero ' + what)}: hero {what}" + (' (type drawn)' if drawn else ''), x[k], y[k], gid, note)
     if where.startswith('item'):
-        sc.add(f'{where}: worn/wielded', x['worn'], y['worn'], gid, note)
+        sc.add(f"{w('worn/wielded')}: worn/wielded", x['worn'], y['worn'], gid, note)
 
 
 def drawn_prop(f, v):
@@ -497,20 +638,33 @@ def drawn_prop(f, v):
     return bool(v and v['extrinsic']) and any(x['worn'] & v['extrinsic'] and not known_type(x, f['disco']) for x in f['items'].values())
 
 
-def hero_diff(sc, gid, t, b, unsure=(), unsure_chg=(), props=None):
-    """the built hero b against the real hero t, every field of the export; items the tracker flags as maybe changed unseen
-    (unsure: their letters; unsure_chg: only their charge count) are counted apart, as the record's unsettled steps are;
-    props: the tracker's (its claims, p, and the properties it leaves unsure)"""
+def hero_diff(sc, gid, t, b, inv=(), props=None, form=False):
+    """the built hero b against the real hero t, every field of the export; inv: the tracker's items, whose flags put the
+    fields they doubt apart (doubts), as the record's unsettled steps are; props: the tracker's (its claims, p, and the
+    properties it leaves unsure); form: the status line showed HD (polymorphed: hack.c weight_cap by the form, and no start
+    is polymorphed)"""
     claims, maybe = (props or {}).get('p') or {}, (props or {}).get('unsure') or {}
     if '*' in maybe:  # after play no recording holds, a property not held and not shown since may have come
         maybe = {**maybe, **{n: None for n in set(t['prop']) | set(b['prop']) if n not in claims and n not in ((props or {}).get('since') or ())}}
+    mine = {i.get('l'): i for i in inv}
     for l, x in t['items'].items():
         if l != '$':
-            item_diff(sc, gid, x, b['items'].get(l), t['disco'], 'item (unsure)' if l in unsure else 'item',
-                      'item (unsure)' if l in unsure_chg else None)
+            item_diff(sc, gid, x, b['items'].get(l), t['disco'], 'item', mine.get(l))
+    lo = hi = 0
     for l, y in b['items'].items():
-        if l != '$' and l not in t['items']:
-            sc.add('item: extra', False, True, gid, f"{l} {y['text']}")
+        if l == '$':
+            lo, hi = lo + (y['quan'] + 50) // 100, hi + (y['quan'] + 50) // 100
+            continue
+        a, z = weight_bounds(t['items'].get(l), y, mine.get(l), t['disco'])
+        lo, hi = lo + a, hi + z
+        if l not in t['items']:
+            fs = doubts(mine.get(l))
+            sc.add(f"{'item (unsure)' if 'present' in fs else 'item'}: extra", False, True, gid, f"{l} {y['text']}")
+            quantity_rows(sc, gid, mine.get(l), 0, f"{l} {y['text']}")
+    # encumbrance (hack.c calc_capacity): unsure where the doubts on the weights the start holds reach another level
+    wc = capacity(b)
+    part = 'polymorphed form' if form else 'settled' if wc is None or enc_level(lo, wc) == enc_level(hi, wc) else 'unsure or drawn weights'
+    sc.add(f'enc: {part}', t.get('enc'), b.get('enc'), gid)
     mine = list(b['bags'])
     for x in t['bags']:
         y = next((y for y in mine if y['otyp'] == x['otyp']), None)
@@ -606,7 +760,7 @@ def score_engine(d, out):
         if ok:
             t, b = parse_dump(tr[T][1]), parse_dump(open(f'{out}/{gid}/{name}.truth', errors='replace'))
             ri = rec.get('inv') or []
-            hero_diff(sc, f'{gid} t{T}', t, b, {i.get('l') for i in ri if i.get('u')}, {i.get('l') for i in ri if i.get('uc')}, rec.get('props'))
+            hero_diff(sc, f'{gid} t{T}', t, b, ri, rec.get('props'), (rec.get('stats') or {}).get('hd') is not None)
             # the record where the tracker holds it for certain, and where what the screen never told left it between bounds
             sc.add('align: unsettled' if rec.get('record_bounds') else 'align: settled', t.get('align'), b.get('align'), f'{gid} t{T}')
             if rec.get('record_bounds') and isinstance(t.get('align'), int) and isinstance(b.get('align'), int):

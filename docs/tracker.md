@@ -553,7 +553,7 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   have been it the hero's other pieces of that name, a whole one the pack holds, or whole bites of a partly eaten one no
   piece is known for; the first whose total keeps the count in the status's range, by the time it took (a Fast hero's
   keeps the one taken while it can be). Every other item it can have been stays open: the hero's other pieces of that
-  name when the letter is a guess, one the end's turn allows if it shows a turn behind, and a partly eaten one of
+  name when the letter is a guess, one the end's turn allows if it shows a turn behind (or, at --More--, ahead), and a partly eaten one of
   unknown remainder as a span over every remainder whose eating time the turns allow (0 when it rounds to nothing).
   Food that is not a corpse says "You begin eating" a partly eaten one (eat.c doeat), so a sitting that ends with no
   first bite's words was of a whole one (fprefx is silent on a food ration at 700 and over). "Blecch!  Rotten food!"
@@ -571,7 +571,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   meal, named or not) sets 900 as it ends, three turns after it began, and a prayer in the shimmering light spends
   nothing for those turns (pray.c dopray: u.uinvulnerable), nor one the god is pleased with that a blind hero prayed
   (pleased: p_type 3, no light seen). A hero knocked out by rotten food (from the turn of the bite, the same turn
-  included), fainted or asleep (from the screen before the message that put them to sleep to the one that wakes them:
+  included), fainted (for the faint's duration when its message waited at --More-- until it ended) or asleep (from the
+  screen before the message that put them to sleep to the one that wakes them:
   timeout.c fall_asleep) spends a turn's first unit one turn in ten (gethungry: Unaware, a hidden draw): the likeliest
   count is taken. The other outcomes of these hidden draws, and the totals of the other items a meal can have been, are
   followed as offsets from the one taken, the draws open at once together as classes: the sum of those that only add (a
@@ -594,7 +595,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   to the pack's partly eaten items row by row (a piece whose letter is gone goes to an item of its name that has none;
   else it waits with no letter while its letter holds a whole one of its name or it is the meal "You resume your meal."
   goes on with, or is dropped), which the library puts on the item as `left=N` so ph_build sets oeaten and the weight to
-  match (a lichen corpse of 200 nutrition, eating time 3: 134 left after one bite, weight 13 of 20). A stop behind the
+  match (a lichen corpse of 200 nutrition, eating time 3: 134 left after one bite, weight 13 of 20); an item whose
+  remainder it is not sure of is flagged `u` in the step's inventory (`docs/outputs.md`). A stop behind the
   agents' ESC at --More-- is taken where the count had it when the next meal begins; an item the ledger holds no piece
   for gets the bites drawn by their shares in the held-out replays (eating time 3: one bite 51, two 49; 5: 29/38/18/15),
   the game's odds for how far a meal gets before a monster interrupts it.

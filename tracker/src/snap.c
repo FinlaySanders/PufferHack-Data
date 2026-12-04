@@ -801,8 +801,24 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         jv_set(a, b, "disco", disco);
         jv_set(a, b, "pet", pet);
         jv_set(a, b, "ll", (v = jv_get(r, "ll")) ? v : &JNULL);
-        jv_set(a, b, "inv", res);
         HungerAt *Hg = ai >= 0 ? &hu[ai] : NULL;
+        Jv *inv2 = res; /* a partly eaten item whose remainder the ledger is not sure of, or has no piece for, may have changed unseen */
+        for (int q = 0; Hg && Hg->ok && res && res->t == J_ARR && q < res->n; q++) {
+            Jv *it = res->v[q];
+            S l = jv_s(jv_get(it, "l"));
+            int let = l.p && l.n ? l.p[0] : 0, bit = let >= 'a' && let <= 'z' ? let - 'a' : let >= 'A' && let <= 'Z' ? 26 + let - 'A' : -1;
+            int uns = bit >= 0 && (Hg->umask >> bit & 1);
+            if (!uns && has(jv_s(jv_get(it, "pre")), "partly eaten")) {
+                uns = 1;
+                for (int e = 0; e < Hg->neat; e++) if (Hg->eat[e].let == let) uns = 0;
+            }
+            if (!uns || jv_truth(jv_get(it, "u"))) continue;
+            if (inv2 == res) inv2 = jv_copy(a, res);
+            Jv *c = jv_copy(a, it);
+            jv_set(a, c, "u", jv_int(a, 1));
+            inv2->v[q] = c;
+        }
+        jv_set(a, b, "inv", inv2);
         jv_set(a, b, "nutrition", Hg && Hg->ok ? jv_int(a, Hg->nutrition) : &JNULL);
         Jv *nb = &JNULL;
         if (Hg && Hg->ok && Hg->lo != Hg->hi) { nb = jv_arr(a); jv_push(a, nb, jv_int(a, Hg->lo)); jv_push(a, nb, jv_int(a, Hg->hi)); }

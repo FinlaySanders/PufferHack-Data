@@ -567,7 +567,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   stop had, or took back, are open against the meal being another item. A drink gives what potion.c peffects says:
   uncursed water rnd(10) (a draw), booze 10 x (2 + bcsign) (cursed when the hero passes out), fruit juice the same,
   halved diluted ("reconstituted"), and see invisible, which says the same words, nothing; the item's text settles the
-  type, blessing and dilution where it is known. A spell spends its hunger by the power it dropped (spell.c), not a drop
+  type, blessing and dilution where it is known. A tin gives what "You consume <how> <monster>." names (eat.c
+  consume_tin's tintxts; a rotten one nothing, the hero vomits instead). A spell spends its hunger by the power it dropped (spell.c), not a drop
   that lowers the maximum too (exper.c losexp, a drain, or trap.c drain_en, "You feel your magical energy drain away").
   A prayer that fixes hunger ("Your stomach feels content.", or Weak to Not hungry within a few turns of praying with no
   meal, named or not) sets 900 as it ends, three turns after it began, and a prayer in the shimmering light spends

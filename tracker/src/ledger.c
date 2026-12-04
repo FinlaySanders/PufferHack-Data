@@ -897,20 +897,26 @@ int64_t *lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role,
    the shimmering light spends nothing for its three turns (pray.c dopray: u.uinvulnerable). A hero knocked out by rotten
    food or fainted spends the turn's first unit one turn in ten (gethungry: Unaware, a hidden draw): the likeliest count. */
 static const struct { const char *txt; int nutrit; } TINS[] = {
-    {"rotten", -50}, {"homemade", 50}, {"soup made from", 20}, {"french fried", 40}, {"pickled", 40}, {"boiled", 50},
+    {"rotten", 0}, {"homemade", 50}, {"soup made from", 20}, {"french fried", 40}, {"pickled", 40}, {"boiled", 50},
     {"smoked", 50}, {"dried", 55}, {"deep fried", 60}, {"szechuan", 70}, {"broiled", 80}, {"stir fried", 80},
     {"sauteed", 95}, {"candied", 100}, {"pureed", 500}};
 
+/* the kind of tin a meal's text begins with, -1 none */
+static int tin_kind(S what) {
+    for (int i = (int)(sizeof TINS / sizeof *TINS) - 1; i >= 0; i--) {
+        int n = (int) strlen(TINS[i].txt);
+        if (startsc(what, TINS[i].txt) && what.n > n && what.p[n] == ' ') return i;
+    }
+    return -1;
+}
 /* a meal's full nutrition and the turns it takes, from what the messages called it; 0 when unknown. RACE: eat.c
    obj_nutrition gives elves a quarter more of a lembas wafer, orcs a quarter less, dwarves a sixth more of a cram ration */
 static int meal_value(Arena *a, S what, const char *race, int *reqtime) {
     *reqtime = 1;
     if (!what.p || !what.n) return 0;
     if (has_sub(what, "spinach")) return 600;
-    if (has_sub(what, " meat")) {  /* a tin's contents: "<how> <monster> meat" */
-        for (int i = 0; i < (int)(sizeof TINS / sizeof *TINS); i++) if (startsc(what, TINS[i].txt)) return TINS[i].nutrit;
-        return 50;
-    }
+    int t = tin_kind(what);
+    if (t >= 0) return TINS[t].nutrit; /* a tin's contents: "<how> <monster>" (eat.c consume_tin; a rotten one gives nothing, it makes the hero vomit) */
     S name;
     if (corpse(what, &name)) {
         const MonDiff *d = diff_of(name);
@@ -1782,7 +1788,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 if (faint_t != NONE) d = T - faint_t > faint_n ? T - faint_t : faint_n, una_n = 0; /* a faint shown at --More-- shows its end */
                 else if (una_t != NONE && T > una_t && T - una_t + una_n <= 10) d = T - una_t; /* the rest of a knock-out (eat.c rottenfood: at most 10 turns) */
                 else if (sleep_t != NONE && T > sleep_t) d = T - sleep_t, una_n = 0; /* asleep (timeout.c fall_asleep) */
-                if (d > 0 && d < 60 && !sp.slow) {
+                if (d > 0 && d < 200 && !sp.slow) { /* zap.c: a sleep ray's d(6, 25) at the most */
                     int64_t s0 = (d + una_n + 1) / 10 - (una_n + 1) / 10;
                     H.h += d - s0;
                     un_turns(&H, d, s0, faint_t != NONE && faint_w != NONE ? T - faint_w : d);
@@ -1810,7 +1816,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 }
                 continue;
             }
-            if (seqc(k, "meal") && what.p && (has_sub(what, " meat") || has_sub(what, "spinach"))) { /* a tin's contents, at once */
+            if (seqc(k, "meal") && what.p && (tin_kind(what) >= 0 || has_sub(what, "spinach"))) { /* a tin's contents, at once */
                 int req;
                 H.h += meal_value(a, what, race, &req); last_meal = T;
                 continue;

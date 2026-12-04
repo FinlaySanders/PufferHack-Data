@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """A clip of a game in PufferLib's NetHack renderer (demo_render in ocean/nethack/nethack.c, drawn as its web shell draws
-it): the message log and the map from the recording's own screen, the status lines and the inventory pane from the
-tracker, and underneath, what the screen hides as the tracker estimates it, coloured as the README's chart is (exact,
-range, unknown). python tracker/demo.py GAME_DIR TURN0 TURN1 OUT.webp [--fps N] [--scale K] (Pillow and ffmpeg): lossless
+it), in two labelled halves: the recording (its messages, map and status lines, as the screen showed them) and the
+tracker (the inventory, and underneath what NetHack never shows), the tracker's values coloured as the README's chart is:
+exact, a range, or unknown (the hero never learned it). python tracker/demo.py GAME_DIR TURN0 TURN1 OUT.webp [--fps N] [--scale K] (Pillow and ffmpeg): lossless
 at twice the shell's pixels, or OUT.gif, or OUT.png for the last frame only. The README's docs/demo.webp:
 nao/AcEkim/1646846280, turns 43428-43457, a human player's last turns before ascending."""
 import argparse
@@ -26,8 +26,8 @@ SGR = {31: 'e05555', 32: '4fb455', 33: 'c8a03c', 34: '5a78e0', 35: 'b060c0', 36:
        90: '6a6a78', 91: 'ff7a7a', 92: '7ce07c', 93: 'ffd75f', 94: '8fa8ff', 95: 'e08fe0', 96: '6fe0e0', 97: 'ffffff'}
 SGR = {k: tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) for k, v in SGR.items()}
 TTY = [SGR[c] for c in (90, 31, 32, 33, 34, 35, 36, 37, 90, 91, 92, 93, 94, 95, 96, 97)]  # demo_ansi_clr
-# the chart's colours (scoreboard.status_svg, dark mode)
-EXACT, RANGE, UNKNOWN, RED = (45, 164, 78), (212, 167, 44), (175, 184, 193), (255, 123, 114)
+# the chart's colours (scoreboard.status_svg), unknown darker so it stands apart from plain text
+EXACT, RANGE, UNKNOWN = (45, 164, 78), (212, 167, 44), (125, 133, 144)
 COLS, ROWS, MSGS, INV_W = 79, 21, 10, 42  # NH_COLS, NH_ROWS, the message box, DEMO_INV_W
 WIDTH = COLS + 2 + INV_W + 3
 BOX = {'─': 'lr', '│': 'ud', '┌': 'rd', '┐': 'ld', '└': 'ur', '┘': 'ul', '┼': 'lrud', '┴': 'lru', '┬': 'lrd', '┤': 'udl', '├': 'udr'}
@@ -38,7 +38,8 @@ CLASS = dict(zip(ORDER, ('Coins', 'Amulets', 'Weapons', 'Armor', 'Comestibles', 
                          'Tools', 'Gems/Stones', 'Boulders/Statues', 'Iron balls', 'Chains')))
 ROLE = {'Arc': 'Archeologist', 'Bar': 'Barbarian', 'Cav': 'Caveman', 'Hea': 'Healer', 'Kni': 'Knight', 'Mon': 'Monk', 'Pri': 'Priest',
         'Rog': 'Rogue', 'Ran': 'Ranger', 'Sam': 'Samurai', 'Tou': 'Tourist', 'Val': 'Valkyrie', 'Wiz': 'Wizard'}
-RACE = {'Hum': 'human', 'Elf': 'elven', 'Dwa': 'dwarven', 'Gno': 'gnomish', 'Orc': 'orcish'}
+LOOKS = ')[="!?+/*('  # classes whose types have appearances
+DOUBT = ('uq', 'ub', 'ut', 'ue', 'uc', 'ul', 'ur')  # what the tracker is unsure of
 PROP = {'antimagic': 'magic resistance', 'half_phdam': 'half physical damage', 'half_spdam': 'half spell damage', 'invis': 'invisible',
         'lifesaved': 'life saving', 'reflecting': 'reflection', 'see_invis': 'see invisible', 'telepat': 'telepathy',
         'searching': 'automatic searching', 'fast': 'speed'}
@@ -84,16 +85,28 @@ def name(it):
 
 
 def inv_pane(inv):
-    """demo_inv_pane: the inventory by class in the game's order, tinted by blessed/cursed"""
+    """the inventory by class in the game's order (demo_inv_pane), each item coloured by what the tracker holds of it:
+    exact, a range (it is unsure of something about it), or unknown (the hero never identified it)"""
     out = []
     for cls in ORDER:
         its = [it for it in inv if it.get('cls') == cls]
         if its:
             out.append((CLASS[cls], None, 1))
         for it in its:
-            fg = SGR[33] if cls == '$' else {'cursed': SGR[31], 'blessed': SGR[32], 'uncursed': SGR[37]}.get(it.get('buc'), SGR[36])
-            out.append((f"{it['l']}) {name(it)}", fg, 0))
+            col = RANGE if any(it.get(k) for k in DOUBT) else UNKNOWN if it.get('otyp') is None and cls in LOOKS else EXACT
+            out.append((f"{it['l']}) {name(it)}", col, 0))
     return out
+
+
+def cell(fr, i, y, x):
+    """(character, colour, attributes) of a screen cell, in the renderer's colours"""
+    b, a, f = int(fr.chars[i, y, x]), int(fr.attrs[i, y, x]), int(fr.fg[i, y, x])
+    ch = DEC_TO_UNICODE.get(chr(b), chr(b)) if a & binding.ATTR_DEC else binding.CP437[b - 128] if b >= 128 else chr(b)
+    return ch, f, a
+
+
+def tty(f, a):
+    return FG if f == 255 else TTY[min(f + (8 if a & binding.ATTR_BOLD and f < 8 else 0), 15)]
 
 
 def walls(cells):
@@ -139,11 +152,7 @@ def value(st, key, bk):
 
 def hidden(g, r, st, foot):
     """what the screen hides, as the tracker estimates it: the counters NetHack never shows, and the properties held"""
-    g.edge(r, 0, '┌', '┐', WIDTH - 2, 'What the screen hides, as the tracker estimates it')
-    c = WIDTH - 33
-    g.put(r, c - 1, ' ')
-    for t, col in (('■', EXACT), (' exact  ', None), ('■', RANGE), (' range  ', None), ('■', UNKNOWN), (' unknown ', None)):
-        c = g.put(r, c, t, col, 0, col is None)
+    g.edge(r, 0, '┌', '┐', WIDTH - 2, 'What NetHack never shows, as the tracker estimates it')
     g.sides(r + 1, r + 6, 0, WIDTH - 1)
     c = st.get('conduct') or {}
     exp = value({**st, 'exp': (st.get('stats') or {}).get('exp')}, 'exp', 'exp_bounds')
@@ -168,11 +177,14 @@ def compose(fr, i, st, head, msgs, foot):
     s = st.get('stats') or {}
     top = 2
     g = Grid(top + MSGS + 28 + 10)
-    hdr = 'NetHack · a game replayed from its recording, and what the tracker makes of it'
-    g.put(0, (WIDTH - len(hdr)) // 2, 'NetHack', SGR[33], 1)
-    g.put(0, (WIDTH - len(hdr)) // 2 + 7, hdr[7:], None, 0, 1)
-    # left column: message box, map box, status box (demo_render)
-    g.edge(top, 0, '┌', '┐', COLS)
+    x0 = COLS + 3
+    g.put(0, 1, 'Recording', None, 1)
+    g.put(0, 11, 'what the screen showed', None, 0, 1)
+    c = g.put(0, x0 + 1, 'Tracker', None, 1) + 2
+    for t, col in (('■', EXACT), (' exact  ', None), ('■', RANGE), (' range  ', None), ('■', UNKNOWN), (' unknown', None)):
+        c = g.put(0, c, t, col, 0, col is None)
+    # left column, the recording: message box, map box, status box (demo_render)
+    g.edge(top, 0, '┌', '┐', COLS, 'Messages')
     g.sides(top + 1, top + 1 + MSGS, 0, COLS + 1)
     for k, m in enumerate([''] * (MSGS - len(msgs)) + msgs):
         g.put(top + 1 + k, 2, m, None, k == MSGS - 1, k < MSGS - 1, end=COLS)
@@ -182,8 +194,7 @@ def compose(fr, i, st, head, msgs, foot):
     g.edge(r + 1, 0, '┌', '┐', COLS, loc)
     g.sides(r + 2, r + 2 + ROWS, 0, COLS + 1)
     cr, cc = int(fr.cursor[i][0]), int(fr.cursor[i][1])
-    cells = [[(lambda b, a, f: (DEC_TO_UNICODE.get(chr(b), chr(b)) if a & binding.ATTR_DEC else binding.CP437[b - 128] if b >= 128 else chr(b), f, a))(
-        int(fr.chars[i, y + 1, x + 1]), int(fr.attrs[i, y + 1, x + 1]), int(fr.fg[i, y + 1, x + 1])) for x in range(COLS)] for y in range(ROWS)]
+    cells = [[cell(fr, i, y + 1, x + 1) for x in range(COLS)] for y in range(ROWS)]
     plain = walls(cells)
     for y in range(ROWS):
         for x, (ch, f, a) in enumerate(cells[y]):
@@ -194,31 +205,19 @@ def compose(fr, i, st, head, msgs, foot):
             elif ch in BOX and f in (7, 255):  # a wall; a coloured line is a ray
                 g.put(r + 2 + y, x + 1, ch, CYAN)
             elif ch.strip():
-                fg = FG if f == 255 else TTY[min(f + (8 if a & binding.ATTR_BOLD and f < 8 else 0), 15)]
-                g.put(r + 2 + y, x + 1, '·' if ch == '.' else ch, fg, 0, 0, a & binding.ATTR_REV)
+                g.put(r + 2 + y, x + 1, '·' if ch == '.' else ch, tty(f, a), 0, 0, a & binding.ATTR_REV)
     r += ROWS + 2
     g.edge(r, 0, '└', '┘', COLS)
-    g.edge(r + 1, 0, '┌', '┐', COLS)
+    g.edge(r + 1, 0, '┌', '┐', COLS, 'Status')
     g.sides(r + 2, r + 4, 0, COLS + 1)
-    hp, hpm = s.get('hp') or 0, max(1, s.get('hpmax') or 1)
-    nm = f"{head.get('name')} the {ROLE.get(head.get('role'), 'Puffer')}"
-    fill = min(len(nm), (hp * len(nm) + hpm - 1) // hpm)
-    hc = SGR[32] if hp * 3 >= hpm * 2 else SGR[33] if hp * 3 >= hpm else SGR[31]
-    c = g.put(r + 2, 1, ' [')
-    c = g.put(r + 2, c, nm[:fill], hc, 0, 0, 1)
-    c = g.put(r + 2, c, nm[fill:] + '] ')
-    c = g.put(r + 2, c, f"{(s.get('align') or '').lower()} {'female' if head.get('gender0') == 'Fem' else 'male'} {RACE.get(head.get('race'), '')}",
-              None, 0, 1, end=COLS + 1)
-    g.put(r + 2, c, ' ' + ' '.join(f"{k.capitalize()}:{s.get(k)}" for k in ('st', 'dx', 'co', 'in', 'wi', 'ch')), end=COLS + 1)
-    c = g.put(r + 3, 1, f" {loc} $:{s.get('gold', 0)} HP:{hp}({hpm}) Pw:{s.get('pw')}({s.get('pwmax')}) AC:{s.get('ac')} Xp:{s.get('xl')} "
-              f"T:{st['turn']}", end=COLS + 1)
-    if s.get('hunger') and s['hunger'] != 'Not Hungry':
-        c = g.put(r + 3, c + 1, s['hunger'], SGR[33], end=COLS + 1)
-    for cond in s.get('conds') or []:
-        c = g.put(r + 3, c + 1, cond, SGR[31], 1, end=COLS + 1)
+    for k, y in enumerate(range(fr.chars.shape[1] - 2, fr.chars.shape[1])):  # the screen's own status lines
+        for x in range(min(COLS, fr.chars.shape[2])):
+            ch, f, a = cell(fr, i, y, x)
+            if ch.strip() or a & binding.ATTR_REV:
+                g.put(r + 2 + k, x + 1, ch, tty(f, a), 0, 0, a & binding.ATTR_REV)
     g.edge(r + 4, 0, '└', '┘', COLS)
-    # right column: the inventory pane, the left column's height
-    pane, x0, last = inv_pane(st.get('inv') or []), COLS + 3, r + 4
+    # right column, the tracker: the inventory pane, the left column's height
+    pane, last = inv_pane(st.get('inv') or []), r + 4
     g.edge(top, x0, '┌', '┐', INV_W, 'Inventory')
     g.edge(last, x0, '└', '┘', INV_W)
     g.sides(top + 1, last, x0, x0 + INV_W + 1)

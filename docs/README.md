@@ -21,5 +21,5 @@ achievements, nor attribute exercise.
 
 The README's clip is `python tracker/demo.py PHDATA/data/games/nao/AcEkim/1646846280 43428 43457 docs/demo.webp`: a
 human player's last turns before ascending, in PufferLib's NetHack renderer (`demo_render` in `ocean/nethack/nethack.c`,
-drawn as its web shell draws it), with the status lines and the inventory pane from the tracker and, underneath, what the
-screen hides as the tracker estimates it.
+drawn as its web shell draws it), in two halves: the recording as the screen showed it, and the tracker's inventory and
+estimates of what NetHack never shows, coloured as the chart is.

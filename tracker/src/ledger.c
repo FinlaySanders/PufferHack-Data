@@ -1083,8 +1083,8 @@ typedef struct { S base; int let, credited, vic, corpse, id, agd, unk, idg, bts,
    known); rks: the stacks it may have split from, a bit for each (BUC word, rknown) (buc_rk) */
 /* the sitting under way or last ended, by the frame of the prompt that began it: the piece before it began, as it began
    and now; on: bites still to come; named: the piece is known; ended: its end message was seen */
-typedef struct { int64_t pf, t0, tb, clup, mup, prov, asl[16], ash[16], atop[16]; int on, named, ended, had, bites, gain, rot, res, partial, guess, let, whole, pe, moved, nalt, nasp, i0, prov_id; Piece pre, p0, p; Meal alt[16]; uint8_t awk[16]; Jv *cands; } Sitting;  /* prov: what an unnamed rotten bite was taken to give, its draw PROV_ID;
-   cands: the items the prompt of an unnamed bite offered */
+typedef struct { int64_t pf, t0, tb, clup, mup, prov, asl[16], ash[16], atop[16]; int on, named, ended, had, bites, gain, rot, res, partial, guess, let, whole, pe, moved, nalt, nasp, i0, prov_id, sure; Piece pre, p0, p; Meal alt[16]; uint8_t awk[16]; Jv *cands; } Sitting;  /* prov: what an unnamed rotten bite was taken to give, its draw PROV_ID;
+   cands: the items the prompt of an unnamed bite offered; sure: its first bite's words are said only of food not yet bitten */
 enum { NPART = 24, NSALT = 16 };
 /* what a hidden draw left open (a Fast hero's bites, an unaware hero's turns, the other items a meal fits as well): the
    counts its outcomes give, as offsets from the one taken. The outcomes of the draws open at once are followed together
@@ -1522,6 +1522,20 @@ static void sit_start(Hunger *H, S what, int64_t now) {
         }
         if (s->res) drawn = un_resume(H, &p, s->res);
         else p.agd = 0; /* a new meal on what is left: the agreed bites are in its remainder, not a credit to settle */
+        if (s->res && p.unk && !drawn && p.m.nmod < 0 && p.m.full > 0 && p.m.req0 > 0) { /* a meal resumed on a remainder never
+            known: what is left of it over every remainder whose eating time (eat.c doeat: rounddiv) "the last bite" (usedtime + 1 >=
+            reqtime) or its absence allows, against what the piece taken leaves */
+            int64_t lo = INT64_MAX, hi = INT64_MIN, tk = (int64_t) (p.m.req - p.m.used) * -p.m.nmod;
+            for (int64_t r = 1; r < p.m.full; r++) {
+                int64_t x = (int64_t) p.m.req0 * r, R = x / p.m.full + (2 * (x % p.m.full) >= p.m.full);
+                if (R < 1 || R <= p.m.used || (s->res == 2) != (R <= p.m.used + 1)) continue;
+                int64_t t = (R - p.m.used) * (r / R);
+                if (t < lo) lo = t;
+                if (t > hi) hi = t;
+            }
+            uint8_t wk = 1;
+            if (lo <= hi) lo -= tk, hi -= tk, un_sum(H, 1, &lo, &hi, &wk);
+        }
         for (int e = 0; H->un.on && e < H->un.ne; e++) if (H->un.e[e].cid && p.id == H->un.e[e].cid) H->un.e[e].in = 1, H->un.e[e].cid = H->un.e[e].id = 0;
         memmove(H->part + pi, H->part + pi + 1, (H->npart - pi - 1) * sizeof *H->part); H->npart--;
     } else {
@@ -1682,13 +1696,13 @@ static void sit_fit(Hunger *H, int64_t span, int done, int64_t lo, int64_t hi) {
     for (int q = 0; q < H->npart; q++)
         if (seq(H->part[q].base, s->pre.base) && (H->part[q].let == '@') == floor) {
             npc++;
-            if (s->had || none || guess || s->pre.idg) ext[nc] = !s->had && !none, cand[nc] = H->part[q], from[nc++] = q; /* ... or the piece taken
+            if (!s->sure && (s->had || none || guess || s->pre.idg)) ext[nc] = !s->had && !none, cand[nc] = H->part[q], from[nc++] = q; /* ... or the piece taken
                                                                                        may hold another's remainder */
         }
     if (!floor && s->whole && s->pre.m.left != s->pre.m.full)
         cand[nc] = s->pre, cand[nc].m.left = s->pre.m.full, cand[nc].unk = cand[nc].rot = 0, cand[nc].rks = src_rks(H, s->pre.base, 0), from[nc++] = -2;
     int per = s->pre.m.req0 > 0 ? s->pre.m.full / s->pre.m.req0 : 0;
-    int unk = per > 0 && (s->partial || (!floor && s->pe > npc + s->had)); /* a partly eaten one no piece is known for */
+    int unk = per > 0 && !s->sure && (s->partial || (!floor && s->pe > npc + s->had)); /* a partly eaten one no piece is known for */
     for (int j = s->pre.m.req0 - 1; unk && j >= 1 && nc < NFIT; j--)
         cand[nc] = s->pre, cand[nc].m.left = s->pre.m.full - j * per, cand[nc].unk = 0, cand[nc].rot = 2, cand[nc].rks = 0, from[nc++] = -3;
     if (unk && nc < NFIT) ext[nc] = 1, cand[nc] = s->pre, cand[nc].unk = 1, cand[nc].rot = 2, cand[nc].rks = 0, from[nc++] = -3; /* and whatever it has left */
@@ -2091,7 +2105,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             if (seqc(k, "mealitem")) { /* the pack later showed what the sitting took */
                 if (pf == NONE || sit->pf != pf) continue;
                 if (sit->named) { if (!sit->p.let) sit->p.let = let; continue; }
-                sit->let = let; sit->partial |= partial;
+                sit->let = let; sit->partial |= partial && !sit->sure; /* the pack shows it bitten since, not before */
                 int64_t pv = sit->prov; /* the bite an unnamed rotten one was taken to give, from its row on */
                 if (what.p && what.n && !sit->ended) sit_start(&H, what, T);
                 for (int64_t j = sit->i0, r = pv, gp = 0; sit->named && j < i; j++) { /* the rows since it began: its bites by then, less the status's raises */
@@ -2114,7 +2128,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 if ((sit->prov || sit->prov_id) && !sit->named) sit_unprov(&H, 1);
                 sit_close(&H);
                 *sit = (Sitting){.pf = pf, .t0 = t0 != NONE ? t0 : T, .tb = NONE, .rot = jv_truth(jv_get(o, "rot")), .res = (int) jv_i(jv_get(o, "res"), 0),
-                                 .partial = partial, .guess = jv_truth(jv_get(o, "guess")), .let = let, .i0 = i < n ? i : n - 1};
+                                 .partial = partial && !jv_truth(jv_get(o, "whole")), .guess = jv_truth(jv_get(o, "guess")), .let = let, .i0 = i < n ? i : n - 1};
                 for (int j = (i < n ? i : n) - 1; pf != NONE && j >= 0 && at[j].s == s && at[j].f > pf; j--) sit->clup += uon[j] ? 0 : up[j]; /* the
                                                                                    status's raises on the screens since its prompt were its bites */
             }
@@ -2132,7 +2146,8 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 if (sit->named || sit->ended) continue;
                 if (sit->tb == NONE) sit->tb = T;
                 if (let) sit->let = let;
-                sit->partial |= partial; sit->guess |= jv_truth(jv_get(o, "guess")) || sg;
+                sit->sure |= jv_truth(jv_get(o, "whole")); /* eat.c doeat: fprefx only when not already partly eaten */
+                sit->partial |= partial && !sit->sure; sit->guess |= jv_truth(jv_get(o, "guess")) || sg;
                 sit_start(&H, what, T);
                 if (!sit->named && !sit->prov && !sit->prov_id && sit->rot && !sit->res) sit_prov(&H, jv_get(o, "cands"));
                 if (!sit->named) sit->cands = jv_get(o, "cands");
@@ -2149,7 +2164,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             }
             if (!sit->named) { /* its first bite had no message that named it */
                 if (let) sit->let = let;
-                sit->partial |= partial; sit->guess |= jv_truth(jv_get(o, "guess"));
+                sit->partial |= partial && !sit->sure; sit->guess |= jv_truth(jv_get(o, "guess"));
                 sit_start(&H, what, T);
                 if (!sit->named) { if (ko) rot_cands(&H, sit->cands); sit->ended = ko; last_meal = T; continue; }
             }

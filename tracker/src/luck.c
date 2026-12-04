@@ -20,8 +20,9 @@ typedef struct {
                               amulet_offer: the altar under the hero is of the alignment the status line shows; god_*: the
                               god pleased is not the hero's own */
     int64_t pf;              /* the frame of the prompt that began the sitting */
-    int rot, ko, res, held, guess, moved;  /* the sitting's food was rotten; it knocked the hero out; the meal was resumed (2: its last bite);
-                                       the frame stopped at a --More--; the letter is a guess among items alike; the hero left its floor item */
+    int rot, ko, res, held, guess, moved, whole;  /* the sitting's food was rotten; it knocked the hero out; the meal was resumed (2: its last bite);
+                                       the frame stopped at a --More--; the letter is a guess among items alike; the hero left its floor item;
+                                       a first bite's words said only of food not yet bitten (eat.c fprefx) */
     int sev; /* angry: the least rn2(maxanger) the god's words need (pray.c angrygods) */
     int nnut; int64_t nt, nlo[6], nhi[6];  /* drinknut: what a drink gave, NT the likeliest, NLO..NHI each outcome's span */
     int pet, attacked, hidden, hostile, far, ray;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
@@ -227,10 +228,12 @@ static void bite(Tracker *tr, S what, int res) {
     int i = add(tr, "bite");
     LObs *o = &L->obs.v[i];
     o->has_what = 1; o->what = what; o->res = res; o->t0 = L->eat_prompt ? L->eat_prompt : NONE;
+    o->whole = tr->whole_bite == tr->f;
     L->eat_on = 1;
     meal_item(tr, o, what);
 }
 void lk_bite(Tracker *tr, S what) { bite(tr, what, 0); }
+static void fbite(Tracker *tr, S what) { bite(tr, what, 0); tr->luck->obs.v[tr->luck->obs.n - 1].whole = 1; } /* eat.c fprefx: not yet bitten */
 int lk_unbitten(Tracker *tr) { return tr->luck->eat_prompt && !tr->luck->eat_on; }
 
 static int verb_in(S v, const char *a, const char *b) { return seqc(v, a) || (b && seqc(v, b)); }
@@ -446,12 +449,12 @@ void lk_observe(Tracker *tr, S t) {
     /* eat.c doeat: a partly eaten item that is not the meal last stopped */
     else if (startsc(t, "You begin eating ") && has(t, "partly eaten")) lk_bite(tr, sub(t, 17, t.n - 1));
     else if (startsc(t, "You eat ") && has(t, "partly eaten")) lk_bite(tr, sub(t, 8, t.n - 1));
-    else if (startsc(t, "This food really hits the spot") || startsc(t, "This satiates your ")) lk_bite(tr, sc("food ration"));
-    else if (startsc(t, "Mmm, tripe") || startsc(t, "Yak - dog food")) lk_bite(tr, sc("tripe ration"));
-    else if (startsc(t, "A little goes a long way") || startsc(t, "!#?&* elf kibble")) lk_bite(tr, sc("lembas wafer"));
-    else if (startsc(t, "My, this is a ")) lk_bite(tr, sc("slime mold"));
-    else if (seqc(t, "Core dumped.")) lk_bite(tr, sc("apple")); /* an apple or a pear: objects.c, the same meal */
-    else if (startsc(t, "Ugh.  Rotten egg.") || startsc(t, "Ugh. Rotten egg.")) lk_bite(tr, sc("egg")); /* eat.c fprefx: a stale egg, eaten all the same */
+    else if (startsc(t, "This food really hits the spot") || startsc(t, "This satiates your ")) fbite(tr, sc("food ration"));
+    else if (startsc(t, "Mmm, tripe") || startsc(t, "Yak - dog food")) fbite(tr, sc("tripe ration"));
+    else if (startsc(t, "A little goes a long way") || startsc(t, "!#?&* elf kibble")) fbite(tr, sc("lembas wafer"));
+    else if (startsc(t, "My, this is a ")) fbite(tr, sc("slime mold"));
+    else if (seqc(t, "Core dumped.")) fbite(tr, sc("apple")); /* an apple or a pear: objects.c, the same meal */
+    else if (startsc(t, "Ugh.  Rotten egg.") || startsc(t, "Ugh. Rotten egg.")) fbite(tr, sc("egg")); /* eat.c fprefx: a stale egg, eaten all the same */
     else if (startsc(t, "Blecch!  Rotten food!") || startsc(t, "Blecch! Rotten food!")) { /* eat.c rottenfood: no other first-bite message */
         TItem *it = L->eat_floor ? NULL : eat_item(tr);
         L->eat_rot = 1;
@@ -819,6 +822,7 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->res) { bs(b, ",\"res\":"); bi(b, o->res); }
         if (o->held) bs(b, ",\"held\":1");
         if (o->moved) { bs(b, ",\"moved\":"); bi(b, o->moved); }
+        if (o->whole) bs(b, ",\"whole\":1");
         if (o->guess) bs(b, ",\"guess\":1");
         if (o->nnut) {
             NUM("nt", o->nt);

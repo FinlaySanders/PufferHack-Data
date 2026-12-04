@@ -733,7 +733,10 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   behind (or, at --More--, ahead), and a partly eaten one of unknown remainder (or one whose bites a stop left open) as a
   span over every remainder whose eating time the turns allow (0 when it rounds to nothing).
   Food that is not a corpse says "You begin eating" a partly eaten one (eat.c doeat), so a sitting that ends with no
-  first bite's words was of a whole one (fprefx is silent on a food ration at 700 and over). "Blecch!  Rotten food!"
+  first bite's words was of a whole one (fprefx is silent on a food ration at 700 and over), and one whose first bite's
+  words are fprefx's ("This food really hits the spot!", "Yak - dog food!", "This X is delicious!") was of a whole one,
+  whatever the pack shows of the item after. A meal resumed on a piece whose remainder was never known is open over every
+  remainder whose eating time "the last bite" or its absence allows. "Blecch!  Rotten food!"
   names nothing: when the prompt's answer is not known, the first bite is one of those the items the prompt offered
   would give (not a lichen, lizard or Rider corpse, a fortune cookie, or a lembas wafer or cram ration known not cursed:
   eat.c nonrotting_corpse, nonrotting_food; rotten food halved, a corpse quartered; a meal left one bite long ends at

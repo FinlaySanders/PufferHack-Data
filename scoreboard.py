@@ -380,8 +380,10 @@ def _score_game(d, out):
                 continue
             base = attr_value(m.group(2), k == 'st') if m.group(2) else cur
             hid = k == 'st' and (mine == 125 or gop)  # gauntlets of power show 25: the base the tracker carried through them
-            guess = st.get('st_base') if hid else None if mine is None or worn_bonus[k] is None else mine - worn_bonus[k]
-            sb = st.get('st_base_bounds') if hid else None
+            guess = None if mine is None or worn_bonus[k] is None else mine - worn_bonus[k]
+            if k == 'st' and (hid or isinstance(st.get('st_base'), int)):  # the tracker's own, from whole status lines
+                guess = st.get('st_base')
+            sb = st.get('st_base_bounds') if k == 'st' else None
             sc.add('attribute base', base, None if sb else guess, gid, f'{word} gop={gop}')  # settled values only
             if sb:  # draws nothing showed under the gauntlets: the carried value, and the bounds
                 sc.add('attribute base: bounds hold', True, sb[0] <= base <= sb[1], gid, f'{word} bounds={sb}')

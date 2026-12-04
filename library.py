@@ -554,11 +554,9 @@ def spec(rec, luck=None, align=None, prayer=None):
     for k, name in (('dx', 'Dx'), ('co', 'Co'), ('in', 'In'), ('wi', 'Wi'), ('ch', 'Ch')):
         if isinstance(st.get(k), int) and bonus[k] is not None:
             out.append(f"attr {name} {min(25, max(3, st[k] - bonus[k]))}")
-    if st.get('st_raw') == 125 or gop:  # gauntlets of power show 25 (attrib.c acurr): the base the tracker carries, less Weak's loss
-        if isinstance(rec.get('st_base'), int):  # within st_base_bounds when draws may have moved it: the value none moved
-            weak = st.get('hunger') in ('Weak', 'Fainting', 'Fainted')
-            out.append(f"attr St {st_text(max(3, rec['st_base'] - weak))}")
-    elif isinstance(st.get('st_raw'), int) and bonus['st'] is not None:
+    if isinstance(rec.get('st_base'), int):  # the tracker's base, carried under gauntlets of power (within st_base_bounds: the value no draw moved), less Weak's loss
+        out.append(f"attr St {st_text(max(3, rec['st_base'] - (st.get('hunger') in ('Weak', 'Fainting', 'Fainted'))))}")
+    elif isinstance(st.get('st_raw'), int) and st['st_raw'] != 125 and not gop and bonus['st'] is not None:
         out.append(f"attr St {st_text(min(125, max(3, st['st_raw'] - bonus['st'])))}")
     props = (rec.get('props') or {}).get('p') or {}
     for p, src in sorted(props.items()):

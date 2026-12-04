@@ -548,9 +548,10 @@ static void st_watch(Tracker *tr, S t) {
     if (seqc(t, "The magic missile hits you!")) P->st_mm = 1;
     static const char *const ACIDIC[] = {"acid blob", "spotted jelly", "ochre jelly", "green mold"};
     int acid = 0;
+    int ranged = verb(tr, "throw") || verb(tr, "fire") || verb(tr, "zap");  /* a kill from afar is no blow (passive is uhitm.c's) */
     for (int i = 0; startsc(t, "You ") && i < LEN(ACIDIC); i++)
-        acid |= has(t, ACIDIC[i]) && (startsc(t, "You hit ") || startsc(t, "You miss ") || startsc(t, "You kill ") || startsc(t, "You smite ") ||
-                                      startsc(t, "You destroy ") || startsc(t, "You kick ") || startsc(t, "You are splashed"));
+        acid |= has(t, ACIDIC[i]) && (startsc(t, "You hit ") || startsc(t, "You miss ") || ((startsc(t, "You kill ") || startsc(t, "You destroy ")) && !ranged) ||
+                                      startsc(t, "You smite ") || startsc(t, "You kick ") || startsc(t, "You are splashed"));
     if (acid || seqc(t, "You are splashed!") || seqc(t, "Ouch!  That hurts!") || seqc(t, "Dumb move!  You strain a muscle.") || endsc(t, " was booby-trapped!") ||
         seqc(t, "The iron ball smacks into you!") || seqc(t, "The iron ball drags you downstairs!") || seqc(t, "You sit down on a spike.  Ouch!") ||
         seqc(t, "Your bones itch.") || seqc(t, "Your skin itches.") || ((seqc(t, "Your skin glows then fades.") || seqc(t, "Your skin feels warm for a moment.")) && verb(tr, "read")) ||

@@ -563,11 +563,13 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   a luck item before (forgotten) or such a stone (picked up again, it gets its letter back: invent.c assigninvlet); a
   stack of them, or a loadstone (section 2.1), never. A mirror seen to shatter after
   the hero's own throw, kick, zap or spell costs 2 (dothrow.c breakobj). What the screen does not settle is a draw the
-  ledger takes by its likeliest value, with `luck_bounds` holding the worst and the best until they meet again (the
-  timeout brings both to the base): cannibalism costs 2 to 5 (eat.c, taken as 3), a failed prayer is too soon (-3) or
-  too naughty by a timeout drawn in secret (too naughty costs nothing, so the best bound takes none when the worst had Luck
-  below zero: pray.c can_pray), and "You hear something shatter!" after the hero's own kick or zap names
-  no mirror. A throne's curse costs 1 or 2 (sit.c), a gem of unsure worth given to a unicorn of another alignment adds
+  ledger takes by its likeliest value, with `luck_bounds` holding the least and the most of every world those draws allow
+  together, each world with its own Luck and anger (the timeout brings them to the base, twice as fast with the god angry):
+  cannibalism costs 2 to 5 (eat.c, taken as 3), a failed prayer is too soon (-3 and anger) or too naughty (nothing) by a
+  timeout drawn in secret, too naughty only where Luck, the anger or the record as the altar counts it may be below zero
+  (pray.c can_pray: negated at the opposite god's altar, halved at another's, the god "You begin praying to" names) and
+  too soon only while the counted timeout has not run out, and "You hear something shatter!" after the hero's own kick or
+  zap names no mirror. A throne's curse costs 1 or 2 (sit.c), a gem of unsure worth given to a unicorn of another alignment adds
   or takes up to 3 (dothrow.c), and a sacrifice whose corpse went unnamed gains by the least and the most of the corpses
   it could have been. Killing a monster still peaceful costs 1 on a coin flip (mon.c xkilled), which only the lower bound
   takes, and only for a kill by a zap, a spell or a blast: a blow, a throw or a kick turns the victim hostile before it
@@ -592,7 +594,7 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   four-leaf clover). The god's anger (u.ugangr, counted) comes from failed prayers, a pet lost in a trap the hero moved
   it into ("You feel guilty about losing your pet like this.", hack.c: +1 and -15), rejections and the sacrifice outcomes.
   A failed prayer adds 1 when too soon (gods_upset) and nothing when too naughty (angrygods); unless a counted timeout over
-  200 settles it, which one is a draw, so `anger_bounds` holds both until a reconciliation or enlightenment meets them.
+  200 or run out settles it, which one is a draw, so `anger_bounds` holds both until a reconciliation or enlightenment meets them.
 - **Prayers whose outcome the agents' ESC at --More-- hid**: pray.c dopray says "You are surrounded by a shimmering light."
   at once only when the prayer will succeed (p_type 3, hero not blind), so that line is a success even with "well-pleased"
   unseen; "You finish your prayer." standing alone (no shimmering light before it, no outcome message within two turns

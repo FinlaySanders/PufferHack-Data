@@ -331,29 +331,32 @@ def test_prayer_outcomes_inferred_when_hidden(tmp_path):
     # the success message hidden: the shimmering light says it
     r = piety([(b'You begin praying to Tyr.', {'turn': 400, **weak}), (b'You are surrounded by a shimmering light.', {'turn': 400, **weak}), (look, {'turn': 405})])
     assert r[405] == (0, 0, 0, 10, False)
-    # the failure's message hidden: "You finish your prayer." alone, Luck 0, record 10 and no anger: too soon; an inferred
-    # outcome leaves the timeout (the truth is a draw)
-    r = piety([(b'You begin praying to Tyr.', {'turn': 400, **weak}), (b'You finish your prayer.', {'turn': 400, **weak}), (look, {'turn': 405, **weak})])
-    assert r[405] == (-3, 1, 0, 10, False)
+    # the failure's message hidden: "You finish your prayer." alone, Luck 0, record 10, no anger and a counted timeout over 200:
+    # too soon; an inferred outcome leaves the timeout (the truth is a draw)
+    r = piety([(b'You begin praying to Tyr.', {'turn': 50, **weak}), (b'You finish your prayer.', {'turn': 50, **weak}), (look, {'turn': 55, **weak})])
+    assert r[55] == (-3, 1, 246, 10, False)
     # the outcome seen: counted once
-    r = piety([(b'You begin praying to Tyr.', {'turn': 400, **weak}), (b'You finish your prayer.', {'turn': 403, **weak}),
-               (b'You feel that Tyr is displeased.', {'turn': 403, **weak}), (look, {'turn': 405, **weak})])
-    assert r[405] == (-3, 1, 297, 10, False)
+    r = piety([(b'You begin praying to Tyr.', {'turn': 50, **weak}), (b'You finish your prayer.', {'turn': 53, **weak}),
+               (b'You feel that Tyr is displeased.', {'turn': 53, **weak}), (look, {'turn': 55, **weak})])
+    assert r[55] == (-3, 1, 297, 10, False)
     # everything hidden (a frame's messages come before its status line: the hero was Weak on the frames before the prayer): the
     # status line two turns on, still Weak = failed, Not hungry with no meal = fixed
-    r = piety([(look, {'turn': 399, **weak}), (b'You begin praying to Tyr.', {'turn': 400, **weak}), (look, {'turn': 403, **weak}), (look, {'turn': 405, **weak})])
-    assert r[405] == (-3, 1, 0, 10, False)
+    r = piety([(look, {'turn': 49, **weak}), (b'You begin praying to Tyr.', {'turn': 50, **weak}), (look, {'turn': 53, **weak}), (look, {'turn': 55, **weak})])
+    assert r[55] == (-3, 1, 246, 10, False)
     r = piety([(look, {'turn': 399, **weak}), (b'You begin praying to Tyr.', {'turn': 400, **weak}), (look, {'turn': 403}), (look, {'turn': 405})])
     assert r[405] == (0, 0, 0, 10, False)
     # low HP (2 of 14) still low = failed; a second failure while angry and over 100 turns later is the smiting alone
-    r = piety([(look, {'turn': 399, 'hp': 2}), (b'You begin praying to Tyr.', {'turn': 400, 'hp': 2}), (look, {'turn': 403, 'hp': 2}), (look, {'turn': 405, 'hp': 3}),
+    r = piety([(look, {'turn': 49, 'hp': 2}), (b'You begin praying to Tyr.', {'turn': 50, 'hp': 2}), (look, {'turn': 53, 'hp': 2}), (look, {'turn': 55, 'hp': 3}),
                (b'You begin praying to Tyr.', {'turn': 600, 'hp': 2}), (b'You finish your prayer.', {'turn': 600, 'hp': 2}), (look, {'turn': 605, 'hp': 2})])
-    assert r[405] == (-3, 1, 0, 10, False) and r[605] == (-2, 1, 0, 10, False)
-    # the same second failure with words too naughty cannot reach (pray.c angrygods: maxanger 3 x 1 + 2 / 3 = 3 cannot draw
+    assert r[55] == (-3, 1, 246, 10, False) and r[605] == (-1, 1, 0, 10, False)
+    # the same second failure with words too naughty cannot reach (pray.c angrygods: maxanger 3 x 1 + 1 / 3 = 3 cannot draw
     # "Thou hast angered me.", which needs 5): too soon
-    r = piety([(look, {'turn': 399, 'hp': 2}), (b'You begin praying to Tyr.', {'turn': 400, 'hp': 2}), (look, {'turn': 403, 'hp': 2}), (look, {'turn': 405, 'hp': 3}),
+    r = piety([(look, {'turn': 49, 'hp': 2}), (b'You begin praying to Tyr.', {'turn': 50, 'hp': 2}), (look, {'turn': 53, 'hp': 2}), (look, {'turn': 55, 'hp': 3}),
                (b'You begin praying to Tyr.', {'turn': 600, 'hp': 2}), (b'The voice of Tyr booms out: "Thou hast angered me."', {'turn': 600, 'hp': 2}), (look, {'turn': 605, 'hp': 2})])
-    assert r[605][:2] == (-5, 2)
+    assert r[605][:2] == (-4, 2)
+    # at the opposite god's altar the record counts negated (pray.c can_pray) and the counted timeout had run out: too naughty
+    r = piety([(b'You begin praying to Loki.', {'turn': 400, **weak}), (b'You finish your prayer.', {'turn': 400, **weak}), (look, {'turn': 405, **weak})])
+    assert r[405] == (0, 0, 0, 10, False)
     # a pet lost in a trap; a priest's reward stands until a god is angry
     r = piety([(b'"Thou hast been rewarded for thy devotion."', {'turn': 100}), (look, {'turn': 101}),
                (b'You feel guilty about losing your pet like this.', {'turn': 200}), (look, {'turn': 201})])

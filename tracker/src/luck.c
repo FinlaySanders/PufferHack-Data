@@ -18,7 +18,7 @@ typedef struct {
                                                    unknown); let the item's letter ('@' the floor, 0 unknown); partial: partly eaten */
     int moloch, un, same, other;  /* altar_blood: said after "You'll regret", so on Moloch's altar; altar: described as unaligned;
                               amulet_offer: the altar under the hero is of the alignment the status line shows; god_*: the
-                              god pleased is not the hero's own */
+                              god pleased is not the hero's own; pray: the altar's god is of another alignment (2: the opposite) */
     int64_t pf;              /* the frame of the prompt that began the sitting */
     int rot, ko, res, held, guess, moved, whole;  /* the sitting's food was rotten; it knocked the hero out; the meal was resumed (2: its last bite);
                                        the frame stopped at a --More--; the letter is a guess among items alike; the hero left its floor item;
@@ -346,6 +346,22 @@ static void drink_nut(Tracker *tr, S t) {
     o->nt = v[0];
     for (int j = 0; j < k; j++) o->nlo[j] = o->nhi[j] = v[j];
     o->nnut = k;
+}
+
+/* "You begin praying to X.": X is the altar's god (pray.c can_pray: p_aligntyp), so 1 one of another alignment (the record
+   counts half), 2 the opposite one (the record counts negated), 0 the hero's own or a pantheon not known (a Priest's) */
+static int pray_altar(Tracker *tr, S t) {
+    const char *al = tr->stats.align;
+    int ai = !al ? 0 : !strcmp(al, "Lawful") ? 1 : !strcmp(al, "Neutral") ? 2 : !strcmp(al, "Chaotic") ? 3 : 0;
+    int k = sfind(t, sc("You begin praying to "), 0);
+    if (!ai || k < 0 || !tr->hero.role.p) return 0;
+    S god = sub(t, k + 21, t.n);
+    if (god.n && god.p[god.n - 1] == '.') god.n--;
+    for (int g = 0; g < LEN(GODS); g++) {
+        if (!seqc(tr->hero.role, GODS[g][0])) continue;
+        for (int j = 1; j <= 3; j++) if (j != ai && seqc(god, GODS[g][j])) return (j - ai == 2 || ai - j == 2) ? 2 : 1;
+    }
+    return 0;
 }
 
 void lk_observe(Tracker *tr, S t) {
@@ -695,6 +711,7 @@ void lk_observe(Tracker *tr, S t) {
         int k = add(tr, e->k);
         LObs *o = &L->obs.v[k];
         if (!strcmp(e->k, "pray_ok") || !strcmp(e->k, "angry") || !strcmp(e->k, "pray_hell")) L->pray_done = 1;
+        if (!strcmp(e->k, "pray")) o->other = pray_altar(tr, rest);
         if (!strcmp(e->k, "angry")) o->sev = has(rest, "relearn") ? 2 : has(rest, "angered me") ? 4 : has(rest, "durst") ? 7 : 0;
         if (!strcmp(e->k, "own_race")) L->regret_t = tr->turn;
         if (!strcmp(e->k, "altar_blood")) o->moloch = L->regret_t != NONE && L->regret_t == tr->turn;
@@ -811,7 +828,7 @@ void lk_json(Tracker *tr, Buf *b) {
         }
         if (o->how) STR("how", sc(o->how));
         if (o->sudden) bs(b, ",\"sudden\":1");
-        if (o->other) bs(b, ",\"other\":1");
+        if (o->other) { bs(b, ",\"other\":"); bi(b, o->other); }
         if (o->sev) { bs(b, ",\"sev\":"); bi(b, o->sev); }
         if (o->meal) { bs(b, ",\"done\":"); bi(b, o->done); NUM("t0", o->t0); }
         else if (!strcmp(o->k, "bite")) NUM("t0", o->t0);

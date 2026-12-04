@@ -19,8 +19,7 @@ shows (Luck, the alignment record, the prayer timeout, the god's anger, nutritio
 maps, monsters, items on the floor and shops are left to the builder, which makes fresh levels; nor story events and
 achievements, nor attribute exercise.
 
-The README's clip is `python tracker/demo.py PHDATA/groundtruth/g001681_1bc38af61e73a4e1 70599 70639 docs/demo.webp`:
-a held-out engine game in PufferLib's NetHack renderer (`demo_render` in `ocean/nethack/nethack.c`, drawn as its web shell
-draws it), the 40 turns of its last quarter with the most messages, chosen before any check ran. Each turn is checked as
-`scoreboard.py` checks the engine games, and the chart underneath is the README's, over the turns checked so far. It needs
-an engine game: a human game has nothing to check against until its end.
+The README's clip is `python tracker/demo.py PHDATA/data/games/nao/AcEkim/1646846280 43428 43457 docs/demo.webp`: a
+human player's last turns before ascending, in PufferLib's NetHack renderer (`demo_render` in `ocean/nethack/nethack.c`,
+drawn as its web shell draws it), with the status lines and the inventory pane from the tracker and, underneath, what the
+screen hides as the tracker estimates it.

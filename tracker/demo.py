@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""A clip of an engine game in PufferLib's NetHack renderer (demo_render in ocean/nethack/nethack.c, drawn as its web shell
-draws it): the message log, the map from the recording's own screen, and the status lines and inventory pane from the
-tracker. Underneath, the README's chart, live: every turn of the clip is checked as scoreboard.py checks the engine games
-(score_engine), and each part's bar and its correct and covered numbers are those of the turns checked so far. python
-tracker/demo.py GAME_DIR TURN0 TURN1 OUT.webp [--fps N] [--scale K] (Pillow and ffmpeg): lossless at twice the shell's
-pixels, or OUT.gif, or OUT.png for the last frame only. The README's docs/demo.webp: groundtruth/g001681_1bc38af61e73a4e1
-(held out), turns 70599-70639, the 40 turns of its last quarter with the most messages."""
+"""A clip of a game in PufferLib's NetHack renderer (demo_render in ocean/nethack/nethack.c, drawn as its web shell draws
+it): the message log and the map from the recording's own screen, the status lines and the inventory pane from the
+tracker, and underneath, what the screen hides as the tracker estimates it, coloured as the README's chart is (exact,
+range, unknown). python tracker/demo.py GAME_DIR TURN0 TURN1 OUT.webp [--fps N] [--scale K] (Pillow and ffmpeg): lossless
+at twice the shell's pixels, or OUT.gif, or OUT.png for the last frame only. The README's docs/demo.webp:
+nao/AcEkim/1646846280, turns 43428-43457, a human player's last turns before ascending."""
 import argparse
 import bisect
+import glob
 import json
 import os
 import subprocess
@@ -30,7 +30,6 @@ TTY = [SGR[c] for c in (90, 31, 32, 33, 34, 35, 36, 37, 90, 91, 92, 93, 94, 95, 
 EXACT, RANGE, UNKNOWN, RED = (45, 164, 78), (212, 167, 44), (175, 184, 193), (255, 123, 114)
 COLS, ROWS, MSGS, INV_W = 79, 21, 10, 42  # NH_COLS, NH_ROWS, the message box, DEMO_INV_W
 WIDTH = COLS + 2 + INV_W + 3
-BX, BW, C1, C2 = 26, 62, 103, 120  # the chart's columns: bar, its width, correct and covered (right edges)
 BOX = {'─': 'lr', '│': 'ud', '┌': 'rd', '┐': 'ld', '└': 'ur', '┘': 'ul', '┼': 'lrud', '┴': 'lru', '┬': 'lrd', '┤': 'udl', '├': 'udr'}
 ARMS = {'lr': '─', 'ud': '│', 'rd': '┌', 'ld': '┐', 'ur': '└', 'ul': '┘', 'lrud': '┼', 'lru': '┴', 'lrd': '┬', 'lud': '┤', 'rud': '├',
         'l': '─', 'r': '─', 'u': '│', 'd': '│'}
@@ -40,15 +39,17 @@ CLASS = dict(zip(ORDER, ('Coins', 'Amulets', 'Weapons', 'Armor', 'Comestibles', 
 ROLE = {'Arc': 'Archeologist', 'Bar': 'Barbarian', 'Cav': 'Caveman', 'Hea': 'Healer', 'Kni': 'Knight', 'Mon': 'Monk', 'Pri': 'Priest',
         'Rog': 'Rogue', 'Ran': 'Ranger', 'Sam': 'Samurai', 'Tou': 'Tourist', 'Val': 'Valkyrie', 'Wiz': 'Wizard'}
 RACE = {'Hum': 'human', 'Elf': 'elven', 'Dwa': 'dwarven', 'Gno': 'gnomish', 'Orc': 'orcish'}
+PROP = {'antimagic': 'magic resistance', 'half_phdam': 'half physical damage', 'half_spdam': 'half spell damage', 'invis': 'invisible',
+        'lifesaved': 'life saving', 'reflecting': 'reflection', 'see_invis': 'see invisible', 'telepat': 'telepathy',
+        'searching': 'automatic searching', 'fast': 'speed'}
 WORN = {'weapon': 'weapon in hand', 'alt': 'alternate weapon; not wielded', 'quiver': 'in quiver', 'left_ring': 'on left hand',
         'right_ring': 'on right hand', 'offhand': 'wielded in other hand'}
 
 
 class Grid:
-    """the renderer's text cells, each with its SGR state (colour, bold, dim, reverse), and the chart's bars under them"""
+    """the renderer's text cells, each with its SGR state (colour, bold, dim, reverse)"""
     def __init__(self, rows):
         self.c = [[(' ', None, 0, 0, 0)] * WIDTH for _ in range(rows)]
-        self.bars = []
 
     def put(self, r, c, text, fg=None, bold=0, dim=0, rev=0, end=WIDTH):
         for ch in text:
@@ -124,41 +125,50 @@ def messages(fr, idx):
     return out
 
 
-def chart(g, r, F, turns, foot):
-    """the README's chart over the checks so far, in a box: a bar per part (exact, range, unknown), its correct and covered
-    numbers, red under target"""
-    g.edge(r, 0, '┌', '┐', WIDTH - 2, 'Checked against the game')
-    g.sides(r + 1, r + 16, 0, WIDTH - 1)
-    c = BX
-    for t, col in (('exact', EXACT), ('range', RANGE), ('unknown', UNKNOWN)):
-        g.put(r + 1, c, '■', col)
-        c = g.put(r + 1, c + 2, t, None, 0, 1) + 3
-    g.put(r + 1, C1 - 6, 'correct', None, 0, 1)
-    g.put(r + 1, C2 - 6, 'covered', None, 0, 1)
-    for k, (part, rows, _, todo) in enumerate(scoreboard.PARTS):
-        y = r + 2 + k
-        ex, rg, un, cov = rows(F.n)
-        n = [sum(F.n[x][0] for x in xs if x in F.n) for xs in (ex, rg, un)]
-        g.put(y, 2, part)
-        if sum(n):
-            g.bars.append((y, [(x / sum(n), col) for x, col in zip(n, (EXACT, RANGE, UNKNOWN))]))
-        for v, right, target in ((scoreboard.rate(F.n, ex), C1, 'correct'), (scoreboard.rate(F.n, cov), C2, 'covered')):
-            t = 'no range yet' if todo and target == 'covered' else scoreboard.pct(v)
-            low = todo and target == 'covered' or v is not None and v < scoreboard.TARGET[target]
-            g.put(y, right + 1 - len(t), t, RED if low else None, low)
-    cor, cov = scoreboard.overall(F.n)
-    n = sum(v[0] for k, v in F.n.items() if scoreboard.kind(k, F.n))
-    g.put(r + 15, 2, f"{turns} turns, {n:,} values checked so far: exact values {scoreboard.pct(cor)}% correct, ranges hold the true "
-                     f"value {scoreboard.pct(cov)}%")
-    g.edge(r + 16, 0, '└', '┘', WIDTH - 2)
-    g.put(r + 17, 0, foot, None, 0, 1)
+def value(st, key, bk):
+    """(text, colour) of a value the screen hides: exact, a range, or the prayer timeout's draw"""
+    b, v = st.get(bk), st.get(key)
+    if key == 'prayer' and st.get('prayer_drawn'):
+        return f'about {v:,}, no range yet', RANGE
+    if b:
+        return f'{b[0]:,} to {b[1]:,}', RANGE
+    if v is None:
+        return 'unknown', UNKNOWN
+    return f'{v:+d}' if key == 'moreluck' else f'{v:,}', EXACT
 
 
-def compose(fr, i, st, head, msgs, F, turns, foot):
+def hidden(g, r, st, foot):
+    """what the screen hides, as the tracker estimates it: the counters NetHack never shows, and the properties held"""
+    g.edge(r, 0, '┌', '┐', WIDTH - 2, 'What the screen hides, as the tracker estimates it')
+    c = WIDTH - 33
+    g.put(r, c - 1, ' ')
+    for t, col in (('■', EXACT), (' exact  ', None), ('■', RANGE), (' range  ', None), ('■', UNKNOWN), (' unknown ', None)):
+        c = g.put(r, c, t, col, 0, col is None)
+    g.sides(r + 1, r + 6, 0, WIDTH - 1)
+    c = st.get('conduct') or {}
+    exp = value({**st, 'exp': (st.get('stats') or {}).get('exp')}, 'exp', 'exp_bounds')
+    wish = (f"{c['wishes']:,} or more", RANGE) if 'wishes' in (c.get('open') or ()) else (f"{c.get('wishes', 0):,}", EXACT)
+    for k, (label, (text, col)) in enumerate((('Luck', value(st, 'luck', 'luck_bounds')), ('luckstone bonus', value(st, 'moreluck', 'moreluck_bounds')),
+                                              ('alignment record', value(st, 'record', 'record_bounds')), ("god's anger", value(st, 'anger', 'anger_bounds')),
+                                              ('prayer timeout', value(st, 'prayer', None)), ('nutrition', value(st, 'nutrition', 'nutrition_bounds')),
+                                              ('experience points', exp), ('wishes made', wish))):
+        y, x0, x1 = r + 1 + k % 4, 2 if k < 4 else 66, 58 if k < 4 else WIDTH - 4
+        g.put(y, x0, label)
+        g.put(y, x1 + 1 - len(text), text, col)
+    props = [PROP.get(p, p.replace('_res', ' resistance').replace('_', ' ')) for p in sorted(((st.get('props') or {}).get('p') or {}))]
+    c = g.put(r + 5, 2, 'properties')
+    c = g.put(r + 5, 22, f'{len(props)} held: ')
+    text = ', '.join(props)
+    g.put(r + 5, c, text if c + len(text) <= WIDTH - 3 else text[:WIDTH - 4 - c].rsplit(',', 1)[0] + ', …', EXACT)
+    g.edge(r + 6, 0, '└', '┘', WIDTH - 2)
+    g.put(r + 7, 0, foot, None, 0, 1)
+
+
+def compose(fr, i, st, head, msgs, foot):
     s = st.get('stats') or {}
     top = 2
-    g = Grid(top + MSGS + 28 + 20)
-    hdr = "NetHack · a trained agent's game, tracked from its recording and checked against the game"
+    g = Grid(top + MSGS + 28 + 10)
+    hdr = 'NetHack · a game replayed from its recording, and what the tracker makes of it'
     g.put(0, (WIDTH - len(hdr)) // 2, 'NetHack', SGR[33], 1)
     g.put(0, (WIDTH - len(hdr)) // 2 + 7, hdr[7:], None, 0, 1)
     # left column: message box, map box, status box (demo_render)
@@ -218,7 +228,7 @@ def compose(fr, i, st, head, msgs, F, turns, foot):
             g.put(top + 1 + k, x0 + 2, f'... +{len(pane) - room + 1} more', None, 0, 1)
         else:
             g.put(top + 1 + k, x0 + 2, t, fg, bold, end=x0 + INV_W)
-    chart(g, last + 2, F, turns, foot)
+    hidden(g, last + 2, st, foot)
     return g
 
 
@@ -233,12 +243,6 @@ def draw(g, fonts, k):
     img = Image.new('RGB', (pad * 2 + WIDTH * cw, pad * 2 + len(g.c) * lh), BG)
     d = ImageDraw.Draw(img)
     X = lambda c: pad + c * cw  # noqa: E731
-    for y, segs in g.bars:
-        y0, x = pad + y * lh, X(BX)
-        for share, col in segs:
-            if share:
-                d.rectangle([round(x), y0 + lh // 6, round(x + share * BW * cw) - 1, y0 + lh - lh // 6 - 1], fill=col)
-                x += share * BW * cw
     for y, row in enumerate(g.c):
         y0 = pad + y * lh
         c = 0
@@ -268,7 +272,7 @@ def draw(g, fonts, k):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('game', help='an engine game: groundtruth/<id>')
+    ap.add_argument('game')
     ap.add_argument('t0', type=int)
     ap.add_argument('t1', type=int)
     ap.add_argument('out')
@@ -276,14 +280,11 @@ def main():
     ap.add_argument('--scale', type=int, default=2, help='pixels per CSS pixel of the shell; 2 for sharp text on high-density screens')
     ap.add_argument('--work', help='a directory to keep the tracking and the checks in, to draw again without them')
     a = ap.parse_args()
-    if not os.path.exists(a.game + '/truth.txt.gz'):
-        sys.exit('an engine game is needed: a human game has nothing to check against until its end')
     size = 8 * a.scale / 0.60205  # DejaVu Sans Mono's advance: a cell of exactly 8 * scale pixels
     fonts = ImageFont.truetype('DejaVuSansMono.ttf', size), ImageFont.truetype('DejaVuSansMono-Bold.ttf', size)
     with tempfile.TemporaryDirectory() as tmp:
         work = a.work or tmp
         os.makedirs(work, exist_ok=True)
-        per = scoreboard.score_engine(a.game, work, set(range(a.t0, a.t1 + 1)))
         traj, why = scoreboard.run(a.game, work)
         if traj is None:
             sys.exit(f'tracking failed: {why}')
@@ -292,26 +293,22 @@ def main():
         rows = [st for _, st in it if st.get('t') and st.get('turn') is not None]
         s = next(r for r in rows if r['turn'] >= a.t0)['s']
         rows = [r for r in rows if r['s'] == s]
-        fr = binding.decode(binding.read(f"{a.game}/{json.load(open(a.game + '/game.json'))['sessions'][s]}"))
+        sessions = json.load(open(a.game + '/game.json')).get('sessions') or sorted(os.path.basename(f) for f in glob.glob(a.game + '/*.ttyrec*'))
+        fr = binding.decode(binding.read(f'{a.game}/{sessions[s]}'))
         t0 = next(r for r in rows if r['turn'] >= a.t0)['t']
         t1 = next((r for r in rows if r['turn'] >= a.t1), rows[-1])['t']
         rt = [r['t'] for r in rows]
         idx = [i for i in range(len(fr.t)) if t0 <= fr.t[i] <= t1]
+        end = next((k for k, i in enumerate(idx) if any(m in fr.text(i)[0] for m in ('You ascend', 'You die', 'Do you want your'))), None)
+        if end is not None:  # the game's end: its message, held, and not the disclosure windows after it
+            idx = idx[:end + 1] + [idx[end]] * 2 * a.fps
         msgs = messages(fr, list(range(max(0, idx[0] - 2000), idx[0])) + idx)
-        turns, cum = sorted(per), []  # the checks up to each checked turn
-        for T in turns:
-            cum.append(scoreboard.Score())
-            if len(cum) > 1:
-                cum[-1].merge(cum[-2])
-            cum[-1].merge(per[T])
-        foot = (f"{os.path.basename(a.game.rstrip('/')).split('_')[0]}  |  held out: never used to write the tracker's rules  |  "
-                f"turns {a.t0:,} to {a.t1:,}  |  {a.fps} Hz")
+        foot = f"{head.get('id')}  |  {ROLE.get(head.get('role'), '')}, {head.get('death')} on turn {head.get('turns', 0):,}  |  {a.fps} Hz"
         if a.out.endswith('.png'):
             idx = idx[-1:]
         for n, i in enumerate(idx):
             st = rows[max(0, bisect.bisect_right(rt, fr.t[i]) - 1)]
-            j = bisect.bisect_right(turns, st['turn']) - 1
-            img = draw(compose(fr, i, st, head, msgs[i], cum[j] if j >= 0 else scoreboard.Score(), j + 1, foot), fonts, a.scale)
+            img = draw(compose(fr, i, st, head, msgs[i], foot), fonts, a.scale)
             if a.out.endswith('.png'):
                 return img.save(a.out)
             img.save(f'{tmp}/f{n:05d}.png')

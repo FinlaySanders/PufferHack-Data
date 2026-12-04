@@ -606,7 +606,7 @@ static int loot_refused(Tracker *tr, LootSel *ls, LootRow *r, TItem *it, const N
     if (ls->c.kind == 1 && r->l == ls->c.l) return 1;
     for (int i = 0; i < it->nw; i++) if (it->w[i] != W_WEAPON && it->w[i] != W_SWAPWEAPON && it->w[i] != W_QUIVER) return 1;
     S b = dn_singular(&tr->T, x->base);
-    for (int i = 0; NO[i]; i++) if (has(b, NO[i])) return 1;
+    for (int i = 0; NO[i]; i++) if (seqc(b, NO[i])) return 1;  /* a cheap plastic imitation goes in */
     if (startsc(b, "statue")) return 1;
     Cont o;
     if (cont(tr, ls->c, &o) && o.it && o.it->d && has(o.it->d->base, "holding"))

@@ -78,6 +78,7 @@ typedef struct { int pg, sel, done; uint8_t l; S text; } LootRow;  /* sel 2: a c
 typedef struct { int on, put, open, confirmed, more, stop; CRef c; int64_t turn; VEC(LootRow) rows; } LootSel;
 typedef struct { int pg, cls; S text; } TakeRow;
 typedef struct { int on, typed, types, type_menus; char set[24]; int64_t open; uint8_t page_has[256]; VEC(TakeRow) rows; } TakeView;  /* types 0 none, 1 all, 2 set; type_menus: one was seen */
+typedef struct { int on, npages; CRef c; int64_t f; Strs *before; uint8_t page_has[256]; VEC(TakeRow) rows; } ContView;  /* a 'Contents of' window's pages */
 typedef struct { int on; int64_t f, n; uint8_t lets[56]; int nlets; S verb; } GetObj;
 typedef struct { int on; uint8_t pages[256], lets[256]; int npages; int64_t f_end; } Listing;
 typedef struct { int letter; S text; } FinalItem;
@@ -140,6 +141,7 @@ typedef struct Tracker {
     WinCont win_cont;
     CtxCont container;
     TakeView take_view;
+    ContView cont_view;
     LootSel loot;
     int ncid, rumor;  /* rumor: 1 after "It reads:", 2 within the line read */
     int64_t rumor_page, rumor_f;

@@ -165,9 +165,10 @@ static void discoveries(Tracker *tr, Win *w) {
 
 static S row_text(const Item *x) { return x->kind == 1 ? S0 : strip(x->text); }
 
-/* the rows of a 'Contents of' window after its title, as item texts */
+/* the rows of a 'Contents of' window after its title, as item texts (the blank line tty puts first is skipped; curses
+ * drops it, end.c container_contents) */
 static void contents_rows(Tracker *tr, Win *w, Strs *out) {
-    for (int i = 1; i < w->nitems; i++) {
+    for (int i = 0; i < w->nitems; i++) {
         S t = row_text(&w->items[i]);
         if (t.n && w->items[i].kind != 1) strs_push(&tr->A, out, dn_strip_article(t));
     }
@@ -454,7 +455,7 @@ void on_window(Tracker *tr, Win *w0) {
         kind = cont_->kind; title = cont_->title; sub_ = cont_->sub;
         int cls = cont_->start[pg], k = 0;
         Item *fixed = aalloc(&tr->A, (w->nitems + 1) * sizeof *fixed);
-        if (kind_is(kind, "attributes") && own.n && !seq(own, title)) fixed[k++] = (Item){2, 0, own, 0, 0, 0};  /* a line, not a title */
+        if ((kind_is(kind, "attributes") || kind_is(kind, "contents")) && own.n && !seq(own, title)) fixed[k++] = (Item){2, 0, own, 0, 0, 0};  /* a line, not a title */
         for (int i = 0; i < w->nitems; i++) {
             Item x = w->items[i];
             if (x.kind == 1) cls = x.cls;
@@ -527,14 +528,34 @@ void on_window(Tracker *tr, Win *w0) {
         if (cc->on && tr->f - cc->f < 10 && (!c.kind || cc->c.kind == 2)) c = cc->c;
         Cont o;
         if (c.kind && cont(tr, c, &o)) {
+            /* the pages of one display, paged back and forth: each as last drawn; with every page seen the list is
+             * whole, else the kept rows not on the pages seen stay */
+            ContView *v = &tr->cont_view;
+            int pg = (w->page == NONE || !w->page ? 1 : w->page) & 255, npg = w->npages == NONE || !w->npages ? 1 : w->npages;
+            if (!v->on || !cref_eq(&v->c, &c) || v->npages != npg || tr->f - v->f > 3) {
+                v->on = 1; v->c = c; v->npages = npg; v->before = *o.in; v->rows.n = 0;
+                memset(v->page_has, 0, 256);
+            }
+            v->f = tr->f;
+            int k = 0;
+            for (int i = 0; i < v->rows.n; i++) if (v->rows.v[i].pg != pg) v->rows.v[k++] = v->rows.v[i];
+            v->rows.n = k;
+            v->page_has[pg] = 1;
             Strs *lst = strs_new(&tr->A);
             contents_rows(tr, w, lst);
-            if (w->page == NONE || w->page == 1) *o.in = lst;
-            else {
-                if (!*o.in) *o.in = strs_new(&tr->A);
-                for (int i = 0; i < lst->n; i++) strs_push(&tr->A, *o.in, lst->v[i]);
+            for (int i = 0; i < lst->n; i++) PUSH(v->rows, ((TakeRow){pg, 0, lst->v[i]}));
+            int seen = 0;
+            for (int p2 = 1; p2 <= npg && p2 < 256; p2++) seen += v->page_has[p2];
+            Strs *all = strs_new(&tr->A);
+            for (int p2 = 1; p2 < 256; p2++)
+                for (int i = 0; v->page_has[p2] && i < v->rows.n; i++) if (v->rows.v[i].pg == p2) strs_push(&tr->A, all, v->rows.v[i].text);
+            if (seen < npg && v->before) {
+                BaseKey *have = keys_of(tr, all->v, all->n);
+                int nall = all->n;
+                for (int i = 0; i < v->before->n; i++) if (!has_key(tr, have, nall, v->before->v[i])) strs_push(&tr->A, all, v->before->v[i]);
             }
-            *o.partial = 0;
+            *o.in = all;
+            *o.partial = seen < npg;
             changed(tr);
         }
     } else if (kind_is(kind, "attributes")) { props_enlightenment(tr, w); lk_window(tr, w, 0); }

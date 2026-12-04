@@ -542,7 +542,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   obj_nutrition), its time rounddiv(eating time x left / nutrition), each bite left / time; a finished meal gives
   exactly time x bite, never the remainder; a stopped one the bites its moves had time for, one a hero move from the
   prompt (a Fast hero's extra moves are a hidden draw, under a load too, which takes its share of both the turn's move
-  and the extra one; a stop shown at --More-- may count one turn on, so one bite less is open: the count is then the
+  and the extra one, and one move fewer when the interruption cuts it; a stop shown at --More-- may count one turn on, so
+  one bite less is open: the count is then the
   likeliest the status's range allows, and the meal's end makes its total exact); a meal the status line shows further on
   than its bites took the bites it needs (a Fast hero's); "You're having a hard time getting all of it down." is the bite
   that reached 1500 (with no first bite's words before it, a whole food ration's); "You resume your meal." goes on with

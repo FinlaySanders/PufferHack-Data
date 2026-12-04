@@ -1283,6 +1283,7 @@ static void sit_start(Hunger *H, S what, int64_t now) {
         if (s->prov) sit_unprov(H, 0);
         p = H->part[pi];
         if (s->res) drawn = un_resume(H, &p, s->res);
+        else p.agd = 0; /* a new meal on what is left: the agreed bites are in its remainder, not a credit to settle */
         for (int e = 0; H->un.on && e < H->un.ne; e++) if (H->un.e[e].cid && p.id == H->un.e[e].cid) H->un.e[e].in = 1, H->un.e[e].cid = H->un.e[e].id = 0;
         memmove(H->part + pi, H->part + pi + 1, (H->npart - pi - 1) * sizeof *H->part); H->npart--;
     } else {
@@ -1347,7 +1348,8 @@ static int64_t fit_miss(Hunger *H, Piece p, int shift, int64_t span, int done) {
 static void stop_range(Hunger *H, Meal m, int64_t span, int64_t *k, int64_t *k0, int64_t *k1) {
     int64_t mx = m.req - 1 - m.used;
     *k = H->mv == 12 && H->mhi == H->mlo ? span : (span * H->mv + 6) / 12;
-    if (H->mhi > H->mlo) *k0 = span * H->mlo / 12, *k1 = (span * H->mhi + 11) / 12 + 1; /* a Fast hero's moves a turn, under a load too */
+    if (H->mhi > H->mlo) *k0 = span * H->mlo / 12 - 1, *k1 = (span * H->mhi + 11) / 12 + 1; /* a Fast hero's moves a turn, under a load too,
+                                                                                               and a move the interruption may cut */
     else if (H->mv == 12) *k0 = span - H->held, *k1 = span; /* a stop shown at --More--: the turn it counts may be one on */
     else *k0 = *k - 1, *k1 = *k + 1;
     if (mx < 1) mx = 1;
@@ -1502,7 +1504,8 @@ static void sit_end(Hunger *H, int done, int ko, int64_t span, int let, int64_t 
         UEv v = {.id = q.id, .cid = q.id, .p0 = q0}; /* the other counts stay open until the status settles them */
         for (int64_t c = k0; c <= k1 && v.nd < NALT; c++) {
             Meal m = q0.m;
-            v.wk[v.nd] = H->held && H->mv == 12 && H->mhi == H->mlo && c < span; /* the bite one turn less a --More-- may hide */
+            v.wk[v.nd] = (H->held && H->mv == 12 && H->mhi == H->mlo && c < span) || (H->mhi > H->mlo && c < span * H->mlo / 12); /* the bite one turn
+                                                                                       less a --More-- may hide, or the interruption cut */
             v.kk[v.nd] = (int) c; v.d[v.nd++] = meal_bites(&m, 1, (int) c) - g;
         }
         int64_t tq = meal_total(q0.m);

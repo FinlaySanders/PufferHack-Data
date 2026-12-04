@@ -547,7 +547,7 @@ static void stop_eating(Tracker *tr, S text) {
         if (tr->pending.v[i]->sel == s) {
             memmove(&tr->pending.v[i], &tr->pending.v[i + 1], (tr->pending.n - i - 1) * sizeof *tr->pending.v);
             tr->pending.n--;
-            for (int k = 0; k < s->ncands; k++) { TItem *c = inv_get(tr, s->cands[k]); if (c) may_lose(c, 1), c->ur = 1; }  /* eat.c touchfood: one of them split or partly eaten */
+            for (int k = 0; k < s->ncands; k++) { TItem *c = inv_get(tr, s->cands[k]); if (c) may_lose(c, 1), c->ur |= c->q == NONE || c->q <= 1; }  /* eat.c touchfood: one partly eaten, or a stack one fewer */
             return;
         }
     TItem *snap = s->has_removed ? s->removed : NULL;

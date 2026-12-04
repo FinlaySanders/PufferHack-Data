@@ -1077,11 +1077,13 @@ static int meal_bites(Meal *m, int first, int k) {
 
 /* a partly eaten item: its letter ('@' the floor, 0 unknown) and what it is, the meal on it and what that meal has given;
    vic: the meal "You resume your meal." goes on with (context.victual.piece) */
-typedef struct { S base; int let, credited, vic, corpse, id, agd, unk, idg, bts; Meal m; } Piece;  /* agd: what the bites all outcomes agree
-   on add to the credit taken; unk: what was left when found is not known; idg: which item it is was a guess; bts: its bites are open */
+typedef struct { S base; int let, credited, vic, corpse, id, agd, unk, idg, bts; Meal m; uint8_t rot, rks; } Piece;  /* agd: what the bites all
+   outcomes agree on add to the credit taken; unk: what was left when found is not known; idg: which item it is was a guess; bts: its
+   bites are open; rot: rotten (2 not known); rks: the stacks it may have split from, a bit for each (BUC word, rknown) (buc_rk) */
 /* the sitting under way or last ended, by the frame of the prompt that began it: the piece before it began, as it began
    and now; on: bites still to come; named: the piece is known; ended: its end message was seen */
-typedef struct { int64_t pf, t0, tb, clup, mup, prov, asl[16], ash[16], atop[16]; int on, named, ended, had, bites, gain, rot, res, partial, guess, let, whole, pe, moved, nalt, nasp, i0, prov_id; Piece pre, p0, p; Meal alt[16]; uint8_t awk[16]; } Sitting;  /* prov: what an unnamed rotten bite was taken to give, its draw PROV_ID */
+typedef struct { int64_t pf, t0, tb, clup, mup, prov, asl[16], ash[16], atop[16]; int on, named, ended, had, bites, gain, rot, res, partial, guess, let, whole, pe, moved, nalt, nasp, i0, prov_id; Piece pre, p0, p; Meal alt[16]; uint8_t awk[16]; Jv *cands; } Sitting;  /* prov: what an unnamed rotten bite was taken to give, its draw PROV_ID;
+   cands: the items the prompt of an unnamed bite offered */
 enum { NPART = 24, NSALT = 16 };
 /* what a hidden draw left open (a Fast hero's bites, an unaware hero's turns, the other items a meal fits as well): the
    counts its outcomes give, as offsets from the one taken. The outcomes of the draws open at once are followed together
@@ -1096,7 +1098,9 @@ typedef struct { int i0, in, nd, tk, id, cid, kk[NALT]; int64_t d[NALT], w[NALT]
                                                                                                    from d; eo, ew: what it leaves when the meal ends */
 typedef struct { int64_t slo, shi, dlo, dhi; int n; uint8_t c[NCH], weak; } Hyp;  /* weak: from an outcome kept for the bounds only */
 typedef struct { int on, ne, nh; UEv e[NCH]; Hyp h[NHYP]; Hyp *t; int64_t cl; } Unsure;
-typedef struct { Arena *a; const char *race; int64_t h, gw_t, now; uint64_t gw; int mv, mlo, mhi, npart, nid, held, lag, ngone; Piece part[NPART], gone[NPART]; Sitting sit; Jv *inv; Unsure un; } Hunger;  /* mv: the hero's movement a turn on average, mlo..mhi its least and most */
+typedef struct { Arena *a; const char *race; int64_t h, gw_t, now; uint64_t gw; int mv, mlo, mhi, npart, nid, held, lag, ngone; Piece part[NPART], gone[NPART]; Sitting sit; Jv *inv; Unsure un; S npb[52]; uint8_t npk[52]; uint64_t rw; int64_t rw_t; } Hunger;  /* mv: the hero's movement a turn on average, mlo..mhi its least and most; npb, npk: a partly eaten
+   item no piece is known for, by letter: its name and the stacks it may have split from; rw: the single whole items the world may
+   have spun on, until a listing (since RW_T) shows them */
 
 static int hyp_cmp(const void *x, const void *y) {
     const Hyp *a = x, *b = y;
@@ -1202,17 +1206,66 @@ static S meal_base(Arena *a, S what) {
     dn_parse(a, what, &d);
     return d.base.p && d.base.n ? dn_singular(a, d.base) : what;
 }
+/* the BUC word a text shows (0 none, 1 uncursed, 2 blessed, 3 cursed) and the hero's knowledge of its proofing, as a bit */
+static int buc_rk(Jv *it) {
+    S t = jv_s(jv_get(it, "t"));
+    int c = has_sub(t, "uncursed ") ? 1 : has_sub(t, "blessed ") ? 2 : has_sub(t, "cursed ") ? 3 : 0;
+    return 1 << (2 * c + jv_truth(jv_get(it, "rk")));
+}
+/* mkobj.c splitobj copies bknown and rknown together: the stacks of BASE a piece may have split from, the one at LET when it
+   holds one (else LET is the piece's own); a kit letter not yet shown (u_init.c ini_inv: rknown) may be any, the letter a name
+   picked notwithstanding */
+static int src_rks(Hunger *H, S base, int let) {
+    int m = 0, any = 0;
+    for (int i = 0; H->inv && H->inv->t == J_ARR && i < H->inv->n; i++) {
+        Jv *it = H->inv->v[i];
+        S t = jv_s(jv_get(it, "t")), l = jv_s(jv_get(it, "l"));
+        if (!t.p) { if (seqc(jv_s(jv_get(it, "k")), "template")) m |= 0xAA; continue; }
+        if (!l.p || !l.n || (let && l.p[0] != let)) continue;
+        if (has_sub(t, "partly eaten") || !seq(meal_base(H->a, t), base)) continue;
+        m |= buc_rk(it); any = 1;
+    }
+    return any || !let ? m : src_rks(H, base, 0);
+}
+/* eat.c: nonrotting_corpse, a fortune cookie never, nonrotting_food only cursed */
+static int can_rot(S c) {
+    S base;
+    if (corpse(c, &base)) return !(seqc(base, "lichen") || seqc(base, "lizard") || seqc(base, "Death") || seqc(base, "Pestilence") || seqc(base, "Famine"));
+    return !(has_sub(c, "fortune cookie") || ((has_sub(c, "lembas") || has_sub(c, "cram")) && !has_sub(c, " cursed") && !startsc(c, "cursed")
+                                              && (has_sub(c, "uncursed") || has_sub(c, "blessed"))));
+}
+/* the marks at letter bit B: rotten (ROT 2 not known) and whether the hero knows its proofing, from the stacks it may have split
+   from (RKS, 0 not known) as its BUC word picks them */
+static void put_marks(HungerAt *o, Jv *inv, int b, int rot, int rks) {
+    uint64_t bit = 1ull << b;
+    int c = 0;
+    for (int i = 0; inv && inv->t == J_ARR && i < inv->n; i++) {
+        S l = jv_s(jv_get(inv->v[i], "l")), t = jv_s(jv_get(inv->v[i], "t"));
+        if (!l.p || !l.n || letbit(l.p[0]) != b) continue;
+        c = __builtin_ctz(buc_rk(inv->v[i])) / 2;
+        if (t.p && !can_rot(t)) rot = 0;
+    }
+    if (rot == 1) o->rot |= bit; else if (rot == 2) o->rmask |= bit;
+    if (!rks) return;
+    int m = rks >> (2 * c) & 3; /* none: its BUC word is none of theirs (learned since, or the piece is another's) */
+    if (m == 3) o->kmask |= bit; else if (m == 2) o->k1 |= bit; else if (m == 1) o->k0 |= bit;
+}
+/* the stacks a piece may have split from: its own, else what its letter's item was first taken to have split from */
+static int piece_rks(const Hunger *H, const Piece *p) {
+    int b = letbit(p->let);
+    return p->rks ? p->rks : b >= 0 && H->npb[b].p && seq(H->npb[b], p->base) ? H->npk[b] : 0;
+}
 /* the pieces against the pack a row shows: one whose letter no longer holds a partly eaten item of its kind goes to such an
    item no piece has; else, while its letter holds a whole one of its kind (the pack had it elsewhere) or it is the meal
    "You resume your meal." would go on with, it waits for one with no letter; else it is gone with its item */
 static void part_sync(Hunger *H, Jv *inv) {
-    int lets[52], n = 0, claim[52] = {0}, at[NPART], wl[52], nw = 0;
+    int lets[52], n = 0, claim[52] = {0}, at[NPART], wl[52], nw = 0, ix[52];
     S bases[52], wb[52];
     for (int i = 0; inv && inv->t == J_ARR && i < inv->n && n < 52; i++) {
         S t = jv_s(jv_get(inv->v[i], "t")), l = jv_s(jv_get(inv->v[i], "l"));
         if (!t.p || !l.p || !l.n) continue;
         if (!has_sub(t, "partly eaten")) { if (nw < 52) wl[nw] = (unsigned char) l.p[0], wb[nw++] = meal_base(H->a, t); continue; }
-        lets[n] = (unsigned char) l.p[0]; bases[n++] = meal_base(H->a, t);
+        ix[n] = i; lets[n] = (unsigned char) l.p[0]; bases[n++] = meal_base(H->a, t);
     }
     for (int q = 0; q < H->npart; q++) {
         at[q] = -1;
@@ -1259,6 +1312,18 @@ static void part_sync(Hunger *H, Jv *inv) {
     for (int q = 0; q < H->npart; q++) if (!drop[q]) H->part[k++] = H->part[q];
     for (int b = 0; b < nb && k < NPART; b++) H->part[k++] = back[b];
     H->npart = k;
+    uint8_t held[52] = {0}; /* a partly eaten item no piece claims: the stacks it may have split from, as the pack before it showed
+                               them, kept while its letter holds it */
+    for (int j = 0; j < n; j++) {
+        int b = letbit(lets[j]);
+        if (b < 0) continue;
+        if (H->npb[b].p && seq(H->npb[b], bases[j])) { held[b] = 1; continue; }
+        if (claim[j]) continue;
+        held[b] = 1;
+        S kd = jv_s(jv_get(inv->v[ix[j]], "k"));
+        H->npb[b] = bases[j]; H->npk[b] = kd.p && startsc(kd, "line") ? 0 : src_rks(H, bases[j], 0); /* one a message announced came from elsewhere */
+    }
+    for (int b = 0; b < 52; b++) if (!held[b]) H->npb[b] = (S){0};
 }
 static void part_push(Hunger *H, Piece p) {
     if (H->npart == NPART) { /* full: the oldest left on a floor goes first */
@@ -1292,10 +1357,17 @@ static void sit_advance(Hunger *H, int64_t now) {
     while (s->bites < target && sit_bite(H)) ;
     if (s->p.m.used >= s->p.m.req) s->on = 0;
 }
+/* eat.c rottenfood sets orotten only when the world spins (KO). A sitting begun with no "Blecch!" on food not a corpse shows it
+   was not rotten (doeat's test, once true of a rotten one, stays true); a "Blecch!" whose end was not seen (HIDDEN) may have spun */
+static void sit_rot(const Sitting *s, Piece *q, int ko, int hidden) {
+    if (ko) q->rot = 1;
+    else if (!s->rot && !s->res && !q->corpse) q->rot = 0;
+    else if (s->rot && hidden && q->rot != 1) q->rot = 2;
+}
 /* a sitting left open by its end's message, when another begins: stopped where the count had it */
 static void sit_close(Hunger *H) {
     Sitting *s = &H->sit;
-    if (s->on && s->named && !s->ended) part_push(H, s->p);
+    if (s->on && s->named && !s->ended) sit_rot(s, &s->p, 0, 1), part_push(H, s->p);
     s->on = 0;
 }
 /* the draw an unnamed rotten bite left open: undone when the meal turns out to be named (or knocked the hero out), kept when
@@ -1320,10 +1392,7 @@ static void sit_prov(Hunger *H, Jv *cands) {
         int req = 1, full = c.p ? meal_value(H->a, c, H->race, &req) : 0;
         if (full <= 0) continue;
         int crp = corpse(c, &base), left = full;
-        if (crp ? seqc(base, "lichen") || seqc(base, "lizard") || seqc(base, "Death") || seqc(base, "Pestilence") || seqc(base, "Famine")
-                : has_sub(c, "fortune cookie") || ((has_sub(c, "lembas") || has_sub(c, "cram")) && !has_sub(c, " cursed") && !startsc(c, "cursed")
-                                                   && (has_sub(c, "uncursed") || has_sub(c, "blessed"))))
-            continue; /* eat.c: nonrotting_corpse, a fortune cookie never, nonrotting_food only cursed */
+        if (!can_rot(c)) continue;
         if (has_sub(c, "partly eaten")) {
             int pi = part_find(H, meal_base(H->a, c), 0);
             left = pi >= 0 ? H->part[pi].m.left : (full + 1) / 2;
@@ -1344,6 +1413,22 @@ static void sit_prov(Hunger *H, Jv *cands) {
     H->h += g[b];
     s->prov = g[b];
     if (ng > 1) { un_meal(H, &v); s->prov_id = v.id; }
+}
+/* the world spun on an item the screen did not name: any of the prompt's candidates that can rot (eat.c touchfood: a stack's
+   piece takes a letter of its own, an item no piece is known for) */
+static void rot_cands(Hunger *H, Jv *cands) {
+    for (int i = 0; cands && cands->t == J_ARR && i < cands->n; i++) {
+        S c = jv_s(cands->v[i]);
+        if (!c.p || !can_rot(c)) continue;
+        S mb = meal_base(H->a, c);
+        if (has_sub(c, "partly eaten"))
+            for (int q = 0; q < H->npart; q++) { if (H->part[q].let != '@' && seq(H->part[q].base, mb) && H->part[q].rot != 1) H->part[q].rot = 2; }
+        else
+            for (int j = 0; H->inv && H->inv->t == J_ARR && j < H->inv->n; j++) {
+                S t = jv_s(jv_get(H->inv->v[j], "t")), l = jv_s(jv_get(H->inv->v[j], "l"));
+                if (t.p && seq(t, c) && l.p && l.n && letbit(l.p[0]) >= 0 && jv_i(jv_get(H->inv->v[j], "q"), 1) == 1) H->rw |= 1ull << letbit(l.p[0]), H->rw_t = H->now + 1;
+            }
+    }
 }
 /* eat.c doeat: "You resume your meal." when more than the last bite is left (usedtime + 1 < reqtime), "the last bite of"
    otherwise (RES 1, 2): the bites the stopped meal on P had that it rules out go, and those all left agree on set P */
@@ -1400,6 +1485,8 @@ static void sit_start(Hunger *H, S what, int64_t now) {
                                                                          whole wafer (600 of 800) is cut to 599 as doeat begins */
         p = (Piece){base, s->let, 0, 0, corpse(what, &(S){0}), 0, 0, s->partial || s->res, s->guess || (!s->let && !s->partial), 0, {full, req, left}};
         if (s->res) meal_begin(&p.m, 0);
+        p.rot = s->partial || s->res ? 2 : 0; /* found partly eaten: what its meals did is not known */
+        p.rks = s->partial || s->res || s->let == '@' ? 0 : src_rks(H, base, s->guess ? 0 : s->let);
     }
     H->h -= s->clup; /* the status's raises while the meal had no name were its bites */
     s->clup = 0;
@@ -1535,12 +1622,13 @@ static void sit_fit(Hunger *H, int64_t span, int done, int64_t lo, int64_t hi) {
             if (s->had || none || guess || s->pre.idg) ext[nc] = !s->had && !none, cand[nc] = H->part[q], from[nc++] = q; /* ... or the piece taken
                                                                                        may hold another's remainder */
         }
-    if (!floor && s->whole && s->pre.m.left != s->pre.m.full) cand[nc] = s->pre, cand[nc].m.left = s->pre.m.full, cand[nc].unk = 0, from[nc++] = -2;
+    if (!floor && s->whole && s->pre.m.left != s->pre.m.full)
+        cand[nc] = s->pre, cand[nc].m.left = s->pre.m.full, cand[nc].unk = cand[nc].rot = 0, cand[nc].rks = src_rks(H, s->pre.base, 0), from[nc++] = -2;
     int per = s->pre.m.req0 > 0 ? s->pre.m.full / s->pre.m.req0 : 0;
     int unk = per > 0 && (s->partial || (!floor && s->pe > npc + s->had)); /* a partly eaten one no piece is known for */
     for (int j = s->pre.m.req0 - 1; unk && j >= 1 && nc < NFIT; j--)
-        cand[nc] = s->pre, cand[nc].m.left = s->pre.m.full - j * per, cand[nc].unk = 0, from[nc++] = -3;
-    if (unk && nc < NFIT) ext[nc] = 1, cand[nc] = s->pre, cand[nc].unk = 1, from[nc++] = -3; /* and whatever it has left */
+        cand[nc] = s->pre, cand[nc].m.left = s->pre.m.full - j * per, cand[nc].unk = 0, cand[nc].rot = 2, cand[nc].rks = 0, from[nc++] = -3;
+    if (unk && nc < NFIT) ext[nc] = 1, cand[nc] = s->pre, cand[nc].unk = 1, cand[nc].rot = 2, cand[nc].rks = 0, from[nc++] = -3; /* and whatever it has left */
     int fast = H->mhi > H->mlo, best = 0, ok[NFIT];
     int64_t miss[NFIT], gl[NFIT], gh[NFIT];
     uint8_t late[NFIT] = {0};
@@ -1658,6 +1746,7 @@ static void sit_end(Hunger *H, int done, int ko, int64_t span, int let, int64_t 
     if (done && !ko) return;
     q.vic = 1;
     if (let && !s->moved) q.let = let;
+    sit_rot(s, &q, ko, 0);
     s->p = q;
     part_push(H, q);
 }
@@ -1967,6 +2056,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 sit->partial |= partial; sit->guess |= jv_truth(jv_get(o, "guess")) || sg;
                 sit_start(&H, what, T);
                 if (!sit->named && !sit->prov && !sit->prov_id && sit->rot && !sit->res) sit_prov(&H, jv_get(o, "cands"));
+                if (!sit->named) sit->cands = jv_get(o, "cands");
                 last_meal = T; /* a meal, named or not */
                 continue;
             }
@@ -1982,7 +2072,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 if (let) sit->let = let;
                 sit->partial |= partial; sit->guess |= jv_truth(jv_get(o, "guess"));
                 sit_start(&H, what, T);
-                if (!sit->named) { sit->ended = ko; last_meal = T; continue; }
+                if (!sit->named) { if (ko) rot_cands(&H, sit->cands); sit->ended = ko; last_meal = T; continue; }
             }
             sit->guess |= jv_truth(jv_get(o, "guess"));
             H.held = jv_truth(jv_get(o, "held")); H.lag = sit->tb != NONE && T > sit->tb ? T - sit->tb : 1;
@@ -2073,14 +2163,35 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             int under = sit->on && sit->named && !sit->ended;
             Jv *ll = jv_get(row, "ll");
             if (ll && jv_isint(ll) && ll->i >= H.gw_t) H.gw = 0; /* a listing since shows which of them are whole */
+            if (ll && jv_isint(ll) && ll->i >= H.rw_t) H.rw = 0;
             out[i] = (HungerAt){1, H.h, flo, fhi, 0, H.npart + under ? aalloc(o, (H.npart + under) * sizeof(Eaten)) : NULL, H.gw};
+            Piece up = sit->p;
+            if (under) sit_rot(sit, &up, 0, 0);
+            uint64_t pl = 0; /* the letters a piece is at */
+            for (int q = 0; q < H.npart + under; q++) { int b = letbit(q < H.npart ? H.part[q].let : up.let); if (b >= 0) pl |= 1ull << b; }
             for (int pass = 0; pass < 2; pass++) /* those with a letter first: one with none goes to any item of its name */
                 for (int q = 0; q < H.npart + under; q++) {
-                    Piece *p = q < H.npart ? &H.part[q] : &sit->p;
+                    Piece *p = q < H.npart ? &H.part[q] : &up;
                     if (p->let == '@' || (p->let == 0) != pass) continue; /* not one left on a floor */
                     out[i].eat[out[i].neat++] = (Eaten){sdup(o, p->base), p->let, p->m.left, p->id};
-                    if ((p->unk || p->idg || p->bts) && letbit(p->let) >= 0) out[i].umask |= 1ull << letbit(p->let);
+                    int b = letbit(p->let);
+                    if (b < 0) continue;
+                    if (p->unk || p->idg || p->bts) out[i].umask |= 1ull << b;
+                    int rot = p->rot, rks = piece_rks(&H, p), gs = 0;
+                    for (int pass2 = 0; pass2 < 2; pass2++) /* which item one of its name is was a guess: any of them may be any other */
+                        for (int x = 0; x < H.npart + under; x++) {
+                            Piece *y = x < H.npart ? &H.part[x] : &up;
+                            if (y->let == '@' || !seq(y->base, p->base)) continue;
+                            if (!pass2) gs |= y->idg || y->unk;
+                            else if (gs && y != p) rot = y->rot != rot ? 2 : rot, rks = rks && piece_rks(&H, y) ? rks | piece_rks(&H, y) : 0;
+                        }
+                    for (int x = 0; gs && x < 52; x++) if (H.npb[x].p && !(pl >> x & 1) && seq(H.npb[x], p->base)) rot = 2, rks = rks && H.npk[x] ? rks | H.npk[x] : 0;
+                    put_marks(&out[i], H.inv, b, rot, rks);
                 }
+            for (int b = 0; b < 52; b++) {
+                if (H.npb[b].p && !(pl >> b & 1)) put_marks(&out[i], H.inv, b, 2, H.npk[b]); /* no piece: its meals not known */
+                else if (H.rw >> b & 1) put_marks(&out[i], H.inv, b, 2, 0);
+            }
         }
     }
     for (int j = n - 1; j > 0; j--) { /* the bounds back from each row through what the count may have moved by into it */

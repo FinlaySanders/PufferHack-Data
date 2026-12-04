@@ -138,7 +138,7 @@ def doubts(it):
     """the fields the tracker flags as maybe changed unseen on its item (track.c): every one (u: play no recording holds, a
     kit letter known by its class; ul: a predicted letter), else those its own flags name: uq the count (between its
     bounds, the item maybe gone when they reach 0), ub BUC, ut the type or its look, ue the enchantment, uc the charges,
-    ur a partly eaten piece the hunger ledger is not sure of"""
+    ur a partly eaten piece's remainder, uo whether it went rotten, uk whether the hero knows its proofing (the hunger ledger's)"""
     if not it:
         return set()
     if it.get('u') or it.get('ul'):
@@ -154,8 +154,12 @@ def doubts(it):
         f |= {'enchantment', 'hero knows enchantment/charges/contents'}
     if it.get('uc'):
         f |= {'charges', 'recharged'}
-    if it.get('ur'):  # the piece's meal: what it left, whether it went rotten (eat.c rottenfood), what it took from its stack (mkobj.c splitobj)
-        f |= {'weight', 'rotten', 'hero knows proofing'}
+    if it.get('ur'):  # what the piece's meals left (eat.c consume_oeaten)
+        f.add('weight')
+    if it.get('uo'):  # whether the world spun (eat.c rottenfood sets orotten)
+        f.add('rotten')
+    if it.get('uk'):  # the stack it split from (mkobj.c splitobj copies rknown)
+        f.add('hero knows proofing')
     return f
 
 
@@ -617,8 +621,8 @@ def item_diff(sc, gid, x, y, disco, where, it=None):
     elif cls == '/' or (cls == '(' and OBJ.get(x['otyp'], {}).get('charged')):
         sc.add(f"{w('charges')}: charges" + kn(x['known']), x['spe'], y['spe'], gid, note)
         sc.add(f"{w('recharged')}: recharged" + kn(x['known']), x['recharged'], y['recharged'], gid, note)
-    if cls == '%':  # obj.h: food keeps orotten in oeroded (eat.c rottenfood)
-        sc.add(f"{w('rotten')}: rotten (food)", x['eroded'], y['eroded'], gid, note)
+    if cls == '%':  # obj.h: orotten in oeroded (eat.c rottenfood); ph_build cannot set it (objnam.c readobjnam), so the tracker's own
+        sc.add(f"{w('rotten')}: rotten (food)", x['eroded'], max(y['eroded'], int(bool((it or {}).get('rot')))), gid, note)
     else:
         sc.add(f"{w('erosion')}: erosion", (x['eroded'], x['eroded2']), (y['eroded'], y['eroded2']), gid, note)
     sc.add(f"{w('erodeproof')}: erodeproof" + kn(x['rknown']), x['proof'], y['proof'], gid, note)

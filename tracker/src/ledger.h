@@ -10,9 +10,9 @@ typedef struct { int ok, anger, devout, drawn; int64_t timeout, record, lo, hi; 
                                                                                             devotion and no god has been angry since (divine protection
                                                                                             possible); lycn: the lycanthropy's species, "" unnamed, NULL none */
 typedef struct { S base; int let, left, id; } Eaten;  /* a partly eaten item: what it is, its letter (0 unknown), the nutrition left on it */
-typedef struct { int ok; int64_t nutrition, lo, hi; int neat; Eaten *eat; uint64_t umask; } HungerAt;  /* lo, hi: the nutrition's bounds over the draws
-                                                                                                   nothing showed; umask: the letters (a-z, A-Z) whose
-                                                                                                   remainder is not known */
+typedef struct { int ok; int64_t nutrition, lo, hi; int neat; Eaten *eat; uint64_t umask, rmask, rot, kmask, k1, k0; } HungerAt;  /* lo, hi: the nutrition's
+   bounds over the draws nothing showed; by letter (a-z, A-Z): umask the remainder not known, rmask whether it went rotten not known,
+   rot rotten, kmask whether the hero knows its proofing not known, k1 / k0 known to know it / not to */
 int meal_breaks(Arena *a, S what);  /* eat.c: what a meal of this breaks, 0 nothing, 1 vegan, 2 vegetarian too */
 
 void lg_luck(Arena *a, Jv *obs, Jv *rows, const char *align, const int64_t *prec, const uint8_t *pk, const At *at, int n, LuckAt *out);

@@ -728,7 +728,18 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   oeaten and the weight to match (a lichen corpse of 200 nutrition, eating time 3: 134 left after one bite, weight 13 of
   20); an item whose remainder it is not sure of is flagged `u` in the step's inventory (`docs/outputs.md`), among them
   the pieces a meal whose letter the screens did not show (or showed as a guess) may have been, the letter's own when
-  the meal is taken for another. A stop behind the
+  the meal is taken for another; a stack's piece splits off to a letter of its own (eat.c touchfood), so a stack left
+  whole doubts only its count. Each piece also carries whether it went rotten: eat.c rottenfood sets orotten only when
+  the world spins, so the knock-out makes it rotten; a sitting begun with no "Blecch!" on food that is not a corpse shows
+  it was not (doeat's test, once true of rotten food, stays true); found partly eaten, after a "Blecch!" whose end was
+  not seen, or a candidate of an unechoed answer the world spun on (a single whole one until a listing shows it), it is
+  not known; food that cannot rot never is (nonrotting_corpse, nonrotting_food, fortune cookies). And it carries the
+  stacks it may have split from, as the pack before the sitting showed them (the answer's letter, else every whole one
+  of its name, and kit letters not yet shown): mkobj.c splitobj copies bknown and rknown together, so the BUC word the
+  piece shows picks which, and the hero knows its proofing where those agree; a partly eaten item no piece is known for
+  takes the stacks of its name the pack showed before it appeared (not one a message announced). Where which item a
+  piece of a name is was a guess, its pieces' marks hold only where all of them, and any item of the name no piece is
+  known for, agree. A stop behind the
   agents' ESC at --More-- is taken where the count had it when the next meal begins; an item the ledger holds no piece
   for gets the bites drawn by their shares in the held-out replays (eating time 3: one bite 51, two 49; 5: 29/38/18/15),
   the game's odds for how far a meal gets before a monster interrupts it.
@@ -743,8 +754,9 @@ uncursed; armour the player called is shown by its kind's word, "helmet called X
 `otyp`, objnam.c xname), each unidentified item annotated with the type it turns out to be (from its own
 identification later, another item with the same name, the player's own name for it, or the dump; the start-state
 library does not use it), the identifications learned so far, the ledgers' values, the profile points and each one's
-health. A partly eaten piece the hunger ledger is not sure of (its letter in the ledger's unsure mask, or no piece for
-it) is flagged `ur`.
+health. The hunger ledger's marks go on its pieces' items: `ur` a remainder it is not sure of (its letter in the ledger's
+unsure mask, or a partly eaten item with no piece; not a stack left whole), `rot` rotten, `uo` rotten or not unknown, and
+`rk` set or cleared, or `uk`, by the stacks the piece may have split from.
 
 ## 7. Limits
 

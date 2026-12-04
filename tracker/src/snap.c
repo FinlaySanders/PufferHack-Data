@@ -804,20 +804,29 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         jv_set(a, b, "pet", pet);
         jv_set(a, b, "ll", (v = jv_get(r, "ll")) ? v : &JNULL);
         HungerAt *Hg = ai >= 0 ? &hu[ai] : NULL;
-        Jv *inv2 = res; /* a partly eaten item whose remainder the ledger is not sure of, or has no piece for, may have changed unseen */
+        Jv *inv2 = res; /* the hunger ledger's marks on its pieces (food): a remainder it is not sure of (or no piece for), rotten, rotten or
+                           not unknown, whether the hero knows the proofing (from the stack it split from) known or not */
         for (int q = 0; Hg && Hg->ok && res && res->t == J_ARR && q < res->n; q++) {
             Jv *it = res->v[q];
+            if (jv_truth(jv_get(it, "u")) || !seqc(jv_s(jv_get(it, "cls")), "%")) continue;
             S l = jv_s(jv_get(it, "l"));
             int let = l.p && l.n ? l.p[0] : 0, bit = let >= 'a' && let <= 'z' ? let - 'a' : let >= 'A' && let <= 'Z' ? 26 + let - 'A' : -1;
-            int uns = bit >= 0 && (Hg->umask >> bit & 1);
-            if (!uns && has(jv_s(jv_get(it, "pre")), "partly eaten")) {
+            int pe = has(jv_s(jv_get(it, "pre")), "partly eaten");
+            int uns = bit >= 0 && (Hg->umask >> bit & 1) && (pe || jv_i(jv_get(it, "q"), 1) <= 1); /* eat.c touchfood: a stack splits, only its count in doubt (uq) */
+            if (!uns && pe) {
                 uns = 1;
                 for (int e = 0; e < Hg->neat; e++) if (Hg->eat[e].let == let) uns = 0;
             }
-            if (!uns || jv_truth(jv_get(it, "u")) || jv_truth(jv_get(it, "ur")) || !seqc(jv_s(jv_get(it, "cls")), "%")) continue;  /* the ledger's pieces are food */
+            uint64_t m = bit >= 0 ? 1ull << bit : 0;
+            int ur = uns && !jv_truth(jv_get(it, "ur")), rk = jv_truth(jv_get(it, "rk")), k1 = (Hg->k1 & m) && !rk, k0 = (Hg->k0 & m) && rk;
+            if (!ur && !(Hg->rot & m) && !(Hg->rmask & m) && !(Hg->kmask & m) && !k1 && !k0) continue;
             if (inv2 == res) inv2 = jv_copy(a, res);
             Jv *c = jv_copy(a, it);
-            jv_set(a, c, "ur", jv_int(a, 1));
+            if (ur) jv_set(a, c, "ur", jv_int(a, 1));
+            if (Hg->rot & m) jv_set(a, c, "rot", jv_int(a, 1));
+            if (Hg->rmask & m) jv_set(a, c, "uo", jv_int(a, 1));
+            if (Hg->kmask & m) jv_set(a, c, "uk", jv_int(a, 1));
+            if (k1 || k0) jv_set(a, c, "rk", jv_int(a, k1));
             inv2->v[q] = c;
         }
         jv_set(a, b, "inv", inv2);

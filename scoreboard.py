@@ -338,12 +338,22 @@ def _score_game(d, out):
     enc = next((w.capitalize() for w in ENC for x in status if x.startswith(f'You were {w}')), None)
     sc.add('encumbrance', enc or 'Unencumbered', s.get('enc') or 'Unencumbered', gid)
     pr = rec.get('props') or {}
+    # apart: what a worn item of a type the hero did not know gives (the dump's identities give it, reconcile.c with_identities)
+    drawn = set(pr.get('missed') or ()) - set((pr.get('with_identities') or {}).get('missed') or ())
+    # and what the tracker leaves unsure (props.unsure: held or not, the screen not telling)
+    maybe = set((st.get('props') or {}).get('unsure') or ())
+    part = lambda p: 'properties: drawn' if p in drawn else 'properties: unsure' if p in maybe else 'properties: settled'
     for p in pr.get('both') or ():
         sc.add('properties', True, True, gid, p)
+        sc.add(part(p), True, True, gid, p)
     for p in pr.get('missed') or ():
         sc.add('properties', True, False, gid, f'missed {p}')
+        sc.add(part(p), True, False, gid, f'missed {p}')
     for p in pr.get('extra') or ():
         sc.add('properties', False, True, gid, f'extra {p}')
+        sc.add(part(p), False, True, gid, f'extra {p}')
+    for p in sorted(maybe - set(pr.get('both') or ()) - set(pr.get('missed') or ()) - set(pr.get('extra') or ())):
+        sc.add('properties: unsure', False, False, gid, p)
     gen = [x for k, v in sec.items() if k in ('Genocided or extinct species', 'Genocided species') for x in v]
     truth = {SINGULAR.get(x, x) for x in gen if '(extinct)' not in x and not re.match(r'^\d+ species', x)}
     mine = set(st.get('genocided') or ())
@@ -358,6 +368,7 @@ def _score_game(d, out):
 OBJ = {o['nle_otyp']: o for o in json.load(open(f'{paths.REPO}/nethack/objdata.json'))['objects'] if o.get('nle_otyp') is not None}
 SHUFFLED = {c: [p for p in OBJ.values() if p['cls'] == c and p.get('desc') and not p.get('known')] for c in '"!=?+/'}
 PROPS = json.load(open(f'{paths.REPO}/nethack/objdata.json'))['props']
+FROMFORM = 0x10000000  # prop.h: conferred by the polymorph form
 SCALARS = ('slots', 'luck', 'align', 'prayer', 'anger', 'turn', 'xl', 'exp', 'nutrition', 'hunger', 'moreluck', 'protection',
            'spellprot', 'gold', 'moon', 'friday13', 'enc', 'speed')
 ATTR_NAMES = ('strength', 'intelligence', 'wisdom', 'dexterity', 'constitution', 'charisma')
@@ -480,9 +491,16 @@ def item_diff(sc, gid, x, y, disco, where, chg_where=None):
         sc.add(f'{where}: worn/wielded', x['worn'], y['worn'], gid, note)
 
 
-def hero_diff(sc, gid, t, b, unsure=(), unsure_chg=()):
+def drawn_prop(f, v):
+    """a worn piece of a type the hero did not know gives the property (the export's extrinsic is a mask of wear slots)"""
+    return bool(v and v['extrinsic']) and any(x['worn'] & v['extrinsic'] and not known_type(x, f['disco']) for x in f['items'].values())
+
+
+def hero_diff(sc, gid, t, b, unsure=(), unsure_chg=(), props=None):
     """the built hero b against the real hero t, every field of the export; items the tracker flags as maybe changed unseen
-    (unsure: their letters; unsure_chg: only their charge count) are counted apart, as the record's unsettled steps are"""
+    (unsure: their letters; unsure_chg: only their charge count) are counted apart, as the record's unsettled steps are;
+    props: the tracker's (its claims, p, and the properties it leaves unsure)"""
+    claims, maybe = (props or {}).get('p') or {}, (props or {}).get('unsure') or {}
     for l, x in t['items'].items():
         if l != '$':
             item_diff(sc, gid, x, b['items'].get(l), t['disco'], 'item (unsure)' if l in unsure else 'item',
@@ -509,12 +527,20 @@ def hero_diff(sc, gid, t, b, unsure=(), unsure_chg=()):
             sc.add('attribute base', t['attr'][i][0], b['attr'][i][0], gid, name)
             sc.add('attribute shown', t['attr'][i][2], b['attr'][i][2], gid, name)
     held = lambda v: bool(v and (v['intrinsic'] or v['extrinsic']))
-    for name in sorted(set(t['prop']) | set(b['prop'])):
+    form = lambda v: bool(v and v['intrinsic'] & FROMFORM)
+    for name in sorted(set(t['prop']) | set(b['prop']) | {p for p, src in claims.items() if 'form' in src and p in PROPS}):
         tv, bv = t['prop'].get(name), b['prop'].get(name)
         if held(tv) or held(bv):
             sc.add('property held', held(tv), held(bv), gid, name)
+        # apart: what an item of a type the hero did not know gives or takes (the start draws the type, library.py draw_unknown);
+        # no start is polymorphed (ph_build.c has no form line): where the form's bits (polyself.c set_uasmon) differ, the tracker's claim
+        part = 'drawn' if drawn_prop(t, tv) or drawn_prop(b, bv) else 'unsure' if name in maybe else 'settled'
+        mine = name in claims if form(tv) != form(bv) or ('form' in claims.get(name, ()) and not held(bv)) else held(bv)
+        if held(tv) or held(bv) or mine:
+            sc.add(f'property held: {part}', held(tv), mine, gid, name)
         if (tv and tv['timeout']) or (bv and bv['timeout']):  # the time left is drawn (library.py status_lines): that it runs is the check
             sc.add('property timed', bool(tv and tv['timeout']), bool(bv and bv['timeout']), gid, name)
+            sc.add(f'property timed: {part}', bool(tv and tv['timeout']), bool(bv and bv['timeout']), gid, name)
         if tv and tv['timeout']:
             sc.add('property timeout (drawn)', tv['timeout'], bv['timeout'] if bv else None, gid, name)
     for name in sorted(set(t['spell']) | set(b['spell'])):
@@ -577,7 +603,7 @@ def score_engine(d, out):
         if ok:
             t, b = parse_dump(tr[T][1]), parse_dump(open(f'{out}/{gid}/{name}.truth', errors='replace'))
             ri = rec.get('inv') or []
-            hero_diff(sc, f'{gid} t{T}', t, b, {i.get('l') for i in ri if i.get('u')}, {i.get('l') for i in ri if i.get('uc')})
+            hero_diff(sc, f'{gid} t{T}', t, b, {i.get('l') for i in ri if i.get('u')}, {i.get('l') for i in ri if i.get('uc')}, rec.get('props'))
             # the record where the tracker holds it for certain, and where what the screen never told left it between bounds
             sc.add('align: unsettled' if rec.get('record_bounds') else 'align: settled', t.get('align'), b.get('align'), f'{gid} t{T}')
             if rec.get('record_bounds') and isinstance(t.get('align'), int) and isinstance(b.get('align'), int):

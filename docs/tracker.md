@@ -276,7 +276,9 @@ pending with its candidates flagged `u`; a later full or class-complete list set
 ### 2.3 Properties, spells and skills (`props.c`, `luck.c`)
 
 - Role and race level intrinsics from the attrib.c tables at the status line's level, the silent level-1 ones
-  included, granted once per game (a restore keeps what was lost since); Knight jumping (u_init.c:709).
+  included, granted once per game (a restore keeps what was lost since); Knight jumping (u_init.c:709). adjabil applies
+  only the elf and orc race tables: a dwarf's or gnome's infravision is the race form's (polyself.c set_uasmon), so in a
+  polymorph form only the form's own list gives it.
 - Gain, loss and proof messages: every catalogue entry with an intrinsic effect, and a few rules the catalogue does
   not carry (pet eating eat.c:704, cannibalism, sacrificing a pet pray.c:1453, stoning and sliming slowdown). What
   the hero dreams while asleep or fainted ("You dream that you feel ...", pline.c You_feel, You_hear, You_see) is read
@@ -284,7 +286,14 @@ pending with its candidates flagged `u`; a later full or class-complete list set
 - A proof (a resisted ray, a control prompt) or an enlightenment line that no known source explains is recorded as
   `proof` or `enlight`; if unidentified equipment was worn or wielded then, it lapses when one of those items comes off,
   and if the hero was polymorphed, when the form changes (the form's own properties explain a line). Monster detection
-  and seeing while blind are only ever timed: such a line starts them, to lapse as their causes allow.
+  and seeing while blind are only ever timed: such a line starts them, to lapse as their causes allow. A farlook's
+  "[seen: ...]" proves each sense it lists (pager.c look_at_monster, vision.c howmonseen: see invisible, infravision,
+  telepathy, monster detection). A monster named "invisible" is one the hero spots (do_name.c x_monnam, else "it"): not
+  blind about then (a status line within a turn, a blinding text just before, "You can see again." just after), with no
+  extrinsic or possible telepathy (an unidentified amulet or helmet), no monster detection, no warning of its kind and no
+  form, that is see invisible (mondata.h mon_visible); texts that name it unseen (noit_Monnam) are left out, and a spell's
+  "suddenly becomes transparent!" says the same (mcastu.c). "It locks on to your telepathy!" proves telepathy unless monster
+  detection explains it (monmove.c dochug: sensemon).
 - Invisibility and see invisible: a stalker eaten while invisible gives both as intrinsics (eat.c cpostfx, whose "You
   feel hidden!" shows only when the invisibility was not intrinsic; the stalker's own "Gee! ..." undoes it); a ring's
   "Gee! ..." on putting it on is the ring's (do_wear.c Ring_on). Texts shown only with no invisibility left end every
@@ -301,6 +310,16 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   on, without one, are counted from the frames that show the hero's cell: half the squares crossed between two of them
   on one level (a Fast hero acts at most twice a turn), at most the turns passed, none while `Lev` shows. Exported as
   `props.fumble`; `library.py` draws the piece's type with the chance of what was seen (a step meets a lapse one time in 10.5).
+- Monster detection is timed: a blessed potion (or a Skilled cast) adds rn1(40, 21) turns, 1 once 300 are left, so never
+  more than 359 (potion.c peffects). A drink of a potion of monster detection shown blessed, or with neither of
+  monster_detect's texts after it (detect.c: "You sense the presence of monsters.", "You feel threatened."), and "You feel
+  lonely." (the blessed kind with no monster) start it; a farlook or an enlightenment line proves it, then for up to 359.
+- Unsure (`props.unsure`): a timed property whose least and most durations the engine fixes is held for certain through
+  the sum of the least and may be held through the sum of the most: monster detection 21 to 60 a dose, see invisible
+  from its potion 750 to 849, clairvoyance 500 to 999 a blessing; past the least it is unsure. A cast is not echoed (the
+  spell menu's choice), so one that may be detect monsters (the hero knows it, the divination skill is not known below
+  Skilled) leaves monster detection unsure for 60 turns, unless what follows tells it apart: a direction or position
+  prompt, a failure, monster_detect's texts, or a text of the hero's that another spell gives.
 - A whole floating eye corpse always gives telepathy (eat.c cpostfx, givit); a mind flayer's blast that locks on to
   latent telepathy proves it (monmove.c dochug); "You slow down.", its boots' and stoning's wordings leave no speed.
 - Divine protection (a priest's or a prayer's, intrinsic `protection`) ends where u.ublessed is zeroed: an angry god

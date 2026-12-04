@@ -281,6 +281,12 @@ props_PRIEST_KILL	^You kill the (?:invisible )?(high )?priest(?:ess)? of (.+)!$
 props_EDIBLE	^Your .+ (?:(?:starts|continues) to tingle(?: and you smell .+)?|twitches then starts to tingle)\.$
 props_INEDIBLE	 stops tingling and your sense of smell returns to normal\.$
 # a fumble (props.c props_watch): timeout.c slip_or_trip, on foot or riding, hallucinating or not; not the ice's own
+# a farlook's senses (props.c props_watch): pager.c look_at_monster, lookat (the hero's own inside the parentheses)
+props_SEEN	^\S {8}.* \[seen: ([^]]+)\]\)?$
+# a monster named invisible (props.c invisible_seen): do_name.c x_monnam; mcastu.c MGC_DISAPPEAR
+props_INVIS_MON	(?:\b[Tt]he|\b[Aa]n) invisible [A-Za-z]| suddenly becomes transparent!$
+props_NOIT	(?:\b[Yy]our |presence is known|digs in\.|reluctantly over|aggravated at|not carrying anything|possessions|saddle|rises as|remember|enjoyed it|your money|murmurs|engulf|swallow|expelled|regurgitat|interior|stomach|leash)
+props_BLINDED	^You can't see any more\.|\bblinded by\b|darkness falls upon you|^Everything goes dark|^You are blinded|^It suddenly gets dark\.|^You can't see through all the sticky goop
 # a kick that hurt (props.c props_watch): dokick.c ouch wounds the legs one time in three, which the status line's Dx shows
 props_OUCH	^Ouch!  That hurts!$
 props_FUMBLE	^(?:You (?:trip over .+|flounder|stumble|slip and nearly fall|slip on a banana peel|let go of the reins|bang into the saddle-horn|slide to one side of the saddle)\.|Your .+ slip out of the stirrups\.|Egads!  .+ bites? your .+!)$

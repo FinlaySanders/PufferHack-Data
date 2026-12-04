@@ -27,7 +27,8 @@ static const char *const SRC_NAME[] = {"enlight", "exper", "outside", "proof", "
 static const char *const SKILL_LEVELS[] = {"Restricted", "Unskilled", "Basic", "Skilled", "Expert", "Master", "Grand Master"};
 
 typedef struct { S p; uint8_t src; } Intr;
-typedef struct { S p; int msg; int64_t until, end; } Timed;  /* msg: from a message, else from the status line; until: lapses after this turn (0: no bound); end: the turn it ends, as the recording shows it (0: not looked for, -1: not shown) */
+typedef struct { S p; int msg; int64_t until, end, sure; } Timed;  /* msg: from a message, else from the status line; until: lapses after this turn (0: no bound); end: the turn it ends, as the recording shows it (0: not looked for, -1: not shown); sure: held for certain through this turn, unsure after it (0: not tracked) */
+typedef struct { S p; int64_t until; } Maybe;  /* may be held through until, the screen not telling */
 typedef struct { S k, s; int64_t v; } KV2;
 typedef struct { S name, retention, school; int64_t t, wt, well, learned_f, level, fail, f; int has_ret; } Spell;
 typedef struct { S p, sig, form; } Proof;  /* form: the polymorph form at the proof, a possible source */
@@ -40,6 +41,7 @@ struct Props {
     VEC(KV2) status, skills, skill_adv;  /* status -> turn, skill -> level word, skill -> advances no menu has shown */
     VEC(Spell) spells;
     VEC(Proof) proof_worn;
+    VEC(Maybe) maybe;
     S form, lycn, were;  /* lycn: the lycanthropy's species; were: the last were named by a message, at were_turn */
     const char *align;  /* the status line's */
     int64_t stalker_t;  /* the turn a stalker eaten while invisible gave its intrinsics; stalker_si: see invisible among them */
@@ -54,7 +56,9 @@ struct Props {
     int64_t moved, scan_f;
     Scene last_s;
     int lev;  /* the status line shows Lev */
-    int64_t ouch_t, dx, dx_drop_t;
+    int64_t ouch_t, dx, dx_drop_t, blind_t;
+    Msg **msgs_cast;  /* the session and the first message after the last cast menu read */
+    int cast_lo;
     const StEnt *st_sess;  /* the session the timed conditions' ends (-1: none in it) were looked for in */  /* the turn of the last kick that hurt, of the last drop of the status line's Dx by one */
     Buf last, cur;
     int has_last;
@@ -63,7 +67,7 @@ struct Props {
 void props_new(Tracker *tr) {
     struct Props *P = aalloc(&tr->A, sizeof *P);
     memset(P, 0, sizeof *P);
-    P->spells_doubt = P->xl = P->xl_max = P->stalker_t = P->ouch_t = P->dx = P->dx_drop_t = NONE;
+    P->spells_doubt = P->xl = P->xl_max = P->stalker_t = P->ouch_t = P->dx = P->dx_drop_t = P->blind_t = NONE;
     P->ext_ver = -1;
     P->last_s.hy = -1;
     tr->props = P;
@@ -72,7 +76,7 @@ void props_new(Tracker *tr) {
 void props_free(Tracker *tr) {
     struct Props *P = tr->props;
     free(P->intr.v); free(P->timed.v); free(P->status.v); free(P->skills.v); free(P->skill_adv.v); free(P->spells.v);
-    free(P->proof_worn.v); free(P->last.p); free(P->cur.p);
+    free(P->proof_worn.v); free(P->maybe.v); free(P->last.p); free(P->cur.p);
 }
 
 #define DEL(vec, i) do { memmove(&(vec).v[i], &(vec).v[(i) + 1], ((vec).n - (i) - 1) * sizeof *(vec).v); (vec).n--; } while (0)
@@ -356,9 +360,17 @@ static void extrinsics(Tracker *tr) {
     }
 }
 
+/* attrib.c adjabil applies only the elf and orc race tables: a dwarf's or gnome's infravision is set_uasmon's (polyself.c),
+ * of the race's own monster unless polymorphed, so in a known form only the form's own list gives it */
+static int race_form_gone(Tracker *tr, const Intr *x) {
+    struct Props *P = tr->props;
+    return x->src == SRC_RACE && P->form.n && form_of(P->form) && (seqc(tr->hero.race, "dwarf") || seqc(tr->hero.race, "gnome"));
+}
+
 static int held(Tracker *tr, S p) {
     struct Props *P = tr->props;
-    if (intr_at(P, p) >= 0 || timed_at(P, p) >= 0) return 1;
+    int i = intr_at(P, p);
+    if ((i >= 0 && !race_form_gone(tr, &P->intr.v[i])) || timed_at(P, p) >= 0) return 1;
     const PForm *fm = P->form.n ? form_of(P->form) : NULL;
     for (int i = 0; fm && fm->props && fm->props[i]; i++) if (seqc(p, fm->props[i])) return 1;
     extrinsics(tr);
@@ -503,8 +515,8 @@ static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
 
 /* potion.c peffects POT_SEE_INVISIBLE: it tastes like fruit juice, and one not cursed ends blindness at once ("which will
  * help them identify the potion"); blessed gives the intrinsic, any other rn1(100, 750) more turns */
+static void timed_add(Tracker *tr, S p, int64_t lo, int64_t hi, int64_t cap);
 static void see_invis_potion(Tracker *tr, S text) {
-    struct Props *P = tr->props;
     Sel *s = tr->sel;
     if (!s || s->n_after > 4 || !seqc(s->verb, "drink")) return;
     TItem *it = s->has_removed && s->removed ? s->removed : s->letter ? inv_get(tr, s->letter) : NULL;
@@ -514,9 +526,109 @@ static void see_invis_potion(Tracker *tr, S text) {
     if (known ? !taste : !cured && !seqc(text, "You can see through yourself, but you are visible!")) return;
     S p = sc("see_invis");
     if (it && it->d && seqc(it->d->buc, "blessed")) { intr(tr, p, SRC_OUTSIDE, 1); return; }
+    timed_add(tr, p, 750, 849, 0);
+}
+
+/* potion.c peffects POT_MONSTER_DETECTION, blessed (a Skilled cast of the spell too, spell.c): rn1(40, 21) more turns of it,
+ * 1 once 300 are left, so never more than 359 */
+#define DETECT_MAX 359
+/* more turns of a timed property, between lo and hi (incr_itimeout), held for certain through the sum of the least, at most
+ * through the sum of the most (capped at cap turns from now when cap) */
+static void timed_add(Tracker *tr, S p, int64_t lo, int64_t hi, int64_t cap) {
+    struct Props *P = tr->props;
     int i = timed_at(P, p);
-    int64_t until = (i >= 0 && P->timed.v[i].until > tr->turn ? P->timed.v[i].until : tr->turn + TIMED_SLACK) + 849;
-    if (i < 0) PUSH(P->timed, ((Timed){p, 1, until})); else { P->timed.v[i].msg = 1; P->timed.v[i].until = until; }
+    Timed *t = i >= 0 ? &P->timed.v[i] : NULL;
+    int64_t until = (t && t->until > tr->turn ? t->until : tr->turn + TIMED_SLACK) + hi;
+    int64_t sure = (t && t->msg && t->sure > tr->turn ? t->sure : tr->turn) + lo;
+    if (cap && until > tr->turn + cap + TIMED_SLACK) until = tr->turn + cap + TIMED_SLACK;
+    if (cap && sure > tr->turn + cap) sure = tr->turn + cap;
+    if (!t) PUSH(P->timed, ((Timed){p, 1, until, 0, sure}));
+    else if (t->msg) { t->until = until; t->sure = sure; }
+}
+static void detect_timed(Tracker *tr, int64_t lo, int64_t hi) { timed_add(tr, sc("detect_monsters"), lo, hi, DETECT_MAX); }
+
+/* the first message after a drink is answered: a potion of monster detection named so is blessed when shown so, or when
+ * neither of monster_detect's texts (detect.c: an uncursed or cursed one) follows in the command */
+static void detect_drink(Tracker *tr, S text) {
+    Sel *s = tr->sel;
+    Cap c;
+    if (!s || s->answered >= 0 || s->n_after || !seqc(s->verb, "drink") || rx_match(&RX_state_CANCEL, text, 0, &c)) return;
+    TItem *it = s->has_removed && s->removed ? s->removed : s->letter ? inv_get(tr, s->letter) : NULL;
+    if (!it || !it->d || !seqc(dn_singular(&tr->T, it->d->base), "potion of monster detection")) return;
+    if (!seqc(it->d->buc, "blessed")) {
+        if (it->d->buc.n) return;
+        for (int i = tr->cur_i; i >= 0 && i < tr->nmsgs && i < tr->cur_i + 12 && tr->msgs[i]->turn <= tr->turn + 1; i++) {
+            S t = tr->msgs[i]->text;
+            if (i > tr->cur_i && (tr->msgs[i]->prompt || endsc(t, "]"))) break;
+            if (seqc(t, "You sense the presence of monsters.") || seqc(t, "You feel threatened.")) return;
+        }
+    }
+    detect_timed(tr, 21, 60);
+}
+
+/* pager.c look_at_monster, lookat: a farlook's "[seen: ...]" lists the senses that show the monster (vision.c howmonseen),
+ * each held then: see invisible, infravision, telepathy (tp_sensemon; for the hero's own glyph, Unblind_telepat) and
+ * monster detection (only ever timed: browse_map's one-shot kind never reaches a farlook) */
+static void seen_by(Tracker *tr, S list) {
+    static const char *const W[][2] = {{"see invisible", "see_invis"}, {"infravision", "infravision"}, {"telepathy", "telepat"},
+                                       {"monster detection", "detect_monsters"}};
+    for (int a = 0, b; a < list.n; a = b + 2) {
+        for (b = a; b < list.n && list.p[b] != ','; b++) ;
+        S w = sub(list, a, b);
+        for (int k = 0; k < LEN(W); k++) {
+            if (!seqc(w, W[k][0]) || held(tr, sc(W[k][1]))) continue;
+            if (k == 3) detect_timed(tr, 0, DETECT_MAX); else proof(tr, sc(W[k][1]), SRC_PROOF);
+        }
+    }
+}
+
+/* the monster a text names after "invisible " (monst.c, as PFORMS; a temple's priest by priest.c priestname): 1 if one */
+static int names_monster(S rest) {
+    if (startsc(rest, "renegade ")) rest = sub(rest, 9, rest.n);
+    if (startsc(rest, "priest") || startsc(rest, "high priest")) return 1;
+    for (int i = 0; i < LEN(PFORMS); i++) {
+        S n = sc(PFORMS[i].name);
+        if (rest.n >= n.n && !memcmp(rest.p, n.p, n.n) && (rest.n == n.n || !((rest.p[n.n] | 32) >= 'a' && (rest.p[n.n] | 32) <= 'z'))) return 1;
+    }
+    return 0;
+}
+
+/* blind about now: a status line within a turn of it shows Blind, or a text that blinds came just before or one that ends
+ * blindness just after (the status line lags the messages); a telepath sees invisible monsters then (display.h tp_sensemon) */
+static int blind_near(Tracker *tr) {
+    if (tr->props->blind_t >= tr->turn - 1) return 1;
+    for (int i = tr->st_i - 2 < 0 ? 0 : tr->st_i - 2; tr->status && i < tr->nstatus; i++) {
+        const Status *s = tr->status[i].st;
+        if (!HAS(s, K_TURN) || s->v[K_TURN] < tr->turn - 1) continue;
+        if (s->v[K_TURN] > tr->turn + 1) break;
+        for (int k = 0; k < s->nconds; k++) if (s->conds[k] == COND_BLIND) return 1;
+    }
+    for (int i = tr->cur_i + 1; tr->cur_i >= 0 && i < tr->nmsgs && i <= tr->cur_i + 8 && tr->msgs[i]->turn <= tr->turn + 1; i++)
+        if (seqc(tr->msgs[i]->text, "You can see again.")) return 1;
+    return 0;
+}
+
+/* do_name.c x_monnam: a monster the hero cannot spot (display.h canspotmon) is "it", so one named "invisible" is spotted:
+ * not blind, with no telepathy that shows it (no extrinsic kind, no unidentified amulet or helmet that may be one), no
+ * monster detection and no warning of its kind (Sting, Orcrist, Grimtooth; a form's), it is seen (mondata.h mon_visible:
+ * See_invisible). Texts that name it whether spotted or not (noit_Monnam: a pet's, a seducer's, the engulfer's, probing,
+ * a saddle, a vampire rising) and a saddled one (the steed's) are left out; mcastu.c MGC_DISAPPEAR's "becomes transparent" is See_invisible's own */
+static void invisible_seen(Tracker *tr, S text) {
+    Cap c;
+    struct Props *P = tr->props;
+    if (rx_search(&RX_props_BLINDED, text, 0, &c)) P->blind_t = tr->turn;  /* the status line shows Blind a step later */
+    if (!rx_search(&RX_props_INVIS_MON, text, 0, &c) || rx_search(&RX_props_NOIT, text, 0, &c)) return;
+    int i = sfind(text, sc("invisible "), 0);
+    if ((i < 0 ? !endsc(text, " suddenly becomes transparent!") : !names_monster(sub(text, i + 10, text.n))) || held(tr, sc("see_invis"))) return;
+    if (held(tr, sc("blinded")) || blind_near(tr) || held(tr, sc("detect_monsters")) || P->form.n) return;
+    extrinsics(tr);
+    for (int k = 0; k < P->next; k++) if (!strcmp(P->ext[k].p, "telepat")) return;
+    EACH(tr, it) {
+        if ((has_slot(it, S_AMULET) || has_slot(it, S_HELMET)) && unid_src(tr, it)) return;
+        const Art *a = has_slot(it, W_WEAPON) && it->d ? dn_artifact(it->d->named.n ? it->d->named : it->d->base) : NULL;
+        if (a && (!strcmp(a->name, "Sting") || !strcmp(a->name, "Orcrist") || !strcmp(a->name, "Grimtooth"))) return;
+    }
+    proof(tr, sc("see_invis"), SRC_PROOF);
 }
 
 static int eyes_worn(Tracker *tr) {
@@ -539,6 +651,13 @@ void props_watch(Tracker *tr, S text) {
     Cap c;
     struct Props *P = tr->props;
     see_invis_potion(tr, text);
+    detect_drink(tr, text);
+    invisible_seen(tr, text);
+    if (seqc(text, "You feel lonely.")) detect_timed(tr, 21, 60);  /* potion.c peffects: a blessed detection that found no monster */
+    if (rx_match(&RX_props_SEEN, text, 0, &c)) seen_by(tr, rx_group(text, &c, 1));
+    /* monmove.c dochug: a psychic blast locks on to telepathy when the flayer is sensed (sensemon: telepathy, or monster
+     * detection) */
+    if (seqc(text, "It locks on to your telepathy!") && !held(tr, sc("telepat")) && !held(tr, sc("detect_monsters"))) proof(tr, sc("telepat"), SRC_PROOF);
     if (startsc(text, "You finish eating ") && has(text, "stalker corpse")) stalker_eaten(tr);
     /* no speed left: mhitu.c u_slow_down and timeout.c stoned_dialogue zero HFast, do_wear.c Boots_off says so */
     if (seqc(text, "You slow down.") || seqc(text, "Your quickness feels less natural.") || seqc(text, "You are slowing down.") ||
@@ -548,11 +667,7 @@ void props_watch(Tracker *tr, S text) {
         if (i >= 0) DEL(P->timed, i);
     }
     /* priest.c priest_talk: each blessing adds rn1(500, 500) turns of clairvoyance */
-    if (seqc(text, "\"I bestow upon thee a blessing.\"")) {
-        int i = timed_at(P, sc("clairvoyant"));
-        int64_t until = (i >= 0 && P->timed.v[i].until > tr->turn ? P->timed.v[i].until : tr->turn + TIMED_SLACK) + 999;
-        if (i < 0) PUSH(P->timed, ((Timed){sc("clairvoyant"), 1, until})); else { P->timed.v[i].msg = 1; P->timed.v[i].until = until; }
-    }
+    if (seqc(text, "\"I bestow upon thee a blessing.\"")) timed_add(tr, sc("clairvoyant"), 500, 999, 0);
     /* eat.c cpostfx: telepathy is all a floating eye conveys, and givit always gives it (chance 1) */
     if (startsc(text, "You finish eating ") && has(text, "floating eye corpse")) intr(tr, sc("telepat"), SRC_OUTSIDE, 1);
     /* monmove.c dochug: a mind flayer's psychic blast names latent telepathy only when the hero has it (Blind_telepat) */
@@ -692,7 +807,8 @@ void props_enlightenment(Tracker *tr, Win *w) {
         if (STATUS_PROPS[k] || held(tr, found[i])) continue;
         for (k = 0; k < LEN(ENL_TIMED); k++) if (seqc(found[i], ENL_TIMED[k].p)) break;
         if (k < LEN(ENL_TIMED)) {
-            PUSH(tr->props->timed, ((Timed){sc(ENL_TIMED[k].p), 1, ENL_TIMED[k].max ? tr->turn + ENL_TIMED[k].max + TIMED_SLACK : 0}));
+            if (ENL_TIMED[k].max) timed_add(tr, sc(ENL_TIMED[k].p), 0, ENL_TIMED[k].max, ENL_TIMED[k].max);
+            else PUSH(tr->props->timed, ((Timed){sc(ENL_TIMED[k].p), 1, 0}));
             continue;
         }
         if (unid) proof(tr, found[i], SRC_ENLIGHT);
@@ -706,6 +822,32 @@ static Spell *spell(Tracker *tr, S name) {
     Spell s = {.name = sdup(&tr->A, name), .t = NONE, .wt = NONE, .well = NONE, .learned_f = NONE, .level = NONE, .fail = NONE, .f = NONE};
     PUSH(P->spells, s);
     return &P->spells.v[P->spells.n - 1];
+}
+
+/* spell.c spelleffects: the menu's choice is not echoed, so a cast that may be detect monsters at Skilled or better (a blessed
+ * potion's effect, potion.c peffects: rn1(40, 21) turns, no text while monsters show) leaves monster detection unsure for 60
+ * turns, unless what follows tells it apart: a direction or position prompt, a failure, monster_detect's own texts (detect.c:
+ * below Skilled), "You feel lonely." (its own rule), or a text of the hero's that another spell gives */
+static void cast_maybe(Tracker *tr, Win *w) {
+    struct Props *P = tr->props;
+    int k = kv_at(&P->skills, sc("divination spells"));
+    if (k >= 0 && (seqc(P->skills.v[k].s, "Restricted") || seqc(P->skills.v[k].s, "Unskilled") || seqc(P->skills.v[k].s, "Basic"))) return;
+    int lo = 0, hi = tr->nmsgs;
+    while (lo < hi) { int mid = (lo + hi) / 2; if (tr->msgs[mid]->f <= w->f_last) lo = mid + 1; else hi = mid; }
+    if (P->msgs_cast == tr->msgs && P->cast_lo == lo) return;  /* another page of the same menu */
+    P->msgs_cast = tr->msgs; P->cast_lo = lo;
+    for (int i = lo; i < tr->nmsgs && i < lo + 16 && tr->msgs[i]->turn <= tr->turn + 1; i++) {
+        S t = tr->msgs[i]->text;
+        if (seqc(t, "You feel the amulet draining your energy away.") || startsc(t, "You hear ")) continue;
+        if (startsc(t, "You ") || startsc(t, "Your ") || seqc(t, "In what direction?") || startsc(t, "Where do you want") ||
+            startsc(t, "To what position") || seqc(t, "Never mind.") || startsc(t, "This spell")) return;
+        if (tr->msgs[i]->prompt || endsc(t, "]") || startsc(t, "# ")) break;
+    }
+    int i;
+    for (i = 0; i < P->maybe.n; i++) if (seqc(P->maybe.v[i].p, "detect_monsters")) break;
+    int64_t until = (i < P->maybe.n && P->maybe.v[i].until > tr->turn ? P->maybe.v[i].until : tr->turn + TIMED_SLACK) + 60;
+    if (until > tr->turn + DETECT_MAX + TIMED_SLACK) until = tr->turn + DETECT_MAX + TIMED_SLACK;
+    if (i < P->maybe.n) P->maybe.v[i].until = until; else PUSH(P->maybe, ((Maybe){sc("detect_monsters"), until}));
 }
 
 void props_spells_window(Tracker *tr, Win *w) {
@@ -733,6 +875,9 @@ void props_spells_window(Tracker *tr, Win *w) {
         }
         P->spells_doubt = NONE;
     }
+    int known = 0;
+    for (int i = 0; i < P->spells.n; i++) known |= seqc(P->spells.v[i].name, "detect monsters");
+    if (known && w->title.p && startsc(w->title, "Choose which spell to cast")) cast_maybe(tr, w);
 }
 
 /* spell.c study_book: a new spell or a refreshed one is known for KEEN turns from now; 'quite well already' leaves
@@ -863,7 +1008,7 @@ static void props_build(Tracker *tr) {
     PRow *rows = aalloc(&tr->T, 160 * sizeof *rows);
     int n = 0;
     for (int i = 0; i < P->intr.n; i++) {
-        if (!P->intr.v[i].src) continue;
+        if (!P->intr.v[i].src || race_form_gone(tr, &P->intr.v[i])) continue;
         PRow *r = prow(rows, &n, P->intr.v[i].p);
         for (int k = 0; k < 5; k++) if (P->intr.v[i].src & (1 << k)) prow_add(r, SRC_NAME[k]);
     }
@@ -921,6 +1066,20 @@ static void props_build(Tracker *tr) {
         bs(b, ne++ ? "," : ",\"ends\":{"); bstr(b, P->timed.v[i].p); bs(b, ":"); bi(b, P->timed.v[i].end);
     }
     if (ne) bs(b, "}");
+    /* unsure: held or not, the screen not telling, at most through the turn given */
+    for (int i = P->maybe.n - 1; i >= 0; i--) if (P->maybe.v[i].until < tr->turn) DEL(P->maybe, i);
+    int nu = 0;
+    for (int i = 0; i < P->timed.n; i++) {
+        Timed *t = &P->timed.v[i];
+        if (!t->msg || !t->sure || tr->turn <= t->sure) continue;
+        bs(b, nu++ ? "," : ",\"unsure\":{"); bstr(b, t->p); bs(b, ":"); bi(b, t->until);
+    }
+    for (int i = 0; i < P->maybe.n; i++) {
+        int k = timed_at(P, P->maybe.v[i].p);
+        if (k >= 0 && P->timed.v[k].msg && P->timed.v[k].sure) continue;  /* held for certain, or unsure by its own bound */
+        bs(b, nu++ ? "," : ",\"unsure\":{"); bstr(b, P->maybe.v[i].p); bs(b, ":"); bi(b, P->maybe.v[i].until);
+    }
+    if (nu) bs(b, "}");
     fumble_worn(tr);
     for (int i = 0, nf = 0; i < 2; i++) {
         if (!P->fum[i].l) continue;

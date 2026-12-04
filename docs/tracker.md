@@ -293,7 +293,10 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   extrinsic or possible telepathy (an unidentified amulet or helmet), no monster detection, no warning of its kind and no
   form, that is see invisible (mondata.h mon_visible); texts that name it unseen (noit_Monnam) are left out, and a spell's
   "suddenly becomes transparent!" says the same (mcastu.c). "It locks on to your telepathy!" proves telepathy unless monster
-  detection explains it (monmove.c dochug: sensemon).
+  detection explains it (monmove.c dochug: sensemon). A resistance's own text proves it: a passive's mild chill, warmth or
+  tingle (uhitm.c passive), "For some reason you are not affected." (reflection while blind, zap.c buzz), "You aren't
+  affected." after a lightning ray (a death ray's: magic resistance; zap.c zhitu) and "You seem unaffected by it." after a
+  freezing, flaming or shocking sphere explodes (mhitu.c explmu).
 - Invisibility and see invisible: a stalker eaten while invisible gives both as intrinsics (eat.c cpostfx, whose "You
   feel hidden!" shows only when the invisibility was not intrinsic; the stalker's own "Gee! ..." undoes it); a ring's
   "Gee! ..." on putting it on is the ring's (do_wear.c Ring_on). Texts shown only with no invisibility left end every
@@ -319,7 +322,10 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   from its potion 750 to 849, clairvoyance 500 to 999 a blessing; past the least it is unsure. A cast is not echoed (the
   spell menu's choice), so one that may be detect monsters (the hero knows it, the divination skill is not known below
   Skilled) leaves monster detection unsure for 60 turns, unless what follows tells it apart: a direction or position
-  prompt, a failure, monster_detect's texts, or a text of the hero's that another spell gives.
+  prompt, a failure, monster_detect's texts, or a text of the hero's that another spell gives. Play no recording holds (a
+  recording that starts late, or more than 20 turns between sessions, as the ledger's) leaves every property not held
+  unsure (`"*"`: it may have come), and every intrinsic held that something takes away (sit.c attrcurse, mon.c xkilled's
+  murder, eat.c) may be gone, until a text, a proof (`props.since`) or a whole enlightenment shows it again.
 - A whole floating eye corpse always gives telepathy (eat.c cpostfx, givit); a mind flayer's blast that locks on to
   latent telepathy proves it (monmove.c dochug); "You slow down.", its boots' and stoning's wordings leave no speed.
 - Divine protection (a priest's or a prayer's, intrinsic `protection`) ends where u.ublessed is zeroed: an angry god

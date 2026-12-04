@@ -341,7 +341,10 @@ def _score_game(d, out):
     # apart: what a worn item of a type the hero did not know gives (the dump's identities give it, reconcile.c with_identities)
     drawn = set(pr.get('missed') or ()) - set((pr.get('with_identities') or {}).get('missed') or ())
     # and what the tracker leaves unsure (props.unsure: held or not, the screen not telling)
-    maybe = set((st.get('props') or {}).get('unsure') or ())
+    sp = st.get('props') or {}
+    maybe, since, held = set(sp.get('unsure') or ()), set(sp.get('since') or ()), set(sp.get('p') or ())
+    if '*' in maybe:  # after play no recording holds, a property not held and not shown since may have come
+        maybe |= {p for p in set(pr.get('missed') or ()) | set(pr.get('extra') or ()) | set(pr.get('both') or ()) if p not in held and p not in since}
     part = lambda p: 'properties: drawn' if p in drawn else 'properties: unsure' if p in maybe else 'properties: settled'
     for p in pr.get('both') or ():
         sc.add('properties', True, True, gid, p)
@@ -352,8 +355,6 @@ def _score_game(d, out):
     for p in pr.get('extra') or ():
         sc.add('properties', False, True, gid, f'extra {p}')
         sc.add(part(p), False, True, gid, f'extra {p}')
-    for p in sorted(maybe - set(pr.get('both') or ()) - set(pr.get('missed') or ()) - set(pr.get('extra') or ())):
-        sc.add('properties: unsure', False, False, gid, p)
     gen = [x for k, v in sec.items() if k in ('Genocided or extinct species', 'Genocided species') for x in v]
     truth = {SINGULAR.get(x, x) for x in gen if '(extinct)' not in x and not re.match(r'^\d+ species', x)}
     mine = set(st.get('genocided') or ())
@@ -501,6 +502,8 @@ def hero_diff(sc, gid, t, b, unsure=(), unsure_chg=(), props=None):
     (unsure: their letters; unsure_chg: only their charge count) are counted apart, as the record's unsettled steps are;
     props: the tracker's (its claims, p, and the properties it leaves unsure)"""
     claims, maybe = (props or {}).get('p') or {}, (props or {}).get('unsure') or {}
+    if '*' in maybe:  # after play no recording holds, a property not held and not shown since may have come
+        maybe = {**maybe, **{n: None for n in set(t['prop']) | set(b['prop']) if n not in claims and n not in ((props or {}).get('since') or ())}}
     for l, x in t['items'].items():
         if l != '$':
             item_diff(sc, gid, x, b['items'].get(l), t['disco'], 'item (unsure)' if l in unsure else 'item',

@@ -12,7 +12,8 @@ typedef struct { const char *name; const char *const *props; } PForm;
 
 #define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
 #define WERE_WINDOW 200  /* turns a named were stays the candidate biter */
-#define TIMED_SLACK 3  /* a message's turn can lag the game's by a few (the status line redraws after the hero acts) */
+#define TIMED_SLACK 3
+#define UNREC_TURNS 20  /* a gap between sessions longer than a cut recording loses is play not recorded */  /* a message's turn can lag the game's by a few (the status line redraws after the hero acts) */
 /* vomiting_dialogue (timeout.c): the turns left when each text shows; the end ("You vomit!") is often behind an ESC */
 static const struct { const char *text; int left; } VOMIT_LEFT[] = {
     {"mildly nauseated", 14}, {"slightly confused", 11}, {"think straight", 8}, {"incredibly sick", 5}, {"about to vomit", 2},
@@ -58,7 +59,9 @@ struct Props {
     int lev;  /* the status line shows Lev */
     int64_t ouch_t, dx, dx_drop_t, blind_t;
     Msg **msgs_cast;  /* the session and the first message after the last cast menu read */
-    int cast_lo;
+    int cast_lo, new_sess;
+    int64_t turn_last, unrec_t;  /* the last turn a status line showed; the turn the latest play no recording holds ended (0: none) */
+    VEC(S) since;  /* the properties a text or a proof has shown held or not since unrec_t */
     const StEnt *st_sess;  /* the session the timed conditions' ends (-1: none in it) were looked for in */  /* the turn of the last kick that hurt, of the last drop of the status line's Dx by one */
     Buf last, cur;
     int has_last;
@@ -70,13 +73,14 @@ void props_new(Tracker *tr) {
     P->spells_doubt = P->xl = P->xl_max = P->stalker_t = P->ouch_t = P->dx = P->dx_drop_t = P->blind_t = NONE;
     P->ext_ver = -1;
     P->last_s.hy = -1;
+    P->turn_last = 1;
     tr->props = P;
 }
 
 void props_free(Tracker *tr) {
     struct Props *P = tr->props;
     free(P->intr.v); free(P->timed.v); free(P->status.v); free(P->skills.v); free(P->skill_adv.v); free(P->spells.v);
-    free(P->proof_worn.v); free(P->maybe.v); free(P->last.p); free(P->cur.p);
+    free(P->proof_worn.v); free(P->maybe.v); free(P->since.v); free(P->last.p); free(P->cur.p);
 }
 
 #define DEL(vec, i) do { memmove(&(vec).v[i], &(vec).v[(i) + 1], ((vec).n - (i) - 1) * sizeof *(vec).v); (vec).n--; } while (0)
@@ -95,8 +99,17 @@ static int kv_at(void *vec, S k) {
     return -1;
 }
 
+/* a property shown held or not since the latest unrecorded play */
+static void shown(Tracker *tr, S p) {
+    struct Props *P = tr->props;
+    if (!P->unrec_t) return;
+    for (int i = 0; i < P->since.n; i++) if (seq(P->since.v[i], p)) return;
+    PUSH(P->since, sdup(&tr->A, p));
+}
+
 static void intr(Tracker *tr, S p, int src, int value) {
     struct Props *P = tr->props;
+    shown(tr, p);
     int i = intr_at(P, p);
     if (value) {
         if (i < 0) PUSH(P->intr, ((Intr){sdup(&tr->A, p), src}));
@@ -278,7 +291,14 @@ void props_conditions(Tracker *tr, const Status *st) {
     for (int k = 0; k < st->nconds; k++) lev |= st->conds[k] == COND_LEV;
     if (P->st_sess != tr->status) {  /* a new session: the ends its status lines may show are looked for again */
         P->st_sess = tr->status;
+        P->new_sess = 1;
         for (int i = 0; i < P->timed.n; i++) if (P->timed.v[i].end < 0) P->timed.v[i].end = 0;
+    }
+    /* turns no recording holds (more than a cut session loses, as ledger.c UNREC): any intrinsic may have come or gone */
+    if (HAS(st, K_TURN)) {
+        if (P->new_sess && st->v[K_TURN] - P->turn_last > UNREC_TURNS) { P->unrec_t = st->v[K_TURN]; P->since.n = 0; }
+        P->new_sess = 0;
+        if (st->v[K_TURN] > P->turn_last) P->turn_last = st->v[K_TURN];
     }
     if (HAS(st, K_DX)) {
         if (P->dx != NONE && st->v[K_DX] == P->dx - 1) { P->dx_drop_t = tr->turn; ouch_legs(tr); }
@@ -413,7 +433,7 @@ static int sig_holds(Tracker *tr, S sig) {
 
 static void proof(Tracker *tr, S p, int src) {
     struct Props *P = tr->props;
-    intr(tr, p, src, 1);
+    intr(tr, p, src, 1);  /* shown since any unrecorded play */
     if (!unid_worn(tr) && !P->form.n) return;
     /* an unidentified worn item or the polymorph form may be the source: holds while they stay */
     S sig = worn_sig(tr, &tr->A), form = P->form.n ? sdup(&tr->A, P->form) : (S){0};
@@ -631,6 +651,25 @@ static void invisible_seen(Tracker *tr, S text) {
     proof(tr, sc("see_invis"), SRC_PROOF);
 }
 
+/* a resistance shown by its own text: uhitm.c passive (a mild chill, mildly warm, a mild tingle), zap.c buzz (Reflecting
+ * while blind); zhitu's "aren't affected" after a lightning ray (a death ray's is magic resistance), mhitu.c explmu's
+ * "unaffected by it" after the sphere named exploding just before */
+static void resisted(Tracker *tr, S text) {
+    static const char *const OWN[][2] = {{"You feel a mild chill.", "cold_res"}, {"You feel mildly warm.", "fire_res"},
+                                         {"You feel a mild tingle.", "shock_res"}, {"For some reason you are not affected.", "reflecting"}};
+    static const char *const AFTER[][3] = {{"You aren't affected.", "The bolt of lightning hits you!", "shock_res"},
+                                           {"You aren't affected.", "The blast of lightning hits you!", "shock_res"},
+                                           {"You aren't affected.", "The death ray hits you!", "antimagic"},
+                                           {"You seem unaffected by it.", "The freezing sphere explodes!", "cold_res"},
+                                           {"You seem unaffected by it.", "The flaming sphere explodes!", "fire_res"},
+                                           {"You seem unaffected by it.", "The shocking sphere explodes!", "shock_res"}};
+    const char *p = NULL;
+    for (int k = 0; k < LEN(OWN); k++) if (seqc(text, OWN[k][0])) p = OWN[k][1];
+    S prev = tr->cur_i > 0 ? tr->msgs[tr->cur_i - 1]->text : S0;
+    for (int k = 0; !p && prev.p && k < LEN(AFTER); k++) if (seqc(text, AFTER[k][0]) && seqc(prev, AFTER[k][1])) p = AFTER[k][2];
+    if (p && !held(tr, sc(p))) proof(tr, sc(p), SRC_PROOF);
+}
+
 static int eyes_worn(Tracker *tr) {
     EACH(tr, it) if (it->nw && it->d && (has(it->d->base, "Eyes of the Overworld") || has(it->d->named, "Eyes of the Overworld"))) return 1;
     return 0;
@@ -653,6 +692,7 @@ void props_watch(Tracker *tr, S text) {
     see_invis_potion(tr, text);
     detect_drink(tr, text);
     invisible_seen(tr, text);
+    resisted(tr, text);
     if (seqc(text, "You feel lonely.")) detect_timed(tr, 21, 60);  /* potion.c peffects: a blessed detection that found no monster */
     if (rx_match(&RX_props_SEEN, text, 0, &c)) seen_by(tr, rx_group(text, &c, 1));
     /* monmove.c dochug: a psychic blast locks on to telepathy when the flayer is sensed (sensemon: telepathy, or monster
@@ -801,6 +841,7 @@ void props_enlightenment(Tracker *tr, Win *w) {
         if (p.p && p.n && n < 128) found[n++] = p;
     }
     int unid = unid_worn(tr);
+    if (w->npages == NONE || w->npages <= 1 || w->page == w->npages) { tr->props->unrec_t = 0; tr->props->since.n = 0; }  /* the whole list: every property shown */
     for (int i = 0; i < n; i++) {
         int k;
         for (k = 0; STATUS_PROPS[k]; k++) if (seqc(found[i], STATUS_PROPS[k])) break;
@@ -1074,12 +1115,36 @@ static void props_build(Tracker *tr) {
         if (!t->msg || !t->sure || tr->turn <= t->sure) continue;
         bs(b, nu++ ? "," : ",\"unsure\":{"); bstr(b, t->p); bs(b, ":"); bi(b, t->until);
     }
+    /* after unrecorded play: an intrinsic held from before it that something takes away (sit.c attrcurse, mon.c xkilled's
+     * murder, eat.c's quantum mechanic) and not shown since may be gone; "*": any not held may have come */
+    static const char *const LOSABLE[] = {"fire_res", "teleport", "poison_res", "telepat", "cold_res", "invis", "see_invis", "fast",
+                                          "stealth", "protection", "aggravate_monster"};
+    for (int i = 0; P->unrec_t && i < P->intr.n; i++) {
+        S p = P->intr.v[i].p;
+        int k;
+        for (k = 0; k < LEN(LOSABLE); k++) if (seqc(p, LOSABLE[k])) break;
+        if (k == LEN(LOSABLE)) continue;
+        for (k = 0; k < P->since.n; k++) if (seq(P->since.v[k], p)) break;
+        if (k < P->since.n || timed_at(P, p) >= 0 || !P->intr.v[i].src || race_form_gone(tr, &P->intr.v[i])) continue;
+        const PForm *fm = P->form.n ? form_of(P->form) : NULL;
+        for (k = 0; fm && fm->props && fm->props[k]; k++) if (seqc(p, fm->props[k])) break;
+        if (fm && fm->props && fm->props[k]) continue;
+        for (k = 0; k < P->next; k++) if (seqc(p, P->ext[k].p)) break;
+        if (k < P->next) continue;
+        bs(b, nu++ ? "," : ",\"unsure\":{"); bstr(b, p); bs(b, ":null");
+    }
+    if (P->unrec_t) { bs(b, nu++ ? "," : ",\"unsure\":{"); bs(b, "\"*\":"); bi(b, P->unrec_t); }
     for (int i = 0; i < P->maybe.n; i++) {
         int k = timed_at(P, P->maybe.v[i].p);
         if (k >= 0 && P->timed.v[k].msg && P->timed.v[k].sure) continue;  /* held for certain, or unsure by its own bound */
         bs(b, nu++ ? "," : ",\"unsure\":{"); bstr(b, P->maybe.v[i].p); bs(b, ":"); bi(b, P->maybe.v[i].until);
     }
     if (nu) bs(b, "}");
+    if (P->unrec_t) {
+        bs(b, ",\"since\":[");
+        for (int i = 0; i < P->since.n; i++) { if (i) bs(b, ","); bstr(b, P->since.v[i]); }
+        bs(b, "]");
+    }
     fumble_worn(tr);
     for (int i = 0, nf = 0; i < 2; i++) {
         if (!P->fum[i].l) continue;

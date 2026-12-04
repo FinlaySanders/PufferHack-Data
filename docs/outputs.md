@@ -128,7 +128,8 @@ worn gloves or boots that may be a fumbling kind to -1 when a fumble since they 
 turns ended on a step in them since then or the last fumble, in tens (`library.py draw_unknown` weighs their type by it).
 `props.unsure` maps a property the recording leaves undecided (held or not) to the last turn it may still be held: a
 timed one past the least its causes give, or monster detection after a cast that may have been detect monsters
-(`docs/tracker.md` 2.3). The scoreboard counts these apart (`property held: unsure`, `properties: unsure`), as it does what an
+(`docs/tracker.md` 2.3); after play no recording holds, `"*"` (the turn it ended) stands for every property not held, and
+`props.since` lists those a text or a proof has shown since. The scoreboard counts these apart (`property held: unsure`, `properties: unsure`), as it does what an
 item of a type the hero did not know gives or takes (`: drawn`, the start's draw); the rest is `: settled`.
 `props.ends` maps a timed condition to the turn the recording shows it ending: the first later status line of the
 session without it, the first later message that ends it, or vomiting's countdown texts (`library.py status_lines`

@@ -1,5 +1,5 @@
 # library.py: start states for PufferHack from tracked human games.
-#   library.py build OUT KIND VALUE [N [LEVEL ...]]: every ascension's state at a profile point (track.py's index: first
+#   library.py build OUT KIND VALUE [N [LEVEL ...]] [--draws K]: every ascension's state at a profile point (track.py's index: first
 #     arrival; versions VERSIONS; the pack listed in full in the last WINDOW turns; no health flag (the trajectory's health, tracker/src/snap.c)),
 #     written as a ph_build spec (PufferHack src/ph_build.c) and built there with the trainer's options ->
 #     OUT/manifest{,_train,_heldout}.tsv; one player in ten is held out. N: the first N only (0: all). LEVEL: spec level
@@ -27,7 +27,7 @@
 # lines), and an item whose own label names its type. Every other item the hero had not identified gets a type drawn by
 # NetHack's own odds among the types its appearance can hide and the hero has not identified (draw_unknown): one rule,
 # whatever the recording or the dump showed of it later (the tracker's `id`).
-import os, re, sys, json, random, hashlib, sqlite3, subprocess
+import os, re, sys, copy, json, random, hashlib, sqlite3, subprocess
 import paths
 from tracker import trajectory
 
@@ -128,11 +128,19 @@ def st_text(v):
 RING_ATTR = {'ring of gain strength': 'st', 'ring of gain constitution': 'co', 'ring of adornment': 'ch'}
 
 
+def _rng(rec, *parts):
+    """a draw's own random stream, seeded by the game, what is drawn and the start's draw (rec['draw'], when sample set it): a
+    start is the same state every time it is built"""
+    k = rec.get('draw')
+    key = '|'.join([str(rec.get('gameid')), *map(str, parts)] + ([f'draw{k}'] if k is not None else []))
+    return random.Random(hashlib.sha1(key.encode()).hexdigest())
+
+
 def draw(rec, what, lo, hi):
     """a value the screen left within lo..hi, the same for a start every time"""
     if lo >= hi:
         return lo
-    return random.Random(hashlib.sha1(f"{rec.get('gameid')}|{rec.get('turn')}|{what}".encode()).hexdigest()).randint(lo, hi)
+    return _rng(rec, rec.get('turn'), what).randint(lo, hi)
 
 
 def options(rec):
@@ -234,8 +242,7 @@ def draw_unknown(rec):
             # worn gloves or boots (tracker props `fumble`): a fumble only they explain, else turns ended on a step in them with
             # none, each meeting a lapse of the timeout one time in 10.5 (timeout.c nh_timeout rearms it with rnd(20))
             lik = [float(g) for g in fm] if min(ev) < 0 else [(19 / 21) ** max(ev) if g else 1.0 for g in fm]
-        seed = hashlib.sha1(f"{rec.get('gameid')}|{'|'.join(key)}".encode()).hexdigest()
-        rng = random.Random(seed)
+        rng = _rng(rec, *key)
         if max(lik) < 1:
             w, lik = [x * y for x, y in zip(w, lik)], [1.0] * len(cand)
         while True:  # by the odds, kept with the chance of the screen: a draw the screen does not bear on stays as it was
@@ -297,8 +304,7 @@ def status_lines(rec, props):
             out.append(f'status {name} {ends[p] - turn}')
             continue
         q = TIMEOUTS.get(p) or TIMEOUTS.get('blinded')
-        seed = hashlib.sha1(f"{rec.get('gameid')}|{rec.get('turn')}|{p}".encode()).hexdigest()
-        out.append(f'status {name} {max(1, q[random.Random(seed).randrange(len(q))])}')
+        out.append(f'status {name} {max(1, q[_rng(rec, rec.get("turn"), p).randrange(len(q))])}')
     return out
 
 
@@ -402,8 +408,7 @@ def eaten_left(rec):
     for it in items:
         full, req = meal_of(it, rec.get('race'))
         if 'left' not in it and full and req > 1:
-            seed = hashlib.sha1(f"{rec.get('gameid')}|{rec.get('turn')}|eaten|{it.get('l')}".encode()).hexdigest()
-            bites = random.Random(seed).choices(range(1, req), weights=BITES_ODDS.get(req) or (1,) * (req - 1))[0]
+            bites = _rng(rec, rec.get('turn'), 'eaten', it.get('l')).choices(range(1, req), weights=BITES_ODDS.get(req) or (1,) * (req - 1))[0]
             it['left'] = max(1, full - bites * (full // req))
 
 
@@ -418,7 +423,7 @@ def pet_lines(rec):
     for p in rec.get('pet') or ():
         if not p.get('sure') and turn - (p.get('seen') or 1) > PET_WINDOW:
             continue
-        sp = p.get('species') or ('kitten', 'little dog')[random.Random(hashlib.sha1(f"{rec.get('gameid')}|pet".encode()).hexdigest()).randrange(2)]
+        sp = p.get('species') or ('kitten', 'little dog')[_rng(rec, 'pet').randrange(2)]
         if sp in MON:
             out.append(f'pet {sp}' + (f" name={p['name']}" if p.get('name') else ''))
     return out
@@ -434,7 +439,7 @@ def lycn_lines(rec):
     if not v:
         return []
     if not isinstance(v, str):
-        v = random.Random(hashlib.sha1(f"{rec.get('gameid')}|lycn".encode()).hexdigest()).choices(*zip(*LYCN_ODDS.items()))[0]
+        v = _rng(rec, 'lycn').choices(*zip(*LYCN_ODDS.items()))[0]
     return [f'lycanthropy {v}']
 
 
@@ -519,6 +524,159 @@ def _finish(out, rec, level_line):
 
 
 RACE_MON = {'hum': 'human', 'elf': 'elf', 'dwa': 'dwarf', 'gno': 'gnome', 'orc': 'orc'}
+
+
+# the artifacts that resist a curse 8 times in 10 (artilist.h SPFX_INTEL; sit.c rndcurse)
+INTEL = {'excalibur', 'stormbringer', 'the eye of the aethiopica', 'the eyes of the overworld', 'the heart of ahriman',
+         'the longbow of diana', 'the magic mirror of merlin', 'the master key of thievery', 'the mitre of holiness',
+         'the orb of detection', 'the orb of fate', 'the palantir of westernesse', 'the platinum yendorian express card',
+         'the sceptre of might', 'the staff of aesculapius', 'the tsurugi of muramasa'}
+
+
+# where no rule of the game draws a value the tracker held open (what an unseen action did), the odds the 400 rule games
+# give (scoreboard.py calibrate fit): how far the truth fell from the tracker's own value, and how often an unseen use or
+# charge left the items as the tracker holds them
+ODDS = json.load(open(f'{paths.REPO}/nethack/draw_odds.json')) if os.path.exists(f'{paths.REPO}/nethack/draw_odds.json') else {}
+
+
+def width_band(lo, hi):
+    """how wide bounds are, in four bands (1-2, 3-9, 10-29, 30 or more): the odds are kept by band"""
+    return sum(hi - lo >= w for w in (3, 10, 30))
+
+
+def edge(v, lo, hi):
+    """where the tracker's own value sits in its bounds: 0 at the least, 2 at the most, 1 between"""
+    return 0 if v <= lo else 2 if v >= hi else 1
+
+
+def _near(rng, est, lo, hi, key):
+    """a value within lo..hi, as far from the tracker's own one as the truth fell in the rule games, with bounds as wide and
+    the tracker's value at the same edge of them"""
+    off, band = ODDS.get('offset') or {}, width_band(lo, hi)
+    pick = off.get(f'{key}|{band}|{edge(est, lo, hi)}') if isinstance(est, int) else None
+    hist = {int(o): n for o, n in (pick or off.get(f'{key}|{band}') or off.get(key) or {}).items() if lo <= est + int(o) <= hi}
+    if not isinstance(est, int) or not hist:
+        return rng.randint(lo, hi)
+    return est + rng.choices(list(hist), weights=list(hist.values()))[0]
+
+
+def _rnz(rng, i, cap):
+    """rnd.c rnz(i), its rne(4) capped at cap (5 below level 15, else level / 3)"""
+    tmp, r = 1000 + rng.randrange(1000), 1
+    while r < cap and not rng.randrange(4):
+        r += 1
+    tmp *= r
+    return i * tmp // 1000 if rng.randrange(2) else i * 1000 // tmp
+
+
+def _prayer(rec, rng):
+    """the prayer timeout drawn as the game drew it: the draws since it was last known exactly (ledger.c PrayOp), one off
+    each turn while above 0 (allmain.c)"""
+    ops, now, v, t0 = rec.get('prayer_draws'), rec.get('turn'), None, None
+    if not ops or not isinstance(now, int):
+        return rec.get('prayer')
+    for k, t, a, b in ops:
+        if v is not None:
+            v = max(0, v - (t - t0))
+        t0 = t
+        if k == 'set':
+            v = a
+        elif k == 'rnz' or (k == 'maybe_rnz' and rng.randrange(2)):  # a prayer whose end nothing showed: changed or not, even odds
+            v = _rnz(rng, a, b)
+        elif k == 'addrnz':
+            v = (v or 0) + _rnz(rng, a, b)
+        elif k == 'add':
+            v = (v or 0) + a
+        elif k == 'addrange':
+            v = (v or 0) + rng.randint(a, b)
+        elif k == 'sub':  # pray.c dosacrifice: "hopeful", so still above 0
+            v = max(1, (v or 0) - rng.randint(a, b))
+    return max(0, v - (now - t0)) if v is not None else rec.get('prayer')
+
+
+def _charges(it):
+    c = str(it.get('chg') if it.get('chg') is not None else '')
+    n = c.rpartition(':')[2]
+    return int(n) if n.lstrip('-').isdigit() else None
+
+
+def _set_charges(it, v):
+    r, sep, _ = str(it['chg']).rpartition(':')
+    it['chg'] = f'{r}{sep}{v}'
+
+
+def _events(rec, rng):
+    """the unseen events whose effect the screen never settled (the tracker's ug, track.h Doubt), oldest first, each drawn
+    by the game's own rule: a curse (sit.c rndcurse: rnd(6 / (1 + magic resistance + half spell damage)) picks among the
+    non-gold items, a cursed one left, an intelligent artifact resisting 8 in 10, blessed to uncursed, uncursed to cursed;
+    Magicbane wielded stops it 19 in 20), a charge spent by one of its candidates (none below 0), a use of n from one of its
+    candidates; those charged to a guess give it back when another was the one. Whether an unseen use or charge did what
+    the tracker took it to (ODDS kept), else one of the others was the one, each as likely"""
+    inv, ev = rec.get('inv') or [], {}
+    for it in inv:
+        for g in it.get('ug') or ():
+            ev.setdefault(g[0], (g[1], g[3], g[4], []))[3].append(it)
+    props = (rec.get('props') or {}).get('p') or {}
+    mr, hsd = 'antimagic' in props, 'half_spdam' in props
+    bane = any('weapon' in (it.get('worn') or ()) and 'magicbane' in f"{it.get('base') or ''} {it.get('named') or ''}".lower() for it in inv)
+    gone = set()
+    for eid in sorted(ev):
+        kind, a, b, its = ev[eid]
+        its = [it for it in its if id(it) not in gone]
+        if not its:
+            continue
+        if kind == 0:
+            if bane and rng.randrange(20):
+                continue
+            for _ in range(rng.randint(1, 6 // (1 + mr + hsd))):
+                j = rng.randrange(max(a, len(its)))
+                it = its[j] if j < len(its) else None
+                if not it or it.get('buc') not in ('blessed', 'uncursed'):
+                    continue
+                if (it.get('base') or '').lower() in INTEL and rng.randrange(10) < 8:
+                    continue
+                it['buc'] = 'uncursed' if it['buc'] == 'blessed' else 'cursed'
+        elif rng.random() < ((ODDS.get('kept') or {}).get('charge' if kind in (1, 2) else 'use') or 0):
+            continue
+        elif kind in (1, 2):
+            g = next((x for x in its if x.get('l') == chr(a)), None) if kind == 2 else None
+            it = rng.choice([x for x in its if x is not g] or its)
+            if kind == 2 and (g is it or g is None or _charges(g) is None):
+                continue
+            if g is not None:
+                _set_charges(g, _charges(g) + 1)
+            if _charges(it) is not None and _charges(it) > 0:
+                _set_charges(it, _charges(it) - 1)
+        else:
+            g = next((x for x in its if x.get('l') == chr(b)), None) if kind == 4 else None
+            it = rng.choice([x for x in its if x is not g] or its)
+            if kind == 4 and (g is it or g is None):
+                continue
+            if g is not None:
+                g['q'] = (g.get('q') or 1) + a
+            q = (it.get('q') or 1) - a
+            if q > 0:
+                it['q'] = q
+            else:
+                gone.add(id(it))
+    rec['inv'] = [it for it in inv if id(it) not in gone]
+
+
+def sample(rec, k):
+    """draw k of a start: what the screen left open drawn by the game's rules, so starts are spread as the games they may
+    have been: the prayer timeout from its draws, Luck, the alignment record, the god's anger and nutrition within their
+    bounds by the rule games' odds (_near), base strength uniformly, the unseen events on items, and every draw spec makes (an unidentified item's type, experience points, a timeout, a meal's remainder, a pet)
+    with this draw's own stream"""
+    r = copy.deepcopy(rec)
+    r['draw'] = k
+    rng = _rng(r, r.get('turn'), 'sample')
+    r['prayer'] = _prayer(r, rng)
+    for key, bk in (('luck', 'luck_bounds'), ('record', 'record_bounds'), ('anger', 'anger_bounds'), ('nutrition', 'nutrition_bounds'),
+                    ('st_base', 'st_base_bounds')):
+        if r.get(bk):
+            r[key] = _near(rng, r.get(key), r[bk][0], r[bk][1], key)
+    _events(r, rng)
+    return r
 
 
 def spec(rec, luck=None, align=None, prayer=None):
@@ -638,6 +796,10 @@ def select(pt, pv):
 
 
 def build(out, pt, pv, n=0, *levels):
+    draws = 0
+    if '--draws' in levels:  # K draws of each start (sample), named PV_KGAMEID: draw 0 keeps the start's own seed
+        i = levels.index('--draws')
+        draws, levels = int(levels[i + 1]), levels[:i] + levels[i + 2:]
     for d in ('specs', 'ckpt'):
         os.makedirs(f'{out}/{d}', exist_ok=True)
     q = select(pt, pv)
@@ -647,18 +809,20 @@ def build(out, pt, pv, n=0, *levels):
     meta, who = {}, {}
     with open(f'{out}/build_manifest.tsv', 'w') as man:
         for f, player, _ in recs:
-            r = at_known(f'{paths.OUT}/traj/{f}', pt, pv)
-            name = f"{pv}_{r['gameid']}"
-            who[name] = player
-            text = spec(r)
-            if levels:
-                text = re.sub(r'(?m)^level .*$', levels[int(hashlib.sha1(name.encode()).hexdigest(), 16) // 10 % len(levels)], text)
-            open(f'{out}/specs/{name}.spec', 'w').write(text)
-            man.write(f"{name}\t{options(r)}\t{out}/specs/{name}.spec\t{ac_column(r)}\n")
-            st = r['stats']
-            meta[name] = {'xl': st.get('xl'), 'hpmax': st.get('hpmax'), 'ac': st.get('ac'), 'depth': st.get('depth'), 'role': r['role'],
-                          'player': player, 'props': sorted(((r.get('props') or {}).get('p') or {}).keys()),
-                          'inv': [it.get('base') for it in r.get('inv') or [] if it.get('base')]}
+            r0 = at_known(f'{paths.OUT}/traj/{f}', pt, pv)
+            for k in range(draws) if draws else (None,):
+                r = r0 if k is None else sample(r0, k)
+                name = f"{pv}_{r['gameid']}" if k is None else f"{pv}_{k}{r['gameid']}"
+                who[name] = player
+                text = spec(r)
+                if levels:
+                    text = re.sub(r'(?m)^level .*$', levels[int(hashlib.sha1(name.encode()).hexdigest(), 16) // 10 % len(levels)], text)
+                open(f'{out}/specs/{name}.spec', 'w').write(text)
+                man.write(f"{name}\t{options(r)}\t{out}/specs/{name}.spec\t{ac_column(r)}\n")
+                st = r['stats']
+                meta[name] = {'xl': st.get('xl'), 'hpmax': st.get('hpmax'), 'ac': st.get('ac'), 'depth': st.get('depth'), 'role': r['role'],
+                              'player': player, 'props': sorted(((r.get('props') or {}).get('p') or {}).keys()),
+                              'inv': [it.get('base') for it in r.get('inv') or [] if it.get('base')]}
     json.dump(meta, open(f'{out}/meta.json', 'w'))
     res = _run(f'{out}/build_manifest.tsv', out)
     ok = {k: v for k, v in res.items() if v.get('rc') == '0'}
@@ -670,7 +834,7 @@ def build(out, pt, pv, n=0, *levels):
                 man.write(row)
                 (ho if held(who[name]) else tr).write(row)
     deps = sorted(int(v['depth']) for v in ok.values())
-    print(f"{pt}:{pv}: {flagged} states left out on a health flag; {len(ok)} of {len(recs)} built, "
+    print(f"{pt}:{pv}: {flagged} states left out on a health flag; {len(ok)} of {len(recs) * max(1, draws)} built ({len(recs)} starts), "
           f"{sum(held(who[k]) for k in ok)} held out ({len({who[k] for k in ok})} players); depth p10/p50/p90 "
           f"{deps[len(deps) // 10] if deps else '-'}/{deps[len(deps) // 2] if deps else '-'}/{deps[9 * len(deps) // 10] if deps else '-'}")
 

@@ -1099,10 +1099,11 @@ typedef struct { int i0, in, nd, tk, pk, id, cid, kk[NALT]; int64_t d[NALT], w[N
                                                                                                    from d; eo, ew: what it leaves when the meal ends; pk: the outcome its piece holds */
 typedef struct { int64_t slo, shi, dlo, dhi; int n; uint8_t c[NCH], weak; } Hyp;  /* weak: from an outcome kept for the bounds only */
 typedef struct { int on, ne, nh; UEv e[NCH]; Hyp h[NHYP]; Hyp *t; int64_t cl; } Unsure;
-typedef struct { Arena *a; const char *race; int64_t h, gw_t, now; uint64_t gw; int mv, mlo, mhi, npart, nid, held, lag, ngone, moved, kov, nkw; S kwb[8]; Piece part[NPART], gone[NPART]; Sitting sit; Jv *inv; Unsure un; S npb[52]; uint8_t npk[52]; uint64_t rw; int64_t rw_t; } Hunger;  /* mv: the hero's movement a turn on average, mlo..mhi its least and most; npb, npk: a partly eaten
+typedef struct { Arena *a; const char *race; int64_t h, gw_t, now; uint64_t gw; int mv, mlo, mhi, npart, nid, held, lag, ngone, moved, kov, nkw, frz; S kwb[8]; Piece part[NPART], gone[NPART]; Sitting sit; Jv *inv; Unsure un; S npb[52]; uint8_t npk[52]; uint64_t rw; int64_t rw_t; } Hunger;  /* mv: the hero's movement a turn on average, mlo..mhi its least and most; npb, npk: a partly eaten
    item no piece is known for, by letter: its name and the stacks it may have split from; rw: the single whole items the world may
    have spun on, until a listing (since RW_T) shows them; moved: the stop being counted found its floor item gone; kov: the meal
-   "You resume your meal." goes on with is an unnamed one a knock-out stopped, KWB the whole items it may have been */
+   "You resume your meal." goes on with is an unnamed one a knock-out stopped, KWB the whole items it may have been; frz: the
+   turns of the stop being counted the hero was helpless for (-1 none) */
 
 static int hyp_cmp(const void *x, const void *y) {
     const Hyp *a = x, *b = y;
@@ -1588,6 +1589,16 @@ static int64_t fit_miss(Hunger *H, Piece p, int shift, int64_t span, int done) {
 /* the bites a stopped sitting of SPAN turns had on M from the count BASE: the likeliest the status's range LO..HI allows
    (a move a turn; a Fast hero's turn one or two, allmain.c moveloop), -1 when none does */
 static void stop_range(Hunger *H, Meal m, int64_t span, int64_t *k, int64_t *k0, int64_t *k1) {
+    if (H->frz > 0 && H->frz < span) { /* FRZ turns helpless (allmain.c moveloop: no occupation while multi < 0), the move of the turn it
+                                          began in maybe had */
+        int f = H->frz;
+        int64_t a, a0, a1, b, b0, b1;
+        H->frz = -1;
+        stop_range(H, m, span - f, &a, &a0, &a1); stop_range(H, m, span - f + 1, &b, &b0, &b1);
+        H->frz = f;
+        *k = a; *k0 = a0 < b0 ? a0 : b0; *k1 = a1 > b1 ? a1 : b1;
+        return;
+    }
     int64_t mx = m.req - 1 - m.used;
     *k = H->mv == 12 && H->mhi == H->mlo ? span : (span * H->mv + 6) / 12;
     if (H->mhi > H->mlo) *k0 = span * H->mlo / 12 - 1, *k1 = (span * H->mhi + 11) / 12 + 1; /* a Fast hero's moves a turn, under a load too,
@@ -1931,7 +1942,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         S k = get_s(obs->v[i], "k");
         if (seqc(k, "meal") || seqc(k, "bite") || seqc(k, "stomach") || seqc(k, "attack") || seqc(k, "vomit") || seqc(k, "light")
             || seqc(k, "pray") || seqc(k, "castfail") || seqc(k, "endrain") || seqc(k, "hardtime") || seqc(k, "mealitem")
-            || seqc(k, "faint") || seqc(k, "wake") || seqc(k, "sleep") || seqc(k, "drinknut") || seqc(k, "late"))
+            || seqc(k, "faint") || seqc(k, "wake") || seqc(k, "sleep") || seqc(k, "drinknut") || seqc(k, "late") || seqc(k, "frozen"))
             ev[nm++] = obs->v[i];
     }
     Ev *evs = aalloc(a, (nm + 1) * sizeof *evs);  /* in (session, turn) order, as observed within a turn */
@@ -1941,7 +1952,8 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
     int64_t turn = 1, prayed = NONE, stomach = NONE, last_meal = NONE, pw_prev = NONE, int_prev = 10, pwmax_prev = NONE, light = NONE, una_t = NONE, una_n = 0, faint_t = NONE, faint_n = 0, faint_w = NONE, sleep_t = NONE;
     int e = 0, pre = 0;
     int64_t spent_t = 0, end_t = NONE;
-    Hunger H = {.a = a, .race = race, .h = 900, .mv = 12, .mlo = 12, .mhi = 12, .sit = {.pf = NONE}};
+    Hunger H = {.a = a, .race = race, .h = 900, .mv = 12, .mlo = 12, .mhi = 12, .frz = -1, .sit = {.pf = NONE}};
+    int64_t frz_t = NONE, frz_f = -1, frz_e = NONE; /* the last helplessness told: its turn, frame and end */
     H.un.t = aalloc(a, NHYP * NALT * sizeof *H.un.t);
     int64_t *up = aalloc(a, (n + 1) * sizeof *up), *rowT = aalloc(a, (n + 1) * sizeof *rowT); /* up: the status's raises at each row */
     int64_t *dlo = aalloc(a, (n + 1) * sizeof *dlo), *dhi = aalloc(a, (n + 1) * sizeof *dhi), bprev = H.h; /* what the count may have moved by into each row */
@@ -1959,7 +1971,8 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         if (!jv_isint(t)) continue;
         int64_t s = jv_i(jv_get(row, "s"), 0), T = t->i, F = ++i < n ? at[i].f : INT64_MAX;
         int reset = 0;
-        int64_t gap = T - turn, spent = 0;
+        int64_t gap = T - turn, spent = 0, pturn = turn; /* pturn, sp_at: the turn and spending of the screen the hero's command was given at */
+        Spend sp_at = sp;
         H.now = T;
         /* the turns since the last row: one or two are the hero's action at the last, spent and moved as this row shows (what
            changed was its doing); a longer gap is a count or an occupation, which a change interrupts at its end */
@@ -2017,7 +2030,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
         for (; e < nm && (ev_s(ev[e]) < s || (ev_s(ev[e]) == s && ev_turn(ev[e]) <= T && ev_f(ev[e]) <= F)); e++) {
             Jv *o = ev[e];
             S k = get_s(o, "k");
-            if (seqc(k, "attack")) { H.h = spend_turn(H.h, T, &sp); continue; } /* overexertion: a turn's worth again */
+            if (seqc(k, "attack")) { H.h = spend_turn(H.h, pturn, &sp_at); continue; } /* overexertion: a turn's worth again, at the command's move */
             if (seqc(k, "vomit")) { H.h -= 20; continue; }
             if (seqc(k, "drinknut")) { /* potion.c: what the drink gave, its other outcomes open */
                 Jv *nu = jv_get(o, "nut");
@@ -2030,6 +2043,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 continue;
             }
             if (seqc(k, "castfail") || seqc(k, "endrain") || seqc(k, "late")) continue;
+            if (seqc(k, "frozen")) { frz_t = ev_turn(o); frz_f = ev_f(o); frz_e = NONE; continue; }
             if (seqc(k, "hardtime")) { /* eat.c lesshungry: the bite that reached 1500 */
                 while (H.h < 1500 && sit_bite(&H)) ;
                 if (H.h < 1500) {
@@ -2058,6 +2072,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             }
             if (seqc(k, "sleep")) { sleep_t = jv_i(jv_get(o, "pt"), T); continue; } /* asleep from the screen before, at the latest */
             if (seqc(k, "wake")) {
+                if (frz_t != NONE && frz_e == NONE) frz_e = ev_turn(o);
                 int64_t d = 0;
                 if (faint_t != NONE) d = T - faint_t > faint_n ? T - faint_t : faint_n, una_n = 0; /* a faint shown at --More-- shows its end */
                 else if (una_t != NONE && T > una_t && T - una_t + una_n <= 10) d = T - una_t; /* the rest of a knock-out (eat.c rottenfood: at most 10 turns) */
@@ -2141,8 +2156,9 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             sit->guess |= jv_truth(jv_get(o, "guess"));
             H.held = jv_truth(jv_get(o, "held")); H.lag = sit->tb != NONE && T > sit->tb ? T - sit->tb : 1;
             H.moved = (int) jv_i(jv_get(o, "moved"), 0);
+            H.frz = frz_t != NONE && frz_f > sit->pf && frz_t < T ? (int) ((frz_e != NONE && frz_e < T ? frz_e : T + H.held) - frz_t) : -1;
             sit_end(&H, jv_truth(jv_get(o, "done")), ko, T + H.held - sit->t0, let, lo, INT64_MAX); /* the status shown may still be the meal's first */
-            H.held = H.moved = 0;
+            H.held = H.moved = 0; H.frz = -1;
             end_t = T;
             last_meal = T;
         }

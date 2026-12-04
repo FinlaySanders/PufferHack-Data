@@ -409,6 +409,8 @@ void lk_observe(Tracker *tr, S t) {
             || endsc(t, " is ticklish.") || endsc(t, " is full.")))
         lk_obs(tr, "light"), L->pray_lit = 1;
     if (startsc(t, "You faint from lack of food")) lk_obs(tr, "faint");
+    /* potion.c potionbreathe, uhitm.c passive, mhitu.c AD_PLYS: helpless (nomul), so a meal's occupation has no move */
+    if (endsc(t, " seems to be holding you.") || startsc(t, "You are frozen by ")) lk_obs(tr, "frozen");
     /* polyself.c rehumanize: a form lost to harm (mhitu.c and the like) changes the load after the turn's gethungry (allmain.c
        moveloop: once-per-turn things come before any move of the turn shown); a prayer's (pray.c fix_worst_trouble) spends none */
     if (startsc(t, "You return to ") && endsc(t, " form!") && !(tr->cur_i > 0 && seqc(tr->msgs[tr->cur_i - 1]->text, "You feel purified.")))

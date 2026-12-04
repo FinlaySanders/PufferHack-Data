@@ -39,10 +39,10 @@ From the frames, the frame layer reads:
 - **tty message line.** A page is row 0; it continues onto rows 1-3 only when the next word could not have fitted
   (update_topl breaks at the last space before CO-1, topl.c:283-296) or after a hard wrap. A trailing `--More--`
   (topl.c:212-221) sets `more`, and so does a trailing `>>`: curses with a one-line message window and no borders
-  draws its More prompt there (cursmesg.c curses_block). A page is new when row 0 was written from column 0 since the previous frame, because
-  redotoplin homes the cursor: the only way to see that `This door is locked.` was printed again. Writes past column 0
-  extend the page: a two-space append adds messages (topl.c:257-262); anything else is a getlin edit (typed text,
-  backspace), which ends up as one message marked `typed`.
+  draws its More prompt there (cursmesg.c curses_block). A page is new when row 0 was written from column 0 since the
+  previous frame, because redotoplin homes the cursor: the only way to see that `This door is locked.` was printed
+  again. Writes past column 0 extend the page: a two-space append adds messages (topl.c:257-262); anything else is a
+  getlin edit (typed text, backspace), which ends up as one message marked `typed`.
 - **curses message window.** It keeps old lines, so the new text is what the window gained since the previous frame:
   the two windows are aligned by the smallest upward scroll that maps every earlier row onto the same text. Bold marks
   this input's messages (cursmesg.c:140-158; unbolded on every key, cursmisc.c:650-655): an old message never turns
@@ -594,32 +594,35 @@ health.
   "You are now wearing <name>." gives no letter (do_wear.c on_msg). It shows only when a later prompt lists them.
 - **Silent identifications and gains** (makeknown on wearing a cloak of protection, crowning's resistances, lycanthropy
   from eating) are missed until a listing or the dump.
-- **Container contents** are tracked from put-in and take-out messages and "Contents of" windows, and are often
-  partial; the dump's container blocks are the end truth. A take-out that burdens the hero carries the prefix "You
-  have a little/much trouble removing" (pickup.c out_container). Item lines (gold's `$ - N gold pieces.` too) are
-  take-outs only while the container is open: within the turn after it opened, not during an identification, nor
-  after a pick-up menu or a getobj prompt of another command (apply and stash aside). An object taken out leaves as
-  described inside, so it comes off the stack described alike (blessed/cursed, enchantment) before another of its
-  kind; a filtered take-out list gives the stacks it shows their present counts. A cursed bag of holding loses
-  objects as it is opened (pickup.c boh_loss: "X has vanished!", "You see X disappear!"); they leave the carried bag
-  of holding holding such an object, else the one on the floor just offered for #loot. A put-in joins a like stack inside only for a type
-  that stacks at all (objects.c oc_merge; invent.c mergable): amulets, rings, wands, armor and spellbooks never do.
-  An #adjust swap carries a container's list to its new letter. With menustyle full a take-out list of several classes
-  follows a type menu (pickup.c menu_loot; query_category skips only a single category), so when that menu was not
-  captured a list of several classes, or of one class while the kept list holds others, may be filtered and only
-  adds to the kept one. A container set down, or opened on the floor
-  without having been carried, keeps a list from then on (partial unless its name said empty, objnam.c doname), so
-  put-ins through #loot reach it when it is picked up. The rows chosen in a put-in or take-out menu are put in or
-  taken out one by one, each with its message (pickup.c menu_loot, in_container, out_container); when the last such
-  message waited at `--More--` and the next command began with rows still unaccounted, an ESC there hid their
-  messages (WIN_STOP), so those rows move too: not rows with a typed count (`#`), worn armor and accessories, the
-  container itself, boxes, boulders, statues, loadstones, leashes, the invocation items, or what could blow up a bag
-  of holding. A container put into another keeps its list under the outer one's number, so bags nested in bags are
-  listed to any depth; a put-in message names its container (in_container: the(xname)), so a differently named one
-  overrides the open menu's. Alike containers (same name) differ only in the count a listing shows: a kept list the
-  listing shows to belong to another alike container (it shows that count, this one shows empty) moves there, and
-  among alike empty ones put into without their menu seen, any is as good as another; the one put in is the one
-  whose kept list has the count its name shows.
+- **Container contents** are tracked from put-in and take-out messages and menus and "Contents of" windows, and are
+  often partial; the dump's container blocks are the end truth.
+  - *Put in*: a put-in joins a like stack inside only for a type that stacks at all (objects.c oc_merge; invent.c
+    mergable): amulets, rings, wands, armor and spellbooks never do. The message names its container (in_container:
+    the(xname)), so a differently named one overrides the open menu's.
+  - *Take out*: a take-out that burdens the hero carries the prefix "You have a little/much trouble removing"
+    (pickup.c out_container). Item lines (gold's `$ - N gold pieces.` too) are take-outs only while the container is
+    open: within the turn after it opened, not during an identification, nor after a pick-up menu or a getobj prompt
+    of another command (apply and stash aside). An object leaves as described inside, so it comes off the stack
+    described alike (blessed/cursed, enchantment) before another of its kind, and a count beyond that stack comes off
+    the next.
+  - *Menus*: with menustyle full a take-out list follows a type menu unless the container holds a single category
+    (pickup.c menu_loot, query_category), so without that menu on screen a list of several classes, or of one class
+    while the kept list holds others, may be filtered: it gives the stacks it shows their counts and adds kinds not
+    kept. The rows chosen in a put-in or take-out menu move one by one, each with its message; when the last such
+    message waited at `--More--` and the next command began with rows unaccounted, an ESC there hid their messages
+    (topl.c WIN_STOP), so those rows move too: not rows with a typed count (`#`), worn armor and accessories, the
+    container itself, boxes, boulders, statues, loadstones, leashes, the invocation items, or what could blow up a bag
+    of holding.
+  - *Where*: a container set down, or opened on the floor without having been carried, keeps a list from then on
+    (partial unless its name said empty, objnam.c doname), so #loot put-ins reach it when it is picked up; an #adjust
+    swap carries a list to the new letter. A container put into another keeps its list under the outer one's number,
+    so bags nested in bags are listed to any depth. Alike containers (same name) differ only in the counts listings
+    show: a kept list a listing shows to be another alike container's moves there, the one put in is the one whose
+    kept list has the count its name shows, and among alike empty ones put into without their menu seen any is as
+    good as another.
+  - *Losses*: a cursed bag of holding loses objects as it is opened (pickup.c boh_loss: "X has vanished!", "You see X
+    disappear!"); they leave the carried bag of holding holding such an object, else the one on the floor just
+    offered for #loot.
 - **Before curses borders are drawn**, the welcome line can scroll away: a curses game without the hero from its
   xlogfile line reads the role from the rank title, but not the race. A curses game played without the inventory
   panel starts with no kit, so the inventory is empty until a listing.

@@ -6,8 +6,9 @@ instead of guessing, so PufferHack can start a game from any moment of any recor
 
 ![demo](docs/demo.gif)
 
-A human player's last turns, drawn as PufferLib's NetHack terminal draws them, over what the tracker holds of each
-part: green exact, amber a range or a doubt, grey what the hero never learned; a row lights up as it changes.
+A human player's last turns on the Astral Plane, in PufferLib's NetHack renderer. The map and messages are the
+recording's screen; the status, the inventory and the table underneath are the tracker's: green exact, amber a range,
+grey what the hero never learned. A line lights up as the tracker changes it.
 
 <!-- status: scoreboard.py --write -->
 On 140 engine games never used to write its rules, the tracker's exact values are 99.8% correct and its ranges hold the true value 99.3% of the time; on 515 human games, 99.6% of what it gives matches the end-of-game dump.

@@ -20,6 +20,6 @@ maps, monsters, items on the floor and shops are left to the builder, which make
 achievements, nor attribute exercise.
 
 The README's clip is `python tracker/demo.py PHDATA/data/games/nao/AcEkim/1646846280 43428 43457 docs/demo.gif`: a human
-player's last turns on the Astral Plane, the screen drawn as PufferLib's NetHack terminal draws it, over a live table of
-what the tracker holds, one row per part as the README's chart has them. On an engine game the counters also show the
-game's true values.
+player's last turns on the Astral Plane in PufferLib's NetHack renderer (`demo_render` in `ocean/nethack/nethack.c`,
+drawn as its web shell draws it), with the status lines and the inventory pane filled from the tracker, and a live table
+of what the tracker holds underneath, one row per part as the README's chart has them.

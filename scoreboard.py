@@ -135,21 +135,26 @@ def worn_slots(slots):
 
 
 def item_fields(sc, gid, l, truth_text, it):
+    """one dump line against the tracker's item; one it flags as maybe changed unseen (u) is counted apart"""
     tp, td = parse(truth_text)
     sc.add('item: present', True, True if it else False, gid, l)
     if not it:
         return
     note = f'{l} {truth_text}'
-    sc.add('item: type', td.get('nle'), it.get('otyp'), gid, note)
-    sc.add('item: quantity', tp.get('quan') or 1, it.get('q') or 1, gid, note)
-    sc.add('item: blessed/cursed', dump_buc(tp, truth_text), it.get('buc'), gid, note)
+    w = 'item (unsure)' if it.get('u') else 'item'
+    sc.add(f'{w}: type', td.get('nle'), it.get('otyp'), gid, note)
+    sc.add(f'{w}: quantity', tp.get('quan') or 1, it.get('q') or 1, gid, note)
+    sc.add(f'{w}: blessed/cursed', dump_buc(tp, truth_text), it.get('buc'), gid, note)
     if tp.get('spe') is not None:
-        sc.add('item: enchantment', tp['spe'], it.get('spe'), gid, note)
+        sc.add(f'{w}: enchantment', tp['spe'], it.get('spe'), gid, note)
     if tp.get('charges') is not None:
-        sc.add('item: charges', tp['charges'], it.get('chg'), gid, note)
+        sc.add(f'{w}: charges', tp['charges'], it.get('chg'), gid, note)
     mp, _ = parse(f"{it.get('pre') or ''} {it.get('base') or ''}".strip())
-    sc.add('item: erosion/proofing', erosion(tp), erosion(mp), gid, note)
-    sc.add('item: worn/wielded', worn_slots(tp.get('worn')), worn_slots(it.get('worn')), gid, note)
+    sc.add(f'{w}: erosion', erosion(tp)[:2], erosion(mp)[:2], gid, note)
+    # the dump names every proofing: the hero knew it only where the screen showed it (its word, or rk)
+    kn = ' (hero knows)' if erosion(mp)[2] or it.get('rk') else ' (hero does not know)'
+    sc.add(f'{w}: erodeproof' + kn, erosion(tp)[2], erosion(mp)[2], gid, note)
+    sc.add(f'{w}: worn/wielded', worn_slots(tp.get('worn')), worn_slots(it.get('worn')), gid, note)
 
 
 def bag_fields(sc, gid, conts, inv):
@@ -351,6 +356,7 @@ def _score_game(d, out):
 
 
 OBJ = {o['nle_otyp']: o for o in json.load(open(f'{paths.REPO}/nethack/objdata.json'))['objects'] if o.get('nle_otyp') is not None}
+SHUFFLED = {c: [p for p in OBJ.values() if p['cls'] == c and p.get('desc') and not p.get('known')] for c in '"!=?+/'}
 PROPS = json.load(open(f'{paths.REPO}/nethack/objdata.json'))['props']
 SCALARS = ('slots', 'luck', 'align', 'prayer', 'anger', 'turn', 'xl', 'exp', 'nutrition', 'hunger', 'moreluck', 'protection',
            'spellprot', 'gold', 'moon', 'friday13', 'enc', 'speed')
@@ -431,6 +437,19 @@ def known_type(x, disco):
     return o is not None and (not o.get('desc') or x['otyp'] in disco or bool(o.get('known')))
 
 
+def known_drawn(x, disco):
+    """the type is unknown and the types its look may be disagree on oc_uses_known, which mkobj.c mksobj turns into the
+    object's known flag: the start draws it with the type (rings, drums, bags)"""
+    o = OBJ.get(x['otyp'])
+    if o is None or known_type(x, disco):
+        return False
+    if o['cls'] in SHUFFLED:  # o_init.c shuffle_all: the whole class
+        pool = [p for p in SHUFFLED[o['cls']] if p['otyp'] not in disco]
+    else:
+        pool = [p for p in OBJ.values() if p['cls'] == o['cls'] and p.get('desc') == o['desc']]
+    return len({p['uses_known'] for p in pool}) > 1
+
+
 def item_diff(sc, gid, x, y, disco, where):
     """one object of the real hero (x) against the built one (y): every field the export holds, the ones the hero may not
     know split by whether they knew (what they did not know, the start draws by a rule)"""
@@ -455,7 +474,8 @@ def item_diff(sc, gid, x, y, disco, where):
         sc.add(f'{where}: weight', x['owt'], y['owt'], gid, note)
     for k, what in (('bknown', 'knows blessed/cursed'), ('known', 'knows enchantment/charges/contents'), ('dknown', 'has seen'),
                     ('rknown', 'knows proofing')):
-        sc.add(f'{where}: hero {what}', x[k], y[k], gid, note)
+        drawn = k == 'known' and known_drawn(x, disco)
+        sc.add(f'{where}: hero {what}' + (' (type drawn)' if drawn else ''), x[k], y[k], gid, note)
     if where.startswith('item'):
         sc.add(f'{where}: worn/wielded', x['worn'], y['worn'], gid, note)
 

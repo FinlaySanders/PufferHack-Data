@@ -94,10 +94,8 @@ def words(it):
 
 
 def value(st, key, bk):
-    """(text, colour) of a value the screen never shows: exact, a range, or the prayer timeout's draw"""
+    """(text, colour) of a value the screen never shows: exact, or a range"""
     b, v = st.get(bk), st.get(key)
-    if key == 'prayer' and st.get('prayer_drawn'):
-        return f'about {v:,}, no range yet', RANGE
     if b:
         return f'{b[0]:,} to {b[1]:,}', RANGE
     return (f'{v:,}', EXACT) if v is not None else ('–', MUTED)
@@ -107,7 +105,7 @@ def lines(st):
     """the tracker's lines, by section: the hidden stats, the intrinsics and where each comes from, then the inventory by
     class in the game's order; each (words, words set right, bold)"""
     out = [([('Hidden stats', None)], [], 1)]
-    for label, key, bk in (('Luck', 'luck', 'luck_bounds'), ('nutrition', 'nutrition', 'nutrition_bounds'), ('prayer timeout', 'prayer', None),
+    for label, key, bk in (('Luck', 'luck', 'luck_bounds'), ('nutrition', 'nutrition', 'nutrition_bounds'), ('prayer timeout', 'prayer', 'prayer_bounds'),
                            ('alignment record', 'record', 'record_bounds'), ("god's anger", 'anger', 'anger_bounds')):
         out.append(([(label, None)], [value(st, key, bk)], 0))
     P = st.get('props') or {}

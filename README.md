@@ -7,18 +7,16 @@ intrinsics, skills, conduct, and the counters NetHack keeps hidden.
 ![demo](docs/demo.webp)
 
 A human player's last turns before ascending: above, the recording; below, the tracker's state. Each value is **exact**
-(green: the screen settled it), a **range** (amber, marked ?: hidden, but the game's rules bound it) or **unknown** (grey:
-the hero never learned it). Near the end an Angel's curse hits items the game never names, so the tracker marks every item
-not already cursed as maybe cursed.
+(green: the screen settled it), a **range** (amber, marked ?: hidden, but the game's rules bound it) or **unknowable**
+(grey: the hero never learned it, so nothing reading the screen could). Near the end an Angel's curse hits items the game
+never names, so the tracker marks every item not already cursed as maybe cursed.
 
 ## How well it works
 
 <!-- status: scoreboard.py --write -->
-Per part of the hero: how much is exact, a range or unknown, how often the exact values are **correct**, and how often the ranges **cover** the true value, on 140 engine games never used to write the tracker's rules, whose true state is known at every turn. Overall 99.8% correct and 99.3% covered; on 515 human games, 99.6% of what the tracker gives matches the end-of-game dump.
-
 ![status](docs/status.svg)
 
-Red is under target (99.5% correct, 99% covered). Details: `docs/validation.md`.
+Per part of the hero: how much is exact, a range or unknowable, how often the exact values are **correct**, and how often the ranges **cover** the true value, on 140 engine games never used to write the tracker's rules, whose true state is known at every turn. What is unknowable is left out of both: no reader of the screen could know it, and a start state draws it as the game would. On 515 human games, 99.6% of what the tracker gives matches the end-of-game dump. Red is under target (99.5% correct, 99% covered). Details: `docs/validation.md`.
 <!-- /status -->
 
 ## Use

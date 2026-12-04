@@ -49,7 +49,7 @@ same numbers):
 <!-- fields: scoreboard.py --write -->
 By part, as the README's chart draws it:
 
-| part | exact % | range % | unknown % | correct % | covered % | human games right % |
+| part | exact % | range % | unknowable % | correct % | covered % | human games right % |
 |---|---|---|---|---|---|---|
 | status line | 100.0 | 0.0 | 0.0 | 99.9 | – | 99.9 |
 | attributes | 99.8 | 0.1 | 0.0 | 99.9 | 100.0 | 99.8 |

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A clip of a game in two labelled halves: the recording, its terminal exactly as the screen showed it, and the tracker,
 the inventory it rebuilt (which the screen never shows), coloured word by word as the README's chart is: exact, a range
-or doubt (marked ?), or unknown (the hero never learned it). In the colours and font of PufferLib's NetHack web shell
+or doubt (marked ?), or unknowable (the hero never learned it, so no reader of the screen could). In the colours and font of PufferLib's NetHack web shell
 (ocean/nethack/web_shell.html). python tracker/demo.py GAME_DIR TURN0 TURN1 OUT.webp [--fps N] [--scale K] (Pillow and
 ffmpeg): lossless at twice the shell's pixels, or OUT.gif, or OUT.png for the last frame only. The README's docs/demo.webp:
 nao/SpeedyCat8/1603152590, turns 3904-3911: of 150 sampled ascensions, those with at most one unidentified item 30 turns
@@ -26,7 +26,7 @@ BG, FG = (11, 11, 16), (200, 200, 207)
 ANSI = [tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) for v in
         ('3a3a45', 'e05555', '4fb455', 'c8a03c', '5a78e0', 'b060c0', '3ab5b5', 'c8c8cf',
          '6a6a78', 'ff7a7a', '7ce07c', 'ffd75f', '8fa8ff', 'e08fe0', '6fe0e0', 'ffffff')]
-# the chart's colours (scoreboard.status_svg), unknown darker so it stands apart from plain text
+# the chart's colours (scoreboard.status_svg)
 EXACT, RANGE, UNKNOWN = (45, 164, 78), (212, 167, 44), (125, 133, 144)
 WIDTH, ROWS = 126, 26  # cells across; rows of the tracker's three columns
 BOX = {'─': 'lr', '│': 'ud', '┌': 'rd', '┐': 'ld', '└': 'ur', '┘': 'ul', '┼': 'lrud', '┴': 'lru', '┬': 'lrd', '┤': 'udl', '├': 'udr'}
@@ -94,7 +94,7 @@ def value(st, key, bk):
         return f'about {v:,}, no range yet', RANGE
     if b:
         return f'{b[0]:,} to {b[1]:,}', RANGE
-    return (f'{v:,}', EXACT) if v is not None else ('unknown', UNKNOWN)
+    return (f'{v:,}', EXACT) if v is not None else ('unknowable', UNKNOWN)
 
 
 def lines(st):
@@ -137,7 +137,7 @@ def compose(fr, i, st, foot):
     # the tracker: its lines in three columns
     r = sr + 3
     g.box(r, r + ROWS + 1, 'Tracker',
-          [('■', EXACT), (' exact  ', None), ('■', RANGE), (' range ?  ', None), ('■', UNKNOWN), (' unknown ', None)])
+          [('■', EXACT), (' exact  ', None), ('■', RANGE), (' range ?  ', None), ('■', UNKNOWN), (' unknowable ', None)])
     flat = lambda ws: [(ch, col) for j, (t, col, *_) in enumerate(ws) for ch in (' ' if j else '') + t]  # noqa: E731
     ls, cw, at, k = lines(st), (WIDTH - 4) // 3, [], 0
     for line in ls:  # a heading starts the next column rather than end this one

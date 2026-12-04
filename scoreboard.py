@@ -919,7 +919,7 @@ def table(sc):
 
 # The README's status chart: one row per part of the hero, on the engine games held out from rule writing. The bar is what
 # the screen lets anyone work out: exact (the screen settles the value), range (hidden, but the game's rules bound it) and
-# unknown (the hero never learned it, so the start draws it). The numbers are the tracker's: correct (its exact values that
+# unknowable (the hero never learned it, so the start draws it). The numbers are the tracker's: correct (its exact values that
 # match the game) and covered (its ranges that hold the truth). docs/status.json keeps the numbers the chart and the tables
 # are drawn from, so CI can check them without the games.
 ITEM_FIELDS = ('present', 'quantity', 'type', 'blessed/cursed', 'enchantment', 'charges', 'recharged', 'erosion', 'erodeproof',
@@ -1014,54 +1014,64 @@ def overall(F, human=False):
 pct = lambda x: '–' if x is None else f'{int(x * 10) / 10:.1f}'
 
 
-def status_svg(parts):
-    """the chart: a bar per part (exact, range, unknown) and its correct and covered numbers, red under target"""
-    W, L, BX, BW, C1, C2, H0, RH = 720, 12, 150, 360, 600, 700, 46, 24
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H0 + RH * len(parts) + 8}" '
-           f'viewBox="0 0 {W} {H0 + RH * len(parts) + 8}" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13">',
-           '<style>.t{fill:#1f2328}.m{fill:#59636e}.r{fill:#cf222e;font-weight:600}'
-           '@media (prefers-color-scheme: dark){.t{fill:#e6edf3}.m{fill:#9198a1}.r{fill:#ff7b72}}</style>']
-    x = BX
-    for name, col in (('exact', '#2da44e'), ('range', '#d4a72c'), ('unknown', '#afb8c1')):
-        out.append(f'<rect x="{x}" y="12" width="11" height="11" rx="2" fill="{col}"/>'
-                   f'<text class="m" x="{x + 16}" y="22">{name}</text>')
-        x += 92
-    out.append(f'<text class="m" x="{C1}" y="22" text-anchor="end">correct</text>'
-               f'<text class="m" x="{C2}" y="22" text-anchor="end">covered</text>')
+def status_svg(parts, games, total):
+    """the chart, drawn as tracker/demo.py draws the README's clip: a terminal box of characters, a bar per part of exact (█),
+    range (▒) and unknowable (░), its correct and covered numbers (red under target), and the overall ones"""
+    W, CW, LH, BAR, C1, C2 = 126, 7.826, 19, 72, 103, 120  # cells across, cell width, row height (a gap between bars), bar width, number edges
+    X = lambda c: f'{8 + c * CW:.1f}'  # noqa: E731
+    Y = lambda r: f"{8 + r * LH + 13.5:.1f}"  # noqa: E731
+    KIND = (('exact', '█', '#2da44e'), ('range', '▒', '#d4a72c'), ('unknowable', '░', '#7d8590'))
+    rows = len(parts) + 4
+    w, h = 16 + W * CW, 16 + (rows + 1) * LH
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="{h:.0f}" viewBox="0 0 {w:.0f} {h:.0f}" '
+           'font-family="DejaVu Sans Mono, Menlo, Consolas, ui-monospace, monospace" font-size="13" fill="#c8c8cf" xml:space="preserve">',
+           f'<rect width="{w:.0f}" height="{h:.0f}" fill="#0b0b10"/>']
+    title = f'Tracker on {games} held-out engine games'
+    y0, y1, xl, xr, xt = 8 + LH / 2, 8 + (rows + 0.5) * LH, 8 + CW / 2, 8 + (W - 0.5) * CW, 8 + (len(title) + 4.5) * CW
+    out.append(f'<path d="M{xt:.1f} {y0:.1f}H{xr:.1f}V{y1:.1f}H{xl:.1f}V{y0:.1f}H{8 + 1.5 * CW:.1f}" fill="none" stroke="#c8c8cf"/>')
+    out.append(f'<text x="{X(3)}" y="{Y(0)}" font-weight="bold">{title}</text>')
+    c = 21
+    for name, ch, col in KIND:
+        out.append(f'<text x="{X(c)}" y="{Y(1)}" fill="{col}">{ch}</text><text x="{X(c + 2)}" y="{Y(1)}" fill="#7d8590">{name}</text>')
+        c += len(name) + 5
+    out.append(f'<text x="{X(C1)}" y="{Y(1)}" fill="#7d8590" text-anchor="end">correct</text>'
+               f'<text x="{X(C2)}" y="{Y(1)}" fill="#7d8590" text-anchor="end">covered</text>')
+
+    def row(r, name, shares, correct, covered, todo=False):
+        out.append(f'<text x="{X(2)}" y="{Y(r)}">{name}</text>')
+        n = [int(BAR * x / 100) for x in shares]
+        for i in sorted(range(3), key=lambda i: BAR * shares[i] / 100 - n[i], reverse=True)[:BAR - sum(n)] if sum(shares) else ():
+            n[i] += 1  # largest remainders, so the bar is always BAR cells
+        c = 21
+        for k, (_, ch, col) in zip(n, KIND):
+            if k:
+                out.append(f'<text x="{X(c)}" y="{Y(r)}" fill="{col}" textLength="{k * CW:.1f}" lengthAdjust="spacingAndGlyphs">{ch * k}</text>')
+            c += k
+        for v, right, target in ((correct, C1, 'correct'), (covered, C2, 'covered')):
+            low = todo and target == 'covered' or v is not None and v < TARGET[target]
+            t = 'no range yet' if todo and target == 'covered' else pct(v)
+            out.append(f'<text x="{X(right)}" y="{Y(r)}" text-anchor="end"{' fill="#e05555"' if low else ''}>{t}</text>')
     for i, p in enumerate(parts):
-        y = H0 + RH * i
-        out.append(f'<text class="t" x="{L}" y="{y + 12}">{p["part"]}</text>')
-        x = BX
-        for k, col in (('exact', '#2da44e'), ('range', '#d4a72c'), ('unknown', '#afb8c1')):
-            w = BW * p[k] / 100
-            if w > 0:
-                out.append(f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="16" fill="{col}"/>')
-            x += w
-        c = p['correct']
-        out.append(f'<text class="{"r" if c is not None and c < TARGET["correct"] else "t"}" x="{C1}" y="{y + 12}" '
-                   f'text-anchor="end">{pct(c)}</text>')
-        if p['todo']:
-            out.append(f'<text class="r" x="{C2}" y="{y + 12}" text-anchor="end">no range yet</text>')
-        else:
-            v = p['covered']
-            out.append(f'<text class="{"r" if v is not None and v < TARGET["covered"] else "t"}" x="{C2}" y="{y + 12}" '
-                       f'text-anchor="end">{pct(v)}</text>')
+        row(2 + i, p['part'], [p[k if k != 'unknowable' else 'unknown'] for k, _, _ in KIND], p['correct'], p['covered'], p['todo'])
+    out.append(f'<text x="{X(2)}" y="{Y(len(parts) + 3)}" font-weight="bold">overall</text>'
+               f'<text x="{X(C1)}" y="{Y(len(parts) + 3)}" text-anchor="end" font-weight="bold">{pct(total[0])}</text>'
+               f'<text x="{X(C2)}" y="{Y(len(parts) + 3)}" text-anchor="end" font-weight="bold">{pct(total[1])}</text>')
     return '\n'.join(out + ['</svg>']) + '\n'
 
 
 def status_readme(st):
-    ec, ev = overall(st['engine'])
     hc, _ = overall(st['human'], True)
-    return (f"Per part of the hero: how much is exact, a range or unknown, how often the exact values are **correct**, and how "
+    return ("![status](docs/status.svg)\n\n"
+            f"Per part of the hero: how much is exact, a range or unknowable, how often the exact values are **correct**, and how "
             f"often the ranges **cover** the true value, on {st['heldout_games']} engine games never used to write the tracker's "
-            f"rules, whose true state is known at every turn. Overall {pct(ec)}% correct and {pct(ev)}% covered; on "
-            f"{st['human_games']} human games, {pct(hc)}% of what the tracker gives matches the end-of-game dump.\n\n"
-            "![status](docs/status.svg)\n\n"
-            f"Red is under target ({TARGET['correct']:g}% correct, {TARGET['covered']:g}% covered). Details: `docs/validation.md`.")
+            "rules, whose true state is known at every turn. What is unknowable is left out of both: no reader of the screen could "
+            "know it, and a start state draws it as the game would. On "
+            f"{st['human_games']} human games, {pct(hc)}% of what the tracker gives matches the end-of-game dump. Red is under "
+            f"target ({TARGET['correct']:g}% correct, {TARGET['covered']:g}% covered). Details: `docs/validation.md`.")
 
 
 def status_table(st):
-    rows = ['| part | exact % | range % | unknown % | correct % | covered % | human games right % |', '|---|---|---|---|---|---|---|']
+    rows = ['| part | exact % | range % | unknowable % | correct % | covered % | human games right % |', '|---|---|---|---|---|---|---|']
     for p in status_parts(st):
         cov = 'no range yet' if p['todo'] else pct(p['covered'])
         rows.append(f"| {p['part']} | {pct(p['exact'])} | {pct(p['range'])} | {pct(p['unknown'])} | {pct(p['correct'])} | {cov} | "
@@ -1090,7 +1100,7 @@ def status(write):
               'engine': E['heldout'], 'human': H['fields']}
         json.dump(st, open(sj, 'w'), indent=0, sort_keys=True)
     st = json.load(open(sj))
-    svg = status_svg(status_parts(st))
+    svg = status_svg(status_parts(st), st['heldout_games'], overall(st['engine']))
     ok = os.path.exists(sv) and open(sv).read() == svg
     if write:
         open(sv, 'w').write(svg)

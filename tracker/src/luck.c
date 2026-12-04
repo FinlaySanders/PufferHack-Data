@@ -396,6 +396,10 @@ void lk_observe(Tracker *tr, S t) {
             || endsc(t, " is ticklish.") || endsc(t, " is full.")))
         lk_obs(tr, "light"), L->pray_lit = 1;
     if (startsc(t, "You faint from lack of food")) lk_obs(tr, "faint");
+    /* polyself.c rehumanize: a form lost to harm (mhitu.c and the like) changes the load after the turn's gethungry (allmain.c
+       moveloop: once-per-turn things come before any move of the turn shown); a prayer's (pray.c fix_worst_trouble) spends none */
+    if (startsc(t, "You return to ") && endsc(t, " form!") && !(tr->cur_i > 0 && seqc(tr->msgs[tr->cur_i - 1]->text, "You feel purified.")))
+        lk_obs(tr, "late");
     if (startsc(t, "You regain consciousness") || startsc(t, "You are conscious again")) lk_obs(tr, "wake");
     /* timeout.c fall_asleep and its callers: asleep, the hero is Unaware (trap.c unconscious) until the wake-up message */
     if (startsc(t, "You are put to sleep") || has(t, " gaze makes you very sleepy") || startsc(t, "A cloud of gas puts you to sleep")

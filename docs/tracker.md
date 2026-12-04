@@ -692,7 +692,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   moveloop: 12 / its movement turns) is the gap. A change shown at a frame stopped at --More-- after the turn counter
   moved (moveloop's turn end: a polymorph, a lycanthrope's change) holds from that turn alone, and one shown on a later
   frame still before the turn's gethungry has the turn recounted, the count without it kept open (the monsters' moves,
-  whose messages such frames show too, follow the turn's gethungry). Meals give it back bite by bite with eat.c's own
+  whose messages such frames show too, follow the turn's gethungry); a form lost to harm ("You return to human form!"
+  after a blow, polyself.c rehumanize) on a screen of the row's own turn changes the load from the next turn. Meals give it back bite by bite with eat.c's own
   arithmetic (doeat, start_eating,
   bite): a sitting begins at its prompt on what is left of the item (rotten food halved, a rotten corpse quartered; a
   stale egg, "Ugh.  Rotten egg.", is eaten all the same: eat.c fprefx; an orc's whole lembas wafer is cut to 599:

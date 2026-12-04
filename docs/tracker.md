@@ -625,9 +625,10 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   landed on or missed that monster within the turn (a growl with no blow is a bystander's or a pet's: 599 of 610 growls
   with a blow moved the record by -1 in the held-out replays, 11 of 12 without did not; one without a blow is still
   charged if the kill follows, or the hero's own blast went off in the command: explode.c angers each monster it leaves
-  alive), the prompt only when no anger or growl follows it in the turn (declined, or a silent
-  species). Each "turns to flee." or exclamation ("Gasp!", "Uh-oh.", "Oh my!", "What?", "Why?") in an anger's turn (or on
-  the next frame, when the status line's turn moved under the --More--, unless of the victim's own kind) is a
+  alive), the prompt only when no anger or growl follows it in the turn and a blow at that monster does (a silent
+  species; declined, no blow follows). Each "turns to flee." or exclamation ("Gasp!", "Uh-oh.", "Oh my!", "What?", "Why?") in an anger's turn (or on
+  the next frame, when the status line's turn moved under the --More--, unless of the victim's own kind; not one told after
+  the hero's next blow, which comes after setmangry's bystanders) is a
   peaceful humanoid that saw the attack and turned hostile too, -1 each (51 of 52 and 17 of 18), and it is remembered as
   angered: the next kill of its species is a born peaceful's worth, as is the next kill of a coaligned humanoid when it
   only exclaimed, or of any coaligned species within 50 turns of an anger by a monster unseen ("It gets angry!"). One
@@ -660,8 +661,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   zap, spell or blast that said no anger and had not struck at the hero), a victim unseen ("You kill it!") that had not struck at the hero (any
   coaligned peaceful's worth and -5 for a zap, spell or blast; for a blow only a kind that says nothing when angered, a
   silent beast, and -1), the draw of the Elbereth penalty when the record is low. The cap closes the bounds again as
-  kills raise both to it. `record_bounds` holds the two while they differ (on the first 60 engine games 76% of the truth's
-  keys are settled and 99.8% of those exact; the bounds hold for 98.9% of the rest). A step carries the health flag
+  kills raise both to it. `record_bounds` holds the two while they differ (on the first 60 engine games 66% of the truth's
+  keys are settled and 99.9% of those exact; the bounds hold for all the rest). A step carries the health flag
   "alignment unsettled" when the bounds differ and the record is under 33: 20 is the highest record the game tests for
   (crowning in pray.c, the quest's entry in quest.h), and 13 is what one misjudged kill of a weakly aligned species
   moves it (makemon.c set_malign: +3 as a hostile against -9 born peaceful and the first blow's -1). Above that the
@@ -688,9 +689,13 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   the agents' ESC at --More-- hid (a Ranger's volleys: 23% of their kills) shows as the status line's experience points
   rising with no kill message since they were last read (not after "You feel more experienced.", "Yak - dog food!" or a
   fountain's foul water, which give points without a kill): its victim is the monster the hero's blow landed on last
-  within the turn (84% right by the record's move in the held-out replays), none when no blow was seen. The residue is
-  what gives no sign at all: a humanoid bystander that flees where the hero cannot see it (monmove.c monflee tells only
-  what the hero sees) costs its -1 with no word.
+  within the turn (84% right by the record's move in the held-out replays), none when no blow was seen. A humanoid
+  bystander that flees where the hero cannot see it (monmove.c monflee tells only what the hero sees) costs its -1 with no
+  word: the lower bound takes one such for each anger the hero causes (mon.c setmangry runs its bystanders for every
+  peaceful the hero angers); two or more in one anger go past it. A kill of a kind that grows from a smaller one (mondata.c
+  grownups: a dwarf lord from a dwarf, an orc-captain from a hill orc) lies between the worths of the kinds it may have been
+  born as (makemon.c grow_up keeps set_malign's worth). A chaotic hero seduced ("Time stands still...") +1 (mhitu.c
+  doseduce).
 - **Nutrition** (u.uhunger) is counted as eat.c gethungry spends it: one a turn unless slow digestion; on odd turns one
   more for regeneration not from an artifact or a polymorphed form (a lycanthrope's animal shape) and one for a load of
   Stressed or worse; on even turns one for the Hunger property, one for conflict not from an artifact, and every 20 turns

@@ -283,11 +283,15 @@ def test_alignment_record_from_kills_growls_and_meals(tmp_path):
     r = records([(b'Really attack the watchman? [yn] (n)', {'turn': 30}), (b'The watchman gets angry!', {'turn': 30}),
                  (b'The watch captain gets angry!', {'turn': 30}), (b'You see here a newt corpse.', {'turn': 31})])
     assert r[30] == 8
-    # a declined or silent prompt alone is the -1; two of one species angered are two; a bystander that exclaims or flees is one more
+    # a prompt no blow follows was declined; one a blow follows with no anger said is the -1 (a silent species); two of one species
+    # angered are two; a bystander that exclaims or flees is one more, but not one told after the hero's next blow (the victim)
     r = records([(b'Really attack the dwarf? [yn] (n)', {'turn': 30}), (b'You see here a newt corpse.', {'turn': 31}),
+                 (b'Really attack the dwarf? [yn] (n)', {'turn': 35}), (b'You hit the dwarf!', {'turn': 35}), (b'You see here a newt corpse.', {'turn': 36}),
                  (b'The gnome lord gets angry!', {'turn': 40}), (b'The gnome lord gets angry!', {'turn': 40}), (b'"Gasp!"', {'turn': 40}),
-                 (b'The dwarf gets angry!', {'turn': 50}), (b'The gnome turns to flee.', {'turn': 50}), (b'You see here a newt corpse.', {'turn': 51})])
-    assert r[31] == 9 and r[40] == 6 and r[51] == 4
+                 (b'The dwarf gets angry!', {'turn': 50}), (b'The gnome turns to flee.', {'turn': 50}), (b'You see here a newt corpse.', {'turn': 51}),
+                 (b'The dwarf gets angry!  The dagger hits the dwarf.', {'turn': 60}), (b'You hit the dwarf!  The dwarf turns to flee.', {'turn': 60}),
+                 (b'You see here a newt corpse.', {'turn': 61})])
+    assert r[31] == 10 and r[36] == 9 and r[40] == 6 and r[51] == 4 and r[61] == 3
     # an unseen peaceful: "It growls!" with the hero's blow on it
     r = records([(b'In what direction?', {'turn': 20}), (b'It growls!  The dagger hits it.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 21})])
     assert r[21] == 9

@@ -616,6 +616,7 @@ static const int64_t PRAY_OK[] = {350, 1496, 2505};
 #define WISH 100
 
 static int64_t cap(int64_t turn) { return 10 + (turn > 0 ? turn : 0) / 200; }
+#define UNSEEN 1  /* bystanders the hero cannot see that each anger may turn silently (mon.c setmangry, monmove.c monflee): the lower bound takes one */
 
 static int worth(S what, int chaotic, int *ok) {
     S name;
@@ -651,6 +652,32 @@ static int grown(S kill, S young) {
     for (int i = 0; i < 3; i++)
         for (int j = 0; j < 2; j++) if (seqc(young, UP[i][j])) for (int k = j + 1; k < 3; k++) if (seqc(kill, UP[i][k])) return 1;
     return 0;
+}
+
+/* mondata.c grownups: the kinds a monster grows up into (makemon.c grow_up), little and big */
+static const char *const GROW[][2] = {{"chickatrice", "cockatrice"}, {"little dog", "dog"}, {"dog", "large dog"}, {"hell hound pup", "hell hound"},
+    {"winter wolf cub", "winter wolf"}, {"kitten", "housecat"}, {"housecat", "large cat"}, {"pony", "horse"}, {"horse", "warhorse"},
+    {"kobold", "large kobold"}, {"large kobold", "kobold lord"}, {"gnome", "gnome lord"}, {"gnome lord", "gnome king"}, {"dwarf", "dwarf lord"},
+    {"dwarf lord", "dwarf king"}, {"mind flayer", "master mind flayer"}, {"orc", "orc-captain"}, {"hill orc", "orc-captain"},
+    {"Mordor orc", "orc-captain"}, {"Uruk-hai", "orc-captain"}, {"sewer rat", "giant rat"}, {"cave spider", "giant spider"}, {"ogre", "ogre lord"},
+    {"ogre lord", "ogre king"}, {"elf", "elf-lord"}, {"Woodland-elf", "elf-lord"}, {"Green-elf", "elf-lord"}, {"Grey-elf", "elf-lord"},
+    {"elf-lord", "Elvenking"}, {"lich", "demilich"}, {"demilich", "master lich"}, {"master lich", "arch-lich"}, {"vampire", "vampire lord"},
+    {"bat", "giant bat"}, {"baby gray dragon", "gray dragon"}, {"baby silver dragon", "silver dragon"}, {"baby red dragon", "red dragon"},
+    {"baby white dragon", "white dragon"}, {"baby orange dragon", "orange dragon"}, {"baby black dragon", "black dragon"},
+    {"baby blue dragon", "blue dragon"}, {"baby green dragon", "green dragon"}, {"baby yellow dragon", "yellow dragon"},
+    {"red naga hatchling", "red naga"}, {"black naga hatchling", "black naga"}, {"golden naga hatchling", "golden naga"},
+    {"guardian naga hatchling", "guardian naga"}, {"small mimic", "large mimic"}, {"large mimic", "giant mimic"}, {"baby long worm", "long worm"},
+    {"baby purple worm", "purple worm"}, {"baby crocodile", "crocodile"}, {"soldier", "sergeant"}, {"sergeant", "lieutenant"},
+    {"lieutenant", "captain"}, {"watchman", "watch captain"}, {"aligned priest", "high priest"}, {"student", "archeologist"},
+    {"attendant", "healer"}, {"page", "knight"}, {"acolyte", "priest"}, {"apprentice", "wizard"}, {"manes", "lemure"},
+    {"Keystone Kop", "Kop Sergeant"}, {"Kop Sergeant", "Kop Lieutenant"}, {"Kop Lieutenant", "Kop Kaptain"}};
+/* the kinds a monster of kind NAME may have been born as, NAME's own first */
+static int born_as(S name, const char *out[8]) {
+    int n = 0;
+    for (int i = 0; i < (int)(sizeof GROW / sizeof *GROW); i++) if (seqc(name, GROW[i][1]) && n < 8) out[n++] = GROW[i][0];
+    for (int k = 0; k < n; k++)
+        for (int i = 0; i < (int)(sizeof GROW / sizeof *GROW); i++) if (!strcmp(out[k], GROW[i][1]) && n < 8) out[n++] = GROW[i][0];
+    return n;
 }
 
 /* what killing a monster is worth to the record (makemon.c set_malign, as set when it was made): its alignment against the
@@ -747,12 +774,12 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                               (seqc(get_s(ev[j_].o, "k"), "blow") || seqc(get_s(ev[j_].o, "k"), "kill") || seqc(get_s(ev[j_].o, "k"), "growl") || \
                                seqc(get_s(ev[j_].o, "k"), "peace_attack") || seqc(get_s(ev[j_].o, "k"), "peace_prompt"))); j_--) if (ev[j_].o)
     /* a fleeing bystander that is no humanoid only flees (setmangry's same-class branch): no -1, still peaceful */
-    #define BYSTANDER(b_) do { Jv *b1_ = (b_); if (seqc(get_s(b1_, "k"), "bystander") && jv_i(jv_get(b1_, "used"), 0) != pass) { \
+    #define BYSTANDER(b_) do { Jv *b1_ = (b_); if (seqc(get_s(b1_, "k"), "bystander") && jv_i(jv_get(b1_, "used"), 0) != pass && !jv_truth(jv_get(b1_, "late"))) { \
                              S w_ = get_s(b1_, "what"), bn_ = w_.n ? kill_species(a, w_) : sc("?"); \
                              const MonDiff *bd_ = w_.n ? diff_of(bn_) : NULL; \
                              jv_set(a, b1_, "used", jv_int(a, pass)); \
                              if (!bd_ || bd_->humanoid) { ADJ(-1); PEACE(bn_, 0, ANGERED); } } } while (0)
-    #define ANGER() do { ADJ(-1); hid_t = turn; BYSTANDERS(); } while (0)
+    #define ANGER() do { ADJ3(-1, -1 - UNSEEN, -1); hid_t = turn; BYSTANDERS(); } while (0)
     #define IT(q_) (seqc(peace[q_].name, "it") && peace[q_].kind <= ANGERED && !peace[q_].used && turn - peace[q_].turn <= 50)
     for (int e = 0; e < m; e++) {
         turn = ct = ev[e].turn;
@@ -791,7 +818,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                     if (!seq(peace[q].name, name) || peace[q].used) continue;
                     if (peace[q].kind == LOST) continue;
                     if (peace[q].kind >= FIGHT) { if (fight < 0 || peace[q].kind == FIGHT || peace[fight].kind == FOE) fight = q; }
-                    else if (LIVE(q) && !peace[q].maybe) live = q;
+                    else if (LIVE(q) && !peace[q].maybe) { if (live < 0 || !peace[q].owed || peace[live].owed) live = q; }  /* one the blow angered before a growl with none */
                     else if (peace[q].kind == ANGERED || peace[q].maybe) old = q;
                 }
                 if (live >= 0) {
@@ -828,8 +855,17 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                 else {
                     if (d->sound == 32) ADJ(cap(ct) / 4);                         /* MS_NEMESIS */
                     else if (d->sound == 33) ADJ(-(cap(ct) / 8));                /* MS_GUARDIAN */
-                    if (open) ADJ3(malign_of(d, asgn, peaceful), malign_of(d, asgn, 1) - (first == 2 ? 5 : first == 3 ? 1 : first ? 4 : 0), malign_of(d, asgn, 0));
-                    else ADJ(malign_of(d, asgn, peaceful) - (still ? 5 : ray && peaceful && !pet && live < 0 ? 1 : 0));
+                    int pen = open ? (first == 2 ? 5 : first == 3 ? 1 : first ? 4 : 0) : still ? 5 : ray && peaceful && !pet && live < 0 ? 1 : 0;
+                    int64_t w = malign_of(d, asgn, peaceful) - (open ? 0 : pen), wlo = open ? malign_of(d, asgn, 1) - pen : w, whi = open ? malign_of(d, asgn, 0) : w;
+                    /* makemon.c grow_up keeps the worth set_malign gave the kind it was born as, smaller */
+                    const char *ba[8];
+                    for (int i = 0, nb = pet ? 0 : born_as(name, ba); i < nb; i++) {
+                        const MonDiff *bd = diff_of(sc(ba[i]));
+                        if (!bd) continue;
+                        wlo = imin(wlo, malign_of(bd, asgn, open ? 1 : peaceful) - pen);
+                        whi = imax(whi, malign_of(bd, asgn, open ? 0 : peaceful) - (open ? 0 : pen));
+                    }
+                    ADJ3(w, wlo, whi);
                 }
                 if (pk && (still || (open && first == 2))) pk[ev[e].i] = 1;  /* Luck's ledger: it may have died peaceful */
             } else if (!pet) {  /* a victim unseen or unnamed: any worth, a peaceful's when one angered could be it */
@@ -855,13 +891,14 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             PEACE(name, !attacked, attacked ? ANGERED : SEEN);
             if (attacked) ANGER(); /* setmangry: the hero's blow landed on it this turn (a growl with no blow is a bystander's or a pet's) */
         }
-        else if (seqc(k, "peace_prompt")) { /* "Really attack?": the -1 comes with the attack's own "gets angry!" or growl; alone it was declined or silent */
+        else if (seqc(k, "peace_prompt")) { /* "Really attack?": the -1 comes with the attack's own "gets angry!" or growl; alone it was silent when a blow
+                                               followed (attacked), else declined */
             if (jv_truth(jv_get(o, "pet"))) continue;
             S name = kill_species(a, get_s(o, "what"));
             int follows = 0;
             SAME_TURN(j) { S kk = get_s(ev[j].o, "k"); if (seqc(kk, "peace_attack") || (seqc(kk, "growl") && jv_truth(jv_get(ev[j].o, "attacked")))) follows = 1; }
             PEACE(name, 0, SEEN);
-            if (!follows) ANGER();
+            if (!follows && jv_truth(jv_get(o, "attacked"))) ANGER();
         }
         else if (seqc(k, "blow")) { /* the first blow of a fight on a species that cannot growl: coaligned and not seen to be peaceful, it was
                                        by peace_minded's odds (3 in 4 or more when strongly aligned, 1 in 2 when neutral) unless it had struck first */
@@ -875,7 +912,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                 for (int q = npeace - 1; q >= 0; q--)
                     if (seq(peace[q].name, name) && peace[q].kind == FIGHT && peace[q].pend && !peace[q].used) {
                         peace[q].pend = 0;
-                        if (!foe) lo = imin(lo, rec - 1);
+                        if (!foe) lo = imin(lo, rec - 1 - UNSEEN);
                         break;
                     }
                 continue;
@@ -892,7 +929,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                     PEACE(name, 0, foe ? FOE : FIGHT);
                     peace[npeace - 1].guess = guess;
                     peace[npeace - 1].pend = tm == 1;  /* dothrow.c tmiss: a missile that missed angers one time in three */
-                    if (!foe) ADJ3(-guess, -1, 0);
+                    if (!foe) ADJ3(-guess, -1 - UNSEEN, 0);
                 }
             }
         }
@@ -913,6 +950,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
         }
         else if (seqc(k, "monk_meat") || seqc(k, "caitiff") || seqc(k, "dishonor") || seqc(k, "coward")) ADJ(-1); /* eat.c violated_vegetarian "You feel guilty."; uhitm.c a lawful's poisoned weapon */
         else if (seqc(k, "liar")) { if (asgn == 1) { if (jv_truth(jv_get(o, "prob"))) ADJ3(-1, -1, 0); else ADJ(-1); } }  /* vault.c: a lawful hero's false name */
+        else if (seqc(k, "seduced")) { if (chaotic) ADJ(1); }  /* mhitu.c doseduce */
         else if (seqc(k, "stole") || seqc(k, "thief")) { if (seqc(k, "thief") || !role || strcmp(role, "Rog")) ADJ(-asgn); }  /* shk.c: -sgn(alignment) */
         else if (seqc(k, "pet_lost")) { anger++; alo++; ahi++; ADJ(-15); } /* hack.c: "You feel guilty about losing your pet like this." */
         else if (seqc(k, "devotion")) devout = 1;

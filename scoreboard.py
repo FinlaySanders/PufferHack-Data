@@ -1048,21 +1048,12 @@ def status_svg(parts):
 def status_readme(st):
     ec, ev = overall(st['engine'])
     hc, _ = overall(st['human'], True)
-    bags = rate(st['human'], ('bag stack: present', 'bag stack: quantity', 'bag stack: type', 'bag stack: blessed/cursed'), True)
-    text = (f"On {st['heldout_games']} engine games never used to write its rules, checked against the game's exact state, the "
-            f"tracker's exact values are {pct(ec)}% correct and its ranges hold the real value {pct(ev)}% of the time. On "
-            f"{st['human_games']} human games, checked against their end-of-game dumps, {pct(hc)}% of the values it gives are "
-            f"right (tracker {st['tracker']}).")
-    legend = ("Each bar is what the screen lets anyone work out about that part of the hero. **Exact**: the screen settles "
-              "the value (HP on the status line). **Range**: hidden, but the game's rules bound it (a failed prayer cost 0 or 3 "
-              "Luck). **Unknown**: the hero never learned it (an unidentified ring's type), so the start builder draws it by the "
-              "game's odds. **Correct**: how often the tracker's exact values match the real game. **Covered**: how often the "
-              f"real value falls inside its ranges. Red: under target ({TARGET['correct']:g}% correct, {TARGET['covered']:g}% "
-              "covered), or a range the tracker does not give yet. Bag contents are measured on human games only: "
-              f"{pct(bags)}% of the stacks it lists are right. Not tracked: {UNTRACKED}. Every number: `docs/validation.md`.")
-    import textwrap
-    w = lambda t: textwrap.fill(t, 120, break_long_words=False, break_on_hyphens=False)
-    return f'{w(text)}\n\n![status](docs/status.svg)\n\n{w(legend)}'
+    return (f"On {st['heldout_games']} engine games never used to write its rules, the tracker's exact values are {pct(ec)}% "
+            f"correct and its ranges hold the true value {pct(ev)}% of the time; on {st['human_games']} human games, {pct(hc)}% "
+            "of what it gives matches the end-of-game dump.\n\n![status](docs/status.svg)\n\n"
+            "**Exact**: the screen settles it. **Range**: hidden, but the game's rules bound it. **Unknown**: the hero never "
+            "learned it. **Correct**: exact values that match the game. **Covered**: ranges that hold the true value. "
+            "Details: `docs/validation.md`.")
 
 
 def status_table(st):

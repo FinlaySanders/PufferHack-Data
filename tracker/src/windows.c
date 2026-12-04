@@ -785,13 +785,16 @@ void after_answer(Tracker *tr, Msg *m) {
     if (seqc(s->verb, "drink")) use_selected(tr, sc("quaff"), 1, "drink");
     else if (seqc(s->verb, "zap")) {
         /* a cancelled prompt prints nothing: the zap is real once a direction is asked, or a wand needing none acts (any
-           message but "Nothing happens.", zap.c dozap) */
+           message but "Nothing happens.", a last charge wrested, a backfire or the prompt shown again, zap.c dozap) */
         TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
-        if (seqc(m->text, "In what direction?") || nodir_wand(tr, it)) spend_charge(tr, s, 0);
-        else if (!it && !seqc(m->text, "Nothing happens.")) spend_charge(tr, s, 1);
+        int acted = !seqc(m->text, "Nothing happens.") && !startsc(m->text, "You wrest ") && !endsc(m->text, " suddenly explodes!")
+            && !rx_match(&RX_state_GETOBJ, m->text, 0, &c);
+        if (seqc(m->text, "In what direction?")) spend_charge(tr, s, 0);
+        else if (acted && (!it || nodir_wand(tr, it))) spend_charge(tr, s, !it);
     } else if (seqc(s->verb, "use or apply")) {
         if (seqc(m->text, "In what direction?")) spend_charge(tr, s, 0); /* a camera or horn with its charges shown (apply.c) */
     } else if (seqc(s->verb, "write with")) {
+        if (seqc(s->how, "single")) s->letter = 0;  /* engrave.c styluses: the fingers ('-') are offered too */
         if (!engrave_stops(m->text)) spend_charge(tr, s, 0);
     }
     else if (seqc(s->verb, "eat")) {

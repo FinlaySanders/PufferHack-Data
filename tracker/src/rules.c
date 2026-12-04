@@ -883,6 +883,49 @@ H(h_zap_tele) {
         learn_type(tr, it->d->base, name, sc("zap-tele"));
 }
 
+/* the effect right after the direction names the item a zap or apply used: a wand's ray (zap.c buzz flash_types); a
+   kill, which only a ray's, turning's, cancellation's or an unseen system shock's hit speaks first (buzz, bhitm: xkilled;
+   striking says "The wand hits" before, the rest kill nothing); a camera's flash (apply.c use_camera, uhitm.c
+   flash_hits_mon). The one candidate that can be such a type and act: a count shown at 0 or less does not (zap.c
+   zappable, use_camera) unless a last charge was wrested; a look is not a type discovered (shown by its name, or on
+   the discoveries list; as h_zap_tele) */
+H(h_use_shown) {
+    static const char *const RAY[][2] = {{"magic missile", "magic missile"}, {"bolt of fire", "fire"}, {"bolt of cold", "cold"},
+        {"sleep ray", "sleep"}, {"death ray", "death"}, {"bolt of lightning", "lightning"}};
+    static const char *const KILL[] = {"magic missile", "fire", "cold", "death", "lightning", "undead turning", "cancellation",
+        "polymorph", NULL};
+    Sel *s = tr->sel;
+    Msg *p = tr->cur_i > 0 ? msg_at(tr, m, -1) : NULL;
+    if (!s || s->stale || s->letter || s->n_after > 3 || !p || !seqc(p->text, "In what direction?")) return;
+    const char *ty[9] = {0};
+    int apply = 0;
+    if (startsc(t, "You kill ") || startsc(t, "You destroy ")) memcpy(ty, KILL, sizeof KILL);
+    else if (G(1).p) { for (int i = 0; i < 6; i++) if (seqc(G(1), RAY[i][0])) ty[0] = RAY[i][1]; }
+    else ty[0] = "expensive camera", apply = 1;
+    if (!ty[0] || !seqc(s->verb, apply ? "use or apply" : "zap")) return;
+    Msg *w = msg_at(tr, m, -2);
+    int wrest = w && startsc(w->text, "You wrest "), n = 0, h = 0;
+    char full[9][64];
+    uint8_t named[9] = {0};
+    for (int k = 0; ty[k]; k++) {
+        snprintf(full[k], sizeof full[k], apply ? "%s" : "wand of %s", ty[k]);
+        for (int i = 0; i < s->ncands; i++) {
+            TItem *c = inv_get(tr, s->cands[i]);
+            named[k] |= c && c->d && seqc(dn_singular(&tr->T, c->d->base), full[k]);
+        }
+        for (int i = 0; i < tr->disco.n; i++) named[k] |= seqc(tr->disco.v[i].name, full[k]);
+    }
+    for (int i = 0; i < s->ncands; i++) {
+        TItem *c = inv_get(tr, s->cands[i]);
+        if (!c || (c->d && c->d->charges != NONE && (wrest ? c->d->charges != 0 : c->d->charges <= 0))) continue;
+        int can = 0;
+        for (int k = 0; ty[k]; k++)
+            can |= can_be_type(tr, c, ty[k]) && (!named[k] || (c->d && seqc(dn_singular(&tr->T, c->d->base), full[k])));
+        if (can) n++, h = s->cands[i];
+    }
+    if (n == 1) resolve_sel_letter(tr, h, sc("effect"));
+}
+
 /* ---------------------------------------------------------------- throwing */
 
 /* the quivered stack fired from */
@@ -1162,6 +1205,7 @@ void rules_watch(Tracker *tr, S t, Msg *m) {
     else if (rx_match(&RX_state_ALIGN_FLIP, t, 0, &c)) h_align_flip(tr, t, &c, m);
     else if (rx_match(&RX_state_RECHARGED, t, 0, &c)) h_recharged(tr, t, &c, m);
     else if (rx_match(&RX_state_MAGIC_TUNE, t, 0, &c)) h_magic_tune(tr, t, &c, m);
+    else if (rx_match(&RX_state_USE_SHOWN, t, 0, &c)) h_use_shown(tr, t, &c, m);
     else if (rx_match(&RX_state_DJINNI_OUT, t, 0, &c)) lamp_spent(tr);
     pen_outcome(tr, t);
 }
@@ -1322,7 +1366,9 @@ H(h_spell_learn) {
 }
 
 H(h_write_with) {
-    if (tr->sel && seqc(tr->sel->verb, "write with")) resolve_sel(tr, G(1), sc("engrave-name"), 0);
+    if (!tr->sel || !seqc(tr->sel->verb, "write with")) return;
+    if (startsc(G(1), "your ")) resolve_sel_letter(tr, '-', sc("fingers"));  /* engrave.c doengrave: the body part */
+    else resolve_sel(tr, G(1), sc("engrave-name"), 0);
 }
 
 H(h_engrave_text) {

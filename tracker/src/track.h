@@ -20,6 +20,7 @@ typedef struct { S *v; int n, cap; } Strs;
 typedef struct TItem {
     uint8_t l, c, k, nw, w[8];
     uint8_t u, qu, cut, in_partial, has_seen;
+    uint8_t uc;  /* only its charge count may have changed unseen: a use whose letter was never shown (spend_charge) */
     uint8_t rk, idd;  /* the hero knows its proofing (kit item, identified); fully identified (enchantment/charges known too) */
     uint8_t load;  /* a lone gray stone lifted as only a loadstone is (rules.c lifted_load) */
     S t, why, rwhy;
@@ -49,6 +50,7 @@ typedef struct Sel {
     int meal_guess; /* ... and what was counted for it meanwhile, plus 1 (meal_breaks) */
     int meal_part; /* ... and what the candidates partly eaten already would break, plus 1 */
     int zap_pending; /* a zap answered, its wand not yet known: the charge waits for it (spend_charge); 2: a NODIR wand's only */
+    uint64_t charge_u; /* ... and the candidates it flagged uc meanwhile, by letord */
     int map_done; /* scene.c looked at what the map showed of this read */
     uint8_t pen; /* a write on: the magic marker applied (write.c dowrite) */
 } Sel;

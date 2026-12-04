@@ -80,6 +80,7 @@ extern const Rx RX_state_ZAP_TELE;
 extern const Rx RX_state_HELM_CURSE;
 extern const Rx RX_state_ALIGN_FLIP;
 extern const Rx RX_state_RECHARGED;
+extern const Rx RX_state_USE_SHOWN;
 extern const Rx RX_state_MAGIC_TUNE;
 extern const Rx RX_state_PEN_SPENT;
 extern const Rx RX_state_DJINNI_OUT;

@@ -131,6 +131,29 @@ def test_zap_spends_a_shown_charge():
     assert inv(tl)['g'] == 'expensive camera (0:2)' and 'x' in inv(tl)  # a cancelled prompt prints nothing: no charge
 
 
+def test_zap_letter_not_shown():
+    """tty does not echo getobj's answer: the wands that can be the one are flagged uc, one alone that fits is spent"""
+    wands = [(b'f - a wand of digging (0:4).', {}), (b'g - a wand of death (0:5).', {}), (b'h - a wand of light (0:3).', {})]
+    tl = c.track(game(wands + [(b'What do you want to zap? [fgh or ?*]', {'turn': 3}), (b'In what direction?', {'turn': 3}),
+                               (b'You hear some noises in the distance.', {'turn': 3})]))
+    i = tl.tracker.inv
+    assert i['f'].get('uc') and i['g'].get('uc') and not i['h'].get('uc')  # light is NODIR (zap.c dozap)
+    assert not i['f'].get('u')  # the rest of the wand is as shown
+    for shown in (b'The death ray bounces!', b'You kill the newt!'):  # zap.c buzz names the ray; digging kills nothing
+        tl = c.track(game(wands + [(b'What do you want to zap? [fgh or ?*]', {'turn': 3}), (b'In what direction?', {'turn': 3}),
+                                   (shown, {'turn': 3})]))
+        assert inv(tl)['g'] == 'wand of death (0:4)' and not tl.tracker.inv['f'].get('uc')
+    tl = c.track(game(wands[::2] + [(b'What do you want to zap? [fh or ?*]', {'turn': 3}), (b'In what direction?', {'turn': 3})]))
+    assert inv(tl)['f'] == 'wand of digging (0:3)'
+    tl = c.track(game(wands[1:2] + [(b'What do you want to write with? [- g or ?*]', {'turn': 3}),
+                                    (b'You write in the dust with your fingertip.', {'turn': 3})]))
+    assert inv(tl)['g'] == 'wand of death (0:5)' and not tl.tracker.inv['g'].get('uc')  # engrave.c: the fingers
+    tl = c.track(game(wands[1:2] + [(b'What do you want to write with? [- g or ?*]', {'turn': 3}),
+                                    (b'Do you want to add to the current engraving? [ynq] (y)', {'turn': 3}),
+                                    (b'You add to the writing in the dust with your fingertip.', {'turn': 3})]))
+    assert inv(tl)['g'] == 'wand of death (0:5)' and not tl.tracker.inv['g'].get('uc')
+
+
 def test_yummy_fruit_names_the_eaten_stack():
     tl = c.track(game([(b'z - 2 slime molds.', {}), (b'What do you want to eat? [dz or ?*]', {'turn': 3}),
                        (b'My, this is a yummy slime mold!', {'turn': 4})]))

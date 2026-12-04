@@ -346,6 +346,7 @@ static void inv_json(Tracker *tr, Buf *b, Buf *key) {
         for (int w = 0; w < it->nw; w++) { if (w) bs(b, ","); bstr(b, sc(SLOT_NAME[it->w[w]])); }
         bs(b, "]");
         if (it->u) bs(b, ",\"u\":1");
+        if (it->uc) bs(b, ",\"uc\":1");
         if (it->qu) bs(b, ",\"qu\":1");
         if (it->in) {
             bs(b, ",\"in\":[");

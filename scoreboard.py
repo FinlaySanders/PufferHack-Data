@@ -147,8 +147,8 @@ def item_fields(sc, gid, l, truth_text, it):
     sc.add(f'{w}: blessed/cursed', dump_buc(tp, truth_text), it.get('buc'), gid, note)
     if tp.get('spe') is not None:
         sc.add(f'{w}: enchantment', tp['spe'], it.get('spe'), gid, note)
-    if tp.get('charges') is not None:
-        sc.add(f'{w}: charges', tp['charges'], it.get('chg'), gid, note)
+    if tp.get('charges') is not None:  # uc: only the count may have changed unseen
+        sc.add(f"{'item (unsure)' if it.get('uc') else w}: charges", tp['charges'], it.get('chg'), gid, note)
     mp, _ = parse(f"{it.get('pre') or ''} {it.get('base') or ''}".strip())
     sc.add(f'{w}: erosion', erosion(tp)[:2], erosion(mp)[:2], gid, note)
     # the dump names every proofing: the hero knew it only where the screen showed it (its word, or rk)
@@ -450,9 +450,9 @@ def known_drawn(x, disco):
     return len({p['uses_known'] for p in pool}) > 1
 
 
-def item_diff(sc, gid, x, y, disco, where):
+def item_diff(sc, gid, x, y, disco, where, chg_where=None):
     """one object of the real hero (x) against the built one (y): every field the export holds, the ones the hero may not
-    know split by whether they knew (what they did not know, the start draws by a rule)"""
+    know split by whether they knew (what they did not know, the start draws by a rule); chg_where: the charge rows' own"""
     kn = lambda flag: ' (hero knows)' if flag else ' (hero does not know)'
     note = f"{x['l']} {x['text']}"
     sc.add(f'{where}: present', True, y is not None, gid, note)
@@ -465,8 +465,8 @@ def item_diff(sc, gid, x, y, disco, where):
     if cls in ('[', ')', '='):  # a ring shows an enchantment only by its type: one of a type unknown is not known (mkobj.c sets known on the rest)
         sc.add(f'{where}: enchantment' + kn(x['known'] and (cls != '=' or known_type(x, disco))), x['spe'], y['spe'], gid, note)
     elif cls == '/' or (cls == '(' and OBJ.get(x['otyp'], {}).get('charged')):
-        sc.add(f'{where}: charges' + kn(x['known']), x['spe'], y['spe'], gid, note)
-        sc.add(f'{where}: recharged' + kn(x['known']), x['recharged'], y['recharged'], gid, note)
+        sc.add(f'{chg_where or where}: charges' + kn(x['known']), x['spe'], y['spe'], gid, note)
+        sc.add(f'{chg_where or where}: recharged' + kn(x['known']), x['recharged'], y['recharged'], gid, note)
     sc.add(f'{where}: erosion', (x['eroded'], x['eroded2']), (y['eroded'], y['eroded2']), gid, note)
     sc.add(f'{where}: erodeproof' + kn(x['rknown']), x['proof'], y['proof'], gid, note)
     sc.add(f'{where}: greased', x['greased'], y['greased'], gid, note)
@@ -480,12 +480,13 @@ def item_diff(sc, gid, x, y, disco, where):
         sc.add(f'{where}: worn/wielded', x['worn'], y['worn'], gid, note)
 
 
-def hero_diff(sc, gid, t, b, unsure=()):
+def hero_diff(sc, gid, t, b, unsure=(), unsure_chg=()):
     """the built hero b against the real hero t, every field of the export; items the tracker flags as maybe changed unseen
-    (unsure: their letters) are counted apart, as the record's unsettled steps are"""
+    (unsure: their letters; unsure_chg: only their charge count) are counted apart, as the record's unsettled steps are"""
     for l, x in t['items'].items():
         if l != '$':
-            item_diff(sc, gid, x, b['items'].get(l), t['disco'], 'item (unsure)' if l in unsure else 'item')
+            item_diff(sc, gid, x, b['items'].get(l), t['disco'], 'item (unsure)' if l in unsure else 'item',
+                      'item (unsure)' if l in unsure_chg else None)
     for l, y in b['items'].items():
         if l != '$' and l not in t['items']:
             sc.add('item: extra', False, True, gid, f"{l} {y['text']}")
@@ -575,7 +576,8 @@ def score_engine(d, out):
         sc.add('starts: built', True, ok, gid, built.get(name, 'no result')[-200:])
         if ok:
             t, b = parse_dump(tr[T][1]), parse_dump(open(f'{out}/{gid}/{name}.truth', errors='replace'))
-            hero_diff(sc, f'{gid} t{T}', t, b, {i.get('l') for i in rec.get('inv') or [] if i.get('u')})
+            ri = rec.get('inv') or []
+            hero_diff(sc, f'{gid} t{T}', t, b, {i.get('l') for i in ri if i.get('u')}, {i.get('l') for i in ri if i.get('uc')})
             # the record where the tracker holds it for certain, and where what the screen never told left it between bounds
             sc.add('align: unsettled' if rec.get('record_bounds') else 'align: settled', t.get('align'), b.get('align'), f'{gid} t{T}')
             if rec.get('record_bounds') and isinstance(t.get('align'), int) and isinstance(b.get('align'), int):

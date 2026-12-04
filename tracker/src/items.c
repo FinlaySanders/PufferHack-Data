@@ -361,11 +361,47 @@ void set_charges(Tracker *tr, TItem *it, int64_t r, int64_t c) {
     changed(tr);
 }
 
+/* the item can be the one a use whose letter was never shown spent a charge of: a zap that asked a direction a wand not
+   NODIR, one that acted without a NODIR wand (zap.c dozap); an engraving a wand (engrave.c doengrave); an apply asking a
+   direction a camera or a fire or frost horn (apply.c use_camera, music.c do_improvisation); none whose count shows 0 or
+   less (zap.c zappable, use_camera); one not described may be any */
+static int charge_fits(Tracker *tr, Sel *s, TItem *it, int nodir) {
+    static const char *const NODIR[] = {"light", "secret door detection", "create monster", "enlightenment", "wishing", NULL};
+    if (!it || !it->d) return 1;
+    if (it->d->charges != NONE && it->d->charges <= 0) return 0;
+    const Obj *ts[64];
+    int n = dn_types_for(&tr->T, it->d->base, ts, 64), apply = seqc(s->verb, "use or apply"), zap = seqc(s->verb, "zap");
+    if (n <= 0) return 1;
+    for (int i = 0; i < n && i < 64; i++) {
+        const char *nm = ts[i]->name;
+        int nd = 0;
+        for (const char *const *v = NODIR; *v; v++) nd |= !strcmp(nm, *v);
+        if (apply ? !strcmp(nm, "expensive camera") || !strcmp(nm, "fire horn") || !strcmp(nm, "frost horn")
+                  : ts[i]->cls == '/' && (!zap || nd == nodir)) return 1;
+    }
+    return 0;
+}
+
 /* a zap, an engraving with a wand or an apply spends a charge of an item whose count shows (zap.c zappable, engrave.c
-   doengrave, apply.c consume_obj_charge: none below 0, a worn-out one does nothing); nodir: only a NODIR wand's */
+   doengrave, apply.c consume_obj_charge: none below 0, a worn-out one does nothing); nodir: only a NODIR wand's. With the
+   letter not shown (invent.c getobj does not echo it), a zap with one candidate that fits spent it; otherwise the charge
+   waits for the letter and the candidates whose count shows are flagged uc until it comes */
 void spend_charge(Tracker *tr, Sel *s, int nodir) {
-    TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
-    s->zap_pending = it ? 0 : nodir ? 2 : 1;
+    if (!s->letter) {
+        uint8_t c[56];
+        int n = 0;
+        s->zap_pending = nodir ? 2 : 1;
+        for (int i = 0; i < s->ncands; i++) if (charge_fits(tr, s, inv_get(tr, s->cands[i]), nodir)) c[n++] = s->cands[i];
+        if (n == 1 && seqc(s->verb, "zap")) { resolve_sel_letter(tr, c[0], sc("charge-fit")); return; }
+        for (int i = 0; i < n; i++) {
+            TItem *it = inv_get(tr, c[i]);
+            if (it && it->d && it->d->charges != NONE && !it->uc) { it->uc = 1; s->charge_u |= 1ull << letord(c[i]); changed(tr); }
+        }
+        return;
+    }
+    s->zap_pending = 0;
+    if (s->charge_u) { EACH(tr, x) if (s->charge_u >> letord(x->l) & 1) x->uc = 0; s->charge_u = 0; changed(tr); }
+    TItem *it = inv_get(tr, s->letter);
     if (!it || !it->d || it->d->charges == NONE || it->d->charges <= 0) return;
     if ((nodir && !nodir_wand(tr, it)) || (seqc(s->verb, "write with") && it->c != '/')) return;
     set_charges(tr, it, it->d->recharged, it->d->charges - 1);

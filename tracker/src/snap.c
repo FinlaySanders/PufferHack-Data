@@ -47,6 +47,7 @@ static void *mfind(const Map *m, S k, int *found) {  /* lookup only */
     return NULL;
 }
 static int64_t imax0(int64_t x) { return x > 0 ? x : 0; }
+static int64_t newuexp(int64_t lev) { return lev < 1 ? 0 : lev < 10 ? 10LL << lev : lev < 20 ? 10000LL << (lev - 10) : 10000000LL * (lev - 19); }  /* exper.c */
 
 typedef struct { Arena *a, *o; Map canon, cin, pp, cands, label, ikey; int priest; } Ctx;  /* a: the game's caches; o: the step's output */
 
@@ -735,7 +736,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
      * the one before */
     Arena T[2] = {{0}}, R[2] = {{0}};
     int nres = 0;
-    Jv *inv = jv_arr(a), *props = jv_obj(a), *conduct = jv_obj(a), *disco = jv_obj(a), *pet = jv_arr(a), *res = NULL;
+    Jv *inv = jv_arr(a), *props = jv_obj(a), *conduct = jv_obj(a), *disco = jv_obj(a), *pet = jv_arr(a), *res = NULL, *stb = NULL, *stbb = NULL;
     int j = -1, resj = -2, jq = 0, resq = 0, pi_ = 0, an = 0;
     int64_t unrec = 0, seen_s = NONE, seen_t = 1;
     for (int i = 0; i < rows->n; i++) {
@@ -748,7 +749,14 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         }
         if ((v = jv_get(r, "inv"))) { inv = v; j++; }
         else if ((v = jv_get(r, "invq"))) { inv = v; jq++; }  /* the same inventory, its doubts changed */
-        if ((v = jv_get(r, "props"))) props = v;
+        if ((v = jv_get(r, "props"))) {  /* the strength base is its own part */
+            props = v;
+            stb = jv_get(v, "st_base"); stbb = jv_get(v, "st_base_bounds");
+            if (stb || stbb) {
+                props = jv_obj(X.a);
+                for (int q = 0; q < v->n; q++) if (!startsc(v->k[q], "st_base")) jv_setS(X.a, props, v->k[q], v->v[q]);
+            }
+        }
         if ((v = jv_get(r, "conduct"))) conduct = v;
         if ((v = jv_get(r, "disco"))) disco = v;
         if ((v = jv_get(r, "pet"))) pet = v;
@@ -785,6 +793,17 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
             if (x2 && x2->t != J_NULL) jv_set(a, ss, STATS[q], x2);
         }
         jv_set(a, b, "stats", ss);
+        /* exper.c: u.uexp stays within newuexp(u.ulevel - 1) .. newuexp(u.ulevel) - 1 (pluslvl caps a gain, a potion sets the
+           low end, losexp the high end), unbounded above at level 30 */
+        Jv *xl = jv_get(ss, "xl"), *eb = &JNULL;
+        if (jv_isint(xl) && !jv_get(ss, "exp") && !jv_get(ss, "hd")) {
+            eb = jv_arr(a);
+            jv_push(a, eb, jv_int(a, newuexp(xl->i - 1)));
+            jv_push(a, eb, xl->i < 30 ? jv_int(a, newuexp(xl->i) - 1) : &JNULL);
+        }
+        jv_set(a, b, "exp_bounds", eb);
+        jv_set(a, b, "st_base", stb ? stb : &JNULL);
+        jv_set(a, b, "st_base_bounds", stbb ? stbb : &JNULL);
         LuckAt *L = ai >= 0 ? &luck[ai] : NULL;
         #define OWN(v_) ((v_) - L->base < -10 ? -10 : (v_) - L->base > 10 ? 10 : (v_) - L->base)  /* less the day's base */
         jv_set(a, b, "luck", L && L->ok ? jv_int(a, OWN(L->uluck)) : &JNULL);

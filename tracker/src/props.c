@@ -74,12 +74,22 @@ struct Props {
     const StEnt *st_sess;  /* the session the timed conditions' ends (-1: none in it) were looked for in */  /* the turn of the last kick that hurt, of the last drop of the status line's Dx by one */
     Buf last, cur;
     int has_last;
+    int64_t stb, stb_lo, stb_hi;  /* ABASE(A_STR): as the last status line not hidden by gauntlets of power showed it, carried through
+                                     the draws since (the value no draw moved), and its bounds as of turn st_t0 (NONE: unknown) */
+    int64_t stm_lo, stm_hi;  /* AMAX(A_STR)'s bounds (attrib.c adjattrib: a gain above it raises it, a loss leaves it) */
+    int64_t st_t0, st_ab, st_ex;  /* the last turns strength may have been abused, exercised (NONE: never) */
+    int64_t st_sit, st_quaff, st_nw;  /* the turns of the last throne sat on, of the last silent strength a gain ability's tries may
+                                         have given, of the last status line not showing Weak */
+    int st_hid, st_wk, st_mm, st_pend, st_plo, st_phi, st_up, st_upn;  /* st_up: the exercise tests that may have raised it, of six */  /* the status line shows St 25; a loss told by a message, pending the next (resisted or not) */
+    int64_t rj_floor;  /* the turn a lump on the floor was offered to eat */
+    int rj[54], rj_eat[54], rj_msg;  /* lumps of royal jelly at each letter, whether an eat offered them; taste messages since the last count */
 };
 
 void props_new(Tracker *tr) {
     struct Props *P = aalloc(&tr->A, sizeof *P);
     memset(P, 0, sizeof *P);
     P->spells_doubt = P->xl = P->xl_max = P->stalker_t = P->ouch_t = P->dx = P->dx_drop_t = P->blind_t = NONE;
+    P->stb = P->stb_lo = P->stb_hi = P->stm_lo = P->stm_hi = P->st_t0 = P->st_ab = P->st_ex = P->st_sit = P->st_quaff = P->st_nw = P->rj_floor = NONE;
     P->ext_ver = -1;
     P->last_s.hy = -1;
     P->turn_last = 1;
@@ -131,6 +141,8 @@ static void intr(Tracker *tr, S p, int src, int value) {
 }
 
 static int held(Tracker *tr, S p);
+static int verb(Tracker *tr, const char *v);
+static int meal_of(Tracker *tr, S text, const char *mon);
 static void proof(Tracker *tr, S p, int src);
 static int blind_near(Tracker *tr);
 
@@ -299,6 +311,258 @@ static void fumbled(Tracker *tr) {
     for (int i = 0; i < 2; i++) if (P->fum[i].l) { P->fum[i].moved = P->moved; P->fum[i].trip |= n == 1; }
 }
 
+/* ---------------------------------------------------------------- strength under gauntlets of power */
+
+/* what worn rings of gain strength add to St (do_wear.c Ring_on: ABON(A_STR) += spe); NONE when an enchantment is unknown */
+static int64_t st_rings(Tracker *tr) {
+    int64_t b = 0;
+    EACH(tr, it)
+        if ((has_slot(it, W_LEFT_RING) || has_slot(it, W_RIGHT_RING)) && it->d && seqc(dn_singular(&tr->T, it->d->base), "ring of gain strength")) {
+            if (it->d->spe == NONE) return NONE;
+            b += it->d->spe;
+        }
+    return b;
+}
+
+/* the worn gloves when they may be gauntlets of power */
+static TItem *gop_worn(Tracker *tr) {
+    const Obj *g = dn_by_name(sc("gauntlets of power"));
+    EACH(tr, it) {
+        if (!has_slot(it, S_GLOVES) && !has_slot(it, S_ARMOR)) continue;
+        const Obj *x = it->d ? dn_obj_lookup(&tr->T, it->d->base) : NULL;
+        if (!has_slot(it, S_GLOVES) && !(x && x->armcat && !strcmp(x->armcat, "gloves"))) continue;
+        return it->d && g && may_be(tr, it, g) ? it : NULL;
+    }
+    return NULL;
+}
+
+/* a wear whose piece the answer did not echo (invent.c getobj) and that only gauntlets of power among its candidates explain */
+static void gop_wear(Tracker *tr) {
+    const Obj *g = dn_by_name(sc("gauntlets of power"));
+    AcWatch *w = &tr->ac_watch;
+    uint8_t other[56];
+    for (int k = -1; g && k < 4; k++) {
+        AcWatch *o = k < 0 ? w : &tr->worn_open[k];
+        if ((k < 0 && (!w->on || !w->wear)) || o->ncands < 2) continue;
+        int n = 0, no = 0, l = 0;
+        for (int i = 0; i < o->ncands; i++) {
+            TItem *it = inv_get(tr, o->cands[i]);
+            if (it && may_be(tr, it, g)) { n++; l = o->cands[i]; } else other[no++] = o->cands[i];
+        }
+        if (n != 1) continue;
+        if (k < 0) wear(tr, l, 1);
+        else worn_not(tr, other, no);
+        return;
+    }
+}
+
+#define ST_DECAY 6000  /* attrib.c exerchk: |AEXE| < 50 halves at each test and the tests come 800 to 999 turns apart: an exercise or abuse is spent within six */
+
+static int64_t st_cap(Tracker *tr) { return seqc(tr->hero.race, "elf") ? 18 : seqc(tr->hero.race, "gnome") || seqc(tr->hero.race, "orc") ? 68 : 118; }  /* role.c ATTRMAX(A_STR) */
+static int64_t st_tests(int64_t a, int64_t b) { return b < a ? 0 : (b - a) / 800 + 1; }
+static int64_t clamp(int64_t v, int64_t lo, int64_t hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+/* the bounds now: under the gauntlets ACURR stays 125, so an exercise test (attrib.c exerchk) that moves the base by one tells
+ * nothing; it moves down while abuse is unspent, up while exercise made before them is (ACURR under 18: exercise's
+ * rn2(19) > ACURR; never past 18, nor more than six times) */
+static void st_now(Tracker *tr, int64_t *lo, int64_t *hi) {
+    struct Props *P = tr->props;
+    int64_t T = tr->turn, d = 0, u = 0;
+    if (P->st_ab != NONE && P->st_ab + ST_DECAY >= P->st_t0) d = T == NONE ? 999 : st_tests(P->st_t0, T < P->st_ab + ST_DECAY ? T : P->st_ab + ST_DECAY);
+    if (P->st_ex != NONE && P->st_ex + ST_DECAY >= P->st_t0) u = T == NONE ? 6 : st_tests(P->st_t0, T < P->st_ex + ST_DECAY ? T : P->st_ex + ST_DECAY);
+    *lo = P->stb_lo - d < 3 ? 3 : P->stb_lo - d;
+    if (u > 6 - P->st_up) u = 6 - P->st_up;
+    *hi = P->stb_hi >= 18 ? P->stb_hi : clamp(P->stb_hi + u, 3, 18);
+    P->st_upn = u;
+}
+
+static void st_rebase(Tracker *tr) {
+    struct Props *P = tr->props;
+    st_now(tr, &P->stb_lo, &P->stb_hi);
+    P->st_up += P->st_upn;
+    if (tr->turn != NONE) P->st_t0 = tr->turn;
+    if (P->stm_hi != NONE && P->stb_hi > P->stm_hi) P->stm_hi = P->stb_hi;
+}
+
+/* strength abused at turn t; abuse spent before it (ST_DECAY) left no drift from then to now */
+static void st_abuse(Tracker *tr, int64_t t) {
+    struct Props *P = tr->props;
+    if (t == NONE) return;
+    if (P->st_hid && P->stb != NONE && (P->st_ab == NONE || P->st_ab + ST_DECAY < t)) st_rebase(tr);
+    P->st_ab = t;
+}
+
+/* a change of the hidden base by dlo..dhi (adjattrib: within 3..ATTRMAX, a gain above AMAX raising it); none polymorphed,
+ * when the form's attributes stand in for the hero's (polyself.c polymon saves them, rehumanize restores them) */
+static void st_event(Tracker *tr, int64_t dlo, int64_t dhi) {
+    struct Props *P = tr->props;
+    if (!P->st_hid || P->stb == NONE || P->form.n) return;
+    st_rebase(tr);
+    int64_t cap = st_cap(tr);
+    P->stb_lo = clamp(P->stb_lo + dlo, 3, cap); P->stb_hi = clamp(P->stb_hi + dhi, 3, cap);
+    P->stb = clamp(P->stb + (dlo > 0 ? dlo : dhi < 0 ? dhi : 0), P->stb_lo, P->stb_hi);
+    if (P->stm_lo != NONE && P->stb_lo > P->stm_lo) P->stm_lo = P->stb_lo;
+    if (P->stm_hi != NONE && P->stb_hi > P->stm_hi) P->stm_hi = P->stb_hi;
+}
+
+/* a restoration: the base to AMAX (sure), or toward it by up to most points if it was the attribute chosen */
+static void st_restore(Tracker *tr, int sure, int64_t most) {
+    struct Props *P = tr->props;
+    if (!P->st_hid || P->stb == NONE || P->form.n) return;
+    st_rebase(tr);
+    int64_t mlo = P->stm_lo == NONE ? P->stb_lo : P->stm_lo, mhi = P->stm_hi == NONE ? st_cap(tr) : P->stm_hi;
+    if (sure) {
+        if (mlo > P->stb_lo) P->stb_lo = mlo;
+        if (mhi > P->stb_hi) P->stb_hi = mhi;
+        if (mlo > P->stb) P->stb = mlo;
+    } else if (P->stb_hi < mhi) P->stb_hi = P->stb_hi + most < mhi ? P->stb_hi + most : mhi;
+}
+
+/* royal jelly eaten up: eat.c fpostfx gainstr(otmp, 1, TRUE), one up, down when cursed. A rotten lump (cursed ones always)
+ * has no taste message ("This lump of royal jelly is delicious!", fprefx) and one left half eaten stays in the pack; lumps
+ * an eat offered that leave the pack unexplained (the answer unechoed) may have been eaten */
+static int is_rj(TItem *it) { return it && it->d && (startsc(it->d->base, "lump of royal jelly") || startsc(it->d->base, "lumps of royal jelly")); }
+static void rj_count(Tracker *tr) {
+    struct Props *P = tr->props;
+    int n[54] = {0}, priest = startsc(tr->hero.role, "Pri");
+    EACH(tr, it) if (is_rj(it) && it->q > 0 && letord(it->l) >= 0) n[letord(it->l)] += it->q;
+    Sel *s = tr->sel;
+    for (int i = 0; s && seqc(s->verb, "eat") && !s->stale && i < s->ncands; i++) if (letord(s->cands[i]) >= 0 && n[letord(s->cands[i])]) P->rj_eat[letord(s->cands[i])] = 1;
+    for (int i = 0; i < 54; i++) {
+        int k = P->rj[i] - n[i];
+        P->rj[i] = n[i];
+        if (k <= 0) continue;
+        TItem *it = tr->inv.slot[i], *r = tr->recent_removed[i];
+        S why = it ? it->why : r ? r->rwhy : S0;
+        Name *d = it ? it->d : r ? r->d : NULL;
+        int eat = seqc(why, "eat"), maybe = !eat && P->rj_eat[i] && !startsc(why, "drop") && !startsc(why, "put_in") && !startsc(why, "adjust") &&
+            !startsc(why, "dip") && !seqc(why, "throw") && !seqc(why, "fire") && !seqc(why, "multishot") && !seqc(why, "stolen") && !seqc(why, "shk-grab");
+        if (!n[i]) P->rj_eat[i] = 0;
+        if (!eat && !maybe) continue;
+        S buc = d ? d->buc : S0;
+        int sure = eat ? k < P->rj_msg ? k : P->rj_msg : 0, cur = seqc(buc, "cursed"), unc = seqc(buc, "uncursed") || seqc(buc, "blessed") || (priest && !buc.n);
+        P->rj_msg -= sure;  /* the tasted ones are counted already */
+        k -= sure;
+        if (k) st_event(tr, k * (maybe && !cur ? 0 : unc ? 1 : -1), k * (maybe && cur ? 0 : cur ? -1 : 1));
+    }
+    P->rj_msg = 0;
+}
+
+/* attrib.c acurr: St is ABASE + ABON + ATEMP within 3..125, and 125 whatever they are under gauntlets of power; ATEMP is
+ * Weak's -1 (eat.c newuhs). Polymorphed, the form's attributes stand in for the hero's own (polyself.c polymon, polyman) */
+static void st_status(Tracker *tr, const Status *st) {
+    struct Props *P = tr->props;
+    TStats *k = &tr->stats;
+    int weak = k->hunger && (!strcmp(k->hunger, "Weak") || !strcmp(k->hunger, "Fainting") || !strcmp(k->hunger, "Fainted"));
+    int wk = k->hunger && !strcmp(k->hunger, "Weak");
+    if (tr->turn != NONE) {  /* attrib.c exerper: Weak abuses strength on the turns divisible by 10, here within the stretch since the last line not Weak */
+        int64_t a = P->st_nw == NONE ? tr->turn : P->st_nw, b = wk ? tr->turn : tr->turn - 1;
+        if ((wk || P->st_wk) && b / 10 * 10 >= a) st_abuse(tr, b);
+        if (!wk) P->st_nw = tr->turn;
+        P->st_wk = wk;
+    }
+    if (P->st_pend) { P->st_pend = 0; st_event(tr, P->st_plo, P->st_phi); }
+    rj_count(tr);
+    if (!k->has_st || !HAS(k, K_ST_RAW) || HAS(st, K_HD)) return;
+    int64_t v = k->v[K_ST_RAW], r = st_rings(tr);
+    if (v < 3) return;  /* a status line caught half drawn ("St:2" of a 25) */
+    P->st_hid = v == 125;
+    if (P->st_hid) {
+        /* a 25 the base and rings do not make: gauntlets of power are on, known once worn (do_wear.c Gloves_on) */
+        if (P->stb == NONE || r == NONE || P->stb_hi + r >= 125) return;
+        TItem *g = gop_worn(tr);
+        if (!g) { gop_wear(tr); g = gop_worn(tr); }
+        if (g && !seqc(dn_singular(&tr->T, g->d->base), "pair of gauntlets of power")) learn_type(tr, g->d->base, sc("gauntlets of power"), sc("status"));
+        return;
+    }
+    if (tr->turn != NONE) { P->st_t0 = tr->turn; if (v < 18) P->st_ex = tr->turn; }
+    P->st_up = 0;
+    P->stb = P->stb_lo = P->stb_hi = r == NONE ? NONE : v - r + weak;
+    if (r == NONE) return;
+    if (v == 3) P->stb_lo = 3;  /* the floor may hide a lower sum */
+    if (P->stm_lo == NONE) { P->stm_lo = P->stb; P->stm_hi = P->unrec_t ? st_cap(tr) : P->stb; }  /* u_init.c: AMAX starts at ABASE */
+    if (P->stb > P->stm_lo) P->stm_lo = P->stb;
+    if (P->stb > P->stm_hi) P->stm_hi = P->stb;
+}
+
+/* mhitm.c: "The X's sting was poisoned!" of a monster's attack on another follows its hit on it ("The X stings the Y.") */
+static int poison_at_monster(Tracker *tr, S t) {
+    int i = sfind(t, sc("'s "), 0);
+    if (i < 0 || tr->cur_i < 1) return 0;
+    S prev = tr->msgs[tr->cur_i - 1]->text;
+    return prev.n > i && !memcmp(prev.p, t.p, i) && endsc(prev, ".");
+}
+
+/* a loss a message told, unless the next says it was resisted */
+static void st_pending(Tracker *tr, int64_t lo, int64_t hi) { struct Props *P = tr->props; P->st_pend = 1; P->st_plo = lo; P->st_phi = hi; }
+
+/* the messages that change or may change the base, or abuse it (attrib.c exercise(A_STR, FALSE) callers) */
+static void st_watch(Tracker *tr, S t) {
+    struct Props *P = tr->props;
+    if (P->st_pend) {
+        P->st_pend = 0;
+        if (!startsc(t, "The poison doesn't seem to affect ") && !seqc(t, "You seem unaffected by the poison.") && !startsc(t, "Perhaps it is runoff from the nearby ") &&
+            !startsc(t, "The world spins and "))  /* eat.c rottenfood: knocked out, the meal not begun */
+            st_event(tr, P->st_plo, P->st_phi);
+    }
+    int64_t cap = st_cap(tr), g = P->stb_hi >= 18 && P->stb_lo < 103 ? 10 : P->stb_lo < 18 ? 6 : 1;  /* attrib.c gainstr's draw */
+    /* attrib.c adjattrib with a message (msgflg 0) when ACURR stays: by one, a throne's loss by rn1(4, 3) (sit.c) */
+    if (seqc(t, "Your innate strength has improved.")) st_event(tr, 1, verb(tr, "drink") ? 6 : 1);  /* potion.c: an uncursed gain ability's earlier tries are silent */
+    else if (seqc(t, "Your innate strength has declined.")) { if (P->st_sit == tr->turn) st_event(tr, -6, -3); else st_event(tr, -1, -1); }
+    else if (seqc(t, "You're already as strong as you can get.") || seqc(t, "You're currently as strong as you can get.")) st_event(tr, cap, cap);
+    else if (seqc(t, "You're already as weak as you can get.") || seqc(t, "You're currently as weak as you can get.")) st_event(tr, -cap, -cap);
+    else if (verb(tr, "drink") && (seqc(t, "You feel smart!") || seqc(t, "You feel wise!") || seqc(t, "You feel agile!") || seqc(t, "You feel tough!") ||
+                                   seqc(t, "You feel charismatic!")) && P->st_quaff != tr->turn) { P->st_quaff = tr->turn; st_event(tr, 0, 5); }
+    else if (seqc(t, "You sit on the opulent throne.")) P->st_sit = tr->turn;
+    /* eat.c cpostfx: a giant's strength, given or not (a chance among its intrinsics); fprefx, fpostfx: spinach (lost when the
+     * tin is cursed), royal jelly by its blessing */
+    else if (startsc(t, "You finish eating ") || startsc(t, "You consume ") || seqc(t, "You're finally finished.")) {
+        static const char *const GIANT[] = {"giant", "stone giant", "hill giant", "fire giant", "frost giant", "storm giant", "Cyclops", "Lord Surtur"};
+        for (int i = 0; i < LEN(GIANT); i++) if (meal_of(tr, t, GIANT[i])) { st_event(tr, 0, g); break; }
+    } else if (seqc(t, "This makes you feel like Popeye!") || seqc(t, "This makes you feel like Swee'pea!")) st_event(tr, -g, g);
+    else if (startsc(t, "This lump of royal jelly is ")) { st_event(tr, 1, 1); P->rj_msg++; }  /* fprefx: only an uncursed lump that is not rotten tastes */
+    else if (startsc(t, "There is a lump of royal jelly here; ") || (startsc(t, "There are ") && has(t, " lumps of royal jelly here; "))) P->rj_floor = tr->turn;
+    else if (seqc(t, "Blecch!  Rotten food!") && P->rj_floor == tr->turn) st_pending(tr, -1, 1);
+    /* losses: attrib.c poisoned (silent here: adjattrib reports no change), losestr, potion.c's sickness */
+    else if ((endsc(t, " was poisoned!") || endsc(t, " were poisoned!")) && !poison_at_monster(tr, t) && !held(tr, sc("poison_res"))) st_pending(tr, -4, 0);
+    else if (startsc(t, "You are hit by ") && has(t, " poisoned ") && !held(tr, sc("poison_res"))) st_pending(tr, -1, 0);  /* mthrowu.c: a poisoned missile, no message of its own */
+    else if (seqc(t, "Ecch - that must have been poisonous!") && !held(tr, sc("poison_res"))) st_pending(tr, -4, -1);
+    else if (seqc(t, "The water is contaminated!") && !held(tr, sc("poison_res"))) st_pending(tr, -6, -3);
+    else if (seqc(t, "The book was coated with contact poison!")) st_event(tr, -6, held(tr, sc("poison_res")) ? -1 : -3);
+    else if (seqc(t, "You feel innately weaker.")) { int pr = held(tr, sc("poison_res")); st_event(tr, pr ? -1 : -6, pr ? -1 : -3); }
+    else if (seqc(t, "You suddenly feel weaker!")) st_event(tr, -cap, -1);  /* mcastu.c: rnd of the caster's level less 6 */
+    /* restorations to AMAX: apply.c use_unicorn_horn (up to 3), potion.c restore ability (blessed: every attribute), pray.c */
+    else if (seqc(t, "This makes you feel great!") || seqc(t, "This makes you feel better!")) st_restore(tr, 0, 3);
+    else if (seqc(t, "Wow!  This makes you feel good!")) st_restore(tr, 0, cap);
+    else if (seqc(t, "Wow!  This makes you feel great!") || seqc(t, "Wow!  This makes you feel better!")) { st_restore(tr, 1, 0); st_event(tr, 0, 1); }  /* fountain.c: a gain may follow */
+    else if (seqc(t, "You feel stronger.") || seqc(t, "You feel much stronger.") || (startsc(t, "You are surrounded by a") && endsc(t, " glow."))) st_restore(tr, 1, 0);
+    /* polyself.c newman: redist_attr scales the base by AMAX's change of -2..2 */
+    else if (startsc(t, "You feel like a new ") && endsc(t, "!")) {
+        st_event(tr, -2, 2);
+        if (P->stm_lo != NONE) { P->stm_lo = clamp(P->stm_lo - 2, 3, cap); P->stm_hi = clamp(P->stm_hi + 2, 3, cap); }
+    }
+    /* abuse (exercise(A_STR, FALSE)): dokick.c, trap.c b_trapped, ball.c, explode.c, read.c, sit.c, uhitm.c passive (any blow at
+     * a passive acid monster), timeout.c choking, zap.c (a magic missile not bounced off) */
+    if (P->st_mm) { P->st_mm = 0; if (!seqc(t, "The missiles bounce off!") && !startsc(t, "But it reflects from your ") &&
+                                          !seqc(t, "For some reason you are not affected.")) st_abuse(tr, tr->turn); }
+    if (seqc(t, "The magic missile hits you!")) P->st_mm = 1;
+    static const char *const ACIDIC[] = {"acid blob", "spotted jelly", "ochre jelly", "green mold"};
+    int acid = 0;
+    for (int i = 0; startsc(t, "You ") && i < LEN(ACIDIC); i++)
+        acid |= has(t, ACIDIC[i]) && (startsc(t, "You hit ") || startsc(t, "You miss ") || startsc(t, "You kill ") || startsc(t, "You smite ") ||
+                                      startsc(t, "You destroy ") || startsc(t, "You kick ") || startsc(t, "You are splashed"));
+    if (acid || seqc(t, "You are splashed!") || seqc(t, "Ouch!  That hurts!") || seqc(t, "Dumb move!  You strain a muscle.") || endsc(t, " was booby-trapped!") ||
+        seqc(t, "The iron ball smacks into you!") || seqc(t, "The iron ball drags you downstairs!") || seqc(t, "You sit down on a spike.  Ouch!") ||
+        seqc(t, "Your bones itch.") || seqc(t, "Your skin itches.") || ((seqc(t, "Your skin glows then fades.") || seqc(t, "Your skin feels warm for a moment.")) && verb(tr, "read")) ||
+        seqc(t, "You bash yourself!") || seqc(t, "The acid burns!") || (startsc(t, "You are caught in the ") && endsc(t, "!")) || seqc(t, "The scroll erupts in a tower of flame!") ||
+        (startsc(t, "Your ") && endsc(t, " explodes!")) || (startsc(t, "The ") && endsc(t, " suddenly explodes!")) ||
+        ((startsc(t, "Your ") || startsc(t, "One of your ") || startsc(t, "Some of your ") || startsc(t, "Both of your ") || startsc(t, "All of your ")) && has(t, " boil") && has(t, " explode")) || seqc(t, "You find it hard to breathe.") || seqc(t, "You're gasping for air.") ||
+        seqc(t, "You can no longer breathe.") || (startsc(t, "You're turning ") && endsc(t, ".")) || endsc(t, " is becoming constricted.") ||
+        seqc(t, "Your blood is having trouble reaching your brain.") || startsc(t, "The pressure on your ") || seqc(t, "Your consciousness is fading."))
+        st_abuse(tr, tr->turn);
+    if (seqc(t, "You haven't been exercising properly.")) P->st_ab = NONE;  /* exerchk zeroes the abuse it acted on */
+}
+
 void props_conditions(Tracker *tr, const Status *st) {
     struct Props *P = tr->props;
     int lev = 0;
@@ -312,7 +576,10 @@ void props_conditions(Tracker *tr, const Status *st) {
     }
     /* turns no recording holds (more than a cut session loses, as ledger.c UNREC): any intrinsic may have come or gone */
     if (HAS(st, K_TURN)) {
-        if (P->new_sess && st->v[K_TURN] - P->turn_last > UNREC_TURNS) { P->unrec_t = st->v[K_TURN]; P->since.n = 0; }
+        if (P->new_sess && st->v[K_TURN] - P->turn_last > UNREC_TURNS) {
+            P->unrec_t = st->v[K_TURN]; P->since.n = 0;
+            P->stb = P->stb_lo = P->stb_hi = P->stm_lo = P->stm_hi = NONE; P->st_ab = P->st_ex = P->unrec_t;
+        }
         P->new_sess = 0;
         if (st->v[K_TURN] > P->turn_last) P->turn_last = st->v[K_TURN];
     }
@@ -320,6 +587,7 @@ void props_conditions(Tracker *tr, const Status *st) {
         if (P->dx != NONE && st->v[K_DX] == P->dx - 1) { P->dx_drop_t = tr->turn; ouch_legs(tr); }
         P->dx = st->v[K_DX];
     }
+    st_status(tr, st);
     P->lev |= lev;  /* the frames since the last status line: levitating at either end counts none */
     fumble_worn(tr);
     P->lev = lev;
@@ -853,6 +1121,7 @@ static void stalker_eaten(Tracker *tr) {
 void props_watch(Tracker *tr, S text) {
     Cap c;
     struct Props *P = tr->props;
+    st_watch(tr, text);
     see_invis_potion(tr, text);
     detect_drink(tr, text);
     invisible_seen(tr, text);
@@ -1386,6 +1655,13 @@ static void props_build(Tracker *tr) {
         bs(b, nf++ ? "," : ",\"fumble\":{"); bstr(b, (S){&P->fum[i].l, 1}); bs(b, ":");
         bi(b, P->fum[i].trip ? -1 : (P->moved - P->fum[i].moved) / 10 * 10);
         if (i == 1 || !P->fum[1].l) bs(b, "}");
+    }
+    rj_count(tr);
+    if (P->stb != NONE) {
+        int64_t lo = P->stb_lo, hi = P->stb_hi;
+        if (P->st_hid) st_now(tr, &lo, &hi);
+        bs(b, ",\"st_base\":"); bi(b, P->stb);
+        if (lo != hi) { bs(b, ",\"st_base_bounds\":["); bi(b, lo); bs(b, ","); bi(b, hi); bs(b, "]"); }
     }
     bs(b, "}");
 }

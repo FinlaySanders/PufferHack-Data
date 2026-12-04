@@ -16,8 +16,10 @@
 #       draws: the first N starts of SRC/manifest_heldout.tsv DRAWS times each, every time with its own draws and f
 #         -> OUT/manifest_draws.tsv (item effects measured within a start)
 #   library.py ckpts OUT: the checkpoints of a thinned library and its manifests, with this PufferHack build
-# Unknown to the tracker and so set to defaults in a spec: base attributes hidden by gauntlets of power or by a worn
-# item of unknown enchantment (attr_bonus); divine protection comes from the AC (engine/build_ckpts.c). What is inside
+# Unknown to the tracker and so set to defaults in a spec: base attributes hidden by a worn item of unknown enchantment
+# (attr_bonus), or strength by gauntlets of power worn since before the recording (through a wear it saw begin the
+# tracker carries the base, the value no unseen draw moved); experience points without showexp are drawn within the
+# level's range; divine protection comes from the AC (engine/build_ckpts.c). What is inside
 # the bags, the spells with the turns each is still known for and the skill levels come from the tracker (take-out
 # menus, the spell menu and study messages, #enhance); the free skill slots are what the levels gained leave after those
 # advances. Luck, the alignment record, the prayer timeout, the god's anger and the genocided species come from the
@@ -124,6 +126,13 @@ def st_text(v):
 
 
 RING_ATTR = {'ring of gain strength': 'st', 'ring of gain constitution': 'co', 'ring of adornment': 'ch'}
+
+
+def draw(rec, what, lo, hi):
+    """a value the screen left within lo..hi, the same for a start every time"""
+    if lo >= hi:
+        return lo
+    return random.Random(hashlib.sha1(f"{rec.get('gameid')}|{rec.get('turn')}|{what}".encode()).hexdigest()).randint(lo, hi)
 
 
 def options(rec):
@@ -531,6 +540,9 @@ def spec(rec, luck=None, align=None, prayer=None):
         out.append(f"pw {st['pw']} {max(st['pw'], st['pwmax'])}")
     if isinstance(st.get('exp'), int):
         out.append(f"exp {st['exp']}")
+    elif rec.get('exp_bounds'):  # no showexp: a draw within the level's range (exper.c newuexp), its least at level 30
+        lo, hi = rec['exp_bounds']
+        out.append(f"exp {draw(rec, 'exp', lo, lo if hi is None else hi)}")
     # u.uhunger as the tracker counts it (ledger.c lg_hunger); without a count, the middle of the status's range
     nut = rec.get('nutrition')
     out.append(f"nutrition {nut if isinstance(nut, int) else NUTRITION.get(st.get('hunger'), 575)}" + (' fainted' if st.get('hunger') == 'Fainted' else ''))
@@ -542,7 +554,11 @@ def spec(rec, luck=None, align=None, prayer=None):
     for k, name in (('dx', 'Dx'), ('co', 'Co'), ('in', 'In'), ('wi', 'Wi'), ('ch', 'Ch')):
         if isinstance(st.get(k), int) and bonus[k] is not None:
             out.append(f"attr {name} {min(25, max(3, st[k] - bonus[k]))}")
-    if isinstance(st.get('st_raw'), int) and not gop and bonus['st'] is not None:
+    if st.get('st_raw') == 125 or gop:  # gauntlets of power show 25 (attrib.c acurr): the base the tracker carries, less Weak's loss
+        if isinstance(rec.get('st_base'), int):  # within st_base_bounds when draws may have moved it: the value none moved
+            weak = st.get('hunger') in ('Weak', 'Fainting', 'Fainted')
+            out.append(f"attr St {st_text(max(3, rec['st_base'] - weak))}")
+    elif isinstance(st.get('st_raw'), int) and bonus['st'] is not None:
         out.append(f"attr St {st_text(min(125, max(3, st['st_raw'] - bonus['st'])))}")
     props = (rec.get('props') or {}).get('p') or {}
     for p, src in sorted(props.items()):

@@ -423,6 +423,23 @@ the others' counts as low and the one charged as high as the use, until a listin
   of turn T has it at 20,000 - (T - 1); `library.py` writes the same for a hero with no spell tracked (`spellage T - 1`).
 - While `HD:` stands in for `Xp:` (polymorphed), the hero's own level and points are kept as last shown: u.ulevel and
   u.uexp do not change with the form, only gains made in it go unseen until it ends.
+- Without showexp the points are never shown: they lie within the shown level's range, exper.c newuexp(XL - 1) to
+  newuexp(XL) - 1 (pluslvl caps a gain at the next threshold less one, a potion of gain level sets the least, losexp the
+  most), with no most at level 30 (`exp_bounds`, `snap.c`).
+- Strength under gauntlets of power (`props.c`, `st_base`): the status line shows 25 whatever the base is (attrib.c acurr),
+  so the base is carried from the last status line without them, less the worn rings of gain strength and Weak's loss. A
+  25 the base and rings do not make names the worn gloves, or the one candidate of an unechoed wear that can be them
+  (do_wear.c Gloves_on makes them known). Under them adjattrib sees no change and stays silent, so changes leave bounds
+  (`st_base_bounds`): each exercise test (attrib.c exerchk, 800 to 999 turns apart) may move it one down while abuse is
+  unspent (six tests; exercise(A_STR, FALSE): Weak on a turn divisible by 10, a kick that hurts, a blow at a passive acid
+  monster, an explosion, a magic missile not bounced or reflected, choking...; spent by "You haven't been exercising
+  properly."), one up at most six times to 18 while exercise made before them at St under 18 is; a giant eaten (eat.c
+  cpostfx: gainstr's draw, or nothing), spinach (lost if cursed), royal jelly (one, down if cursed: its taste, or a lump
+  an unechoed eat offered gone from the pack); a poisoning not resisted (attrib.c poisoned, losestr, potion.c sickness,
+  a contact-poisoned book, a weakening spell); a unicorn horn or uncursed restore ability (toward AMAX, the highest base
+  shown), a new man (polyself.c redist_attr, 2 either way). Exact: "Your innate strength has improved." (one), "...has
+  declined." (one, or a throne's rn1(4, 3)), "as strong as you can get" (ATTRMAX), a blessed restore and the god's fixes
+  (AMAX). Polymorphed nothing changes it (polyself.c saves the attributes); unrecorded play leaves it unknown.
 - Luck and alignment: the messages that move or show Luck, the alignment record and the prayer timeout are collected
   (`luck.c`); `ledger.c` turns them into values at any point (section 5).
 - Lycanthropy: "You feel feverish." (mhitu.c) sets it, "You feel purified." and holy water's "Your affinity to ... disappears!"

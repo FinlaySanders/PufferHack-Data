@@ -360,7 +360,12 @@ def _score_game(d, out):
             sc.add('experience level', int(m.group(1)), s.get('xl'), gid)
         m = re.match(r'^You had (\d+) experience points?', line)
         if m:
-            sc.add('experience points', int(m.group(1)), s.get('exp'), gid)
+            e, eb = int(m.group(1)), st.get('exp_bounds')
+            sc.add('experience points', e, s.get('exp'), gid)
+            if eb:  # no showexp: the level's range
+                sc.add('experience points: bounds hold', True, eb[0] <= e and (eb[1] is None or e <= eb[1]), gid, f'bounds={eb}')
+            else:
+                sc.add('experience points: settled', e, s.get('exp'), gid)
     worn_bonus, gop = library.attr_bonus(inv, (sm.get('hero') or {}).get('role'), s.get('hunger'),
                                          'wounded_legs' in ((st.get('props') or {}).get('p') or {}))
     for k, word in ATTRS:
@@ -374,8 +379,13 @@ def _score_game(d, out):
             if '(' not in line:  # the innate value hidden (polymorphed, a stuck cursed item): the dump states no base
                 continue
             base = attr_value(m.group(2), k == 'st') if m.group(2) else cur
-            guess = None if mine is None or worn_bonus[k] is None or (k == 'st' and gop) else mine - worn_bonus[k]
-            sc.add('attribute base', base, guess, gid, f'{word} gop={gop}')
+            hid = k == 'st' and (mine == 125 or gop)  # gauntlets of power show 25: the base the tracker carried through them
+            guess = st.get('st_base') if hid else None if mine is None or worn_bonus[k] is None else mine - worn_bonus[k]
+            sb = st.get('st_base_bounds') if hid else None
+            sc.add('attribute base', base, None if sb else guess, gid, f'{word} gop={gop}')  # settled values only
+            if sb:  # draws nothing showed under the gauntlets: the carried value, and the bounds
+                sc.add('attribute base: bounds hold', True, sb[0] <= base <= sb[1], gid, f'{word} bounds={sb}')
+            sc.add('attribute base: unsettled' if sb or guess is None else 'attribute base: settled', base, guess, gid, f'{word} gop={gop}')
     lines = sec.get('Final Attributes', ())
     pio = next((m.group(1) or 'aligned' for m in (re.match(r'^You were (?:(\w+) )?aligned\.$', x) for x in lines) if m), None)
     pio = pio or next((w for w in ('strayed', 'sinned', 'transgressed') if f'You have {w}.' in lines or f'You had {w}.' in lines), None)
@@ -659,11 +669,11 @@ def drawn_prop(f, v):
     return bool(v and v['extrinsic']) and any(x['worn'] & v['extrinsic'] and not known_type(x, f['disco']) for x in f['items'].values())
 
 
-def hero_diff(sc, gid, t, b, inv=(), props=None, form=False):
+def hero_diff(sc, gid, t, b, inv=(), props=None, form=False, hid=None):
     """the built hero b against the real hero t, every field of the export; inv: the tracker's items, whose flags put the
     fields they doubt apart (doubts), as the record's unsettled steps are; props: the tracker's (its claims, p, and the
     properties it leaves unsure); form: the status line showed HD (polymorphed: hack.c weight_cap by the form, and no start
-    is polymorphed)"""
+    is polymorphed); hid: the tracker's strength base and its bounds while gauntlets of power hide it"""
     claims, maybe = (props or {}).get('p') or {}, (props or {}).get('unsure') or {}
     if '*' in maybe:  # after play no recording holds, a property not held and not shown since may have come
         maybe = {**maybe, **{n: None for n in set(t['prop']) | set(b['prop']) if n not in claims and n not in ((props or {}).get('since') or ())}}
@@ -706,6 +716,10 @@ def hero_diff(sc, gid, t, b, inv=(), props=None, form=False):
         if i in t['attr'] and i in b['attr']:
             sc.add('attribute base', t['attr'][i][0], b['attr'][i][0], gid, name)
             sc.add('attribute shown', t['attr'][i][2], b['attr'][i][2], gid, name)
+            v, bd = hid if hid and not i else (0, None)
+            if bd:
+                sc.add('attribute base: bounds hold', True, bd[0] <= t['attr'][i][0] <= bd[1], gid, f'{name} bounds={bd}')
+            sc.add('attribute base: unsettled' if bd or v is None else 'attribute base: settled', t['attr'][i][0], b['attr'][i][0], gid, name)
     held = lambda v: bool(v and (v['intrinsic'] or v['extrinsic']))
     form = lambda v: bool(v and v['intrinsic'] & FROMFORM)
     for name in sorted(set(t['prop']) | set(b['prop']) | {p for p, src in claims.items() if 'form' in src and p in PROPS}):
@@ -783,7 +797,9 @@ def score_engine(d, out):
         if ok:
             t, b = parse_dump(tr[T][1]), parse_dump(open(f'{out}/{gid}/{name}.truth', errors='replace'))
             ri = rec.get('inv') or []
-            hero_diff(sc, f'{gid} t{T}', t, b, ri, rec.get('props'), (rec.get('stats') or {}).get('hd') is not None)
+            hid = (rec.get('stats') or {}).get('st_raw') == 125 or library.attr_bonus(ri, rec.get('role'))[1]
+            hero_diff(sc, f'{gid} t{T}', t, b, ri, rec.get('props'), (rec.get('stats') or {}).get('hd') is not None,
+                      (rec.get('st_base'), rec.get('st_base_bounds')) if hid else None)
             # the record where the tracker holds it for certain, and where what the screen never told left it between bounds
             sc.add('align: unsettled' if rec.get('record_bounds') else 'align: settled', t.get('align'), b.get('align'), f'{gid} t{T}')
             if rec.get('record_bounds') and isinstance(t.get('align'), int) and isinstance(b.get('align'), int):

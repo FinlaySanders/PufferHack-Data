@@ -760,7 +760,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   magical energy drain away"), and each "You fail to cast the spell correctly." a first-level spell's at the least
   (spelleffects spends the whole hunger before the failure, which drops half the power).
   A prayer that fixes hunger ("Your stomach feels content.", or Weak to Not hungry within a few turns of praying with no
-  meal, named or not) sets 900 as it ends, three turns after it began, and a prayer in the shimmering light spends
+  meal, named or not) sets 900 as it ends, three turns after it began (and "You are surrounded by a golden glow." raises
+  it to 900 when below: pray.c pleased, init_uhunger), and a prayer in the shimmering light spends
   nothing for those turns (pray.c dopray: u.uinvulnerable), nor one the god is pleased with that a blind hero prayed
   (pleased: p_type 3, no light seen). A hero knocked out by rotten food (from the turn of the bite, the same turn
   included), fainted (for the faint's duration when its message waited at --More-- until it ended, any turn since the

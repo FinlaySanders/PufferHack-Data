@@ -1954,7 +1954,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
     Jv **ev = aalloc(a, ((obs && obs->t == J_ARR ? obs->n : 0) + 1) * sizeof *ev);
     for (int i = 0; obs && obs->t == J_ARR && i < obs->n; i++) {
         S k = get_s(obs->v[i], "k");
-        if (seqc(k, "meal") || seqc(k, "bite") || seqc(k, "stomach") || seqc(k, "attack") || seqc(k, "vomit") || seqc(k, "light")
+        if (seqc(k, "meal") || seqc(k, "bite") || seqc(k, "stomach") || seqc(k, "glow") || seqc(k, "attack") || seqc(k, "vomit") || seqc(k, "light")
             || seqc(k, "pray") || seqc(k, "castfail") || seqc(k, "endrain") || seqc(k, "hardtime") || seqc(k, "mealitem")
             || seqc(k, "faint") || seqc(k, "wake") || seqc(k, "sleep") || seqc(k, "drinknut") || seqc(k, "late") || seqc(k, "frozen"))
             ev[nm++] = obs->v[i];
@@ -2070,6 +2070,12 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             if (seqc(k, "stomach")) { /* "Your stomach feels content.": the prayer fixed hunger as it ended, three turns after it began */
                 H.h = 900; stomach = T; H.un.on = 0; reset = 1; sit->mup = 0;
                 for (int64_t m = prayed != NONE && T - prayed <= 6 ? prayed + 4 : T + 1; m <= T; m++) H.h = spend_turn(H.h, m, &sp);
+                continue;
+            }
+            if (seqc(k, "glow")) { /* pray.c pleased, a pat on the head: init_uhunger when below 900, as the prayer ends */
+                int64_t h9 = 900;
+                for (int64_t m = prayed != NONE && T - prayed <= 6 ? prayed + 4 : T + 1; m <= T; m++) h9 = spend_turn(h9, m, &sp);
+                if (H.h < h9) H.h = h9, stomach = T, H.un.on = 0, reset = 1, sit->mup = 0;
                 continue;
             }
             if (seqc(k, "pray")) { prayed = T - gap; continue; } /* begun at the screen before: this one may show the prayer's end */

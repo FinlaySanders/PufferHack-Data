@@ -378,6 +378,7 @@ void lk_observe(Tracker *tr, S t) {
         }
     }
     if (startsc(t, "Your stomach feels content")) lk_obs(tr, "stomach"); /* a prayer fixed hunger: pray.c fix_worst_trouble, 900 */
+    if (seqc(t, "You are surrounded by a golden glow.")) lk_obs(tr, "glow"); /* pray.c pleased: hunger raised to 900 (init_uhunger) */
     /* the prayer's outcome when its messages are hidden: pray.c dopray says "shimmering light" at once only when the prayer will
        succeed (p_type 3, not blind); "You finish your prayer." then stands alone before a hidden failure */
     if (startsc(t, "You begin praying to ")) {

@@ -1096,7 +1096,7 @@ typedef struct { int i0, in, nd, tk, id, cid, kk[NALT]; int64_t d[NALT], w[NALT]
                                                                                                    from d; eo, ew: what it leaves when the meal ends */
 typedef struct { int64_t slo, shi, dlo, dhi; int n; uint8_t c[NCH], weak; } Hyp;  /* weak: from an outcome kept for the bounds only */
 typedef struct { int on, ne, nh; UEv e[NCH]; Hyp h[NHYP]; Hyp *t; int64_t cl; } Unsure;
-typedef struct { Arena *a; const char *race; int64_t h, gw_t, now; uint64_t gw; int mv, mlo, mhi, npart, nid, held, lag; Piece part[NPART]; Sitting sit; Jv *inv; Unsure un; } Hunger;  /* mv: the hero's movement a turn on average, mlo..mhi its least and most */
+typedef struct { Arena *a; const char *race; int64_t h, gw_t, now; uint64_t gw; int mv, mlo, mhi, npart, nid, held, lag, ngone; Piece part[NPART], gone[NPART]; Sitting sit; Jv *inv; Unsure un; } Hunger;  /* mv: the hero's movement a turn on average, mlo..mhi its least and most */
 
 static int hyp_cmp(const void *x, const void *y) {
     const Hyp *a = x, *b = y;
@@ -1219,23 +1219,45 @@ static void part_sync(Hunger *H, Jv *inv) {
         for (int j = 0; j < n && at[q] < 0; j++)
             if (!claim[j] && H->part[q].let == lets[j] && seq(H->part[q].base, bases[j])) claim[j] = 1, at[q] = j;
     }
-    int k = 0;
-    for (int q = 0; q < H->npart; q++) {
-        Piece p = H->part[q];
-        if (p.let != '@' && at[q] < 0) {
-            int j = 0, more = 0;
-            while (j < n && (claim[j] || !seq(p.base, bases[j]))) j++;
-            for (int i = j + 1; i < n; i++) more |= !claim[i] && seq(p.base, bases[i]);
-            if (more) p.idg = 1; /* one of several items it can be */
-            if (j == n) {
-                int keep = p.vic || !p.let;
-                for (int i = 0; i < nw && !keep; i++) keep = wl[i] == p.let && seq(wb[i], p.base);
-                if (!keep) continue;
-                p.let = 0;
-            } else claim[j] = 1, p.let = lets[j];
-        }
-        H->part[k++] = p;
+    Piece back[52];
+    int nb = 0;
+    for (int g = H->ngone - 1; g >= 0; g--) { /* a letter another item took: that object is not coming back to it */
+        int other = 0;
+        for (int i = 0; i < nw && !other; i++) other = wl[i] == H->gone[g].let;
+        for (int j = 0; j < n && !other; j++) other = lets[j] == H->gone[g].let && !seq(bases[j], H->gone[g].base);
+        if (other) memmove(H->gone + g, H->gone + g + 1, (H->ngone - 1 - g) * sizeof *H->gone), H->ngone--;
     }
+    for (int j = 0; j < n; j++) /* an item back at the letter whose piece went with it: invent.c assigninvlet keeps an object's letter */
+        for (int g = H->ngone - 1; !claim[j] && g >= 0; g--)
+            if (H->gone[g].let == lets[j] && seq(H->gone[g].base, bases[j])) {
+                claim[j] = 1, back[nb++] = H->gone[g];
+                memmove(H->gone + g, H->gone + g + 1, (H->ngone - 1 - g) * sizeof *H->gone); H->ngone--;
+            }
+    uint8_t drop[NPART] = {0};
+    for (int pass = 0; pass < 2; pass++) /* the pieces whose item just went before those already waiting, the latest first */
+        for (int r = 0; r < H->npart; r++) {
+            int q = pass ? H->npart - 1 - r : r;
+            Piece *p = &H->part[q];
+            if (p->let == '@' || at[q] >= 0 || (p->let == 0) != pass) continue;
+            int j = 0, more = 0;
+            while (j < n && (claim[j] || !seq(p->base, bases[j]))) j++;
+            for (int i = j + 1; i < n; i++) more |= !claim[i] && seq(p->base, bases[i]);
+            if (more) p->idg = 1; /* one of several items it can be */
+            if (j == n) {
+                int keep = p->vic || !p->let;
+                for (int i = 0; i < nw && !keep; i++) keep = wl[i] == p->let && seq(wb[i], p->base);
+                if (!keep) {
+                    if (H->ngone == NPART) memmove(H->gone, H->gone + 1, (NPART - 1) * sizeof *H->gone), H->ngone--;
+                    H->gone[H->ngone++] = *p;
+                    drop[q] = 1;
+                    continue;
+                }
+                p->let = 0;
+            } else claim[j] = 1, p->let = lets[j];
+        }
+    int k = 0;
+    for (int q = 0; q < H->npart; q++) if (!drop[q]) H->part[k++] = H->part[q];
+    for (int b = 0; b < nb && k < NPART; b++) H->part[k++] = back[b];
     H->npart = k;
 }
 static void part_push(Hunger *H, Piece p) {
@@ -1497,7 +1519,7 @@ static void sit_fit(Hunger *H, int64_t span, int done, int64_t lo, int64_t hi) {
     Piece cand[NFIT];
     uint8_t ext[NFIT] = {0}; /* a piece only the unechoed answer makes a candidate: open, never taken over the one the letter names */
     cand[nc] = s->pre; from[nc++] = -1;
-    int guess = s->guess || (!floor && !s->pre.let); /* the prompt's answer is not on the screen: any item alike can be it */
+    int guess = s->guess || (!floor && (!s->pre.let || !s->let)); /* the prompt's answer is not on the screen: any item alike can be it */
     if (guess && !done) { /* a stop leaves one of them eaten into, the screen not saying which: the whole ones until a listing shows them */
         s->pre.idg = 1;
         for (int i = 0; !floor && H->inv && H->inv->t == J_ARR && i < H->inv->n; i++) {
@@ -1543,10 +1565,11 @@ static void sit_fit(Hunger *H, int64_t span, int done, int64_t lo, int64_t hi) {
         if (ext[i] && cand[i].unk) continue;
         if (bok ? !ok[i] || (miss[i] >= FAR && !late[i]) : ok[i] || miss[i] != bmiss) continue;
         if (i != best && s->nalt < NSALT) s->awk[s->nalt] = ext[i] || miss[i] != bmiss, s->alt[s->nalt] = cand[i].m, meal_begin(&s->alt[s->nalt++], shift); /* weak: not as good a fit */
-        if (i != best && !done && from[i] >= 0) H->part[from[i]].idg = 1; /* a piece the stop may have eaten into */
+        if (i != best && from[i] >= 0 && (guess || !done)) H->part[from[i]].idg = 1; /* a piece the stop may have eaten into, or the meal eaten */
     }
     if (!best) return;
     Piece c = cand[best];
+    if (guess) s->pre.idg = 1; /* the letter's piece may be the one eaten after all */
     if (from[best] >= 0 && s->had) H->part[from[best]] = s->pre, H->part[from[best]].vic = 0;
     else { /* the piece taken for a whole item stays with its item as the pack shows it */
         if (s->had) s->pre.vic = 0, part_push(H, s->pre); /* its item is still the hero's */
@@ -1955,6 +1978,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 sit_start(&H, what, T);
                 if (!sit->named) { sit->ended = ko; last_meal = T; continue; }
             }
+            sit->guess |= jv_truth(jv_get(o, "guess"));
             H.held = jv_truth(jv_get(o, "held")); H.lag = sit->tb != NONE && T > sit->tb ? T - sit->tb : 1;
             sit_end(&H, jv_truth(jv_get(o, "done")), ko, T + H.held - sit->t0, let, lo, INT64_MAX); /* the status shown may still be the meal's first */
             H.held = 0;
@@ -2042,11 +2066,13 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             Jv *ll = jv_get(row, "ll");
             if (ll && jv_isint(ll) && ll->i >= H.gw_t) H.gw = 0; /* a listing since shows which of them are whole */
             out[i] = (HungerAt){1, H.h, flo, fhi, 0, H.npart + under ? aalloc(o, (H.npart + under) * sizeof(Eaten)) : NULL, H.gw};
-            for (int q = 0; q < H.npart + under; q++) {
-                Piece *p = q < H.npart ? &H.part[q] : &sit->p;
-                if (p->let != '@') out[i].eat[out[i].neat++] = (Eaten){sdup(o, p->base), p->let, p->m.left, p->id}; /* not one left on a floor */
-                if (p->let != '@' && (p->unk || p->idg || p->bts) && letbit(p->let) >= 0) out[i].umask |= 1ull << letbit(p->let);
-            }
+            for (int pass = 0; pass < 2; pass++) /* those with a letter first: one with none goes to any item of its name */
+                for (int q = 0; q < H.npart + under; q++) {
+                    Piece *p = q < H.npart ? &H.part[q] : &sit->p;
+                    if (p->let == '@' || (p->let == 0) != pass) continue; /* not one left on a floor */
+                    out[i].eat[out[i].neat++] = (Eaten){sdup(o, p->base), p->let, p->m.left, p->id};
+                    if ((p->unk || p->idg || p->bts) && letbit(p->let) >= 0) out[i].umask |= 1ull << letbit(p->let);
+                }
         }
     }
     for (int j = n - 1; j > 0; j--) { /* the bounds back from each row through what the count may have moved by into it */

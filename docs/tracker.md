@@ -688,11 +688,15 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   turn counter moved and before the turn's gethungry (allmain.c moveloop: timeouts, sounds and the like come first)
   shows the status of the count before that turn's spending.
   The same ledger exports per step what is left on each partly eaten item (`eaten`: base, letter, left), its pieces kept
-  to the pack's partly eaten items row by row (a piece whose letter is gone goes to an item of its name that has none;
-  else it waits with no letter while its letter holds a whole one of its name or it is the meal "You resume your meal."
-  goes on with, or is dropped), which the library puts on the item as `left=N` so ph_build sets oeaten and the weight to
-  match (a lichen corpse of 200 nutrition, eating time 3: 134 left after one bite, weight 13 of 20); an item whose
-  remainder it is not sure of is flagged `u` in the step's inventory (`docs/outputs.md`). A stop behind the
+  to the pack's partly eaten items row by row (a piece whose letter is gone goes to an item of its name that has none,
+  those whose item just went before those already waiting, the latest first; else it waits with no letter while its
+  letter holds a whole one of its name or it is the meal "You resume your meal." goes on with, or is dropped, and comes
+  back if an item of its name returns to its letter before another item takes it: invent.c assigninvlet keeps an
+  object's letter), exported those with a letter first, which the library puts on the item as `left=N` so ph_build sets
+  oeaten and the weight to match (a lichen corpse of 200 nutrition, eating time 3: 134 left after one bite, weight 13 of
+  20); an item whose remainder it is not sure of is flagged `u` in the step's inventory (`docs/outputs.md`), among them
+  the pieces a meal whose letter the screens did not show (or showed as a guess) may have been, the letter's own when
+  the meal is taken for another. A stop behind the
   agents' ESC at --More-- is taken where the count had it when the next meal begins; an item the ledger holds no piece
   for gets the bites drawn by their shares in the held-out replays (eating time 3: one bite 51, two 49; 5: 29/38/18/15),
   the game's odds for how far a meal gets before a monster interrupts it.

@@ -554,8 +554,9 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   have been it the hero's other pieces of that name, a whole one the pack holds, or whole bites of a partly eaten one no
   piece is known for; the first whose total keeps the count in the status's range, by the time it took (a Fast hero's
   keeps the one taken while it can be). Every other item it can have been stays open: the hero's other pieces of that
-  name when the letter is a guess, one the end's turn allows if it shows a turn behind (or, at --More--, ahead), and a partly eaten one of
-  unknown remainder as a span over every remainder whose eating time the turns allow (0 when it rounds to nothing).
+  name when the letter is a guess or the piece taken was itself a guess, one the end's turn allows if it shows a turn
+  behind (or, at --More--, ahead), and a partly eaten one of unknown remainder (or one whose bites a stop left open) as a
+  span over every remainder whose eating time the turns allow (0 when it rounds to nothing).
   Food that is not a corpse says "You begin eating" a partly eaten one (eat.c doeat), so a sitting that ends with no
   first bite's words was of a whole one (fprefx is silent on a food ration at 700 and over). "Blecch!  Rotten food!"
   names nothing: when the prompt's answer is not known, the first bite is one of those the items the prompt offered
@@ -572,7 +573,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   meal, named or not) sets 900 as it ends, three turns after it began, and a prayer in the shimmering light spends
   nothing for those turns (pray.c dopray: u.uinvulnerable), nor one the god is pleased with that a blind hero prayed
   (pleased: p_type 3, no light seen). A hero knocked out by rotten food (from the turn of the bite, the same turn
-  included), fainted (for the faint's duration when its message waited at --More-- until it ended) or asleep (from the
+  included), fainted (for the faint's duration when its message waited at --More-- until it ended, any turn since the
+  screen before it possibly unaware) or asleep (from the
   screen before the message that put them to sleep to the one that wakes them:
   timeout.c fall_asleep) spends a turn's first unit one turn in ten (gethungry: Unaware, a hidden draw): the likeliest
   count is taken. The other outcomes of these hidden draws, and the totals of the other items a meal can have been, are

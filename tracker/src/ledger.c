@@ -1116,9 +1116,10 @@ static void un_meal(Hunger *H, UEv *v) {
         }
     un_fit(u, n);
 }
-/* D unaware turns that spent S0: each spent one in ten (eat.c gethungry: Unaware and rn2(10)) */
-static void un_turns(Hunger *H, int64_t d, int64_t s0) {
-    int64_t lo = s0 - d, hi = s0;
+/* D unaware turns that spent S0: each spent one in ten (eat.c gethungry: Unaware and rn2(10)), of W turns any of which may
+   have been unaware */
+static void un_turns(Hunger *H, int64_t d, int64_t s0, int64_t w) {
+    int64_t lo = s0 - d, hi = (w > d ? w : d) - d + s0;
     un_sum(H, 1, &lo, &hi, NULL);
 }
 
@@ -1425,7 +1426,8 @@ static void sit_fit(Hunger *H, int64_t span, int done, int64_t lo, int64_t hi) {
     for (int q = 0; q < H->npart; q++)
         if (seq(H->part[q].base, s->pre.base) && (H->part[q].let == '@') == floor) {
             npc++;
-            if (s->had || none || guess) ext[nc] = !s->had && !none, cand[nc] = H->part[q], from[nc++] = q;
+            if (s->had || none || guess || s->pre.idg) ext[nc] = !s->had && !none, cand[nc] = H->part[q], from[nc++] = q; /* ... or the piece taken
+                                                                                       may hold another's remainder */
         }
     if (!floor && s->whole && s->pre.m.left != s->pre.m.full) cand[nc] = s->pre, cand[nc].m.left = s->pre.m.full, cand[nc].unk = 0, from[nc++] = -2;
     int per = s->pre.m.req0 > 0 ? s->pre.m.full / s->pre.m.req0 : 0;
@@ -1440,9 +1442,11 @@ static void sit_fit(Hunger *H, int64_t span, int done, int64_t lo, int64_t hi) {
         ok[i] = fit_status(H, cand[i], shift, span, done, lo, hi), miss[i] = fit_miss(H, cand[i], shift, span, done);
         late[i] = miss[i] >= FAR && (fit_miss(H, cand[i], shift, span + 1, done) < FAR /* the turn the end shows may be one behind, */
                   || (H->held && fit_miss(H, cand[i], shift, span - 1, done) < FAR)); /* or not one on after all at --More-- */
-        if (cand[i].unk && (unk_gain(H, cand[i], shift, span, done, &gl[i], &gh[i]) || unk_gain(H, cand[i], shift, span + 1, done, &gl[i], &gh[i])
-                            || (H->held && unk_gain(H, cand[i], shift, span - 1, done, &gl[i], &gh[i]))))
-            ok[i] = 2; /* an unknown remainder: open as a span */
+        gl[i] = gh[i] = NONE;
+        if ((cand[i].unk || cand[i].bts) && (unk_gain(H, cand[i], shift, span, done, &gl[i], &gh[i])
+                || unk_gain(H, cand[i], shift, span + 1, done, &gl[i], &gh[i]) || (H->held && unk_gain(H, cand[i], shift, span - 1, done, &gl[i], &gh[i])))
+            && cand[i].unk)
+            ok[i] = 2; /* an unknown remainder: open as a span (one the ledger is not sure of, besides what it holds) */
     }
     int bok = ok[0];
     int64_t bmiss = miss[0];
@@ -1450,7 +1454,8 @@ static void sit_fit(Hunger *H, int64_t span, int done, int64_t lo, int64_t hi) {
         if (!ext[i] && ((ok[i] && !bok) || (!ok[i] == !bok && miss[i] < bmiss))) best = i, bok = ok[i], bmiss = miss[i];
     s->nalt = s->nasp = 0;
     for (int i = 0; i < nc; i++) { /* the others that can be it too, and what an unknown remainder can give: open until the status tells */
-        if (ok[i] == 2) { if (s->nasp < NSALT) s->asl[s->nasp] = gl[i], s->ash[s->nasp] = gh[i], s->atop[s->nasp++] = (cand[i].m.full - 1) >> shift; continue; }
+        if (gl[i] != NONE && s->nasp < NSALT) s->asl[s->nasp] = gl[i], s->ash[s->nasp] = gh[i], s->atop[s->nasp++] = (cand[i].m.full - 1) >> shift;
+        if (ok[i] == 2) continue;
         if (ext[i] && cand[i].unk) continue;
         if (bok ? !ok[i] || (miss[i] >= FAR && !late[i]) : ok[i] || miss[i] != bmiss) continue;
         if (i != best && s->nalt < NSALT) s->awk[s->nalt] = ext[i] || miss[i] != bmiss, s->alt[s->nalt] = cand[i].m, meal_begin(&s->alt[s->nalt++], shift); /* weak: not as good a fit */
@@ -1666,7 +1671,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
     for (int i = 0; i < nm; i++) evs[i] = (Ev){ev_s(ev[i]), ev_turn(ev[i]), ev_f(ev[i]), P_OBS, i, ev[i]};
     qsort(evs, nm, sizeof *evs, cmp_ev);
     for (int i = 0; i < nm; i++) ev[i] = evs[i].o;
-    int64_t turn = 1, prayed = NONE, stomach = NONE, last_meal = NONE, pw_prev = NONE, int_prev = 10, pwmax_prev = NONE, light = NONE, una_t = NONE, una_n = 0, faint_t = NONE, faint_n = 0, sleep_t = NONE;
+    int64_t turn = 1, prayed = NONE, stomach = NONE, last_meal = NONE, pw_prev = NONE, int_prev = 10, pwmax_prev = NONE, light = NONE, una_t = NONE, una_n = 0, faint_t = NONE, faint_n = 0, faint_w = NONE, sleep_t = NONE;
     int e = 0, pre = 0;
     int64_t spent_t = 0, end_t = NONE;
     Hunger H = {.a = a, .race = race, .h = 900, .mv = 12, .mlo = 12, .mhi = 12, .sit = {.pf = NONE}};
@@ -1768,7 +1773,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             if (seqc(k, "faint")) { /* eat.c newuhs: out for 10 turns and one more for each 10 below zero */
                 int64_t d = 10;
                 while (d < 60 && d < 10 + (5 - (H.h + d - 1 < 0 ? H.h + d - 1 : 0)) / 10) d++;
-                faint_t = T; faint_n = d - 1 < gap ? d - 1 : gap;
+                faint_t = T; faint_n = d - 1 < gap ? d - 1 : gap; faint_w = T - gap; /* since the screen before, at the earliest */
                 continue;
             }
             if (seqc(k, "sleep")) { sleep_t = jv_i(jv_get(o, "pt"), T); continue; } /* asleep from the screen before, at the latest */
@@ -1780,7 +1785,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                 if (d > 0 && d < 60 && !sp.slow) {
                     int64_t s0 = (d + una_n + 1) / 10 - (una_n + 1) / 10;
                     H.h += d - s0;
-                    un_turns(&H, d, s0);
+                    un_turns(&H, d, s0, faint_t != NONE && faint_w != NONE ? T - faint_w : d);
                 }
                 una_t = faint_t = sleep_t = NONE;
                 continue;
@@ -1837,7 +1842,7 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             if (ko && sit->prov) sit_unprov(&H, 0); /* knocked out: no bite at all */
             if (ko && T >= sit->t0 && T - sit->t0 <= 10) { /* Unaware from the bite to here, or to "You are conscious again." */
                 una_t = T; una_n = T - sit->t0;
-                if (!sp.slow) H.h += una_n - (una_n + 1) / 10, un_turns(&H, una_n, (una_n + 1) / 10);
+                if (!sp.slow) H.h += una_n - (una_n + 1) / 10, un_turns(&H, una_n, (una_n + 1) / 10, una_n);
             }
             if (!sit->named) { /* its first bite had no message that named it */
                 if (let) sit->let = let;

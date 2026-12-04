@@ -8,9 +8,15 @@ typedef struct { const char *verb; const Rx *rx; const char *name; } IRule;
 typedef struct { const Rx *rx; const char *name; int after_use; } DRule;  /* after_use 1: only in a turn a monster used or threw an item in view, 2: after a monster's zap */
 #include "ident_tab.h"
 
+/* a monster zapped since the hero's direction (muse.c mzapwand, mcastu.c buzzmu "zaps you with"): the ray is its */
 static int monster_zap(Tracker *tr) {
     Cap c;
-    return tr->cur_msg && tr->cur_i > 0 && rx_match(&RX_ident_MZAP, tr->msgs[tr->cur_i - 1]->text, 0, &c);
+    for (int j = tr->cur_msg ? tr->cur_i - 1 : -1; j >= 0 && j >= tr->cur_i - 8; j--) {
+        S t = tr->msgs[j]->text;
+        if (seqc(t, "In what direction?") || startsc(t, "What do you want to zap?")) return 0;
+        if (rx_match(&RX_ident_MZAP, t, 0, &c) || (has(t, " zaps ") && !startsc(t, "You "))) return 1;
+    }
+    return 0;
 }
 
 /* a selection's identifying messages come right after its answer: within n messages, before another command and,

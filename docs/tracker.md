@@ -218,13 +218,14 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   look ("This tastes like water." for a clear potion, "This scroll seems to be blank." for an unlabeled one) has
   nothing to rename but is a discovery all the same (o_init.c discover_object). The effect messages
   come from the engine, not from reading its source:
-  - `nethack/identify.json` (`nethack/tools/identify_corpus.c` + `build_identify.py`): a hero drinks, reads, zaps,
-    puts on or studies every potion, scroll, wand, ring, amulet and spellbook type, 60 trials each under varied
-    conditions (blind, hurt, fast, levitating, telepathic, with a pet); a message shown only in the trials where the
-    type became known, within its class, is that type's rule, applied after the prompt for its verb (100 types, 216
-    patterns). A type that never became known on use in any trial (booze, acid, restore ability, confuse monster,
-    scare monster, 38 in all) keeps no rule, hand-written or not. 13 types become known only by what the map shows
-    (teleportation, create monster, digging...) and have no message rule.
+  - `nethack/identify.json` (`nethack/tools/identify_corpus.c` + `build_identify.py`): a hero drinks, reads, zaps, puts
+    on or studies every potion, scroll, wand, ring, amulet and spellbook type, 60 trials each under varied conditions
+    (blind, hurt, fast, levitating, telepathic, with a pet); a message shown only in the trials where the type became
+    known, within its class, is that type's rule, applied after the prompt for its verb (100 types, 216 patterns); a
+    zap's, not once a monster has zapped since the direction (muse.c mzapwand, mcastu.c buzzmu). A type that never
+    became known on use in any trial (booze, acid, restore ability, confuse monster, scare monster, 38 in all) keeps no
+    rule, hand-written or not. 13 types become known only by what the map shows (teleportation, create monster,
+    digging...) and have no message rule.
   - `nethack/discovery.json` (`build_discovery.py`): from 1,500 engine replays with exact truth (`groundtruth/corpus.py
     1500 60 PHDATA/groundtruth_rules`, logs 60-1559 of the agent corpus, apart from the scoreboard's 200: logs 0-59 and
     1560-1699), the messages

@@ -20,8 +20,8 @@ typedef struct {
                               amulet_offer: the altar under the hero is of the alignment the status line shows; god_*: the
                               god pleased is not the hero's own */
     int64_t pf;              /* the frame of the prompt that began the sitting */
-    int rot, ko, res, held, guess;  /* the sitting's food was rotten; it knocked the hero out; the meal was resumed (2: its last bite);
-                                       the frame stopped at a --More--; the letter is a guess among items alike */
+    int rot, ko, res, held, guess, moved;  /* the sitting's food was rotten; it knocked the hero out; the meal was resumed (2: its last bite);
+                                       the frame stopped at a --More--; the letter is a guess among items alike; the hero left its floor item */
     int sev; /* angry: the least rn2(maxanger) the god's words need (pray.c angrygods) */
     int nnut; int64_t nt, nlo[6], nhi[6];  /* drinknut: what a drink gave, NT the likeliest, NLO..NHI each outcome's span */
     int pet, attacked, hidden, hostile, far, ray;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
@@ -48,6 +48,7 @@ struct Luck {
     int blast;                /* an explosion of the hero's making went off in this command: the kills after it are its, no blows */
     int imm;                  /* ... a zap or spell that strikes at once (zap.c bhitm: "The wand hits", "The spell hits", a shudder) */
     int said;                 /* a blow of this command was told in words of its own: a kill after it is that blow's end */
+    int64_t atk_f; int atk_more; /* the frame the last attack's messages reached, and whether its last message waited at --More-- */
     int poison;               /* the last message was "The poison was deadly..." */
     int bare;                 /* the hero was seen empty handed: no kit weapon is wielded any more */
     int bash; int64_t bash_t; /* "You begin bashing monsters with ...": the wielded object is a weapon (1) or not (0), at that turn (NONE: none said) */
@@ -74,6 +75,7 @@ void lk_new(Tracker *tr) {
     L->offer = L->gem = L->booze = -1;
     L->exp_seen = NONE; L->exp_f = L->kill_f = -1;
     L->pray_t = L->regret_t = L->bash_t = NONE;
+    L->atk_f = -1;
     tr->luck = L;
 }
 
@@ -192,6 +194,17 @@ int lk_meal(Tracker *tr, S what, int done, int64_t t0) {
     int last = tr->cur_i;  /* the frame's last message: a --More-- there holds the turn counter at the turn of the message */
     while (last >= 0 && last + 1 < tr->nmsgs && tr->msgs[last + 1]->f == tr->f) last++;
     o->held = last >= 0 && tr->msgs[last]->more;
+    /* eat.c eatfood: a floor meal's item no longer under the hero (a teleport) stops the meal at its next move with no bite
+       (1). The frame a --More-- held just before the stop's words shows whether the hero had left by then; with none, the stop
+       may also have come first, the hero leaving after it (2) */
+    if (!done && o->let == '@' && o->pf >= 0 && o->pf < tr->nscenes && tr->f < tr->nscenes) {
+        const Scene *a = &tr->scenes[o->pf], *b = &tr->scenes[tr->f];
+        if (a->cy >= 0 && b->hy >= 0 && (a->depth != b->depth || a->cy != b->hy || a->cx != b->hx)) {
+            const Msg *pm = tr->cur_i > 0 ? tr->msgs[tr->cur_i - 1] : NULL;
+            const Scene *c = pm && pm->more && pm->f == tr->f - 1 ? &tr->scenes[tr->f - 1] : NULL;
+            o->moved = !c || c->depth != a->depth || c->cy != a->cy || c->cx != a->cx ? 2 : c->c[24] != '@';
+        }
+    }
     L->eat_on = 0;
     return i;
 }
@@ -458,6 +471,8 @@ void lk_observe(Tracker *tr, S t) {
        it in the same command, or an explosion caught the monster */
     {
         Msg *m = tr->cur_msg;
+        if (L->atk_f >= 0 && m->f != L->atk_f) L->atk_f = m->f == L->atk_f + 1 && L->atk_more ? m->f : -1; /* an attack's messages: one frame,
+                                                                                   or the next after its --More-- */
         if (m->src == 0 && m->page != L->page) {
             if (!L->chain) L->ranged = 0, L->zap = 0, L->mzap = 0, L->blast = 0, L->said = 0, L->aim = 0, L->mthrow = 0, L->imm = 0;
             L->page = m->page;
@@ -521,14 +536,18 @@ void lk_observe(Tracker *tr, S t) {
         if (kill) L->said = 0;
         if (said) L->said = 1;
         int blow = startsc(t, "You hit ") || startsc(t, "You smite ") || (melee_kill && !same) || said || divide;
-        if (blow || startsc(t, "You miss ") || startsc(t, "You just miss")) lk_obs(tr, "attack");
+        int form = (startsc(t, "You bite ") && !startsc(t, "You bite right ")) || startsc(t, "You sting ") || startsc(t, "You head butt ")
+                   || startsc(t, "Your tentacles suck "); /* uhitm.c hmonas: a polymorphed form's blows */
+        if ((blow || form || startsc(t, "You miss ") || startsc(t, "You just miss")) && L->atk_f < 0) lk_obs(tr, "attack"), L->atk_f = m->f; /* once an
+                                                                                   attack(): a form's or two weapons' blows, and a kill after a form's blow */
         /* dokick.c maybe_kick_monster: a kick at a monster spends as a blow does (overexertion), told as kick_monster tells it */
         if ((startsc(t, "You kick ") && endsc(t, ".") && !startsc(t, "You kick at ") && !seqc(t, "You kick the door.")
              && !seqc(t, "You kick the altar.") && !seqc(t, "You kick the fountain.") && !seqc(t, "You kick something.")
              && !has(t, " with your bare "))
             || seqc(t, "Your clumsy kick does no damage.") || startsc(t, "Floating in the air, you miss wildly")
             || startsc(t, "Your kick passes harmlessly through "))
-            lk_obs(tr, "attack");
+            if (L->atk_f < 0) lk_obs(tr, "attack"), L->atk_f = m->f;
+        if (L->atk_f == m->f) L->atk_more = m->more;
         /* the conducts (u.uconduct): every kill of the hero's own (mon.c xkilled killcount); a hit with a wielded weapon (a
            killing blow prints "You kill" in place of "You hit") */
         /* "The poison was deadly...": the hero's poisoned weapon killed with no other message (uhitm.c hmon_hitmon); a
@@ -797,6 +816,7 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->ko) bs(b, ",\"ko\":1");
         if (o->res) { bs(b, ",\"res\":"); bi(b, o->res); }
         if (o->held) bs(b, ",\"held\":1");
+        if (o->moved) { bs(b, ",\"moved\":"); bi(b, o->moved); }
         if (o->guess) bs(b, ",\"guess\":1");
         if (o->nnut) {
             NUM("nt", o->nt);

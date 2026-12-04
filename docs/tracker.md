@@ -684,7 +684,10 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   Stressed or worse; on even turns one for the Hunger property, one for conflict not from an artifact, and every 20 turns
   one each for a left ring, an amulet, a right ring and the Amulet (rings only when charged or uncharged by nature); every
   melee attack spends a turn's worth again (hack.c overexertion), a blow told in words of its own (uhitm.c: a bare-handed
-  strike that staggers the monster) among them, and so does a kick at a monster (dokick.c maybe_kick_monster). Over one
+  strike that staggers the monster) among them, and so does a kick at a monster (dokick.c maybe_kick_monster); a
+  polymorphed form's blows ("You bite", "You sting", "You head butt", "Your tentacles suck") are attacks too, and an
+  attack()'s messages (on one frame or the next past its --More--: a form's several blows, two weapons', a kill told
+  after a form's blow, uhitm.c hmonas) spend once. Over one
   or two turns between two screens, the hero's action at the earlier one, the count spends and moves as the later one
   shows: a load, ring or property the hero changed holds from the next turn (allmain.c moveloop: gethungry after the
   hero's move); a longer gap is a count or an occupation, which such a change interrupts at its end, and spends as the
@@ -700,7 +703,9 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   obj_nutrition), its time rounddiv(eating time x left / nutrition), each bite left / time; a finished meal gives
   exactly time x bite, never the remainder; a stopped one the bites its moves had time for, one a hero move from the
   prompt (a Fast hero's extra moves are a hidden draw, under a load too, which takes its share of both the turn's move
-  and the extra one, and one move fewer when the interruption cuts it; a stop shown at --More-- may count one turn on, so
+  and the extra one, and one move fewer when the interruption cuts it; a floor meal stopped with the hero elsewhere (a
+  teleport) had no bite at the move that found its item gone (eat.c eatfood), one bite fewer, when the frame a --More--
+  held before the stop's words already shows the hero gone, and open to it when no such frame shows the order; a stop shown at --More-- may count one turn on, so
   one bite less is open: the count is then the
   likeliest the status's range allows, and the meal's end makes its total exact; a stop seen later than the meal could
   have lasted shows the prompt's turn lagged, since allmain.c moveloop sets no time_botl while running, and opens its

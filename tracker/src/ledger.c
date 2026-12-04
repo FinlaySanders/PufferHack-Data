@@ -1098,9 +1098,9 @@ typedef struct { int i0, in, nd, tk, pk, id, cid, kk[NALT]; int64_t d[NALT], w[N
                                                                                                    from d; eo, ew: what it leaves when the meal ends; pk: the outcome its piece holds */
 typedef struct { int64_t slo, shi, dlo, dhi; int n; uint8_t c[NCH], weak; } Hyp;  /* weak: from an outcome kept for the bounds only */
 typedef struct { int on, ne, nh; UEv e[NCH]; Hyp h[NHYP]; Hyp *t; int64_t cl; } Unsure;
-typedef struct { Arena *a; const char *race; int64_t h, gw_t, now; uint64_t gw; int mv, mlo, mhi, npart, nid, held, lag, ngone; Piece part[NPART], gone[NPART]; Sitting sit; Jv *inv; Unsure un; S npb[52]; uint8_t npk[52]; uint64_t rw; int64_t rw_t; } Hunger;  /* mv: the hero's movement a turn on average, mlo..mhi its least and most; npb, npk: a partly eaten
+typedef struct { Arena *a; const char *race; int64_t h, gw_t, now; uint64_t gw; int mv, mlo, mhi, npart, nid, held, lag, ngone, moved; Piece part[NPART], gone[NPART]; Sitting sit; Jv *inv; Unsure un; S npb[52]; uint8_t npk[52]; uint64_t rw; int64_t rw_t; } Hunger;  /* mv: the hero's movement a turn on average, mlo..mhi its least and most; npb, npk: a partly eaten
    item no piece is known for, by letter: its name and the stacks it may have split from; rw: the single whole items the world may
-   have spun on, until a listing (since RW_T) shows them */
+   have spun on, until a listing (since RW_T) shows them; moved: the stop being counted found its floor item gone */
 
 static int hyp_cmp(const void *x, const void *y) {
     const Hyp *a = x, *b = y;
@@ -1545,7 +1545,9 @@ static void stop_range(Hunger *H, Meal m, int64_t span, int64_t *k, int64_t *k0,
                                                                                                and a move the interruption may cut */
     else if (H->mv == 12) *k0 = span - H->held, *k1 = span; /* a stop shown at --More--: the turn it counts may be one on */
     else *k0 = *k - 1, *k1 = *k + 1;
-    if (*k0 > mx) *k0 = H->lag; /* the meal would have ended by then: the prompt's turn shown lagged (allmain.c moveloop:
+    if (H->moved == 1) *k -= 1, *k1 -= 1; /* eat.c eatfood: the move that found the floor item gone had no bite (2: it may have; a */
+    if (H->moved) *k0 -= H->mhi == H->mlo;                                 /* Fast hero's least already lacks the move an interruption cuts) */
+    if (*k0 > mx) *k0 = H->lag - !!H->moved; /* the meal would have ended by then: the prompt's turn shown lagged (allmain.c moveloop:
                                                    no time_botl while running), the bites since its first bite's screen at least */
     if (mx < 1) mx = 1;
     *k = *k > mx ? mx : *k < 1 ? 1 : *k; *k0 = *k0 < 1 ? 1 : *k0 > mx ? mx : *k0; *k1 = *k1 > mx ? mx : *k1 < *k0 ? *k0 : *k1;
@@ -2079,8 +2081,9 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
             }
             sit->guess |= jv_truth(jv_get(o, "guess"));
             H.held = jv_truth(jv_get(o, "held")); H.lag = sit->tb != NONE && T > sit->tb ? T - sit->tb : 1;
+            H.moved = (int) jv_i(jv_get(o, "moved"), 0);
             sit_end(&H, jv_truth(jv_get(o, "done")), ko, T + H.held - sit->t0, let, lo, INT64_MAX); /* the status shown may still be the meal's first */
-            H.held = 0;
+            H.held = H.moved = 0;
             end_t = T;
             last_meal = T;
         }

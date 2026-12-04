@@ -143,7 +143,7 @@ def options(rec):
 KEEN = 20000  # spell.c: turns a spell is known for after its book is read
 NUTRITION = {'Satiated': 1200, 'Hungry': 100, 'Weak': 25, 'Fainting': -10, 'Fainted': -10}  # eat.c newuhs bands; else Not hungry 150..1000
 CONDUCT = {'wishes': 'wishes', 'artifact_wishes': 'wisharti', 'ate': 'food', 'literate': 'literate', 'polyself': 'polyselfs', 'gnostic': 'gnostic', 'kills': 'killer',
-           'weaphit': 'weaphit', 'unvegan': 'unvegan', 'unvegetarian': 'unvegetarian'}
+           'weaphit': 'weaphit', 'unvegan': 'unvegan', 'unvegetarian': 'unvegetarian', 'polypiles': 'polypiles'}
 PLANE_LEVELS = ('earth', 'air', 'fire', 'water', 'astral')
 LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 HOLDING = re.compile(r'\b(hold\w*|boh)\b', re.I)
@@ -546,8 +546,8 @@ def spec(rec, luck=None, align=None, prayer=None):
     # u.uhunger as the tracker counts it (ledger.c lg_hunger); without a count, the middle of the status's range
     nut = rec.get('nutrition')
     out.append(f"nutrition {nut if isinstance(nut, int) else NUTRITION.get(st.get('hunger'), 575)}" + (' fainted' if st.get('hunger') == 'Fainted' else ''))
-    for k, name in CONDUCT.items():  # the tracker's counts of what it saw: lower bounds
-        if (rec.get('conduct') or {}).get(k):
+    for k, name in CONDUCT.items():  # the tracker's counts, 0 too: ph_build's own wishes (objnam.c readobjnam) would count an artifact
+        if isinstance((rec.get('conduct') or {}).get(k), int):
             out.append(f"conduct {name} {rec['conduct'][k]}")
     inv = rec.get('inv') or []
     bonus, gop = attr_bonus(inv, rec.get('role'))  # ph_build takes Weak's and wounded legs' passing losses from the status

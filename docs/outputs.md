@@ -75,7 +75,7 @@ changed, with `turn: null`.
 | `inv` | when the inventory changed | the whole inventory, a list of items (below) |
 | `invq` | when only the doubts on it changed | the same, under a key the ledgers do not read |
 | `props` | when the property set changed | `{"p": {prop: [sources]}, "status": {...}, "form": ..., "lycanthropy": "wererat"}` (the species a message named, else `true`; below), and `st_base`, `st_base_bounds` (the trajectory's own parts) |
-| `conduct` | when it changed | counters of conduct-breaking events seen (below) |
+| `conduct` | when it changed | counters of conduct-breaking events seen, and `open`: those that are lower bounds (below) |
 | `disco`, `called` | with `conduct` when knowledge changed | appearance -> identified type learned during play; appearance -> name the player gave it |
 | `ll` | for a bundle | the turn of the last full inventory listing |
 | `log` | when there is one | diagnostics: `use_unknown`, `remove_unmatched`, `partly_eaten` |
@@ -166,9 +166,11 @@ them from the true types (`reconcile.props.with_identities`).
 ### Conduct counters
 
 `wishes` (one per wish prompt run, zap.c makewish), `prayers` ("You begin praying"), `ate` (meals started: eat prompts
-answered, floor meals accepted, tins eaten; a resumed meal is not counted again, eat.c doeat),
-`read`, `polyself`, `genocides`, `engraved_elbereth`, `artifact_wishes` (not filled yet). They count what was seen,
-so they are lower bounds when messages were missed.
+answered, floor meals accepted, tins eaten; a resumed meal is not counted again, eat.c doeat), `unvegan`, `unvegetarian`,
+`read`, `literate`, `gnostic`, `kills`, `weaphit`, `polyself`, `polypiles`, `genocides`, `engraved_elbereth`,
+`artifact_wishes` (not filled yet): what the screen showed, counted as the game counts it (docs/tracker.md 2.4).
+`open` lists the counters that may have grown unseen, which are then lower bounds: `polypiles` after a zap of a wand
+that may be polymorph (zap.c bhito changes the objects in the beam's path, which no message tells).
 
 **`summary`**
 

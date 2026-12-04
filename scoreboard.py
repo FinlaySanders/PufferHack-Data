@@ -309,6 +309,7 @@ def plural(name):
 
 
 SINGULAR = {plural(m): m for m in MON} | {m: m for m in MON}
+DUMP_CONDUCT = {'unvegan': 'vegan', 'unvegetarian': 'vegetarian'}  # ph_build's names -> its export's
 
 
 def score_game(d, out):
@@ -671,11 +672,12 @@ def drawn_prop(f, v):
     return bool(v and v['extrinsic']) and any(x['worn'] & v['extrinsic'] and not known_type(x, f['disco']) for x in f['items'].values())
 
 
-def hero_diff(sc, gid, t, b, inv=(), props=None, form=False, hid=None):
+def hero_diff(sc, gid, t, b, inv=(), props=None, form=False, hid=None, conduct=None):
     """the built hero b against the real hero t, every field of the export; inv: the tracker's items, whose flags put the
     fields they doubt apart (doubts), as the record's unsettled steps are; props: the tracker's (its claims, p, and the
     properties it leaves unsure); form: the status line showed HD (polymorphed: hack.c weight_cap by the form, and no start
-    is polymorphed); hid: the tracker's strength base and its bounds while gauntlets of power hide it"""
+    is polymorphed); hid: the tracker's strength base and its bounds while gauntlets of power hide it; conduct: the
+    tracker's counters, with those it holds open"""
     claims, maybe = (props or {}).get('p') or {}, (props or {}).get('unsure') or {}
     if '*' in maybe:  # after play no recording holds, a property not held and not shown since may have come
         maybe = {**maybe, **{n: None for n in set(t['prop']) | set(b['prop']) if n not in claims and n not in ((props or {}).get('since') or ())}}
@@ -745,9 +747,17 @@ def hero_diff(sc, gid, t, b, inv=(), props=None, form=False, hid=None):
             sc.add('spell retention', t['spell'][name], b['spell'][name], gid, name)
     for name in sorted(set(t['skill']) | set(b['skill'])):
         sc.add('skill level', t['skill'].get(name), b['skill'].get(name), gid, name)
-    for what, tk, bk in (('progress flag', t['event'], b['event']), ('conduct', t['conduct'], b['conduct'])):
-        for name in sorted(set(tk) | set(bk)):
-            sc.add(what, tk.get(name, 0), bk.get(name, 0), gid, name)
+    for name in sorted(set(t['event']) | set(b['event'])):
+        sc.add('progress flag', t['event'].get(name, 0), b['event'].get(name, 0), gid, name)
+    # a counter the tracker holds open (it may have grown unseen) is a lower bound: the start has what it saw
+    opened = {DUMP_CONDUCT.get(library.CONDUCT.get(k), library.CONDUCT.get(k)) for k in (conduct or {}).get('open') or ()}
+    for name in sorted(set(t['conduct']) | set(b['conduct'])):
+        tv, bv = t['conduct'].get(name, 0), b['conduct'].get(name, 0)
+        sc.add('conduct', tv, bv, gid, name)
+        if name in opened:
+            sc.add('conduct: lower bound holds', True, tv >= bv, gid, f'{name} truth={tv} built={bv}')
+        else:
+            sc.add('conduct: settled', tv, bv, gid, name)
     for what, ts, bs in (('achievement', t['achieve'], b['achieve']), ('unique killed', t['killed'], b['killed']),
                          ('genocided species', t['gen'], b['gen']), ('discovery', t['disco'], b['disco'])):
         for name in sorted(ts | bs, key=str):
@@ -801,7 +811,7 @@ def score_engine(d, out):
             ri = rec.get('inv') or []
             hid = (rec.get('stats') or {}).get('st_raw') == 125 or library.attr_bonus(ri, rec.get('role'))[1]
             hero_diff(sc, f'{gid} t{T}', t, b, ri, rec.get('props'), (rec.get('stats') or {}).get('hd') is not None,
-                      (rec.get('st_base'), rec.get('st_base_bounds')) if hid else None)
+                      (rec.get('st_base'), rec.get('st_base_bounds')) if hid else None, rec.get('conduct'))
             # the record where the tracker holds it for certain, and where what the screen never told left it between bounds
             sc.add('align: unsettled' if rec.get('record_bounds') else 'align: settled', t.get('align'), b.get('align'), f'{gid} t{T}')
             if rec.get('record_bounds') and isinstance(t.get('align'), int) and isinstance(b.get('align'), int):

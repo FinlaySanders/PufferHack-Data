@@ -144,7 +144,8 @@ typedef struct Tracker {
     VEC(S) disco_doubt;
     int64_t n_msgs, ended, end_f, end_turn, type_inventory, ac_at_prompt, score_ok, maxdepth;
     int end_q;  /* a disclosure question followed the end */
-    int conduct[14]; /* CD_N */
+    int conduct[15]; /* CD_N */
+    uint32_t cd_open; /* by CD_*: the counters that may have grown unseen (lower bounds) */
     int wish_open, wish_gap, wish_nothing; /* a wish asked (rules.c wish_prompt), its outcome shown, its answer so far nothing, nil or none */
     WinCont win_cont;
     CtxCont container;
@@ -224,6 +225,7 @@ void learn_type(Tracker *tr, S appearance, S name, S why);
 void known_type(Tracker *tr, S name);
 void meal_counted(Tracker *tr, Sel *s);   /* windows.c: the food conducts of an eat whose item is known */
 void meal_gone(Tracker *tr, TItem *it);
+void meal_named(Tracker *tr, Sel *s, S what);
 void meal_breaks_count(Tracker *tr, S what);
 void call_type(Tracker *tr, S appearance, S name);
 int cont(Tracker *tr, CRef c, Cont *o);
@@ -262,7 +264,7 @@ int in_use(Tracker *tr, S text);
 int text_cls(Tracker *tr, S text);
 
 enum { COND_BLIND = 5, COND_HALLU = 9, COND_LEV = 10 };  /* index in the status conditions (frames.c) */
-enum { CD_WISHES, CD_PRAYERS, CD_ATE, CD_READ, CD_POLYSELF, CD_GENOCIDES, CD_ARTIFACT_WISHES, CD_ENGRAVED_ELBERETH, CD_KILLS, CD_LITERATE, CD_WEAPHIT, CD_GNOSTIC, CD_UNVEGAN, CD_UNVEGETARIAN, CD_N };
+enum { CD_WISHES, CD_PRAYERS, CD_ATE, CD_READ, CD_POLYSELF, CD_GENOCIDES, CD_ARTIFACT_WISHES, CD_ENGRAVED_ELBERETH, CD_KILLS, CD_LITERATE, CD_WEAPHIT, CD_GNOSTIC, CD_UNVEGAN, CD_UNVEGETARIAN, CD_POLYPILES, CD_N };
 
 /* ---- props.c, luck.c */
 void props_new(Tracker *tr);

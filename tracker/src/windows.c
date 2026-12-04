@@ -748,6 +748,15 @@ void meal_counted(Tracker *tr, Sel *s) {
     tr->meals[tr->nmeals++] = s;
 }
 
+/* a message names the meal ("You stop eating the food ration.", eat.c): eating_conducts counts by the object eaten */
+void meal_named(Tracker *tr, Sel *s, S what) {
+    if (!s || !s->meal_pending || !what.p || !what.n) return;
+    Name d;
+    dn_parse(&tr->T, what, &d);
+    const Obj *o = d.base.p && d.base.n ? dn_obj_lookup(&tr->T, d.base) : NULL;
+    if ((o && o->cls == '%') || has(what, " corpse") || has(what, "glob of ")) meal_settle(tr, s, meal_breaks(&tr->T, what));
+}
+
 /* the whole pack listed and no candidate of an unsettled meal changed: the meal was of one partly eaten already (eat.c
    touchfood marks or splits off any other) */
 static void meals_listed(Tracker *tr) {
@@ -766,6 +775,21 @@ void meal_gone(Tracker *tr, TItem *it) {
         meal_settle(tr, s, meal_breaks(&tr->T, meal_text(it)));
         return;
     }
+}
+
+/* zap.c weffects: a wand of polymorph's beam changes the objects in its path (bhitpile, bhito: u.uconduct.polypiles), which no
+   message tells and the map shows only on top: a zap of a wand that may be one leaves the count open */
+static int may_poly(Tracker *tr, TItem *it) {
+    if (!it || it->c != '/') return 0;
+    S b = it->d ? dn_singular(&tr->T, it->d->base) : (S){0};
+    if (startsc(b, "wand of ")) return seqc(b, "wand of polymorph");
+    for (int i = 0; i < tr->disco.n; i++) if (seqc(tr->disco.v[i].name, "wand of polymorph")) return 0;
+    return 1;
+}
+static void poly_zap(Tracker *tr, Sel *s) {
+    int any = s->letter ? may_poly(tr, inv_get(tr, s->letter)) : 0;
+    for (int i = 0; !s->letter && i < s->ncands && !any; i++) any = may_poly(tr, inv_get(tr, s->cands[i]));
+    if (any) tr->cd_open |= 1u << CD_POLYPILES;
 }
 
 static int missile(Tracker *tr, TItem *it) {
@@ -789,7 +813,7 @@ void after_answer(Tracker *tr, Msg *m) {
         TItem *it = s->letter ? inv_get(tr, s->letter) : NULL;
         int acted = !seqc(m->text, "Nothing happens.") && !startsc(m->text, "You wrest ") && !endsc(m->text, " suddenly explodes!")
             && !rx_match(&RX_state_GETOBJ, m->text, 0, &c);
-        if (seqc(m->text, "In what direction?")) spend_charge(tr, s, 0);
+        if (seqc(m->text, "In what direction?")) { spend_charge(tr, s, 0); poly_zap(tr, s); }
         else if (acted && (!it || nodir_wand(tr, it))) spend_charge(tr, s, !it);
     } else if (seqc(s->verb, "use or apply")) {
         if (seqc(m->text, "In what direction?")) spend_charge(tr, s, 0); /* a camera or horn with its charges shown (apply.c) */

@@ -15,13 +15,25 @@ typedef struct {
     uint8_t *probe_done;
     int nprobe, nprobes, every;
     int nrows, nsessions, nlv, kit_seeded, props_seeded, has_einv, has_ekn, has_sig, si, multi, mi;
-    int64_t ekn[CD_N + 2], sig_ver, messages, windows, panels;
+    int64_t ekn[CD_N + 3], sig_ver, messages, windows, panels;
     Game *g;
     VEC(Arena) keep;
 } Tk;
 
 static const char *const CONDUCT[] = {"wishes", "prayers", "ate", "read", "polyself", "genocides", "artifact_wishes", "engraved_elbereth",
-                                      "kills", "literate", "weaphit", "gnostic", "unvegan", "unvegetarian"};
+                                      "kills", "literate", "weaphit", "gnostic", "unvegan", "unvegetarian", "polypiles"};
+
+/* the conduct counters, and "open": those that may have grown unseen */
+static void conduct_json(Tracker *tr, Buf *b) {
+    bs(b, "{");
+    for (int i = 0; i < CD_N; i++) { bs(b, i ? ",\"" : "\""); bs(b, CONDUCT[i]); bs(b, "\":"); bi(b, tr->conduct[i]); }
+    if (tr->cd_open) {
+        bs(b, ",\"open\":[");
+        for (int i = 0, n = 0; i < CD_N; i++) if (tr->cd_open >> i & 1) { bs(b, n++ ? ",\"" : "\""); bs(b, CONDUCT[i]); bs(b, "\""); }
+        bs(b, "]");
+    }
+    bs(b, "}");
+}
 
 /* ---------------------------------------------------------------- the hero */
 
@@ -427,14 +439,13 @@ static void emit(Tk *k, int64_t f, int64_t turn) {
     int64_t b0 = b->n;
     bs(b, ",\"props\":");
     if (!props_rows(tr, b)) b->n = b0;
-    int64_t kn[CD_N + 2];
+    int64_t kn[CD_N + 3];
     for (int i = 0; i < CD_N; i++) kn[i] = tr->conduct[i];
-    kn[CD_N] = tr->disco.n; kn[CD_N + 1] = tr->called.n;
+    kn[CD_N] = tr->disco.n; kn[CD_N + 1] = tr->called.n; kn[CD_N + 2] = tr->cd_open;
     if (!k->has_ekn || memcmp(kn, k->ekn, sizeof kn)) {
         memcpy(k->ekn, kn, sizeof kn); k->has_ekn = 1;
-        bs(b, ",\"conduct\":{");
-        for (int i = 0; i < CD_N; i++) { bs(b, i ? ",\"" : "\""); bs(b, CONDUCT[i]); bs(b, "\":"); bi(b, tr->conduct[i]); }
-        bs(b, "}");
+        bs(b, ",\"conduct\":");
+        conduct_json(tr, b);
         if (tr->disco.n || tr->called.n) {
             bs(b, ",\"disco\":{");
             for (int i = 0; i < tr->disco.n; i++) { if (i) bs(b, ","); bstr(b, tr->disco.v[i].k); bs(b, ":"); nstr(b, tr->disco.v[i].name); }
@@ -488,9 +499,9 @@ static void probe_range(Tk *k, int64_t f0, int64_t f1) {
         k->pscratch.n = 0;
         bs(b, ",\"inv\":"); inv_json(tr, b, &k->pscratch, NULL);
         bs(b, ",\"props\":"); props_state(tr, b);
-        bs(b, ",\"conduct\":{");
-        for (int c = 0; c < CD_N; c++) { bs(b, c ? ",\"" : "\""); bs(b, CONDUCT[c]); bs(b, "\":"); bi(b, tr->conduct[c]); }
-        bs(b, "},\"disco\":{");
+        bs(b, ",\"conduct\":");
+        conduct_json(tr, b);
+        bs(b, ",\"disco\":{");
         for (int d = 0; d < tr->disco.n; d++) { if (d) bs(b, ","); bstr(b, tr->disco.v[d].k); bs(b, ":"); nstr(b, tr->disco.v[d].name); }
         bs(b, "},\"pending\":"); bi(b, tr->pending.n);
         bs(b, ",\"end_f\":"); bin(b, tr->end_f);
@@ -657,9 +668,9 @@ char *tk_json(void *h, int64_t *len) {
     bs(b, "},\"rows\":["); HAND(k->rows);
     bs(b, "],\"sessions\":["); HAND(k->sessions);
     bs(b, "],\"lvmsgs\":["); HAND(k->lvmsgs);
-    bs(b, "],\"conduct\":{");
-    for (int i = 0; i < CD_N; i++) { bs(b, i ? ",\"" : "\""); bs(b, CONDUCT[i]); bs(b, "\":"); bi(b, tr->conduct[i]); }
-    bs(b, "},\"disco\":{");
+    bs(b, "],\"conduct\":");
+    conduct_json(tr, b);
+    bs(b, ",\"disco\":{");
     for (int i = 0; i < tr->disco.n; i++) { if (i) bs(b, ","); bstr(b, tr->disco.v[i].k); bs(b, ":"); nstr(b, tr->disco.v[i].name); }
     bs(b, "},\"called\":{");
     for (int i = 0; i < tr->called.n; i++) { if (i) bs(b, ","); bstr(b, tr->called.v[i].k); bs(b, ":"); nstr(b, tr->called.v[i].v); }

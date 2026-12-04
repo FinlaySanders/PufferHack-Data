@@ -509,6 +509,7 @@ H(h_eat_name) {
     static const char *const WHOLE[] = {" is delicious!", " is bland.", " is terrible!", " is gnarly!", " is grody!", " is surprisingly good!", NULL};
     if (!has(G(1), "corpse") && !has(G(1), "glob of ")) for (int i = 0; WHOLE[i]; i++) if (endsc(t, WHOLE[i])) tr->whole_bite = tr->f;
     if (s && !s->letter) resolve_sel(tr, G(1), sc("eat-name"), 1);
+    if (s && s->n_after <= 4) meal_named(tr, s, G(1));
     lk_bite(tr, G(1)); /* the first bite: the meal begins (the item now resolved, if it could be) */
 }
 
@@ -527,7 +528,7 @@ H(h_finish_eating) {
     Sel *s = eat_sel(tr);
     silent_whole(tr, s, G(1));
     int mi = lk_meal(tr, G(1), 1, s ? s->turn : NONE);
-    if (s) { resolve_sel(tr, G(1), sc("eat-name"), 1); lk_meal_let(tr, mi, s->letter); }
+    if (s) { resolve_sel(tr, G(1), sc("eat-name"), 1); meal_named(tr, s, G(1)); lk_meal_let(tr, mi, s->letter); }
 }
 
 /* an interrupted meal is not used up: a single item stays as 'partly eaten'; one eaten from a stack is split off and
@@ -542,6 +543,7 @@ static void stop_eating(Tracker *tr, S text) {
     if (!eat) return;
     if (startsc(text, "You stop eating ") && endsc(text, ".") && text.n > 17 && !s->letter)
         resolve_sel(tr, sub(text, 16, text.n - 1), sc("eat-name"), 1);
+    if (startsc(text, "You stop eating ") && text.n > 17) meal_named(tr, s, sub(text, 16, text.n - 1));
     lk_meal_let(tr, mi, s->letter);
     for (int i = 0; i < tr->pending.n; i++)
         if (tr->pending.v[i]->sel == s) {

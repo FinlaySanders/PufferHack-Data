@@ -49,6 +49,7 @@ struct Luck {
     int imm;                  /* ... a zap or spell that strikes at once (zap.c bhitm: "The wand hits", "The spell hits", a shudder) */
     int said;                 /* a blow of this command was told in words of its own: a kill after it is that blow's end */
     int poison;               /* the last message was "The poison was deadly..." */
+    int bare;                 /* the hero was seen empty handed: no kit weapon is wielded any more */
     int64_t eat_prompt, eat_f; /* the turn and the frame of the last prompt that began a meal (the frame before the meal's own) */
     int eat_floor, eat_partial; /* that prompt offered a floor item; it was partly eaten */
     S eat_what;                 /* the floor item as the prompt named it */
@@ -252,13 +253,15 @@ static int word(S s, const char *w) {
     return 0;
 }
 
-/* uhitm.c hmon_hitmon: a hit counts against the weaponless conduct when the wielded item is a weapon or a weapon-tool */
+/* uhitm.c hmon_hitmon: a hit counts against the weaponless conduct when the wielded item is a weapon or a weapon-tool; a kit
+   weapon at 'a' no line has shown (a Barbarian's draw) is the one u_init.c ini_inv wielded, until the hero is seen without it */
 static int wielding_weapon(Tracker *tr) {
     EACH(tr, it) if (has_slot(it, W_WEAPON)) {
         S b = it->d ? dn_singular(&tr->T, it->d->base) : (S){0};
         return it->c == ')' || (b.p && (seqc(b, "pick-axe") || seqc(b, "unicorn horn") || seqc(b, "grappling hook")));
     }
-    return 0;
+    TItem *a = inv_get(tr, 'a');
+    return a && a->k == K_TEMPLATE && a->c == ')' && !a->d && !tr->luck->bare;
 }
 
 /* the corpse a sacrifice took: the one on the altar the hero said yes to, else the one chosen from the pack */
@@ -514,6 +517,7 @@ void lk_observe(Tracker *tr, S t) {
            killing blow prints "You kill" in place of "You hit") */
         /* "The poison was deadly...": the hero's poisoned weapon killed with no other message (uhitm.c hmon_hitmon); a
            monster's that kills another is followed by "X is killed!" (mthrowu.c ohitmon) */
+        if (startsc(t, "You are empty ") || startsc(t, "You are now empty ") || startsc(t, "You find you must ")) L->bare = 1; /* wield.c, polyself.c drop_weapon */
         int poison = seqc(t, "The poison was deadly...");
         if (L->poison && (endsc(t, " is killed!") || endsc(t, " is destroyed!"))) tr->conduct[CD_KILLS]--;
         L->poison = poison;

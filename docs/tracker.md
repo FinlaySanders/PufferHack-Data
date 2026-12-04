@@ -464,8 +464,13 @@ classifier; literacy (scrolls read, spellbooks studied, engravings but a lone x,
 written, fortune cookies); gnostic acts (prayers, every object but coins dropped on an altar, corpses sacrificed, #turn,
 a priest's donation prompt); wishes (zap.c makewish: "You may wish for an object." and its prompt, a tty line or a
 curses window, are one wish until its outcome shows, the item's line, "Oops!", an artifact's blast or refusal, or a new
-command; one answered nothing, nil or none does not count, objnam.c readobjnam). The engine tier compares each count at
-every checkpoint; what an agent's ESC at --More-- hid is the residue.
+command; one answered nothing, nil or none does not count, objnam.c readobjnam). A meal whose item no line showed takes
+what most candidates break until a message names it ("This food ration is delicious!", "You stop eating the food
+ration.") or a list tells which went. A kit weapon at 'a' whose kind no line has shown (a Barbarian's, u_init.c) is the
+wielded one until the hero is seen empty handed (ini_inv setuwep). Polypiles (zap.c bhito) are counted open, a lower
+bound, after a zap of a wand that may be polymorph: the beam changes the objects in its path and no message tells. The
+engine tier compares each count at every checkpoint, apart for open counters ('lower bound holds'); what an agent's ESC
+at --More-- hid is the residue.
 
 ### 2.5 Pets (`pets.c`)
 

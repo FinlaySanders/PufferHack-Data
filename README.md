@@ -33,9 +33,10 @@ other hidden counters slightly too sure (`docs/validation.md`, section 2).
 
 ```
 make && make test # build and test the tracker
-python ingest.py nao 2022 # fetch a year of NAO's recorded ascensions
-python track.py # track every fetched game
-python library.py build out/castle special castle --draws 4 # each ascension on reaching the Castle, drawn four ways
+python ingest.py nao YEAR [MAXLVL] # fetch NAO's recorded ascensions of a year, and with MAXLVL every game that deep
+python track.py [WORKERS [GLOB]] # track the fetched games, or those matching GLOB
+python library.py build OUT KIND VALUE [N] [--draws K] # start states at a profile point, the first N games, K draws each
 ```
 
-How the tracker works, what it writes and how it is measured: [`docs/`](docs/).
+A profile point is the first time a game reaches it: `special castle`, `branch gehennom`, `xl 14`, `turn 20000`. Each
+script prints its full usage with `--help`; how the tracker works, what it writes and how it is measured: [`docs/`](docs/).

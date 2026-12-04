@@ -83,6 +83,8 @@ def words(it):
     out += [(it['pre'], EXACT, 1)] if it.get('pre') else []  # erosion, proofing, grease: the first words to go when short of room
     out += [w(f'{spe:+d}', it.get('ue'))] if spe is not None else []
     out += [w(it.get('base') or '?', it.get('ut'), it.get('otyp') is None and it.get('cls') in LOOKS)]
+    out += [(f"called {it['called']}", EXACT, 1)] if it.get('called') else []  # the player's own names: shown when there is room
+    out += [(f"named {it['named']}", EXACT, 1)] if it.get('named') else []
     out += [w(f"({it['chg']})", it.get('uc'))] if it.get('chg') is not None else []
     out += [(f"({it.get('n_in') or len(it['in'])} inside)", EXACT)] if it.get('in') else []
     return out + [(f"({WORN.get(x, 'worn')})", EXACT) for x in it.get('worn') or ()]

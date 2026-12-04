@@ -515,3 +515,19 @@ def test_discoveries_the_map_shows():
              (3.0, b'\x1b[HAs you read the scroll, it disappears.\x1b[K' + status(4) + b'\x1b[11;41H.\x1b[11;61H@\x1b[11;61H'),
              (4.0, b'\x1b[H' + see + b'\x1b[K' + status(6) + b'\x1b[11;61H')])
     assert d.get('scroll labeled ELAM EBOW') == 'scroll of teleportation'
+
+
+def test_monster_uses_the_messages_settle():
+    # ident.c self_zap, read_check (muse.c) and the vapors of a potion heard to shatter (potion.c potionbreathe: obj->dknown)
+    def run(msgs):
+        welcome = b'Hello Agent, welcome to NetHack!  You are a lawful female human Valkyrie.'
+        pages = [(1.0 + k, b'\x1b[H' + m + b'\x1b[K' + status(2 + k)) for k, m in enumerate(msgs)]
+        return c.track(ttyrec([(0.0, b'\x1b[2J\x1b[H' + welcome + status(1))] + pages + [(99.0, b'\x1b[24;79H')])).tracker.disco
+    see = b'You see here a newt corpse.'
+    assert run([b'The water nymph zaps herself with a steel wand!', see]).get('steel wand') == 'wand of teleportation'
+    assert run([b'The leprechaun zaps himself with a tin wand!--More--', b'The leprechaun is suddenly moving faster.', see]).get('tin wand') == 'wand of speed monster'
+    d = run([b'The hill orc reads a scroll labeled FOOBIE BLETCH!--More--', b'Call a scroll labeled FOOBIE BLETCH:', see,
+             b'The hill orc reads a scroll labeled READ ME!', see])
+    assert d.get('scroll labeled READ ME') == 'scroll of teleportation' and 'scroll labeled FOOBIE BLETCH' not in d
+    d = run([b'You hear something shatter!', b'You smell a peculiar odor...--More--', b"For an instant you couldn't see yourself!", see])
+    assert 'potion of invisibility' not in d

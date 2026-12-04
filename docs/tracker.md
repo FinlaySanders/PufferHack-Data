@@ -255,7 +255,23 @@ the others' counts as low and the one charged as high as the use, until a listin
     potion's vapors, "For an instant you couldn't see yourself!" and "You stiffen momentarily.", are invisibility and
     paralysis (potion.c potionbreathe); something shattering or crumbling after a monster's zap, seen or heard, is
     striking unless the hero is blind (zap.c bhito, learnwand). The use and its effect are one action when --More--
-    joins them, whatever turn the status line showed.
+    joins them, whatever turn the status line showed. A potion's vapors after "You hear something shatter!" teach
+    nothing (potionbreathe learns only a potion seen, obj->dknown). A monster's item named by its type ("The hill orc
+    zaps a wand of create monster!") is a type the hero knows (objnam.c xname). The hero's own zap whose "The wand hits"
+    or "misses" a monster is striking (zap.c bhitm learn_it); a confused "You identify this as an identify scroll." and
+    "You sense a lack of food nearby." (detect.c food_detect: known unless confused) are read rules too. The answer's
+    first message is the use's own even when a slow hero's status line jumped turns ("This tastes like water.").
+  - `ident.c` self_zap and read_check, from muse.c: a monster seen zapping itself with an unidentified wand learns
+    teleportation (use_defensive mon_tele, oseen) unless the next message of its burst is another wand's effect
+    (make invisible, speed monster, fire's munslime) or a failed teleport; polymorph prints nothing of its own (use_misc
+    newcham with no message) and is taken only where its new form sheds or dons gear (worn.c mon_break_armor, m_dowear,
+    weapon.c possibly_unwield), so a silent polymorph is the one case read wrongly. A monster's read of an unidentified scroll
+    with no effect line after it (earth rumbles, fire flames, a failed teleport, a Call prompt) is teleportation or
+    create monster: teleportation learned when the reader was seen, create monster when a created monster was spotted,
+    which no Call prompt shows unless the hero named the look (docall). Which one follows from where the other is known:
+    discovered under another look, or a Call prompt right after a monster's read of another look (create monster's
+    docall). An unseen reader ("You hear ... reading") learns only create monster, and only of a look so shown. A read
+    left open is settled again when either type or such a Call prompt turns up later.
   - What the map shows (`scene.c`): the frame layer keeps a `Scene` per frame (the hero's cell when the cursor sat on
     the '@', the 7x7 of map cells around the last such cell, the turn and depth shown). A monster reading an
     unidentified scroll in view ("The gnome lord reads a scroll labeled ZELGO MER!", its class letter the one such
@@ -283,8 +299,10 @@ the others' counts as low and the one charged as high as the use, until a listin
     where the wand rule fired 3 times and the read once, each the truth's new discovery.
   A carried item showing its own name is a type the hero knows (objnam.c xname), kept as a name -> name entry of the
   discoveries, and a kit oil lamp (u_init.c ini_inv: Archeologist 1 in 4 at letter i, Barbarian and Valkyrie 1 in 6
-  at e, Priest 1 in 10 at i, Healer 1 in 25 at k, the letter after the role's kit) pre-identifies oil. What is still
-  missed: effects an agent's ESC at --More-- hid.
+  at e, Monk 2 in 25 at j, Priest 1 in 10 at i, Healer 1 in 25 at k, the letter after the role's kit, one later where a
+  kit stack came out split by its BUC) pre-identifies oil. What is still missed: effects an agent's ESC at --More--
+  hid; a kit's random types before a listing shows them (u_init.c ini_inv discovers them at once); what amnesia
+  forgot (read.c forget: one time in 3, rn2(25)% of the discoveries; `disco_doubt` holds them).
 
 ### 2.3 Properties, spells and skills (`props.c`, `luck.c`)
 

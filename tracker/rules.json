@@ -913,6 +913,21 @@
    "wand of striking"
   ],
   [
+   "zap",
+   "ident_STRIKE_HIT",
+   "wand of striking"
+  ],
+  [
+   "read",
+   "ident_IDENTIFY_CONF",
+   "scroll of identify"
+  ],
+  [
+   "read",
+   "ident_FOOD_LACK",
+   "scroll of food detection"
+  ],
+  [
    "wear",
    "ident_RULES_44_1",
    "speed boots"

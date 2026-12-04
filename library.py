@@ -196,7 +196,8 @@ def draw_unknown(rec):
     drawn by NetHack's own odds (objects.c oc_prob; equal where the class has none, as o_init.c makes them for rings) among
     the types its appearance can hide, leaving out every type the hero had identified (rec['known']) and the types the
     kit's other appearances drew: one draw per appearance, seeded by the game, so the same appearance is one type, kept
-    with the chance of what the screen showed of it so far (worn gloves' or boots' fumbles, or steps without one). The
+    with the chance of what the screen showed of it so far (worn gloves' or boots' fumbles, or steps without one; worn
+    gloves still shown by their look are no gauntlets of power, which wearing identifies). The
     hero still does not know it (item_line's unidentified path). A carried gray stone and a bag keep item_line's own
     rules. What the recording or the dump showed of the item later (the tracker's `id`) is never used."""
     used = set(rec.get('known') or ())
@@ -212,6 +213,8 @@ def draw_unknown(rec):
             keys.setdefault((it['cls'], it.get('base') or '', it.get('called') or ''), []).append((it, cand))
     for key in sorted(keys):
         cand = [t for t in keys[key][0][1] if t not in used and BY_NLE[t]['name']]  # not objects.c's spare appearances
+        if any(it.get('worn') for it, _ in keys[key]):  # do_wear.c Gloves_on: gauntlets of power put on are known
+            cand = [t for t in cand if BY_NLE[t]['name'] != 'gauntlets of power']
         if not cand:
             continue
         w = [BY_NLE[t]['prob'] for t in cand]
@@ -314,6 +317,9 @@ def item_line(it, pre=(), lucky=True):
     art = ART_LOWER.get(base.lower()) or ART_LOWER.get((it.get('named') or '').lower())
     if art:
         name = art  # an artifact by its name
+        o = BY_NLE.get(BY_NAME.get((ART_BASE.get(art.lower()) or '').lower()))
+        if o and o['desc'] and o['name'].lower() not in base.lower():
+            flags.append('unid')  # its type shown by its look ("runed dagger named Sting"): not discovered
     elif it.get('otyp') is not None:
         name = WISH.get(it['otyp']) or CANON.get(it['otyp'], base)  # the type's own name, not the shown singular
         o = BY_NLE.get(it['otyp'])

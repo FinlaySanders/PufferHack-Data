@@ -215,7 +215,12 @@ ident_DIG_BEAM	^The (?:door is razed|wall glows then fades|rock glows then fades
 ident_DOOR_STRIKE	^The door crashes open!$
 ident_DOOR_OPEN	^The door unlocks!$
 ident_DOOR_LOCK	^(?:The door (?:locks|swings shut, and locks)|The broken door reassembles and locks)!$
+# read.c seffects SCR_IDENTIFY confused (learnscrolltyp); detect.c food_detect: known = stale && !confused, and "food" only unconfused
+ident_IDENTIFY_CONF	^You identify this as an identify scroll\.$
+ident_FOOD_LACK	^You sense a lack of food nearby\.$
 ident_RULES_43_1	^Boing!$
+# zap.c bhitm WAN_STRIKING: hit or miss, learn_it either way (learnwand)
+ident_STRIKE_HIT	^The wand (?:hits|misses) (?!you[.!]).+[.!]$
 ident_RULES_44_1	^You feel yourself speed up
 ident_RULES_45_1	^You (?:walk very quietly|float imperceptibly)\.$
 ident_RULES_47_1	^Your mind oscillates 
@@ -248,11 +253,24 @@ snap_HEDGE	[?/]|\b(?:not?|non|or|maybe)\b|!\w
 # a monster's use or throw of an item in view, and a thrown potion breaking: the item's look (ident.c discovery_check)
 disco_MONUSE	^(?:[Tt]he )?(.+) (?:drinks|reads|throws|hurls|zaps(?: (?:him|her|it)self with)?) (?:a|an|the|\d+) (.+)!$
 disco_THROWN	^(?:A|An|The) (.+ potions?) (?:shatters|evaporates|breaks)
+# an unseen monster's read (muse.c mreadmsg), a Call prompt right after a monster's read (muse.c use_defensive
+# MUSE_SCR_CREATE_MONSTER docall), and what a read in view prints when it is not a silent teleport or creation (muse.c
+# mreadmsg confused, docall, mon_tele, MUSE_SCR_TELEPORTATION level teleport, MUSE_SCR_EARTH, MUSE_SCR_FIRE): ident.c read_check
+disco_HEARD_READ	^You hear (.+) reading (?:a|an|\d+) (.+)\.$
+disco_MUSE_CALL	^Call (?:a|an) (.+?):
+disco_READFX	^(?:Being confused, .+ mispronounces the magic words\.\.\.|Call .+|.+ seems (?:very )?disoriented for a moment\.|.+ shudders for a moment\.|A mysterious force prevents .+ from teleporting!|The .+ rumbles .+!|Oh, what a pretty fire!|The scroll erupts in a tower of flame!)$
 # after a monster's zap not at itself: the interrupted occupation (muse.c mzapwand, allmain.c stop_occupation, eat.c
 # done_eating), then the effect of a wand other than create monster (zap.c buzz fltxt, muse.c mbhitm WAN_STRIKING,
 # muse.c use_defensive MUSE_WAN_DIGGING)
 disco_STOPOCC	^You(?: stop .+\.| finish eating .+|'re finally finished\.)$
 disco_ZAPFX	^(?:Boing!|The wand (?:hits|misses) .+|.*(?:magic missile|bolt of (?:fire|cold|lightning)|sleep ray|death ray|has made a hole|too hard to dig|digging ray is ineffective).*)$
+# a broken potion's vapors that teach its type (potion.c potionbreathe kn) when the potion was seen (ident.c heard_break)
+disco_VAPOR	^(?:For an instant you (?:couldn't see yourself|could see right through yourself)!|Something seems to be holding you\.|You stiffen momentarily\.|You feel rather tired\.|You yawn\.|It suddenly gets dark\.)$
+# right after a monster zaps itself (ident.c self_zap): another wand's effect or a teleport that failed (muse.c use_misc
+# make invisible, worn.c mon_adjust_speed, muse.c munslime, mon_tele), else polymorph's shed gear (mon.c newcham prints
+# nothing for a wand; weapon.c possibly_unwield, worn.c mon_break_armor, m_dowear)
+disco_SELFZAP_OTHER	^(?:.+ is suddenly moving (?:much )?faster\.|Suddenly you cannot see .+\.|.+ body takes on a (?:strange|normal) transparency\.|.+ seems disoriented for a moment\.|A mysterious force prevents .+ from teleporting!|.+ is burned[.!]|.+ slime is burned away!|.+ is (?:killed|destroyed) by the fire!)$
+disco_SELFZAP_POLY	^(?:.+ (?:drops .+|puts on .+\.|breaks out of \w+ armor!|armor falls around \w+!|falls off!|tears apart!|shirt rips to shreds!|falls, unsupported!|shrinks out of \w+ .+!|seeps right through \w+ shirt!|becomes much too small for \w+ shirt!|can no longer hold \w+ shield!|helmet falls to the .+!|boots fall away!|boots (?:slide|are pushed) off \w+ feet!)|You hear a (?:cracking|ripping) sound\.|You hear a (?:thud|clank)\.)$
 # discoveries taken from the engine source (rules.json disco; ident.c discovery_check): muse.c use_misc MUSE_POT_POLYMORPH;
 # worn.c mon_adjust_speed (learnwand) after muse.c MUSE_WAN_SPEED_MONSTER; muse.c use_offensive MUSE_SCR_EARTH; muse.c
 # use_defensive mon_tele (tele_restrict); potion.c potionbreathe POT_INVISIBILITY, POT_PARALYSIS; zap.c bhito WAN_STRIKING

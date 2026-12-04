@@ -32,7 +32,8 @@ const char *ident_check(Tracker *tr, S text) {
     Sel *s = tr->sel;
     Cap c;
     /* a spellbook's study takes many turns before "You learn the spell": its rules stay armed through the study */
-    int now = armed(tr, s, 4), study = s && !s->stale && seqc(s->verb, "read") && s->n_after <= 60;
+    /* the answer's first message is the use's own, whatever turn a slow hero's status line jumped to */
+    int now = armed(tr, s, 4) || (s && !s->stale && s->n_after == 1), study = s && !s->stale && seqc(s->verb, "read") && s->n_after <= 60;
     if (!now && !study) return NULL;
     for (int i = 0; i < (int)(sizeof IRULES / sizeof *IRULES); i++) {
         const IRule *r = &IRULES[i];
@@ -86,6 +87,16 @@ const char *ident_check(Tracker *tr, S text) {
     return NULL;
 }
 
+/* a monster's item as the message names it, singular, without its BUC or charges (muse.c mzapwand, mreadmsg doname) */
+static S mon_item(Tracker *tr, S text, int a, int b) {
+    const char *pre[] = {"blessed ", "cursed ", "uncursed "};
+    S s = sub(text, a, b);
+    for (int i = 0; i < 3; i++) if (startsc(s, pre[i])) s = sub(s, (int)strlen(pre[i]), s.n);
+    int sp = sfind(s, sc(" ("), 0);
+    if (sp > 0) s = sub(s, 0, sp);
+    return dn_singular(&tr->T, strip(s));
+}
+
 /* the look of the item a monster used or threw this turn ("The hill orc drinks a swirly potion!", "The orange potion
    evaporates."), or none; zap: a monster zapped, seen or heard (muse.c mzapwand). A --More-- holds the next message in
    the same action whatever turn the status line showed */
@@ -100,10 +111,21 @@ static S used_look(Tracker *tr, int *zap) {
         if (!chain && tr->cur_msg && m->turn >= 0 && tr->cur_msg->turn >= 0 && m->turn < tr->cur_msg->turn - 1) break;
         *zap |= rx_match(&RX_ident_MZAP, m->text, 0, &c);
         if (look.p) continue;
-        if (rx_match(&RX_disco_MONUSE, m->text, 0, &c) && c.v[4] >= 0) look = sub(m->text, c.v[4], c.v[5]);
-        else if (rx_match(&RX_disco_THROWN, m->text, 0, &c) && c.v[2] >= 0) look = sub(m->text, c.v[2], c.v[3]);
+        if (rx_match(&RX_disco_MONUSE, m->text, 0, &c) && c.v[4] >= 0) look = mon_item(tr, m->text, c.v[4], c.v[5]);
+        else if (rx_match(&RX_disco_THROWN, m->text, 0, &c) && c.v[2] >= 0) look = mon_item(tr, m->text, c.v[2], c.v[3]);
     }
     return look;
+}
+
+/* potion.c potionbreathe learns only a potion seen (obj->dknown): dothrow.c breakobj's vapors after "You hear something
+   shatter!" (breakmsg out of sight) are of a potion not seen breaking */
+static int heard_break(Tracker *tr) {
+    for (int j = tr->cur_i - 1; j >= 0 && j >= tr->cur_i - 3; j--) {
+        S t = tr->msgs[j]->text;
+        if (seqc(t, "You hear something shatter!")) return 1;
+        if (!seqc(t, "You smell a peculiar odor...") && !endsc(t, " water.")) return 0;
+    }
+    return 0;
 }
 
 /* zap.c learnwand: a wand never seen is not learned blind */
@@ -123,6 +145,110 @@ static int look_can_be(Tracker *tr, S look, S name) {
     return 0;
 }
 
+/* the message after msgs[i] in its burst (the same frame, or the next one after a --More--), or NULL; hidden: a --More--
+   dismissed with nothing after it */
+static const Msg *burst_next(Tracker *tr, int i, int *hidden) {
+    const Msg *m = tr->msgs[i], *n = i + 1 < tr->nmsgs ? tr->msgs[i + 1] : NULL;
+    int next = n && (n->f == m->f || (m->more && n->f == m->f + 1));
+    *hidden = m->more && !next;
+    return next ? n : NULL;
+}
+
+static int type_known(Tracker *tr, const char *name) {
+    for (int i = 0; i < tr->disco.n; i++) if (seqc(tr->disco.v[i].name, name)) return 1;
+    return 0;
+}
+
+/* muse.c use_defensive MUSE_WAN_TELEPORTATION_SELF: a monster seen zapping itself with a wand of unknown look is learned
+   teleportation (mon_tele makeknown, oseen) unless its next message, in the same burst, is the effect of another wand
+   zapped that way or a teleport that failed; polymorph prints nothing of its own (use_misc newcham, msg FALSE) but its
+   new form may shed or don gear. A --More-- dismissed with nothing after it hid the effect */
+static const char *self_zap(Tracker *tr, S text) {
+    Cap c;
+    int hidden;
+    if (!tr->cur_msg || tr->cur_i < 0 || !has(text, "self with ") || !rx_match(&RX_disco_MONUSE, text, 0, &c) || c.v[4] < 0) return NULL;
+    S look = mon_item(tr, text, c.v[4], c.v[5]);
+    const Obj *ts[64];
+    if (!dn_is_desc(look) || dn_types_for(&tr->T, look, ts, 64) < 2 || ts[0]->cls != '/') return NULL;
+    const Msg *n = burst_next(tr, tr->cur_i, &hidden);
+    if (hidden || (n && rx_match(&RX_disco_SELFZAP_OTHER, n->text, 0, &c))) return NULL;
+    const char *name = n && rx_match(&RX_disco_SELFZAP_POLY, n->text, 0, &c) ? "wand of polymorph" : "wand of teleportation";
+    if (type_known(tr, name)) return NULL;
+    known_type(tr, sc(name));
+    learn_type(tr, look, sc(name), sc("disco"));
+    return name;
+}
+
+/* the unknown scroll a monster read at msgs[i] (muse.c mreadmsg: "reads" in view, "You hear ... reading" unseen), or none */
+static S mon_read(Tracker *tr, int i, int *heard) {
+    Cap c;
+    S t = tr->msgs[i]->text, look = {0};
+    const Obj *ts[64];
+    *heard = 0;
+    if (!has(t, " read")) return look;
+    if (rx_match(&RX_disco_HEARD_READ, t, 0, &c)) { look = mon_item(tr, t, c.v[4], c.v[5]); *heard = 1; }
+    else if (has(t, " reads ") && rx_match(&RX_disco_MONUSE, t, 0, &c) && c.v[4] >= 0) look = mon_item(tr, t, c.v[4], c.v[5]);
+    if (!look.p || !dn_is_desc(look) || dn_types_for(&tr->T, look, ts, 64) < 2 || ts[0]->cls != '?') return (S){0};
+    return look;
+}
+
+/* muse.c use_defensive MUSE_SCR_CREATE_MONSTER: docall when no created monster was spotted, so a Call prompt right after a
+   monster's read is create monster's (its fire's docall follows "Oh, what a pretty fire!"): the looks so shown before i */
+static int create_looks(Tracker *tr, int upto, S *out, int max) {
+    Cap c;
+    int n = 0, heard;
+    for (int j = 1; j < upto && n < max; j++) {
+        S t = tr->msgs[j]->text;
+        if (!startsc(t, "Call ") || !rx_match(&RX_disco_MUSE_CALL, t, 0, &c)) continue;
+        S look = mon_read(tr, j - 1, &heard), l2 = dn_singular(&tr->T, sub(t, c.v[2], c.v[3]));
+        if (look.p && seq(look, l2)) out[n++] = look;
+    }
+    return n;
+}
+
+/* a monster's read of an unknown scroll with no effect line after it in its burst (muse.c: earth rumbles, fire flames,
+   a failed teleport says so) is teleportation or create monster. Teleportation is learned when the reader was seen
+   (mon_tele, level teleport: oseen); create monster when a created monster was spotted, which the absence of the Call
+   prompt shows unless the hero named the look (docall). Which of the two it was follows from where the other is
+   known: discovered under another look, or a Call prompt after a monster's read. msgs[i] is the read */
+static const char *read_check(Tracker *tr, int i) {
+    Cap c;
+    int heard, hidden;
+    S look = mon_read(tr, i, &heard);
+    if (!look.p) return NULL;
+    for (int k = 0; k < tr->disco.n; k++) if (seq(tr->disco.v[k].k, look)) return NULL;
+    const Msg *n = burst_next(tr, i, &hidden);
+    if (hidden || (n && rx_match(&RX_disco_READFX, n->text, 0, &c))) return NULL;
+    if (i + 1 < tr->nmsgs && startsc(tr->msgs[i + 1]->text, "Call ")) return NULL;  /* its docall, however the screen split it */
+    int tele = 0, create = 0;  /* 1: the look is that type, -1: it is not */
+    for (int k = 0; k < tr->disco.n; k++) {
+        Disco *d = &tr->disco.v[k];
+        int t = seqc(d->name, "scroll of teleportation");
+        if (!t && !seqc(d->name, "scroll of create monster")) continue;
+        if (seq(d->k, d->name) && i != tr->cur_i) return NULL;  /* learned since with its look unknown: it may be this one */
+        *(t ? &tele : &create) = -1;  /* a known type is never shown by its look (objnam.c xname) */
+    }
+    S cl[16];
+    int ncl = create_looks(tr, tr->cur_i >= 0 ? tr->cur_i + 1 : i, cl, 16);
+    for (int k = 0; k < ncl; k++) {
+        int v = seq(cl[k], look) ? 1 : -1;
+        if (create && create != v) return NULL;
+        create = v;
+    }
+    int cm = create == 1 || (tele == -1 && create == 0), tp = create == -1 && tele == 0;
+    if (heard ? create != 1 : !cm && !tp) return NULL;
+    if (cm) for (int k = 0; k < tr->called.n; k++) if (seq(tr->called.v[k].k, look)) return NULL;
+    const char *name = cm ? "scroll of create monster" : "scroll of teleportation";
+    learn_type(tr, look, sc(name), sc("disco"));
+    return name;
+}
+
+/* the reads before now that read_check left open, settled by what is known since (a Call prompt, a type discovered) */
+void scroll_reads_settle(Tracker *tr) {
+    if (tr->cur_i < 0 || (type_known(tr, "scroll of teleportation") && type_known(tr, "scroll of create monster"))) return;
+    for (int j = 0; j < tr->cur_i; j++) if (has(tr->msgs[j]->text, " read")) read_check(tr, j);
+}
+
 /* a message the engine showed only as a type became known (nethack/discovery.json, from replays with exact truth): the
    hero knows that type now. When a monster used or threw an item of some look this turn, the look is the type. A rule
    marked after_use holds only right after such a use, of an item whose look can be the type ("Suddenly you cannot see
@@ -131,12 +257,23 @@ static int look_can_be(Tracker *tr, S look, S name) {
    ident_check first. */
 const char *discovery_check(Tracker *tr, S text) {
     Cap c;
+    /* objnam.c xname: a monster's item shown by its type's name is a type the hero knows */
+    if (rx_match(&RX_disco_MONUSE, text, 0, &c) && c.v[4] >= 0) {
+        S b = mon_item(tr, text, c.v[4], c.v[5]);
+        const Obj *x = dn_obj_lookup(&tr->T, b);
+        if (x && x->desc && x->full && !dn_is_desc(b)) known_type(tr, sc(x->full));
+    }
+    const char *z = self_zap(tr, text);
+    if (z) return z;
+    if (tr->cur_i >= 0 && has(text, " read") && (z = read_check(tr, tr->cur_i))) return z;
+    if (startsc(text, "Call ") && rx_match(&RX_disco_MUSE_CALL, text, 0, &c)) scroll_reads_settle(tr);
     for (int i = 0; i < (int)(sizeof DRULES / sizeof *DRULES); i++) {
         if (!rx_match(DRULES[i].rx, text, 0, &c)) continue;
         int zap;
         S name = sc(DRULES[i].name), look = used_look(tr, &zap);
         int fits = look.n && look_can_be(tr, look, name);
         if (DRULES[i].after_use == 2 ? !zap || blind(tr) : DRULES[i].after_use && !fits) continue;
+        if (!fits && !strncmp(DRULES[i].name, "potion of ", 10) && rx_match(&RX_disco_VAPOR, text, 0, &c) && heard_break(tr)) continue;
         known_type(tr, name);
         if (fits) learn_type(tr, look, name, sc("disco"));
         return DRULES[i].name;

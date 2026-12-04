@@ -183,8 +183,8 @@ void resfx(Tracker *tr, TItem *o) {
 }
 
 static int kit_lamp_letter(S role) {
-    static const struct { const char *role; int l; } T[] = {{"Archeologist", 'i'}, {"Barbarian", 'e'}, {"Healer", 'k'}, {"Priest", 'i'}, {"Valkyrie", 'e'}};
-    for (int i = 0; i < 5; i++) if (seqc(role, T[i].role)) return T[i].l;
+    static const struct { const char *role; int l; } T[] = {{"Archeologist", 'i'}, {"Barbarian", 'e'}, {"Healer", 'k'}, {"Monk", 'j'}, {"Priest", 'i'}, {"Valkyrie", 'e'}};
+    for (int i = 0; i < 6; i++) if (seqc(role, T[i].role)) return T[i].l;
     return 0;
 }
 
@@ -281,8 +281,10 @@ void set_item(Tracker *tr, TItem *it, S why) {
         const Obj *x = dn_obj_lookup(&tr->T, b);
         if (x && x->desc && x->full && !dn_is_desc(b)) known_type(tr, sc(x->full));
         /* u_init.c ini_inv: a kit oil lamp pre-identifies oil; it takes the letter after the role's kit (Archeologist 1 in 4 at i,
-           Barbarian and Valkyrie 1 in 6 at e, Priest 1 in 10 at i, Healer 1 in 25 at k) */
-        if (seqc(b, "oil lamp") && (kit || l == kit_lamp_letter(tr->hero.role) || (tr->turn >= 0 && tr->turn <= 10))) known_type(tr, sc("potion of oil"));
+           Barbarian and Valkyrie 1 in 6 at e, Monk 2 in 25 at j, Priest 1 in 10 at i, Healer 1 in 25 at k), one later where
+           a stack of the kit came out split by its BUC */
+        int kitl = mine || (old && (old->k == K_TEMPLATE || old->k == K_PLACEHOLDER) && old->rk && old->idd);  /* a letter the kit filled */
+        if (seqc(b, "oil lamp") && (kit || (kitl && kit_lamp_letter(tr->hero.role)) || l == kit_lamp_letter(tr->hero.role) || (tr->turn >= 0 && tr->turn <= 10))) known_type(tr, sc("potion of oil"));
         /* u_init.c ini_inv initialspell: a kit spellbook (a listing filling a kit template's letter, its type shown as a kit
            book's is) is a spell known from turn 1 */
         if (old && old->k == K_TEMPLATE && it->k != K_TEMPLATE && b.n > 13 && !memcmp(b.p, "spellbook of ", 13)) props_kit_spell(tr, sub(b, 13, b.n));
@@ -762,10 +764,16 @@ void placeholder(Tracker *tr, int l, int cls, S why) {
 
 /* ---------------------------------------------------------------- knowledge */
 
+void scroll_reads_settle(Tracker *tr);  /* ident.c */
+
 static void disco_set(Tracker *tr, S k, S name, S called) {
-    for (int i = 0; i < tr->disco.n; i++)
-        if (seq(tr->disco.v[i].k, k)) { tr->disco.v[i].name = name; tr->disco.v[i].called = called; return; }
-    PUSH(tr->disco, ((Disco){k, name, called}));
+    int had = 0, i;
+    for (i = 0; i < tr->disco.n; i++) had |= seq(tr->disco.v[i].name, name);
+    for (i = 0; i < tr->disco.n; i++)
+        if (seq(tr->disco.v[i].k, k)) { tr->disco.v[i].name = name; tr->disco.v[i].called = called; break; }
+    if (i == tr->disco.n) PUSH(tr->disco, ((Disco){k, name, called}));
+    /* a monster's earlier read may be settled by it (ident.c read_check) */
+    if (!had && (seqc(name, "scroll of teleportation") || seqc(name, "scroll of create monster"))) scroll_reads_settle(tr);
 }
 
 static int pair_of(S s) { return startsc(s, "pair of ") || startsc(s, "set of "); }

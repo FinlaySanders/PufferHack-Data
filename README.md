@@ -7,10 +7,11 @@ rules allow.
 
 ![demo](docs/demo.webp)
 
-A human player's last turns before ascending. Above, the recording exactly as the screen showed it; below, the inventory
-the tracker rebuilt from it, which the screen never shows: green where it knows a word, amber with a ? where the rules
-leave a doubt, grey where the hero never learned it. Near the end an Angel casts a curse; the game does not say which
-items it cursed, so the tracker marks every item not already cursed as maybe cursed.
+A human player's last turns before ascending. Above, the recording exactly as the screen showed it; below, what the
+tracker rebuilt from it that the screen never shows: the hidden stats, every intrinsic and where it comes from, and the
+inventory. Green where it knows a value, amber with a ? where the rules leave a doubt, grey where the hero never learned
+it. Near the end an Angel casts a curse; the game does not say which items it cursed, so the tracker marks every item not
+already cursed as maybe cursed.
 
 <!-- status: scoreboard.py --write -->
 On 140 engine games never used to write its rules, the tracker's exact values are 99.8% correct and its ranges hold the true value 99.3% of the time; on 515 human games, 99.6% of what it gives matches the end-of-game dump.

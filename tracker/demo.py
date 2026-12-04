@@ -28,7 +28,7 @@ ANSI = [tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) for v in
          '6a6a78', 'ff7a7a', '7ce07c', 'ffd75f', '8fa8ff', 'e08fe0', '6fe0e0', 'ffffff')]
 # the chart's colours (scoreboard.status_svg), unknown darker so it stands apart from plain text
 EXACT, RANGE, UNKNOWN = (45, 164, 78), (212, 167, 44), (125, 133, 144)
-WIDTH, INV_ROWS = 126, 20  # cells across; rows of the inventory's three columns
+WIDTH, ROWS = 126, 26  # cells across; rows of the tracker's three columns
 BOX = {'─': 'lr', '│': 'ud', '┌': 'rd', '┐': 'ld', '└': 'ur', '┘': 'ul', '┼': 'lrud', '┴': 'lru', '┬': 'lrd', '┤': 'udl', '├': 'udr'}
 ORDER = '$")[%?+!=/(*`0_'  # the game's inventory order
 CLASS = dict(zip(ORDER, ('Coins', 'Amulets', 'Weapons', 'Armor', 'Comestibles', 'Scrolls', 'Spellbooks', 'Potions', 'Rings', 'Wands',
@@ -36,6 +36,11 @@ CLASS = dict(zip(ORDER, ('Coins', 'Amulets', 'Weapons', 'Armor', 'Comestibles', 
 ROLE = {'Arc': 'Archeologist', 'Bar': 'Barbarian', 'Cav': 'Caveman', 'Hea': 'Healer', 'Kni': 'Knight', 'Mon': 'Monk', 'Pri': 'Priest',
         'Rog': 'Rogue', 'Ran': 'Ranger', 'Sam': 'Samurai', 'Tou': 'Tourist', 'Val': 'Valkyrie', 'Wiz': 'Wizard'}
 LOOKS = ')[="!?+/*('  # classes whose types have appearances
+PROP = {'antimagic': 'magic resistance', 'half_phdam': 'half physical damage', 'half_spdam': 'half spell damage', 'invis': 'invisible',
+        'lifesaved': 'life saving', 'reflecting': 'reflection', 'see_invis': 'see invisible', 'telepat': 'telepathy',
+        'searching': 'automatic searching', 'fast': 'speed', 'regeneration': 'regeneration'}
+SOURCE = {'outside': 'intrinsic', 'exper': 'level', 'race': 'race', 'role': 'role', 'form': 'form', 'status': 'status', 'proof': 'seen',
+          'enlight': 'enlightenment'}
 WORN = {'weapon': 'wielded', 'alt': 'alternate weapon', 'quiver': 'quivered', 'left_ring': 'left hand', 'right_ring': 'right hand',
         'offhand': 'off hand'}
 
@@ -74,27 +79,48 @@ def words(it):
     out = [(f"{it['l']})", RANGE if it.get('ul') else EXACT)]
     out += [(f'{uq[0]} to {uq[1]}', RANGE)] if uq else [(str(q), EXACT)] if q > 1 else []
     out += [w(it['buc'], it.get('ub'))] if it.get('buc') else []
-    out += [w(it['pre'], 0)] if it.get('pre') else []
+    out += [(it['pre'], EXACT, 1)] if it.get('pre') else []  # erosion, proofing, grease: the first words to go when short of room
     out += [w(f'{spe:+d}', it.get('ue'))] if spe is not None else []
     out += [w(it.get('base') or '?', it.get('ut'), it.get('otyp') is None and it.get('cls') in LOOKS)]
     out += [w(f"({it['chg']})", it.get('uc'))] if it.get('chg') is not None else []
+    out += [(f"({it.get('n_in') or len(it['in'])} inside)", EXACT)] if it.get('in') else []
     return out + [(f"({WORN.get(x, 'worn')})", EXACT) for x in it.get('worn') or ()]
 
 
-def inventory(inv):
-    """the inventory's lines by class in the game's order: (words, bold)"""
-    out = []
+def value(st, key, bk):
+    """(text, colour) of a value the screen never shows: exact, a range, or the prayer timeout's draw"""
+    b, v = st.get(bk), st.get(key)
+    if key == 'prayer' and st.get('prayer_drawn'):
+        return f'about {v:,}, no range yet', RANGE
+    if b:
+        return f'{b[0]:,} to {b[1]:,}', RANGE
+    return (f'{v:,}', EXACT) if v is not None else ('unknown', UNKNOWN)
+
+
+def lines(st):
+    """the tracker's lines, by section: the hidden stats, the intrinsics and where each comes from, then the inventory by
+    class in the game's order; each (words, words set right, bold)"""
+    out = [([('Hidden stats', None)], [], 1)]
+    for label, key, bk in (('Luck', 'luck', 'luck_bounds'), ('nutrition', 'nutrition', 'nutrition_bounds'), ('prayer timeout', 'prayer', None),
+                           ('alignment record', 'record', 'record_bounds'), ("god's anger", 'anger', 'anger_bounds')):
+        out.append(([(label, None)], [value(st, key, bk)], 0))
+    props = sorted(((st.get('props') or {}).get('p') or {}).items())
+    out += [([('Intrinsics', None)], [], 1)] if props else []
+    for p, srcs in props:
+        where = ', '.join(dict.fromkeys(f"item {x.split(':')[1]}" if ':' in x else SOURCE.get(x, x) for x in srcs))
+        out.append(([(PROP.get(p, p.replace('_res', ' resistance').replace('_', ' ')), None)], [(where, EXACT)], 0))
+    inv = st.get('inv') or []
     for cls in ORDER:
         its = [it for it in inv if it.get('cls') == cls]
         if its:
-            out.append(([(CLASS[cls], None)], 1))
-        out += [(words(it), 0) for it in its]
+            out.append(([(CLASS[cls], None)], [], 1))
+        out += [(words(it), [], 0) for it in its]
     return out
 
 
 def compose(fr, i, st, foot):
     sr, sc = fr.chars.shape[1:]
-    g = Grid(sr + INV_ROWS + 6)
+    g = Grid(sr + ROWS + 6)
     # the recording: every cell of the terminal as it was, and its cursor
     g.box(0, sr + 1, 'Recording')
     x0 = (WIDTH - sc) // 2
@@ -108,21 +134,33 @@ def compose(fr, i, st, foot):
             rev = bool(a & binding.ATTR_REV) ^ (cv and (y, x) == (cy, cx))
             if ch.strip() or rev or bg != 255:
                 g.put(1 + y, x0 + x, ch, fg, bold and f == 255, rev, None if bg == 255 else ANSI[min(bg, 15)])
-    # the tracker: the inventory in three columns
+    # the tracker: its lines in three columns
     r = sr + 3
-    g.box(r, r + INV_ROWS + 1, 'Tracker',
+    g.box(r, r + ROWS + 1, 'Tracker',
           [('■', EXACT), (' exact  ', None), ('■', RANGE), (' range ?  ', None), ('■', UNKNOWN), (' unknown ', None)])
-    lines, cw = inventory(st.get('inv') or []), (WIDTH - 4) // 3
-    if len(lines) > 3 * INV_ROWS:
-        lines = lines[:3 * INV_ROWS - 1] + [([(f'... +{len(lines) - 3 * INV_ROWS + 1} more', None)], 0)]
-    for k, (ws, bold) in enumerate(lines):
-        y, c = r + 1 + k % INV_ROWS, 2 + (k // INV_ROWS) * (cw + 1)
-        cells = [(ch, col) for j, (t, col) in enumerate(ws) for ch in (' ' if j else '') + t]
-        if len(cells) > cw - 1:  # cut within the column, marked
-            cells = cells[:cw - 2] + [('…', cells[cw - 3][1])]
-        for ch, col in cells:
-            c = g.put(y, c, ch, col, bold)
-    g.put(r + INV_ROWS + 2, 0, foot, (125, 133, 144))
+    flat = lambda ws: [(ch, col) for j, (t, col, *_) in enumerate(ws) for ch in (' ' if j else '') + t]  # noqa: E731
+    ls, cw, at, k = lines(st), (WIDTH - 4) // 3, [], 0
+    for line in ls:  # a heading starts the next column rather than end this one
+        k += line[2] and k % ROWS == ROWS - 1
+        if k >= 3 * ROWS:
+            break
+        at.append((k, line))
+        k += 1
+    if len(at) < len(ls):
+        at[-1] = (at[-1][0], ([(f'... +{len(ls) - len(at) + 1} more', UNKNOWN)], [], 0))
+    for k, (left, right, bold) in at:
+        y, x = r + 1 + k % ROWS, 2 + (k // ROWS) * (cw + 1)
+        lc, rc = flat(left), flat(right)
+        room = cw - 1 - (len(rc) + 1 if rc else 0)
+        if len(lc) > room:
+            lc = flat([w for w in left if len(w) < 3])
+        if len(lc) > room:  # cut within the column, marked
+            lc = lc[:room - 1] + [('…', lc[room - 2][1])]
+        for j, (ch, col) in enumerate(lc):
+            g.put(y, x + j, ch, col, bold)
+        for j, (ch, col) in enumerate(rc):
+            g.put(y, x + cw - 1 - len(rc) + j, ch, col)
+    g.put(r + ROWS + 2, 0, foot, UNKNOWN)
     return g
 
 

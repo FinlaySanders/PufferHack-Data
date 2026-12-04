@@ -47,7 +47,24 @@ Every field, as `scoreboard.py --write` last wrote it from `docs/status.json` (t
 same numbers):
 
 <!-- fields: scoreboard.py --write -->
-Engine games held out from rule writing (140), tracker d69928d:
+By part, as the README's chart draws it:
+
+| part | exact % | range % | unknown % | correct % | covered % | human games right % |
+|---|---|---|---|---|---|---|
+| status line | 100.0 | 0.0 | 0.0 | 99.9 | – | 99.9 |
+| attributes | 99.8 | 0.1 | 0.0 | 99.9 | 100.0 | 99.8 |
+| inventory | 72.5 | 2.8 | 24.6 | 99.8 | 99.3 | 99.9 |
+| item knowledge | 99.3 | 0.3 | 0.2 | 99.9 | – | – |
+| properties | 99.5 | 0.0 | 0.4 | 100.0 | – | 99.5 |
+| spells and skills | 100.0 | 0.0 | 0.0 | 99.9 | – | – |
+| Luck | 96.7 | 3.2 | 0.0 | 99.9 | 100.0 | 99.0 |
+| alignment | 77.0 | 22.9 | 0.0 | 99.9 | 99.3 | 99.8 |
+| prayer timeout | 6.8 | 93.1 | 0.0 | 100.0 | no range yet | – |
+| nutrition | 77.8 | 22.1 | 0.0 | 99.6 | 98.6 | – |
+| conduct | 97.9 | 2.0 | 0.0 | 99.7 | 99.9 | 99.3 |
+| pets | 100.0 | 0.0 | 0.0 | 99.4 | – | – |
+
+Every field, engine games held out from rule writing (140), tracker d69928d:
 
 | field | compared | right | no value | wrong |
 |---|---|---|---|---|

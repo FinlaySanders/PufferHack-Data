@@ -21,26 +21,18 @@ with `--help`. Settings are read from `local.env` (`docs/inputs.md`). How the tr
 writes: `docs/outputs.md`.
 
 <!-- status: scoreboard.py --write -->
-On 140 engine games never used to write rules, checked against the game's exact state, 99.8% of the values the tracker claims to know are right, and where the game hides a value its range holds the truth 99.3% of the time. On 515 human games, checked against their end-of-game dumps, 99.6% of the values it gives are right (tracker d69928d).
+On 140 engine games never used to write its rules, checked against the game's exact state, the tracker's exact values
+are 99.8% correct and its ranges hold the real value 99.3% of the time. On 515 human games, checked against their
+end-of-game dumps, 99.6% of the values it gives are right (tracker d69928d).
 
-| | part | tracked | certainty | settled right % | ranges hold % | unsettled % | human games right % |
-|---|---|---|---|---|---|---|---|
-| 🟢 | status line | HP, Pw, AC, level, experience, gold, hunger, encumbrance | exact; experience a range without showexp | 99.9 | – | – | 99.9 |
-| 🟢 | attributes | shown and base | exact; base a range under gauntlets of power | 99.9 | 100.0 | 0.3 | 99.8 |
-| 🟢 | inventory | every item: type, count, BUC, enchantment, charges, erosion, worn, weight | a doubt flag per field; counts a range | 99.8 | 99.3 | 4.4 | 99.9 |
-| 🟢 | item knowledge | identified types, names called, what the hero knows of each item | exact | 99.9 | – | – | – |
-| 🟢 | bags | contents, nested to any depth | lists marked partial | – | – | – | 99.9 |
-| 🟢 | properties | intrinsics with their sources, timed conditions, lycanthropy, protection | unsure where no message settles it | 100.0 | – | – | 99.5 |
-| 🟢 | spells and skills | spells and their retention, skill levels and slots | exact | 99.9 | – | – | – |
-| 🟡 | Luck | Luck and the luck items | a range | 99.9 | 100.0 | 5.8 | 99.0 |
-| 🟢 | alignment | the alignment record and the god's anger | a range | 99.9 | 99.3 | 36.8 | 99.8 |
-| 🟡 | prayer timeout | counted from each prayer | flagged when drawn; no range yet | 100.0 | – | 93.1 | – |
-| 🟡 | nutrition | u.uhunger and what partly eaten food has left | a range | 99.6 | 98.6 | 22.1 | – |
-| 🟡 | conduct | the conduct counters, wishes, genocides | lower bounds after play no recording holds | 99.7 | 99.9 | – | 99.3 |
-| 🟡 | pets | the pets with the hero | species unnamed until a message names it | 99.4 | – | – | – |
-| ⚪ | the world | level maps, monsters, items on the floor, shops: the builder makes fresh levels | not tracked | | | | |
-| ⚪ | story events | the quest, entering Gehennom, the invocation, uniques killed, achievements | not tracked | | | | |
-| ⚪ | attribute exercise | the counters behind attribute gains, which the game never shows | not tracked | | | | |
+![status](docs/status.svg)
 
-🟢 settled and human values 99.5% right or better, ranges holding 99%; 🟡 under that, or no range where one is needed; 🔴 under 98%; ⚪ not tracked. Every field: `docs/validation.md`.
+Each bar is what the screen lets anyone work out about that part of the hero. **Exact**: the screen settles the value
+(HP on the status line). **Range**: hidden, but the game's rules bound it (a failed prayer cost 0 or 3 Luck).
+**Unknown**: the hero never learned it (an unidentified ring's type), so the start builder draws it by the game's odds.
+**Correct**: how often the tracker's exact values match the real game. **Covered**: how often the real value falls
+inside its ranges. Red: under target (99.5% correct, 99% covered), or a range the tracker does not give yet. Bag
+contents are measured on human games only: 99.9% of the stacks it lists are right. Not tracked: the world (level maps,
+monsters, items on the floor, shops), story events and achievements, attribute exercise. Every number:
+`docs/validation.md`.
 <!-- /status -->

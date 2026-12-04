@@ -180,9 +180,9 @@ def mons():
     mc = json.load(open(os.path.join(DATA, 'mon_class.json')))
     md = json.load(open(os.path.join(DATA, 'mon_difficulty.json')))
     write('mon.inc', ['typedef struct { const char *name; char sym; int geno; } MonClass;',
-                      'typedef struct { const char *name; int diff, undead, nutrit, align, wt, sound, hostile, peaceful, humanoid; } MonDiff;',
+                      'typedef struct { const char *name; int diff, undead, nutrit, align, wt, sound, hostile, peaceful, humanoid, race; } MonDiff;',
                       'static const MonClass MON_CLASS[] = {%s};' % ', '.join('{%s, %d, %d}' % (cstr(k), ord(v[0]), v[1]) for k, v in mc.items()),
-                      'static const MonDiff MON_DIFF[] = {%s};' % ', '.join('{%s, %d, %d, %d, %d, %d, %d, %d, %d, %d}' % (cstr(k), *v) for k, v in md.items())])
+                      'static const MonDiff MON_DIFF[] = {%s};' % ', '.join('{%s, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d}' % (cstr(k), *v) for k, v in md.items())])
 
 
 if __name__ == '__main__':

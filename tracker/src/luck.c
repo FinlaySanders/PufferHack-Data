@@ -23,9 +23,10 @@ typedef struct {
                                        the frame stopped at a --More--; the letter is a guess among items alike */
     int sev; /* angry: the least rn2(maxanger) the god's words need (pray.c angrygods) */
     int nnut; int64_t nt, nlo[6], nhi[6];  /* drinknut: what a drink gave, NT the likeliest, NLO..NHI each outcome's span */
-    int pet, attacked, hidden, hostile, far;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
-                                            points, far: by a zap, a spell or a blast (the victim died as peaceful as it stood); growl: the
-                                            hero's blow landed on it this turn; blow: the species had struck at the hero */
+    int pet, attacked, hidden, hostile, far, ray;  /* kill: 1 "poor X" (tame), 2 a pet gone wild by its name, hidden: inferred from the experience
+                                            points, far: by a zap, a spell or a blast (the victim died as peaceful as it stood), ray: the zap
+                                            was a ray (zap.c dobuzz: zap_over_floor angers a monster before it is hit); growl: the hero's blow
+                                            landed on it this turn; blow: the species had struck at the hero */
 } LObs;
 
 struct Luck {
@@ -35,6 +36,8 @@ struct Luck {
     int has_sac, offer, gem, booze;  /* offer, gem, booze (the last drink of it): indices in obs, -1 none */
     int ranged;               /* a throw, fire, zap or cast was asked for or landed in this command: a kill after it was not melee */
     int mzap;                 /* a monster zapped a wand in this command (muse.c mzapmsg): the wand's work after it is the monster's */
+    int aim, mthrow;          /* the hero aimed a throw, shot or zap in this command; a monster threw or shot after it (mthrowu.c
+                                 thrwmu): a missile told landing ("The dagger hits the gnome.") is the hero's only between the two */
     int zap;                  /* ... a zap or a cast: what it kills had no blow to turn hostile at first (zap.c bhitm, buzz wake it after) */
     int missile_resolved;     /* ... unless the missile already landed ("The dagger hits the gnome."): a kill after that is melee */
     int64_t msg_f, msg_f0;    /* the frame of the last message, and of the last on a frame before that one */
@@ -42,6 +45,7 @@ struct Luck {
                                  (its --More--, or a question): the first message on a new top line after one that did not is
                                  another command's, and what was thrown or zapped before it has landed */
     int blast;                /* an explosion of the hero's making went off in this command: the kills after it are its, no blows */
+    int imm;                  /* ... a zap or spell that strikes at once (zap.c bhitm: "The wand hits", "The spell hits", a shudder) */
     int said;                 /* a blow of this command was told in words of its own: a kill after it is that blow's end */
     int poison;               /* the last message was "The poison was deadly..." */
     int64_t eat_prompt, eat_f; /* the turn and the frame of the last prompt that began a meal (the frame before the meal's own) */
@@ -435,7 +439,7 @@ void lk_observe(Tracker *tr, S t) {
     {
         Msg *m = tr->cur_msg;
         if (m->src == 0 && m->page != L->page) {
-            if (!L->chain) L->ranged = 0, L->zap = 0, L->mzap = 0, L->blast = 0, L->said = 0;
+            if (!L->chain) L->ranged = 0, L->zap = 0, L->mzap = 0, L->blast = 0, L->said = 0, L->aim = 0, L->mthrow = 0, L->imm = 0;
             L->page = m->page;
         }
         L->chain = m->more || m->prompt || endsc(t, "?");
@@ -453,6 +457,12 @@ void lk_observe(Tracker *tr, S t) {
            is the hero's next blow, in melee (a Fast hero acts twice a turn); a volley's "The 2nd dagger hits" and a ray's
            "The bolt of fire hits" may still be killing */
         if ((startsc(t, "You hear a ") && endsc(t, " zap.")) || (has(t, " zaps ") && !startsc(t, "You "))) L->mzap = 1;
+        if (!startsc(t, "You ") && (has(t, " throws ") || has(t, " shoots "))) L->mthrow = 1;
+        if (!L->mzap && (startsc(t, "The spell hits ") || startsc(t, "The spell misses ") || startsc(t, "The wand hits ") || startsc(t, "The wand misses ")
+                         || endsc(t, " shudders!") || endsc(t, " suddenly seems weaker!"))) L->imm = 1;
+        if (startsc(t, "What do you want to throw") || startsc(t, "What do you want to fire") || startsc(t, "What do you want to zap")
+            || startsc(t, "In what direction") || startsc(t, "Choose which spell") || startsc(t, "You throw ") || startsc(t, "You shoot ")
+            || startsc(t, "You fire ")) L->aim = 1, L->mthrow = 0;
         int landed = startsc(t, "The ") && (has(t, " hits ") || has(t, " hit ") || has(t, " misses ") || has(t, " miss "))
                      && !endsc(t, " you.") && !endsc(t, " you!") && !(L->mzap && startsc(t, "The wand "));
         int ray = landed && (has(t, "bolt of ") || has(t, " ray ") || has(t, "magic missile") || has(t, "spell ") || startsc(t, "The wand "));
@@ -518,11 +528,16 @@ void lk_observe(Tracker *tr, S t) {
         S what = sub(t, startsc(t, "You kill ") ? 9 : 12, t.n - 1);
         S who = startsc(what, "the ") ? sub(what, 4, what.n) : what;
         quiet_blow(tr, who);  /* a kill with no blow told before it is the fight's first */
+        int struck = 0;  /* the victim had struck at the hero: hostile as it died */
         for (int q = 0; q < L->nblow && q < 4; q++) if (seq(L->blow_sp[q], who)) L->blow_t[q] = -1000;
-        for (int h = 0; h < L->natk && h < 8; h++) if (seq(L->atk_sp[h], who)) L->atk_t[h] = -1000;  /* its strikes spoke for it alone */
+        for (int h = 0; h < L->natk && h < 8; h++) if (seq(L->atk_sp[h], who)) { struck |= L->atk_t[h] >= tr->turn - 30; L->atk_t[h] = -1000; }  /* its strikes spoke for it alone */
+        for (int j = L->obs.n - 1; j >= 0 && L->obs.v[j].turn >= tr->turn - 1; j--)  /* the killing blow angered it first */
+            if (!strcmp(L->obs.v[j].k, "growl") && L->obs.v[j].has_what && seq(L->obs.v[j].what, who)) L->obs.v[j].attacked = 1;
         int i = add(tr, "kill");
         L->obs.v[i].has_what = 1; L->obs.v[i].what = what;
         L->obs.v[i].far = L->zap || L->blast;
+        L->obs.v[i].ray = L->zap && !L->blast && !L->imm;
+        L->obs.v[i].hostile = struck;
         if (startsc(who, "poor ")) { /* mon.c xkilled names a tame victim so: the pets' view gives a named one's species */
             S sp = pt_species(tr, sub(who, 5, who.n));
             L->obs.v[i].pet = 1;
@@ -559,14 +574,16 @@ void lk_observe(Tracker *tr, S t) {
                 L->obs.v[i].has_what = 1; L->obs.v[i].what = sp;
                 if (pt_with(tr, sp)) L->obs.v[i].pet = 1;
                 for (int h = 0; h < L->nhit && h < 4; h++) if (L->hit_t[h] >= tr->turn - 1 && seq(L->hit_sp[h], sp)) L->obs.v[i].attacked = 1;
+                if (L->blast) L->obs.v[i].attacked = 1;  /* explode.c: the hero's blast angers each monster it leaves alive */
                 break;
             }
     }
-    if (startsc(t, "The ") && t.p[t.n - 1] == '!') { /* mhitu.c hitmsg, missmu: a monster's blow at the hero */
+    if ((startsc(t, "The ") || startsc(t, "It ")) && t.p[t.n - 1] == '!') { /* mhitu.c hitmsg, missmu: a monster's blow at the hero */
         static const char *const AV[] = {" just misses!", " misses!", " bites!", " hits!", " kicks!", " stings!", " butts!", " touches you!", NULL};
+        int o_ = startsc(t, "It ") ? 0 : 4;
         for (int v = 0; AV[v]; v++)
-            if (endsc(t, AV[v]) && t.n > 4 + (int) strlen(AV[v])) {
-                S sp = sub(t, 4, t.n - (int) strlen(AV[v]));
+            if (endsc(t, AV[v]) && t.n > o_ + (int) strlen(AV[v])) {
+                S sp = o_ ? sub(t, 4, t.n - (int) strlen(AV[v])) : sc("it");
                 int h = L->natk % 8;
                 for (int q = 0; q < L->natk && q < 8; q++) if (seq(L->atk_sp[q], sp)) h = q;
                 if (h == L->natk % 8) L->natk++;
@@ -581,7 +598,7 @@ void lk_observe(Tracker *tr, S t) {
         if (startsc(t, "You hit ") || startsc(t, "You miss ") || startsc(t, "You just miss ") || startsc(t, "You smite ")) {
             int off = startsc(t, "You hit ") ? 8 : startsc(t, "You miss ") ? 9 : startsc(t, "You just miss ") ? 14 : 10;
             target = sub(t, off, t.n - 1);
-        } else if (startsc(t, "The ") && t.n > 8 && (t.p[t.n - 1] == '.' || t.p[t.n - 1] == '!')) {
+        } else if (startsc(t, "The ") && t.n > 8 && (t.p[t.n - 1] == '.' || t.p[t.n - 1] == '!') && L->aim && !L->mthrow) {
             static const char *const HV[] = {" hits the ", " misses the ", " hit the ", " miss the ", NULL};
             for (int v = 0; HV[v]; v++) { int j = sfind(t, sc(HV[v]), 0); if (j > 0) { target = sub(t, j + (int) strlen(HV[v]), t.n - 1); break; } }
             if (!target.n && (endsc(t, " hits it.") || endsc(t, " misses it.") || endsc(t, " hit it.") || endsc(t, " miss it."))) target = sc("it");
@@ -713,6 +730,7 @@ void lk_json(Tracker *tr, Buf *b) {
         if (o->hidden) bs(b, ",\"hidden\":true");
         if (o->hostile) bs(b, ",\"hostile\":true");
         if (o->far) bs(b, ",\"far\":true");
+        if (o->ray) bs(b, ",\"ray\":true");
         if (o->moloch) bs(b, ",\"moloch\":true");
         if (o->same) bs(b, ",\"same\":true");
         if (!strcmp(o->k, "altar")) { bs(b, ",\"un\":"); bs(b, o->un ? "true" : "false"); }

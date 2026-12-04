@@ -282,6 +282,7 @@ extern const Rx RX_piety_P_13_1;
 extern const Rx RX_piety_P_14_1;
 extern const Rx RX_piety_P_15_1;
 extern const Rx RX_piety_P_16_1;
+extern const Rx RX_piety_P_17_1;
 extern const Rx RX_catalog_boh_explode;
 enum { RX_catalog_boh_explode__item = 1 };
 extern const Rx RX_catalog_weld;

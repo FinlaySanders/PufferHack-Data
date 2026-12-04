@@ -575,6 +575,15 @@ static S kill_species(Arena *a, S what) {
     return species(a, what);
 }
 
+/* KILL is YOUNG or a form it grows into (makemon.c grow_up: a pet gone wild keeps growing) */
+static int grown(S kill, S young) {
+    static const char *const UP[][3] = {{"little dog", "dog", "large dog"}, {"kitten", "housecat", "large cat"}, {"pony", "horse", "warhorse"}};
+    if (seq(kill, young)) return 1;
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 2; j++) if (seqc(young, UP[i][j])) for (int k = j + 1; k < 3; k++) if (seqc(kill, UP[i][k])) return 1;
+    return 0;
+}
+
 /* what killing a monster is worth to the record (makemon.c set_malign, as set when it was made): its alignment against the
    hero's (ASGN: lawful 1, neutral 0, chaotic -1), always-hostile and always-peaceful species, and whether it was peaceful */
 static int malign_of(const MonDiff *d, int asgn, int peaceful) {
@@ -599,8 +608,14 @@ static int malign_of(const MonDiff *d, int asgn, int peaceful) {
    (timeout <= 200 for a major trouble, no anger, record and Luck not negative: pray.c can_pray) cures it, as its "You feel
    purified." is behind the agents' ESC (groundtruth_rules: 101 of 111 such prayers cured it, none of the others), unless
    the god's anger answers it (pray.c prayer_done: only pleased fixes a trouble). */
-static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, const int64_t *prec, uint8_t *pk, const At *at, int n, PietyAt *out) {
+static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, const char *race, const int64_t *prec, uint8_t *pk, const At *at, int n, PietyAt *out) {
     int chaotic = al && !strcmp(al, "Cha"), asgn = al ? (!strcmp(al, "Law") ? 1 : chaotic ? -1 : 0) : 0;
+    /* role.c races[]: the kinds the hero's race loves and hates (makemon.c peace_minded: race_peaceful, race_hostile) */
+    enum { M2_HUMAN = 0x8, M2_ELF = 0x10, M2_DWARF = 0x20, M2_GNOME = 0x40, M2_ORC = 0x80 };  /* monflag.h */
+    static const struct { const char *r; int love, hate; } RACE[] = {{"Hum", 0, M2_GNOME | M2_ORC}, {"Elf", M2_ELF, M2_ORC},
+        {"Dwa", M2_DWARF | M2_GNOME, M2_ORC}, {"Gno", M2_DWARF | M2_GNOME, M2_HUMAN}, {"Orc", 0, M2_HUMAN | M2_ELF | M2_DWARF}};
+    int love = 0, hate = 0;
+    for (int i = 0; race && i < 5; i++) if (!strcmp(race, RACE[i].r)) love = RACE[i].love, hate = RACE[i].hate;
     Jv *rd = readings(a, obs);
     int np = 0, pq = 0;
     for (int i = 0; i < rd->n; i++) if (seqc(get_s(rd->v[i], "k"), "pray")) np++;
@@ -623,16 +638,19 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
     int alo = 0, ahi = 0, pray_drawn = 0;  /* u.ugangr's bounds over failed prayers too soon or too naughty by a timeout drawn in secret */
     int drawn = 0;  /* the timeout holds a draw nothing showed (rnz after a prayer or a gift, a wish's rn1) until the game says it ran out */
     int64_t hid_t = NONE;  /* the hero's last anger of a peaceful: a humanoid that saw it and was not seen turned hostile with no word */
+    int quiet = 0;  /* ... and of a kind that says nothing when angered (a silent beast, not humanoid: mon.c setmangry), -1 none */
     for (int i = 0; i < NMON; i++) {  /* the most a born peaceful can cost, for a victim unseen */
         const MonDiff *d = &MON_DIFF[i];
         int ab = d->align < 0 ? -d->align : d->align;
         if (!d->hostile && d->align != -128 && (d->align > 0) - (d->align < 0) == asgn && ab > worst) worst = ab;
+        if (!d->hostile && d->align != -128 && (d->align > 0) - (d->align < 0) == asgn && !d->sound && !d->humanoid && !(d->race & hate)) quiet = imax(quiet, imax(ab, 3));
     }
-    enum { SEEN, ANGERED, FIGHT, FOE };
-    struct { S name; int64_t turn; int owed, kind, used, guess; } peace[8]; /* what is known of a species the hero met. SEEN: peaceful by the prompt;
+    enum { SEEN, ANGERED, FIGHT, FOE, LOST };
+    struct { S name; int64_t turn; int owed, kind, used, guess, maybe; } peace[64]; /* what is known of a species the hero met. SEEN: peaceful by the prompt;
         ANGERED: by "gets angry" or a growl (owed: the setmangry -1 still to apply, when a kill confirms the growl was an attack),
         named "it" when unseen and "?" for a bystander that only exclaimed: either answers for one kill of a species that fits;
-        FIGHT: a silent one the hero struck, peaceful or not by a hidden draw (guess: taken as peaceful); FOE: one that had struck first */
+        FIGHT: a silent one the hero struck, peaceful or not by a hidden draw (guess: taken as peaceful); FOE: one that had struck first;
+        LOST: a pet left behind on another level */
     #define ADJ1(x_, n_) do { int64_t d_ = (n_), nn_ = (x_) + d_; if (d_ < 0) { if (nn_ < (x_)) (x_) = nn_; } \
                               else if (nn_ > (x_)) { (x_) = nn_; if ((x_) > cap(ct)) (x_) = cap(ct); } } while (0)
     #define ADJ3(e_, l_, h_) do { ADJ1(rec, e_); ADJ1(lo, l_); ADJ1(hi, h_); } while (0)
@@ -641,16 +659,26 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
     #define CLAMP(lo_, hi_) do { if (lo < (lo_)) lo = (lo_); if (hi > (hi_)) hi = (hi_); if (rec < (lo_)) rec = (lo_); if (rec > (hi_)) rec = (hi_); \
                                  if (lo > hi) lo = hi = rec; } while (0)
     #define GOOD() do { anger = alo = ahi = 0; if (rec < 0) rec = 0; if (lo < 0) lo = 0; if (hi < 0) hi = 0; } while (0)
-    #define PEACE(name_, owed_, kind_) do { if ((name_).p && (name_).n) { if (npeace == 8) { memmove(peace, peace + 1, 7 * sizeof *peace); npeace = 7; } \
+    #define PEACE(name_, owed_, kind_) do { if ((name_).p && (name_).n) { if (npeace == 64) { int d_ = 0; while (d_ < 63 && !peace[d_].used) d_++; /* the oldest settled, else the oldest */ \
+                                     memmove(peace + d_, peace + d_ + 1, (63 - d_) * sizeof *peace); npeace = 63; } \
                                      memset(&peace[npeace], 0, sizeof *peace); peace[npeace].name = name_; peace[npeace].turn = turn; \
                                      peace[npeace].owed = owed_; peace[npeace].kind = kind_; npeace++; } } while (0)
     #define LIVE(q_) (peace[q_].kind <= ANGERED && !peace[q_].used && (turn - peace[q_].turn <= 50 || (peace[q_].kind == ANGERED && turn - peace[q_].turn <= 1000)))  /* one peaceful answers for one kill */
     /* the same turn's later observations, from e: setmangry's bystanders (each "turns to flee." or exclamation of a peaceful that saw
        the attack is one more -1: 51 of 52 and 17 of 18 in the held-out replays), and whether the attack a prompt asked about followed */
     #define SAME_TURN(j_) for (int j_ = e + 1; j_ < m && ev[j_].s == ev[e].s && ev[j_].turn == turn; j_++) if (ev[j_].o)
-    #define BYSTANDERS() SAME_TURN(j) { Jv *b_ = ev[j].o; if (seqc(get_s(b_, "k"), "bystander") && jv_i(jv_get(b_, "used"), 0) != pass) { \
-                             S w_ = get_s(b_, "what"), bn_ = w_.n ? kill_species(a, w_) : sc("?"); \
-                             ADJ(-1); jv_set(a, b_, "used", jv_int(a, pass)); PEACE(bn_, 0, ANGERED); } }
+    #define BYSTANDERS() SAME_TURN(j) BYSTANDER(ev[j].o)
+    /* ... and its earlier ones, back to the turn's previous attack: a victim with no word of its own (a silent species) has
+       its bystanders told before the blow that angered it (uhitm.c hmon_hitmon: wakeup first, the hit message last) */
+    #define PRE_TURN(j_) for (int j_ = e - 1; j_ >= 0 && ev[j_].s == ev[e].s && ev[j_].turn == turn && !(ev[j_].o && \
+                              (seqc(get_s(ev[j_].o, "k"), "blow") || seqc(get_s(ev[j_].o, "k"), "kill") || seqc(get_s(ev[j_].o, "k"), "growl") || \
+                               seqc(get_s(ev[j_].o, "k"), "peace_attack") || seqc(get_s(ev[j_].o, "k"), "peace_prompt"))); j_--) if (ev[j_].o)
+    /* a fleeing bystander that is no humanoid only flees (setmangry's same-class branch): no -1, still peaceful */
+    #define BYSTANDER(b_) do { Jv *b1_ = (b_); if (seqc(get_s(b1_, "k"), "bystander") && jv_i(jv_get(b1_, "used"), 0) != pass) { \
+                             S w_ = get_s(b1_, "what"), bn_ = w_.n ? kill_species(a, w_) : sc("?"); \
+                             const MonDiff *bd_ = w_.n ? diff_of(bn_) : NULL; \
+                             jv_set(a, b1_, "used", jv_int(a, pass)); \
+                             if (!bd_ || bd_->humanoid) { ADJ(-1); PEACE(bn_, 0, ANGERED); } } } while (0)
     #define ANGER() do { ADJ(-1); hid_t = turn; BYSTANDERS(); } while (0)
     #define IT(q_) (seqc(peace[q_].name, "it") && peace[q_].kind <= ANGERED && !peace[q_].used && turn - peace[q_].turn <= 50)
     for (int e = 0; e < m; e++) {
@@ -667,19 +695,30 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             if (pt && pt->t == J_INT) ct = imax(pt->i, turn - 1);  /* the game's turn at the kill: the message came a frame later */
             if (pet == 1) { ADJ(-15); pet_t = turn; }
             if (d) {
-                int peaceful = d->peaceful || pet, open = 0, fight = -1;  /* a pet's worth was set when it was tamed, as a peaceful's */
-                int can = !d->hostile && !d->peaceful && d->align != -128 && (d->align > 0) - (d->align < 0) == asgn;  /* peaceful by a draw */
-                for (int q = 0; q < npeace; q++) {
-                    if (!seq(peace[q].name, name)) continue;
-                    if (peace[q].kind >= FIGHT) { if (!peace[q].used) fight = q; }
-                    else if (LIVE(q)) {
-                        peaceful = 1;
-                        peace[q].used = 1;  /* past 50 turns an anger answers for one kill */
-                        if (peace[q].owed) { ADJ(-1); peace[q].owed = 0; }
-                    }
+                /* born peaceful for sure: always (M2_PEACEFUL), or of a kind the hero's race loves; born hostile: always, or hated */
+                int ray = jv_truth(jv_get(o, "ray")), far = jv_truth(jv_get(o, "far")) && !ray;  /* a ray angers first, as a blow does */
+                int rp = !d->hostile && (d->race & love), rh = !d->peaceful && !rp && (d->race & hate);
+                int peaceful = d->peaceful || pet || rp, open = 0, fight = -1, live = -1, old = -1, lost = -1;  /* a pet's worth was set when it was tamed, as a peaceful's */
+                int can = !d->hostile && !d->peaceful && !rp && !rh && d->align != -128 && (d->align > 0) - (d->align < 0) == asgn;  /* peaceful by a draw */
+                for (int q = 0; q < npeace; q++) {  /* one peaceful answers for one kill: the latest that fits */
+                    if (peace[q].kind == LOST && grown(name, peace[q].name)) { lost = q; continue; }
+                    if (!seq(peace[q].name, name) || peace[q].used) continue;
+                    if (peace[q].kind == LOST) continue;
+                    if (peace[q].kind >= FIGHT) { if (fight < 0 || peace[q].kind == FIGHT || peace[fight].kind == FOE) fight = q; }
+                    else if (LIVE(q) && !peace[q].maybe) live = q;
+                    else if (peace[q].kind == ANGERED || peace[q].maybe) old = q;
                 }
+                if (live >= 0) {
+                    peaceful = 1;
+                    peace[live].used = 1;
+                    if (peace[live].owed && !far) { ADJ(-1); peace[live].owed = 0; }
+                }
+                /* killed outright by a zap, a spell or a blast with no anger before (zap.c bhitm wakes only a survivor, explode.c): one
+                   surely born peaceful died so (xkilled -5, and Luck -1 one time in two) */
+                int still = far && !pet && peaceful && !(live >= 0 && peace[live].kind == ANGERED);
                 int first = 0;  /* the fight's first blow was this kill: it may have died still peaceful (xkilled -5, no setmangry -1) */
-                if (fight >= 0) { peace[fight].used = 1; if (!peaceful && peace[fight].kind == FIGHT) { open = 1; peaceful = peace[fight].guess; first = peace[fight].turn == turn; } }
+                /* a fight with one that struck first may still be with the one struck earlier in silence (an anger keeps its worth) */
+                if (fight >= 0) { peace[fight].used = 1; if (!peaceful && peace[fight].kind == FIGHT) { open = 1; peaceful = peace[fight].guess; first = far ? 2 : peace[fight].turn == turn; } }
                 else if (!peaceful && can) {
                     for (int q = 0; q < npeace && !peaceful; q++) {
                         int any = seqc(peace[q].name, "?") && !peace[q].used && d->humanoid && turn - peace[q].turn <= 1000;
@@ -688,26 +727,36 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
                         if (peace[q].owed) { ADJ(-1); peace[q].owed = 0; }
                     }
                     if (!peaceful && d->humanoid && hid_t != NONE && turn - hid_t <= 200) open = 1;  /* or one angered unseen */
-                    /* a zap, spell or blast kills outright with no anger said: it may have died still peaceful (xkilled -5) */
-                    if (!peaceful && !open && jv_truth(jv_get(o, "far"))) { open = 1; first = 2; }
+                    /* a zap, spell or blast kills outright with no anger said: it may have died still peaceful (xkilled -5); a ray
+                       angered it first (-1), and only one that says nothing then (a silent beast) can have been peaceful */
+                    if (!peaceful && far) { open = 1; first = 2; }
+                    else if (!peaceful && !open && ray && !d->sound && !d->humanoid) { open = 1; first = 3; }
                 }
+                /* one angered long ago, or perhaps killed unseen, is hostile now and keeps the worth it was made with (mon.c setmangry) */
+                if (!peaceful && !open && old >= 0) { open = 1; peace[old].used = 1; }
+                /* ... as does a pet left on this level gone wild: unseen, it may still be about (dog.c: it keeps its tame worth) */
+                if (!peaceful && !open && lost >= 0) open = 1;
                 if (d->sound == 31) { SET(-(cap(ct) / 2)); ADJ(-20); }           /* MS_LEADER: the quest leader */
                 else {
                     if (d->sound == 32) ADJ(cap(ct) / 4);                         /* MS_NEMESIS */
                     else if (d->sound == 33) ADJ(-(cap(ct) / 8));                /* MS_GUARDIAN */
-                    if (open) ADJ3(malign_of(d, asgn, peaceful), malign_of(d, asgn, 1) - (first == 2 ? 5 : first ? 4 : 0), malign_of(d, asgn, 0));
-                    else ADJ(malign_of(d, asgn, peaceful));
+                    if (open) ADJ3(malign_of(d, asgn, peaceful), malign_of(d, asgn, 1) - (first == 2 ? 5 : first == 3 ? 1 : first ? 4 : 0), malign_of(d, asgn, 0));
+                    else ADJ(malign_of(d, asgn, peaceful) - (still ? 5 : ray && peaceful && !pet && live < 0 ? 1 : 0));
                 }
-                if (pk && !pet && jv_truth(jv_get(o, "far")) && (peaceful || open || can)) pk[ev[e].i] = 1;
+                if (pk && (still || (open && first == 2))) pk[ev[e].i] = 1;  /* Luck's ledger: it may have died peaceful */
             } else if (!pet) {  /* a victim unseen or unnamed: any worth, a peaceful's when one angered could be it */
                 int it = -1, owing = hid_t != NONE && turn - hid_t <= 200;
                 for (int q = 0; q < npeace; q++) {
                     if (IT(q)) it = q;
-                    if (peace[q].kind == ANGERED && !peace[q].used && turn - peace[q].turn <= 1000) owing = 1;
+                    if (peace[q].kind == ANGERED && !peace[q].used && turn - peace[q].turn <= 1000) owing = 1, peace[q].maybe = 1;  /* it may have been this one */
                 }
                 if (it >= 0) { peace[it].used = 1; if (peace[it].owed) { ADJ(-1); peace[it].owed = 0; } }
-                ADJ3(it >= 0 ? -9 : 0, owing ? -3 * worst : 0, 20);
-                if (pk && jv_truth(jv_get(o, "far"))) pk[ev[e].i] = 1;
+                /* one that had not struck at the hero may have been born peaceful: a blast or zap kills it still so (-5), a blow angers it
+                   first (-1) and only a kind that says nothing then can be it */
+                int far = jv_truth(jv_get(o, "far")) && !jv_truth(jv_get(o, "ray")), meek = !jv_truth(jv_get(o, "hostile")) && (far || quiet);
+                int64_t low = imin(owing ? -3 * worst : 0, meek ? (far ? -5 - 3 * imax(worst, 3) : -1 - 3 * quiet) : 0);
+                ADJ3(it >= 0 ? -9 : 0, low, 20);
+                if (pk && far && meek) pk[ev[e].i] = 1;
             }
         }
         else if (seqc(k, "peace_attack") || seqc(k, "growl")) {
@@ -733,15 +782,24 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             int known = 0;
             for (int q = 0; q < npeace; q++) if (seq(peace[q].name, name) && LIVE(q)) known = 1;
             if (d && !known && (d->align > 0) - (d->align < 0) == asgn) {
-                int foe = jv_truth(jv_get(o, "hostile")), guess = !foe && (d->align >= 3 || d->align <= -3), seen = 0;
-                SAME_TURN(j) if (seqc(get_s(ev[j].o, "k"), "bystander")) seen = 1;  /* only setmangry stirs bystanders: it was peaceful */
-                if (seen && !foe) { PEACE(name, 0, ANGERED); ANGER(); }
+                int foe = jv_truth(jv_get(o, "hostile")), guess = !foe && (d->align >= 3 || d->align <= -3), seen = 0, pre = 0;
+                /* only setmangry stirs bystanders: it was peaceful (one of its own kind fleeing is the victim itself, struck) */
+                #define OTHER(j_) (seqc(get_s(ev[j_].o, "k"), "bystander") && !seq(kill_species(a, get_s(ev[j_].o, "what")), name))
+                SAME_TURN(j) if (OTHER(j)) seen = 1;
+                PRE_TURN(j) if (OTHER(j) && jv_i(jv_get(ev[j].o, "used"), 0) != pass) pre = 1;
+                #undef OTHER
+                if ((seen || pre) && !foe) { PEACE(name, 0, ANGERED); ANGER(); PRE_TURN(j) BYSTANDER(ev[j].o); }
                 else {
                     PEACE(name, 0, foe ? FOE : FIGHT);
                     peace[npeace - 1].guess = guess;
                     if (!foe) ADJ3(-guess, -1, 0);
                 }
             }
+        }
+        else if (seqc(k, "pet_left")) {
+            int had = 0;
+            for (int q = 0; q < npeace; q++) if (peace[q].kind == LOST && seq(peace[q].name, get_s(o, "what"))) had = 1;
+            if (!had) PEACE(get_s(o, "what"), 0, LOST);
         }
         else if (seqc(k, "gets_angry") || seqc(k, "bystander")) {} /* luck.c's peace_attack carries the anger with its name; bystanders count at it */
         else if (seqc(k, "pet_killed")) {
@@ -753,7 +811,7 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
             }
             pet_t = turn;
         }
-        else if (seqc(k, "monk_meat") || seqc(k, "caitiff") || seqc(k, "dishonor")) ADJ(-1); /* eat.c violated_vegetarian "You feel guilty." */
+        else if (seqc(k, "monk_meat") || seqc(k, "caitiff") || seqc(k, "dishonor") || seqc(k, "coward")) ADJ(-1); /* eat.c violated_vegetarian "You feel guilty."; uhitm.c a lawful's poisoned weapon */
         else if (seqc(k, "pet_lost")) { anger++; alo++; ahi++; ADJ(-15); } /* hack.c: "You feel guilty about losing your pet like this." */
         else if (seqc(k, "devotion")) devout = 1;
         else if (seqc(k, "hypocrite")) { /* mon.c setmangry: -5 above 5, else -rnd(5) */
@@ -859,6 +917,8 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
     #undef IT
     #undef PEACE
     #undef SAME_TURN
+    #undef PRE_TURN
+    #undef BYSTANDER
     #undef BYSTANDERS
     #undef CLAMP
     #undef GOOD
@@ -867,13 +927,13 @@ static int64_t *piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *r
 
 /* The record when each prayer began, which no Luck moves, first: Luck's ledger tells a prayer too soon from one too naughty
    by it, and Luck at a prayer the anger of a failed one. Returns those records. */
-int64_t *lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, const At *at, int n, PietyAt *out, uint8_t **pk) {
+int64_t *lg_piety(Arena *a, Jv *obs, Jv *rows, const char *al, const char *role, const char *race, const At *at, int n, PietyAt *out, uint8_t **pk) {
     memset(out, 0, n * sizeof *out);
     *pk = NULL;
     if (!obs || obs->t != J_ARR) return NULL;
     *pk = aalloc(a, obs->n + 1);
     memset(*pk, 0, obs->n + 1);
-    return piety(a, obs, rows, al, role, piety(a, obs, rows, al, role, NULL, NULL, NULL, 0, NULL), *pk, at, n, out);
+    return piety(a, obs, rows, al, role, race, piety(a, obs, rows, al, role, race, NULL, NULL, NULL, 0, NULL), *pk, at, n, out);
 }
 
 /* ---------------------------------------------------------------- nutrition */

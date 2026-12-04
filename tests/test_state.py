@@ -231,7 +231,7 @@ def test_alignment_record_from_kills_growls_and_meals(tmp_path):
     assert r[31] == -5
     r = records([(b'Hachi yelps!', {}), (b'You hear the rumble of distant thunder...', {'turn': 30}), (b'You see here a newt corpse.', {'turn': 31})], welcome=sam)
     assert r[31] == -5
-    r = records([(b'The pony neighs!', {'turn': 20}), (b'The dagger hits the pony.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 30}),
+    r = records([(b'In what direction?', {'turn': 20}), (b'The pony neighs!  The dagger hits the pony.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 30}),
                  (b'The pony neighs!', {'turn': 40}), (b'You see here a newt corpse.', {'turn': 41})])
     assert r[20] == 9 and r[30] == 9 and r[41] == 9
     r = records([(b'You feel guilty.', {'turn': 20}), (b'You feel guilty.', {'turn': 21}), (b'You see here a newt corpse.', {'turn': 30})])
@@ -245,24 +245,25 @@ def test_alignment_record_from_kills_growls_and_meals(tmp_path):
                  (b'The dwarf gets angry!', {'turn': 50}), (b'The gnome turns to flee.', {'turn': 50}), (b'You see here a newt corpse.', {'turn': 51})])
     assert r[31] == 9 and r[40] == 6 and r[51] == 4
     # an unseen peaceful: "It growls!" with the hero's blow on it
-    r = records([(b'It growls!', {'turn': 20}), (b'The dagger hits it.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 21})])
+    r = records([(b'In what direction?', {'turn': 20}), (b'It growls!  The dagger hits it.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 21})])
     assert r[21] == 9
     # a species that cannot growl: a chaotic's first blow on a homunculus (coaligned, alignment -7) takes it as peaceful (-1), its kill
     # a peaceful's worth (-21); a lawful's homunculus is a hostile's +7 (the cap 10)
     cha = {'align': b'Chaotic'}
-    r = records([(b'The dart hits the homunculus.', {'turn': 20, **cha}), (b'The dart hits the homunculus.', {'turn': 21, **cha}),
+    r = records([(b'In what direction?', {'turn': 20, **cha}), (b'The dart hits the homunculus.', {'turn': 20, **cha}),
+                 (b'In what direction?', {'turn': 21, **cha}), (b'The dart hits the homunculus.', {'turn': 21, **cha}),
                  (b'You kill the homunculus!', {'turn': 22, **cha}), (b'You see here a newt corpse.', {'turn': 23, **cha})],
                 welcome=b'Hello Agent, welcome to NetHack!  You are a chaotic male orcish Barbarian.')
     assert r[21] == 9 and r[23] == -12
-    r = records([(b'The dart hits the homunculus.', {'turn': 20}), (b'You kill the homunculus!', {'turn': 22}), (b'You see here a newt corpse.', {'turn': 23})])
+    r = records([(b'In what direction?', {'turn': 20}), (b'The dart hits the homunculus.', {'turn': 20}), (b'You kill the homunculus!', {'turn': 22}), (b'You see here a newt corpse.', {'turn': 23})])
     assert r[23] == 10
     # a kill hidden behind --More--: the experience points rise (xl 2 = 20 points) with no kill message, the victim the monster
     # the hero's blow landed on last (a lawful's dwarf +4, the cap 10)
     r = records([(b'You feel guilty.', {'turn': 2}), (b'You feel guilty.', {'turn': 3}), (b'You feel guilty.', {'turn': 4}),
-                 (b'The dagger hits the dwarf.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 21, 'xl': 2}), (b'You see here a newt corpse.', {'turn': 22, 'xl': 2})])
+                 (b'In what direction?', {'turn': 20}), (b'The dagger hits the dwarf.', {'turn': 20}), (b'You see here a newt corpse.', {'turn': 21, 'xl': 2}), (b'You see here a newt corpse.', {'turn': 22, 'xl': 2})])
     assert r[4] == 7 and r[21] == 10
     r = records([(b'You feel guilty.', {'turn': 2}), (b'You feel guilty.', {'turn': 3}), (b'You feel guilty.', {'turn': 4}),
-                 (b'The dagger hits the dwarf.', {'turn': 20}), (b'You feel more experienced.', {'turn': 21, 'xl': 2}), (b'You see here a newt corpse.', {'turn': 22, 'xl': 2})])
+                 (b'In what direction?', {'turn': 20}), (b'The dagger hits the dwarf.', {'turn': 20}), (b'You feel more experienced.', {'turn': 21, 'xl': 2}), (b'You see here a newt corpse.', {'turn': 22, 'xl': 2})])
     assert r[22] == 7
 
 

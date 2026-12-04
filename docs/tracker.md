@@ -439,7 +439,9 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   or takes up to 3 (dothrow.c), and a sacrifice whose corpse went unnamed gains by the least and the most of the corpses
   it could have been. Killing a monster still peaceful costs 1 on a coin flip (mon.c xkilled), which only the lower bound
   takes, and only for a kill by a zap, a spell or a blast: a blow, a throw or a kick turns the victim hostile before it
-  dies. What a monster's wand breaks ("You hear a nearby zap.", muse.c) is not the hero's doing.
+  dies. The record's ledger says which kills those are, so the two agree: one surely born peaceful and not angered since,
+  or one peaceful by a draw; not one that struck at the hero first, was angered before, or that no draw makes peaceful
+  (always hostile, of another alignment, of a kind the hero's race hates: makemon.c peace_minded). What a monster's wand breaks ("You hear a nearby zap.", muse.c) is not the hero's doing.
   An own-race sacrifice adds 2, or takes 2 on Moloch's altar (pray.c dosacrifice): the ledger knows each level's altar
   from the last line that described it (under the hero, at the cursor, or "stained" after the blood), and for an altar
   never described takes both. An altar's wrath ("Thou shalt pay, infidel!", pray.c altar_wrath) costs none, 1 or 2.
@@ -487,33 +489,49 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   buzz, squeal, screech, neigh, wail, scream): each "gets angry!" is setmangry's -1, a growl only when the hero's blow
   landed on or missed that monster within the turn (a growl with no blow is a bystander's or a pet's: 599 of 610 growls
   with a blow moved the record by -1 in the held-out replays, 11 of 12 without did not; one without a blow is still
-  charged if the kill follows), the prompt only when no anger or growl follows it in the turn (declined, or a silent
+  charged if the kill follows, or the hero's own blast went off in the command: explode.c angers each monster it leaves
+  alive), the prompt only when no anger or growl follows it in the turn (declined, or a silent
   species). Each "turns to flee." or exclamation ("Gasp!", "Uh-oh.", "Oh my!", "What?", "Why?") in an anger's turn is a
   peaceful humanoid that saw the attack and turned hostile too, -1 each (51 of 52 and 17 of 18), and it is remembered as
   angered: the next kill of its species is a born peaceful's worth, as is the next kill of a coaligned humanoid when it
-  only exclaimed, or of any coaligned species within 50 turns of an anger by a monster unseen ("It gets angry!"). A pet
+  only exclaimed, or of any coaligned species within 50 turns of an anger by a monster unseen ("It gets angry!"). One
+  that is no humanoid only flees (setmangry's same-class branch: no -1). One kill answers for one peaceful, the latest
+  that fits; an angered one not killed then stays hostile with its born worth, so a later kill of its species past those
+  windows, or after an unseen kill that may have been it, lies between a born peaceful's worth and a hostile's. A pet
   the hero strikes growls too, at no cost (dog.c abuse_dog): a growl of a species a pet with the hero has is skipped.
   A species that cannot growl (MS_SILENT, not always hostile or peaceful) gives no sign: when coaligned it was peaceful
   by makemon.c peace_minded's draw (3 in 4 or more when strongly aligned, 1 in 2 at alignment 0), so the first blow of a
   fight on one is taken as the -1 and its kill as a peaceful's worth when |alignment| >= 3, and as a hostile's
   otherwise, unless a bystander flees or exclaims in the same turn: only mon.c setmangry stirs bystanders, so the victim
-  was peaceful, and each bystander costs -1 and keeps its peaceful worth for a later kill. What the screen cannot tell
+  was peaceful, and each bystander costs -1 and keeps its peaceful worth for a later kill. Such a victim's bystanders
+  are told before the blow's own message (uhitm.c hmon_hitmon wakes the victim first); one of the victim's own kind
+  fleeing is the victim. A fight with one that struck first is still open while an earlier fight with its kind never
+  ended in a kill. A missile told landing ("The dagger hits the gnome.") is the hero's blow only after the hero aimed in
+  that command and before a monster threw or shot (mthrowu.c thrwmu). makemon.c peace_minded makes some kinds peaceful
+  or hostile for sure: always peaceful or of a kind the hero's race loves (role.c: dwarves and gnomes for dwarves and
+  gnomes, elves for elves), always hostile or of a kind it hates (gnomes and orcs for humans, orcs for elves and dwarves,
+  humans for gnomes; humans, elves and dwarves for orcs). One surely born peaceful that a zap, spell or blast kills
+  outright with no anger before dies peaceful (-5 and its worth). A pet left behind on a level (the pets' view loses it)
+  may go wild keeping its tame worth (dog.c mon_catchup_elapsed_time): any later kill of its kind, or of a kind it grows
+  into, lies between that worth and a hostile's. What the screen cannot tell
   leaves the record between two bounds around that value: both cases of a silent species (a kill that is the fight's
   first blow may have died still peaceful, xkilled's -5 in place of setmangry's -1, as may any coaligned victim of a
-  zap, spell or blast that said no anger), any worth for a victim unseen
-  ("You kill it!"), the draw of the Elbereth penalty when the record is low. A bystander that flees out of sight costs
-  its -1 with no message, which no bound holds. The cap closes the bounds again as kills raise both to it. `record_bounds` holds the two while they differ (on the
-  first 60 engine games 82% of steps are settled and 99.4% of those exact, the rest 62%). A step carries the health flag
+  zap, spell or blast that said no anger), a victim unseen ("You kill it!") that had not struck at the hero (any
+  coaligned peaceful's worth and -5 for a zap, spell or blast; for a blow only a kind that says nothing when angered, a
+  silent beast, and -1), the draw of the Elbereth penalty when the record is low. The cap closes the bounds again as
+  kills raise both to it. `record_bounds` holds the two while they differ (on the first 60 engine games 76% of the truth's
+  keys are settled and 99.8% of those exact; the bounds hold for 98.9% of the rest). A step carries the health flag
   "alignment unsettled" when the bounds differ and the record is under 33: 20 is the highest record the game tests for
   (crowning in pray.c, the quest's entry in quest.h), and 13 is what one misjudged kill of a weakly aligned species
   moves it (makemon.c set_malign: +3 as a hostile against -9 born peaceful and the first blow's -1). Above that the
   record plays alike wherever it lies in the bounds, but for the odds of a coaligned monster born hostile (makemon.c
   peace_minded, 1 in 16 + record) and of a minion at an altar's conversion. The lower bound itself is no guide: it
-  takes every unsure kill at its worst and runs far below the record. On the first 60 engine games the flag marks 2.5%
-  of steps, which hold every wrong band of an unsettled record (1,107); settled records have none. A pet killed is "You kill poor X!" (-15 and the pet's worth
+  takes every unsure kill at its worst and runs far below the record. On the first 60 engine games the flag marks 3.1%
+  of steps, which hold every wrong band of an unsettled record (1,114); settled records have none. A pet killed is "You kill poor X!" (-15 and the pet's worth
   as a peaceful's, the pets' view naming a named one's species) or, when the kill message is hidden, "You hear the rumble
   of distant thunder" with the pet seen last, counted once; a pet gone wild and killed by its name is worth a peaceful's.
-  A Monk's "You feel guilty." (eat.c violated_vegetarian), a Knight's "You caitiff!" and a Samurai's dishonour -1;
+  A Monk's "You feel guilty." (eat.c violated_vegetarian), a Knight's "You caitiff!", a Samurai's dishonour and a
+  lawful's "You feel like an evil coward for using a poisoned weapon." (uhitm.c) -1;
   attacking from an engraved Elbereth -5 (or less when the record is low); an alignment change resets it to 0. The
   god's answers to prayer (well-pleased, pleased, satisfied) and the enlightenment bands anchor it. A step's state holds
   the events of its own turn (the kill message and the status line's new T arrive on one frame; the engine's dump at that
@@ -521,10 +539,9 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   the agents' ESC at --More-- hid (a Ranger's volleys: 23% of their kills) shows as the status line's experience points
   rising with no kill message since they were last read (not after "You feel more experienced.", "Yak - dog food!" or a
   fountain's foul water, which give points without a kill): its victim is the monster the hero's blow landed on last
-  within the turn (84% right by the record's move in the held-out replays), none when no blow was seen. The residue
-  among settled steps is what gives no sign at all: a peaceful a spell killed outright (zap.c bhitm: dead before
-  wakeup, -5 and its worth), a humanoid that saw an attack unseen and turned hostile without a word, a pet gone wild
-  and met again (its worth still a peaceful's).
+  within the turn (84% right by the record's move in the held-out replays), none when no blow was seen. The residue is
+  what gives no sign at all: a humanoid bystander that flees where the hero cannot see it (monmove.c monflee tells only
+  what the hero sees) costs its -1 with no word.
 - **Nutrition** (u.uhunger) is counted as eat.c gethungry spends it: one a turn unless slow digestion; on odd turns one
   more for regeneration not from an artifact or a polymorphed form (a lycanthrope's animal shape) and one for a load of
   Stressed or worse; on even turns one for the Hunger property, one for conflict not from an artifact, and every 20 turns

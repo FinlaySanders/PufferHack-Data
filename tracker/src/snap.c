@@ -723,7 +723,7 @@ static void states(Arena *a, Jv *rows0, Jv *sm, Jv *head, StateFn fn, void *ud, 
         if (ro.p) { int k = ro.n < 7 ? ro.n : 7; memcpy(role, ro.p, k); role[k] = 0; }
         if (has_obs) {
             uint8_t *pk;
-            const int64_t *prec = lg_piety(&L, obs, rows, al, role, at, nat, pi, &pk);
+            const int64_t *prec = lg_piety(&L, obs, rows, al, role, race, at, nat, pi, &pk);
             lg_luck(&L, obs, rows, al, prec, pk, at, nat, luck);
         }
         lg_hunger(&L, a, has_obs ? obs : NULL, rows, race, role, at, nat, hu);

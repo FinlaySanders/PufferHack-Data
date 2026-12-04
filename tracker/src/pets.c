@@ -164,7 +164,12 @@ void pt_level(Tracker *tr) {
     for (int i = 0; i < tr->pets.n; i++) {
         Pet *p = &tr->pets.v[i];
         if (!p->has_lvl) { place(tr, p); tr->pets_changed = 1; }
-        else if (!on_level(tr, p)) { drop(tr, p); i--; }
+        else if (!on_level(tr, p)) {  /* the alignment ledger: one left behind may go wild with its tame worth (dog.c mon_catchup_elapsed_time) */
+            S sp = p->species.n ? p->species : role_pet(tr);
+            if (sp.n) lk_obs_what(tr, "pet_left", sp);
+            else { lk_obs_what(tr, "pet_left", sc("kitten")); lk_obs_what(tr, "pet_left", sc("little dog")); }
+            drop(tr, p); i--;
+        }
     }
 }
 

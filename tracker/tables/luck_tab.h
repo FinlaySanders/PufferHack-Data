@@ -53,4 +53,5 @@ static const LKind PIETY_P[] = {
     {"ascend", &RX_piety_P_14_1, 0, NULL},
     {"defect", &RX_piety_P_15_1, 0, NULL},
     {"moloch", &RX_piety_P_16_1, 0, NULL},
+    {"coward", &RX_piety_P_17_1, 0, NULL},
 };

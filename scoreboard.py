@@ -302,7 +302,12 @@ def _score_game(d, out):
     pio = next((m.group(1) or 'aligned' for m in (re.match(r'^You were (?:(\w+) )?aligned\.$', x) for x in lines) if m), None)
     pio = pio or next((w for w in ('strayed', 'sinned', 'transgressed') if f'You have {w}.' in lines or f'You had {w}.' in lines), None)
     if pio:
-        sc.add('alignment record (band)', pio, piety(st.get('record')), gid, str(st.get('record')))
+        rc, rb = st.get('record'), st.get('record_bounds')
+        sc.add('alignment record (band)', pio, piety(rc), gid, str(rc))
+        if rb:  # draws the screen never told left the record between bounds
+            sc.add('alignment record (band): bounds hold', True, pio in {piety(x) for x in range(rb[0], rb[1] + 1)}, gid, f'record={rc} bounds={rb}')
+        else:
+            sc.add('alignment record (band): settled', pio, piety(rc), gid, str(rc))
     band = next((m.group(1) for m in (re.match(r'^You were ((?:extremely |very )?(?:un)?lucky)\.$', x) for x in lines) if m), 'none')
     luck = st.get('luck')
     more = st.get('moreluck') or 0
@@ -569,6 +574,10 @@ def score_engine(d, out):
             sc.add('nutrition: unsettled' if nb else 'nutrition: settled', t.get('nutrition'), b.get('nutrition'), f'{gid} t{T}')
             if nb and isinstance(t.get('nutrition'), int) and isinstance(b.get('nutrition'), int):
                 sc.add('nutrition: bounds hold', True, nb[0] <= t['nutrition'] - (b['nutrition'] - (rec.get('nutrition') or 0)) <= nb[1], f'{gid} t{T}', f"truth={t['nutrition']} bounds={nb[0]},{nb[1]}")
+            mb = rec.get('moreluck_bounds')  # a luck item whose blessing or curse went unseen
+            sc.add('moreluck: unsettled' if mb else 'moreluck: settled', t.get('moreluck'), b.get('moreluck'), f'{gid} t{T}')
+            if mb and isinstance(t.get('moreluck'), int) and isinstance(b.get('moreluck'), int):
+                sc.add('moreluck: bounds hold', True, mb[0] <= t['moreluck'] - (b['moreluck'] - (rec.get('moreluck') or 0)) <= mb[1], f'{gid} t{T}', f"truth={t['moreluck']} bounds={mb[0]},{mb[1]}")
             sc.add('prayer: drawn' if rec.get('prayer_drawn') else 'prayer: counted', t.get('prayer'), b.get('prayer'), f'{gid} t{T}')
             if isinstance(t.get('align'), int) and isinstance(b.get('align'), int):
                 sc.add('alignment record (band)', piety(t['align']), piety(b['align']), f'{gid} t{T}')

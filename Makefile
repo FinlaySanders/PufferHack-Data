@@ -1,13 +1,14 @@
 # make           the tracker: build/phtrack and build/libtracker.so (gcc, libbz2, zlib)
 # make test      the tests (pytest)
-# make check     the accuracy table in README.md against the fixture games
+# make check     the accuracy table in docs/validation.md against the fixture games, and the README's status table
+#                against docs/status.json
 # make asan      phtrack under AddressSanitizer and UBSan over every fixture game, in every mode
 # make gen       every generated file that needs no NetHack source (nethack/README.md has the rest)
 # make ci        what CI runs: gen and no difference, test, asan, check, and the analyses on the fixture games
 # make engine    engine/build_ckpts, against the built PufferHack checkout PUFFERHACK (local.env or the environment)
 # make track     track every game bundle under PHDATA (track.py)
-# make results   every measured number from the tracked games under PHDATA: the README table's second row and
-#                analysis/results/
+# make results   every measured number from the tracked games under PHDATA: the second row of docs/validation.md's
+#                accuracy table and analysis/results/
 -include local.env
 PY ?= python3
 SRC := $(wildcard tracker/src/*.c)
@@ -35,6 +36,7 @@ test: all
 
 check: all
 	$(PY) check.py
+	$(PY) scoreboard.py --check
 
 asan: build/asan/phtrack
 	@for g in fixtures/*/*/*/; do \

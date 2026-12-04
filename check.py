@@ -5,8 +5,8 @@
 #                  identified is right when it has the letter and the class)
 #   bag stacks     the stacks the dump lists inside containers that the tracker lists too, by object type; as for carried
 #                  items, a stack the tracker holds unidentified is right when its class matches one the dump has left
-# Without arguments: the games of fixtures/, and fail if the table in README.md is not the one just measured (CI).
-# --write puts the table into README.md. --full GLOB measures the bundles of GLOB (PHDATA) into
+# Without arguments: the games of fixtures/, and fail if the table in docs/validation.md is not the one just measured
+# (CI). --write puts the table into docs/validation.md. --full GLOB measures the bundles of GLOB (PHDATA) into
 # analysis/results/accuracy.json, the table's second row.
 import os, sys, glob, json, collections
 from concurrent.futures import ThreadPoolExecutor
@@ -57,9 +57,9 @@ if __name__ == '__main__':
         sys.exit()
     t = table(measure(sorted(glob.glob(f'{paths.REPO}/fixtures/*/*/*'))))
     print(t)
-    readme = open(f'{paths.REPO}/README.md').read()
-    a, b = readme.index(BEGIN) + len(BEGIN), readme.index(END)
+    doc = open(f'{paths.REPO}/docs/validation.md').read()
+    a, b = doc.index(BEGIN) + len(BEGIN), doc.index(END)
     if '--write' in sys.argv:
-        open(f'{paths.REPO}/README.md', 'w').write(readme[:a] + '\n' + t + '\n' + readme[b:])
-    elif readme[a:b].strip() != t:
-        sys.exit('README.md: the accuracy table is not the one measured; run check.py --write')
+        open(f'{paths.REPO}/docs/validation.md', 'w').write(doc[:a] + '\n' + t + '\n' + doc[b:])
+    elif doc[a:b].strip() != t:
+        sys.exit('docs/validation.md: the accuracy table is not the one measured; run check.py --write')

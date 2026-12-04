@@ -908,18 +908,151 @@ def score_engine(d, out):
 
 
 def table(sc):
+    n_ = sc.n if isinstance(sc, Score) else sc
     rows = ['| field | compared | right | no value | wrong |', '|---|---|---|---|---|']
-    for f in sorted(sc.n, key=lambda k: (k.split(':')[0] != 'games', k)):
-        n, ok, un = sc.n[f]
+    for f in sorted(n_, key=lambda k: (k.split(':')[0] != 'games', k)):
+        n, ok, un = n_[f]
         pct = lambda x: f'{100 * x / n:.1f}%' if n else '-'
         rows.append(f'| {f} | {n:,} | {pct(ok)} | {pct(un)} | {pct(n - ok - un)} |')
     return '\n'.join(rows)
+
+
+# The README's status table: one row per part of the hero, from the engine games held out from rule writing (settled values
+# right, ranges holding, the share left unsettled) and the human games (values given right). docs/status.json keeps the
+# numbers it is drawn from, so CI can check the table without the games.
+STATUS = (
+    ('status line', 'HP, Pw, AC, level, experience, gold, hunger, encumbrance', 'exact; experience a range without showexp',
+     ('hp', 'hpmax', 'pw', 'pwmax', 'xl', 'exp', 'gold', 'turn', 'hunger', 'enc: settled'), (), None,
+     ('hit points', 'max hit points', 'energy points', 'max energy points', 'experience level', 'gold', 'hunger status',
+      'encumbrance', 'armour class', 'experience points: settled'), None),
+    ('attributes', 'shown and base', 'exact; base a range under gauntlets of power',
+     ('attribute shown', 'attribute base: settled'), ('attribute base: bounds hold',), ('attribute base: unsettled', 'attribute base: settled'),
+     ('attribute shown', 'attribute base: settled'), None),
+    ('inventory', 'every item: type, count, BUC, enchantment, charges, erosion, worn, weight', 'a doubt flag per field; counts a range',
+     ('item: present', 'item: quantity', 'item: type (hero knows)', 'item: blessed/cursed (hero knows)', 'item: enchantment (hero knows)',
+      'item: charges (hero knows)', 'item: erosion', 'item: erodeproof (hero knows)', 'item: worn/wielded', 'item: weight'),
+     ('item (unsure): quantity: bounds hold',), ('item (unsure): present', 'item: present'),
+     ('item: present', 'item: type', 'item: quantity', 'item: blessed/cursed', 'item: enchantment', 'item: charges', 'item: erosion',
+      'item: worn/wielded'), None),
+    ('item knowledge', 'identified types, names called, what the hero knows of each item', 'exact',
+     ('discovery', 'called type', 'item: hero knows blessed/cursed', 'item: hero knows enchantment/charges/contents',
+      'item: hero knows proofing', 'item: hero has seen'), (), None, (), None),
+    ('bags', 'contents, nested to any depth', 'lists marked partial', (), (), None,
+     ('bag stack: present', 'bag stack: quantity', 'bag stack: type', 'bag stack: blessed/cursed'), None),
+    ('properties', 'intrinsics with their sources, timed conditions, lycanthropy, protection', 'unsure where no message settles it',
+     ('property held: settled', 'property timed: settled', 'lycanthropy', 'protection', 'spellprot'), (), None,
+     ('properties: settled',), None),
+    ('spells and skills', 'spells and their retention, skill levels and slots', 'exact',
+     ('spell known', 'spell retention', 'skill level', 'slots'), (), None, (), None),
+    ('Luck', 'Luck and the luck items', 'a range', ('Luck: settled', 'moreluck: settled'),
+     ('Luck: bounds hold', 'moreluck: bounds hold'), ('Luck: unsettled', 'Luck: settled'), ('Luck (band): settled', 'extra luck: settled'), None),
+    ('alignment', "the alignment record and the god's anger", 'a range', ('align: settled', 'anger: settled'),
+     ('align: bounds hold', 'anger: bounds hold'), ('align: unsettled', 'align: settled'), ('alignment record (band): settled', 'god angry'), None),
+    ('prayer timeout', 'counted from each prayer', 'flagged when drawn; no range yet', ('prayer: counted',), (),
+     ('prayer: drawn', 'prayer: counted'), (), 'no range yet'),
+    ('nutrition', 'u.uhunger and what partly eaten food has left', 'a range', ('nutrition: settled',), ('nutrition: bounds hold',),
+     ('nutrition: unsettled', 'nutrition: settled'), (), None),
+    ('conduct', 'the conduct counters, wishes, genocides', 'lower bounds after play no recording holds', ('conduct: settled',),
+     ('conduct: lower bound holds', 'conduct: bounds hold'), None, ('wishes made: settled', 'genocided species: settled'), None),
+    ('pets', 'the pets with the hero', 'species unnamed until a message names it', ('pets',), (), None, (), None),
+)
+UNTRACKED = (('the world', 'level maps, monsters, items on the floor, shops: the builder makes fresh levels'),
+             ('story events', 'the quest, entering Gehennom, the invocation, uniques killed, achievements'),
+             ('attribute exercise', 'the counters behind attribute gains, which the game never shows'))
+
+
+def status_rows(st):
+    E, H = st['engine'], st['human']
+    def rate(F, rows, given=False):
+        v = [F[r] for r in rows if r in F and F[r][0]]
+        n = sum(x[0] - (x[2] if given else 0) for x in v)
+        return 100 * sum(x[1] for x in v) / n if n else None
+    out = []
+    for area, what, cert, sr, br, ur, hr, gap in STATUS:
+        settled, bounds, human = rate(E, sr), rate(E, br), rate(H, hr, True)
+        if human is None and area == 'bags':
+            human = rate(H, hr)
+        u = None
+        if ur and ur[0] in E and ur[1] in E:
+            u = 100 * E[ur[0]][0] / (E[ur[0]][0] + E[ur[1]][0])
+        low = [x for x in (settled, human) if x is not None] + ([bounds + 0.5] if bounds is not None else [])
+        mark = '🔴' if any(x < 98 for x in low) else '🟡' if gap or any(x < 99.5 for x in low) else '🟢'
+        out.append((mark, area, what, cert, settled, bounds, u, human, gap))
+    return out
+
+
+def overall(F, human=False):
+    """(settled right, ranges hold) over every field: values the hero could not know (drawn by the start) and the parts
+    given as a range or flagged unsure are left out of the first and are the second's"""
+    tot = {'settled': [0, 0], 'bounds': [0, 0]}
+    for k, (n, ok, un) in F.items():
+        if k.startswith('games') or k.startswith('starts') or k.endswith(': extra') or k + ': settled' in F:
+            continue
+        if 'bounds hold' in k or 'lower bound holds' in k:
+            c = 'bounds'
+        elif k.endswith(': unsettled') or 'unsure' in k or 'drawn' in k or 'does not know' in k or 'polymorphed' in k or 'unknown' in k:
+            continue
+        else:
+            c = 'settled'
+        tot[c][0] += n - (un if human else 0); tot[c][1] += ok
+    return [100 * ok / n if n else None for n, ok in (tot['settled'], tot['bounds'])]
+
+
+def status_markdown(st):
+    f = lambda x: '–' if x is None else f'{int(x * 10) / 10:.1f}'
+    es, eb = overall(st['engine'])
+    hs, hb = overall(st['human'], True)
+    rows = [f"On {st['heldout_games']} engine games never used to write rules, checked against the game's exact state, {f(es)}% of "
+            f"the values the tracker claims to know are right, and where the game hides a value its range holds the truth "
+            f"{f(eb)}% of the time. On {st['human_games']} human games, checked against their end-of-game dumps, {f(hs)}% of the "
+            f"values it gives are right (tracker {st['tracker']}).", '',
+            '| | part | tracked | certainty | settled right % | ranges hold % | unsettled % | human games right % |',
+            '|---|---|---|---|---|---|---|---|']
+    for mark, area, what, cert, settled, bounds, u, human, gap in status_rows(st):
+        rows.append(f'| {mark} | {area} | {what} | {cert} | {f(settled)} | {f(bounds)} | {f(u)} | {f(human)} |')
+    for area, what in UNTRACKED:
+        rows.append(f'| ⚪ | {area} | {what} | not tracked | | | | |')
+    rows += ['', '🟢 settled and human values 99.5% right or better, ranges holding 99%; 🟡 under that, or no range where one is '
+             'needed; 🔴 under 98%; ⚪ not tracked. Every field: `docs/validation.md`.']
+    return '\n'.join(rows)
+
+
+def put_block(path, tag, text, write):
+    doc = open(path).read()
+    a, b = doc.index(f'<!-- {tag}: scoreboard.py --write -->') + len(f'<!-- {tag}: scoreboard.py --write -->'), doc.index(f'<!-- /{tag} -->')
+    new = doc[:a] + '\n' + text + '\n' + doc[b:]
+    if write:
+        open(path, 'w').write(new)
+    return new == doc
+
+
+def status(write):
+    """--write: docs/status.json from PHDATA's engine and sample results, then the tables drawn from it; --check: whether the
+    README's and docs/validation.md's tables are the ones docs/status.json gives"""
+    sj = f'{paths.REPO}/docs/status.json'
+    if write:
+        E = json.load(open(f'{paths.DATA}/scoreboard/engine.json'))
+        H = json.load(open(f'{paths.DATA}/scoreboard/sample.json'))
+        assert E['tracker'] == H['tracker'] and 'heldout' in E, 'measure both tiers with one tracker first'
+        st = {'tracker': E['tracker'], 'heldout_games': E['heldout_games'], 'human_games': H['games'],
+              'engine': E['heldout'], 'human': H['fields']}
+        json.dump(st, open(sj, 'w'), indent=0, sort_keys=True)
+    st = json.load(open(sj))
+    fields = (f"Engine games held out from rule writing ({st['heldout_games']}), tracker {st['tracker']}:\n\n{table(st['engine'])}\n\n"
+              f"Human games ({st['human_games']}), against their dumps:\n\n{table(st['human'])}")
+    ok = put_block(f'{paths.REPO}/README.md', 'status', status_markdown(st), write)
+    ok = put_block(f'{paths.REPO}/docs/validation.md', 'fields', fields, write) and ok
+    if not write and not ok:
+        sys.exit('README.md or docs/validation.md: the status tables are not the ones docs/status.json gives; run scoreboard.py --write')
 
 
 if __name__ == '__main__':
     args = sys.argv[1:]
     if paths.want_help():
         paths.usage(__file__, 0)
+    if args and args[0] in ('--write', '--check'):
+        status(args[0] == '--write')
+        sys.exit()
     tier = args[0] if args and args[0] in TIERS else 'fixtures'
     out = f'{paths.DATA}/scoreboard/{tier}'
     if tier == 'engine':
@@ -932,12 +1065,16 @@ if __name__ == '__main__':
         sys.exit()
     os.makedirs(out, exist_ok=True)
     dirs = games(tier)
-    total = Score()
+    total, held = Score(), Score()  # held: the engine games no rule was written from (logs 1560-1699)
     fn = score_engine if tier == 'engine' else score_game
     with ThreadPoolExecutor(min(len(dirs), (os.cpu_count() or 8) - 4)) as ex:
-        for s in ex.map(lambda d: fn(d, out), dirs):
+        for d, s in zip(dirs, ex.map(lambda d: fn(d, out), dirs)):
             total.merge(s)
+            if tier == 'engine' and not os.path.basename(d).startswith('g0000'):
+                held.merge(s)
     print(f'{tier}: {len(dirs)} games, tracker {track.version()}')
     print(table(total))
-    json.dump({'tracker': track.version(), 'games': len(dirs), 'fields': total.n, 'bad': total.bad, 'none': total.none},
-              open(f'{out}.json', 'w'))
+    res = {'tracker': track.version(), 'games': len(dirs), 'fields': total.n, 'bad': total.bad, 'none': total.none}
+    if tier == 'engine':
+        res['heldout'], res['heldout_games'] = held.n, sum(not os.path.basename(d).startswith('g0000') for d in dirs)
+    json.dump(res, open(f'{out}.json', 'w'))

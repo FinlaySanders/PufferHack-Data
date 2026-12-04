@@ -21,7 +21,7 @@ G = ('gameid', 'file', 'name', 'id', 'version', 'role', 'race', 'gender0', 'alig
 
 def version():
     git = lambda *a: subprocess.run(['git', '-C', paths.REPO, *a], capture_output=True, text=True).stdout.strip()
-    dirty = git('status', '--porcelain', '--untracked-files=no', '--', '.', ':!README.md', ':!analysis/results')  # the measured outputs
+    dirty = git('status', '--porcelain', '--untracked-files=no', '--', '.', ':!README.md', ':!docs', ':!analysis/results')  # the measured outputs and docs
     return git('rev-parse', '--short', 'HEAD') + ('-dirty' if dirty else '')
 
 

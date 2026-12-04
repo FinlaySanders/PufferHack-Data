@@ -196,3 +196,17 @@ NAO's 3.6.6 is not the 3.6.6 release: its dumps say `Version 3.6.6-0 post-releas
 (36ee1849 in 2020) and later from master (68a0ebdf), so it already prints some of 3.6.7's text. The priest's
 protection line is one: 3.6.6 games on NAO print 3.6.7's `"Thou hast been rewarded for thy devotion."`. The tracker
 therefore accepts both versions' wording in every game.
+
+## 7. Settings
+
+`paths.py` reads these from the environment, or from `local.env` at the root (`NAME=VALUE` lines, not in git):
+
+| name | what | default |
+|---|---|---|
+| `PHDATA` | the data root: `data/games/`, `tracked/` | this checkout |
+| `PUFFERHACK` | a built PufferHack checkout | |
+| `PH_TOOLS` | where the built `build_ckpts` is | `engine/` |
+| `PH_CORPORA` | PufferHack's key-log corpora (`pufferhack-corpus-*.tar.gz`), for `groundtruth/` | |
+
+The tracker needs gcc, libbz2 and zlib; the scripts need Python, and the tests numpy and pytest. A checkpoint is valid
+only in the PufferHack build that made it.

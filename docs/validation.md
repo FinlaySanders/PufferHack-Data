@@ -15,22 +15,23 @@ per field; every disagreement is kept in `PHDATA/scoreboard/TIER.json`, `--show 
   charges, erosion, worn), HP, energy, AC, gold, level, attributes and their bases, hunger, encumbrance, Luck and
   alignment bands, properties, genocides, wishes.
 - **Engine games, against exact truth** (`engine`: 200 games in four minutes, logs 0-59 and 1560-1699 of the
-  trained-agent corpus; the night of 2026-12-02/03 was run on the first 60). `groundtruth/replay.c` plays recorded
-  trained-agent games again on PufferHack, with an inventory or spell-menu view every 25 keys as human players look at
-  their pack, and writes the recording (NAO's format) and the hero's true state at the end of every turn
-  (`ph_hero_dump`: every object's true fields, nutrition, timeouts, base attributes, Luck, alignment, prayer, flags,
-  conduct, pets, lycanthropy, discoveries). The tracker reads only the recording. Every 50 turns a start is built from its state
-  exactly as `library.py` builds one, and the engine's description of the built hero is diffed against the real
-  hero's: every line of the export, nothing picked by hand (a line kind the comparison does not know is reported as
-  `unparsed`). Item fields the hero may not know are split by whether they knew; what they did not know, the start
-  draws by a rule, and those rows are expected to differ.
+  trained-agent corpus). The first 60 are development games, traced while rules were written; the 140 from logs
+  1560-1699 never were, and the headline numbers come from them alone (the scoreboard's `heldout`).
+  `groundtruth/replay.c` plays recorded trained-agent games again on PufferHack, with an inventory or spell-menu view
+  every 25 keys as human players look at their pack, and writes the recording (NAO's format) and the hero's true state
+  at the end of every turn (`ph_hero_dump`: every object's true fields, nutrition, timeouts, base attributes, Luck,
+  alignment, prayer, flags, conduct, pets, lycanthropy, discoveries). The tracker reads only the recording. Every 50
+  turns a start is built from its state exactly as `library.py` builds one, and the engine's description of the built
+  hero is diffed against the real hero's: every line of the export, nothing picked by hand (a line kind the comparison
+  does not know is reported as `unparsed`). Item fields the hero may not know are split by whether they knew; what they
+  did not know, the start draws by a rule, and those rows are expected to differ.
 
 The engine tier is the complete check: it covers fields no dump shows, and a gap anywhere in the pipeline (tracker,
 `library.py`, `ph_build`) shows as a wrong field. The human tier shows the same tracker on real terminals and real play.
 The baseline before the fixes (2026-12-02, tracker f40edd2) is in `PHDATA/scoreboard/engine_diff_baseline.json`.
 Sources and checks stay apart: the tracker's identification rules are learned from other engine replays (logs 60-1559,
 1,500 games in `PHDATA/groundtruth_rules`, `nethack/tools/build_discovery.py`) and from the engine using each type
-(`identify_corpus.c`), never from the 200 games the tier measures. The same replays give the odds a start state draws
+(`identify_corpus.c`), never from the 140 held-out games. The same replays give the odds a start state draws
 from where the game shows a fact but not its number: the time left on a timed condition (`nethack/timeouts.json`,
 `build_timeouts.py`; the row `property timed` checks that the condition runs, `property timeout (drawn)` is the draw).
 Three build-side artefacts the tier found (2026-12-03) are handled in `ph_build`: the spec's attributes are the status
@@ -42,11 +43,29 @@ placed (gold and `$?!/` items lying on the arrival square were picked up, 15 wro
 `library.py`: the wish parser cuts a monster's name off the front of a wish (objnam.c readobjnam), so "Uruk-hai shield"
 made a random shield; the library writes that type by its appearance.
 
+Every field, as `scoreboard.py --write` last wrote it from `docs/status.json` (the README's status table comes from the
+same numbers):
+
+<!-- fields: scoreboard.py --write -->
+<!-- /fields -->
+
 ## 2. The end state against the dump
 
 `check.py` tracks every game that has a dump and compares the tracker's end state with it: carried items and bag
 stacks, letter by letter. An item the game never identified is right when the tracker has it with the right class.
-The table is in the root README; CI measures the fixture games on every push, and `check.py --full` all local games.
+CI measures the fixture games on every push, and `check.py --full` all local games.
+
+<!-- accuracy: check.py --write -->
+| games | recorded to the end | carried items right | bag stacks right | games with every bag stack right |
+|---|---|---|---|---|
+| `fixtures/` (CI, every push) | 10 of 10 | 389/393 = 99.0% | 530/568 = 93.3% | 1/10 |
+| 7,981 NAO games with a dump, run locally (bcec9c7) | 7793 of 7981 | 282973/284327 = 99.5% | 515491/539718 = 95.5% | 867/7539 |
+<!-- /accuracy -->
+
+Most of what the bag column misses is out of the tracker's reach. In a sample of 300 games (20,629 bag stacks), 3.1% were
+in bags the recording never showed in full (one page of a long menu, or a bag never opened on screen), against 1.4% the
+tracker got wrong, mostly in bags whose contents changed after they were last shown. More measurements, and the
+earlier ones, are in `docs/validation.md`.
 
 ## 3. The C tracker against the Python one (2026-11-29)
 

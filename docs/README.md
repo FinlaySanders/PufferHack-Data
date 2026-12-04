@@ -19,9 +19,10 @@ shows (Luck, the alignment record, the prayer timeout, the god's anger, nutritio
 maps, monsters, items on the floor and shops are left to the builder, which makes fresh levels; nor story events and
 achievements, nor attribute exercise.
 
-The README's clip is `python tracker/demo.py PHDATA/data/games/nao/SpeedyCat8/1603152590 3904 3911 docs/demo.webp`: a
-human player's last turns before ascending, in two halves: the recording's terminal exactly as the screen showed it, and
-what the tracker rebuilt that the screen never shows (the hidden stats, the intrinsics and their sources, the inventory),
-coloured word by word as the chart is, in the colours and font of PufferLib's NetHack
-web shell. The game is the one, of 150 sampled ascensions with at most one unidentified item 30 turns from the end (the
-median has none), whose last 30 turns have the most messages.
+The README's clip is `python tracker/demo.py PHDATA/data/games/nao/SpeedyCat8/1603152590 docs/demo.avif`: a whole
+human game, a frame every 2 turns at 50 a second, in two halves: the recording's terminal exactly as the screen showed it,
+and what the tracker rebuilt that the screen never shows (the hidden stats, the intrinsics and their sources, the
+inventory), coloured word by word as the chart is, in the colours and font of PufferLib's NetHack web shell. The game is
+the one, of 150 sampled ascensions with at most one unidentified item 30 turns from the end (the median has none), whose
+last 30 turns have the most messages. `--turns FROM TO` and `--step 0` draw a stretch screen by screen; `.webp` is the
+lossless alternative to `.avif`, several times larger.

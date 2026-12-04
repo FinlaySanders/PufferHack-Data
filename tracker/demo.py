@@ -2,15 +2,16 @@
 """A clip of a game in two labelled halves: the recording, its terminal exactly as the screen showed it, and the tracker,
 the inventory it rebuilt (which the screen never shows), coloured word by word as the README's chart is: exact, a range
 or doubt (marked ?), or unknowable (the hero never learned it, so no reader of the screen could). In the colours and font of PufferLib's NetHack web shell
-(ocean/nethack/web_shell.html). python tracker/demo.py GAME_DIR TURN0 TURN1 OUT.webp [--fps N] [--scale K] (Pillow and
-ffmpeg): lossless at twice the shell's pixels, or OUT.gif, or OUT.png for the last frame only. The README's docs/demo.webp:
-nao/SpeedyCat8/1603152590, turns 3904-3911: of 150 sampled ascensions, those with at most one unidentified item 30 turns
-from the end (the median has none), the one whose last 30 turns have the most messages."""
+(ocean/nethack/web_shell.html). python tracker/demo.py GAME_DIR OUT.avif [--turns FROM TO] [--step N] [--fps N] (Pillow
+and ffmpeg). The README's docs/demo.avif: nao/SpeedyCat8/1603152590, the whole game, a frame every 2 turns at 50 a second:
+of 150 sampled ascensions, those with at most one unidentified item 30 turns from the end (the median has none), the one
+whose last 30 turns have the most messages."""
 import argparse
 import bisect
 import glob
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -199,18 +200,22 @@ def draw(g, fonts, k):
     return img
 
 
+ENDS = ('You ascend', 'You die', 'Do you want your')  # the game's end, before the disclosure windows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('game')
-    ap.add_argument('t0', type=int)
-    ap.add_argument('t1', type=int)
-    ap.add_argument('out')
-    ap.add_argument('--fps', type=int, default=20)
+    ap.add_argument('out', help='.avif (a few MB for a whole game), .webp (lossless), .gif, or .png for the last frame only')
+    ap.add_argument('--turns', type=int, nargs=2, metavar=('FROM', 'TO'), help='these turns only (default: the whole game)')
+    ap.add_argument('--step', type=int, default=2, help='turns between frames; 0: every screen the recording settled on')
+    ap.add_argument('--fps', type=int, default=50, help='frames a second; browsers slow frames shorter than 20 ms')
     ap.add_argument('--scale', type=int, default=2, help='pixels per CSS pixel of the shell; 2 for sharp text on high-density screens')
     ap.add_argument('--work', help='a directory to keep the tracking in, to draw again without it')
     a = ap.parse_args()
     size = 8 * a.scale / 0.60205  # DejaVu Sans Mono's advance: a cell of exactly 8 * scale pixels
     fonts = ImageFont.truetype('DejaVuSansMono.ttf', size), ImageFont.truetype('DejaVuSansMono-Bold.ttf', size)
+    lo, hi = a.turns or (0, 1 << 30)
     with tempfile.TemporaryDirectory() as tmp:
         work = a.work or tmp
         os.makedirs(work, exist_ok=True)
@@ -220,30 +225,41 @@ def main():
         it = trajectory.read(traj)
         head = next(it)
         rows = [st for _, st in it if st.get('t') and st.get('turn') is not None]
-        s = next(r for r in rows if r['turn'] >= a.t0)['s']
-        rows = [r for r in rows if r['s'] == s]
         sessions = json.load(open(a.game + '/game.json')).get('sessions') or sorted(os.path.basename(f) for f in glob.glob(a.game + '/*.ttyrec*'))
-        fr = binding.decode(binding.read(f'{a.game}/{sessions[s]}'))
-        t0 = next(r for r in rows if r['turn'] >= a.t0)['t']
-        t1 = next((r for r in rows if r['turn'] >= a.t1), rows[-1])['t']
-        rt = [r['t'] for r in rows]
-        idx = [i for i in range(len(fr.t)) if t0 <= fr.t[i] <= t1]
-        end = next((k for k, i in enumerate(idx) if any(m in fr.text(i)[0] for m in ('You ascend', 'You die', 'Do you want your'))), None)
-        if end is not None:  # the game's end: its message, held, and not the disclosure windows after it
-            idx = idx[:end + 1] + [idx[end]] * 2 * a.fps
-        foot = f"{head.get('id')}  |  {ROLE.get(head.get('role'), '')}, {head.get('death')} on turn {head.get('turns', 0):,}  |  {a.fps} Hz"
+        every = 'every screen' if not a.step else 'every turn' if a.step == 1 else f'every {a.step} turns'
+        foot = (f"{head.get('id')}  |  {ROLE.get(head.get('role'), '')}, {head.get('death')} on turn {head.get('turns', 0):,}  |  "
+                f"{every}, {a.fps} a second")
+        n, nxt, last, done = 0, lo, None, False
+        for s, name in enumerate(sessions):  # a frame each step of turns, with the tracker's state when it was shown
+            rs = [r for r in rows if r['s'] == s]
+            if done or not any(lo <= r['turn'] <= hi for r in rs):
+                continue
+            fr, rt = binding.decode(binding.read(f'{a.game}/{name}')), [r['t'] for r in rs]
+            for i in range(len(fr)):
+                j = bisect.bisect_right(rt, fr.t[i]) - 1
+                if j < 0 or not lo <= rs[j]['turn'] <= hi:
+                    continue
+                done = any(m in fr.text(i)[0] for m in ENDS)
+                if a.step and rs[j]['turn'] < nxt and not done:
+                    continue
+                nxt, last = rs[j]['turn'] + a.step, (fr, i, rs[j])
+                if not a.out.endswith('.png'):
+                    draw(compose(fr, i, rs[j], foot), fonts, a.scale).save(f'{tmp}/f{n:05d}.png')
+                    n += 1
+                if done:
+                    break
         if a.out.endswith('.png'):
-            idx = idx[-1:]
-        for n, i in enumerate(idx):
-            st = rows[max(0, bisect.bisect_right(rt, fr.t[i]) - 1)]
-            img = draw(compose(fr, i, st, foot), fonts, a.scale)
-            if a.out.endswith('.png'):
-                return img.save(a.out)
-            img.save(f'{tmp}/f{n:05d}.png')
-        enc = ['-c:v', 'libwebp_anim', '-lossless', '1', '-compression_level', '6', '-loop', '0'] if a.out.endswith('.webp') else \
-            ['-vf', 'split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle']
+            return draw(compose(*last, foot), fonts, a.scale).save(a.out)
+        for k in range(2 * a.fps if done else 0):  # the end, held
+            shutil.copy(f'{tmp}/f{n - 1:05d}.png', f'{tmp}/f{n + k:05d}.png')
+        enc = {'webp': ['-c:v', 'libwebp_anim', '-lossless', '1', '-compression_level', '6', '-loop', '0'],
+               # AV1 at full colour (4:4:4, so coloured text stays sharp), one keyframe: a whole game in a few MB
+               'avif': ['-c:v', 'libaom-av1', '-pix_fmt', 'yuv444p', '-crf', '28', '-b:v', '0', '-cpu-used', '6', '-row-mt', '1',
+                        '-tiles', '2x2', '-g', '100000', '-aq-mode', '0'],
+               'gif': ['-vf', 'split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle']}
+        enc = enc[a.out.rsplit('.', 1)[1]]
         subprocess.check_call(['ffmpeg', '-loglevel', 'error', '-y', '-framerate', str(a.fps), '-i', f'{tmp}/f%05d.png', *enc, a.out])
-    print(f'{a.out}: {len(idx)} frames')
+    print(f'{a.out}: {n} frames')
 
 
 if __name__ == '__main__':

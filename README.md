@@ -4,12 +4,13 @@ Start [PufferHack](https://github.com/FinlaySanders/PufferHack) from any moment 
 replays each recording and rebuilds everything the screen never shows: the inventory and what the hero knows of each item,
 intrinsics, skills, conduct, and the counters NetHack keeps hidden.
 
-![demo](docs/demo.webp)
+![demo](docs/demo.avif)
 
-A human player's last turns before ascending: above, the recording; below, the tracker's state. Each value is **exact**
-(green: the screen settled it), a **range** (amber, marked ?: hidden, but the game's rules bound it) or **unknowable**
-(grey: the hero never learned it, so nothing reading the screen could). Near the end an Angel's curse hits items the game
-never names, so the tracker marks every item not already cursed as maybe cursed.
+A whole human game, from the first turn to ascending on turn 3,911, two turns a frame: above, the recording; below, the
+tracker's state, filling in as the player loots, identifies and uses things. Each value is **exact** (green: the screen
+settled it), a **range** (amber, marked ?: hidden, but the game's rules bound it) or **unknowable** (grey: the hero never
+learned it, so nothing reading the screen could). The amber at the end is an Angel's curse: the game never says which
+items it hit.
 
 ## How well it works
 

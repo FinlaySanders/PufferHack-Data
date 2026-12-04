@@ -267,7 +267,41 @@ Human games (515), against their dumps:
 | wishes made: settled | 360 | 98.9% | 0.0% | 1.1% |
 <!-- /fields -->
 
-## 2. The end state against the dump
+## 2. The draws (2026-12-04)
+
+`library.py build --draws K` builds each start K times, each a draw of what the screen left open (`library.py sample`).
+Where the game has a rule, the draw is the rule: the prayer timeout replays its draws since it was last known exactly
+(`prayer_draws`: rnd.c rnz at the hero's level's cap, one off each turn), a curse spell picks as sit.c rndcurse does. Where
+the doubt is what an unseen action did (which candidate an unseen use or zap took from, how far an unseen kill or meal
+moved a counter), the draw takes the odds the 1,500 rule games give (`nethack/draw_odds.json`, `scoreboard.py calibrate
+fit`): how far the truth fell from the tracker's own value, by the bounds' width and the edge the tracker's value sits at,
+and how often an unseen use or charge left the items as the tracker holds them. Every other draw a spec makes (an
+unidentified item's type, experience points, a timeout, a meal's remainder, a pet) takes the draw's own seed; draw 0 keeps
+the start's own one.
+
+`scoreboard.py calibrate heldout 20`: 20 draws at each point of the 140 held-out games where the tracker held a value
+open, against the truth. A number's truth should fall in the draws' middle 80% four times in five (ties split at random);
+an item doubt's outcomes the draws give p should come true p of the time. Tracker 6d83092.
+
+| value | open points | truth in the draws' middle 80% | below, above it | the tracker's own value exact |
+|---|---|---|---|---|
+| prayer timeout | 6,759 | 80.3% | 10.6%, 9.1% | 67.1% |
+| alignment record | 2,781 | 77.2% | 10.0%, 12.8% | 78.5% |
+| god's anger | 680 | 76.8% | 9.6%, 13.7% | 92.5% |
+| nutrition | 1,674 | 74.2% | 12.2%, 13.6% | 80.8% |
+| Luck | 445 | 71.9% | 18.9%, 9.2% | 67.9% |
+
+| count after an unseen use (28,921 doubted items): odds given | 5% | 12% | 22% | 32% | 42% | 52% | 62% | 72% | 83% | 96% |
+|---|---|---|---|---|---|---|---|---|---|---|
+| came true | 5.5% | 9.9% | 16.9% | 27.8% | 40.6% | 56.1% | 68.9% | 78.1% | 85.4% | 92.3% |
+
+The prayer timeout, drawn by the game's own rule, is calibrated, and so are counts after unseen uses. The counters drawn
+by the rule games' odds are a little too sure: their truth falls outside the draws' middle 80% a quarter of the time
+rather than a fifth. Blessed or cursed after a curse spell (6 items) and charges after an unseen zap (13) are too few in
+the held-out games to tell. A single value (the tracker's own) would put the truth in that middle 80% only where it is
+exact, four times in five at best (63% for the alignment record).
+
+## 3. The end state against the dump
 
 `check.py` tracks every game that has a dump and compares the tracker's end state with it: carried items and bag
 stacks, letter by letter. An item the game never identified is right when the tracker has it with the right class.
@@ -285,7 +319,7 @@ in bags the recording never showed in full (one page of a long menu, or a bag ne
 tracker got wrong, mostly in bags whose contents changed after they were last shown. More measurements, and the
 earlier ones, are in `docs/validation.md`.
 
-## 3. The C tracker against the Python one (2026-11-29)
+## 4. The C tracker against the Python one (2026-11-29)
 
 The tracker was ported from Python (`tracker/*.py`, last at commit dda3e9a) to C. On 310 games (the 10 fixture games
 and 300 local 3.6.6 and 3.6.7 games with dumps) the C wrote the same trajectory line for line, the same health at
@@ -298,12 +332,12 @@ The one change made since then on purpose: NAO's 3.6.6 builds print 3.6.7's prie
 (`docs/inputs.md` section 6), which neither tracker read; with it, 208 of the 310 games gain divine protection where
 the hero bought it, and nothing else changes.
 
-## 4. Route inference (2026-11-29)
+## 5. Route inference (2026-11-29)
 
 `analysis/routes.py` infers where each key item came from; `analysis/validate_routes.py` checks the inference against
 the messages of the recordings. On 300 Castle states: `analysis/results/validation_castle.md`.
 
-## 5. Levels and branches (2026-11-14)
+## 6. Levels and branches (2026-11-14)
 
 - Engine ground truth, the branch of every tracked turn: early games 100%, mid 99.75% (Mines in 23 games), late
   99.62% (Gehennom in 318, Ludios, the quest); level purity 99.97-100%.
@@ -313,7 +347,7 @@ the messages of the recordings. On 300 Castle states: `analysis/results/validati
   90%, Mines entrance 92%, Rogue level 93%, Castle 90%, Big Room 85%, quest portal 86% (the call comes on arrival; the
   overview names the portal only once it is found).
 
-## 6. First evaluation (2026-11-09)
+## 7. First evaluation (2026-11-09)
 
 Before the tracker handled bags, spells and skills, against exact engine ground truth: an engine replayed agent and
 scenario key logs and wrote the true state at every key.
@@ -326,9 +360,9 @@ scenario key logs and wrote the true state at every key.
 | held-out human tty games at 859 full listings (35 NAO games): letters recall / precision / text exact | 99.7 / 98.9 / 97.4 |
 | property claims precision | 99.22 |
 
-## 7. The state (2026-11-06)
+## 8. The state (2026-11-06)
 
-### 7.1 Human games against their dumps
+### 8.1 Human games against their dumps
 
 The 5 complete curses games (Stella, TouGDQ, ValkGDQ-01-15, WizGDQ, aoei-03-14):
 
@@ -347,7 +381,7 @@ sessions) are compared too, but their dumplog describes a later point of the gam
 The one 3.6.6 tty sample with a dump, a complete death: DaveT 28/28 letters (18 same, 9 appearance, 1 called), a tty
 game where the player opened the inventory now and then.
 
-### 7.2 Engine ground truth
+### 8.2 Engine ground truth
 
 At every command-prompt state of an engine game (non-wizard keys only), the tracker's state at that settled frame was
 compared with the true state: letters, visible text, quantity, BUC as shown, worn slots; status stats; active
@@ -387,9 +421,9 @@ What the remaining differences are:
 - Extrinsics of unidentified worn items: true but not knowable from the screen (the end's identities restore them
   after the game when the item is still held).
 
-## 8. The frame layer (2026-11-06)
+## 9. The frame layer (2026-11-06)
 
-### 8.1 Engine ground truth (tty)
+### 9.1 Engine ground truth (tty)
 
 The engine logged every message string after its window call returned (reached the screen, or stopped by ESC at
 `--More--`), and its own recording was converted to NAO's format, one settled frame per input wait.
@@ -428,7 +462,7 @@ Results:
   - three: `bad_conds` 18,257 and no `T:`, because the third status line is below row 24 of NLE's
     fixed terminal. Expected.
 
-### 8.2 Human recordings
+### 9.2 Human recordings
 
 | check | result |
 |---|---|
@@ -438,7 +472,7 @@ Results:
 | inventory menus vs perm_invent on the same frame (2,611 menus) | 38,857/38,859 entries agree; 14,635 entries are beyond the panel height |
 | final panel vs dumplog inventory letters | every panel letter is in the dumplog, except items used at the very end (the sacrificed Amulet `p`, 1 more each in 2 games); the panel lacks 11-28 letters because it was full |
 
-## 9. The terminal emulator (2026-11-05)
+## 10. The terminal emulator (2026-11-05)
 
 - Against pyte 0.8.2 (an independent Python VT emulator, extended with SU/SD): characters and cursor equal on every
   mid-game settled frame of 18 recordings (151,432 frames); the only differences are the last 1-3 frames of each file,
@@ -449,7 +483,7 @@ Results:
   256-colour codes (`third_party/libtmt/tmt.c:208, 301-302, 320`). NLE's DEC fold maps corridor `a` to `|`
   (`stripgfx.c:355-356`), so curses-symset corridors come out as walls.
 
-## 10. The catalogue against real messages (2026-11-05)
+## 11. The catalogue against real messages (2026-11-05)
 
 The "Latest messages" of 391 NAO dumps (3.6.1 to 3.6.6) and the message windows of 9 local recordings:
 

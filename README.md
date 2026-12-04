@@ -26,7 +26,7 @@ Per part of the hero: how much is exact, a range or unknowable, how often the ex
 make && make test # build and test the tracker
 python ingest.py nao 2022 # fetch a year of NAO's recorded ascensions
 python track.py # track every fetched game
-python library.py build out/castle special castle # each ascension on reaching the Castle, as PufferHack start states
+python library.py build out/castle special castle --draws 4 # each ascension on reaching the Castle, drawn four ways
 ```
 
 How the tracker works, what it writes and how it is measured: [`docs/`](docs/).

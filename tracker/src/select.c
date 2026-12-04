@@ -383,6 +383,7 @@ void check_ac(Tracker *tr, int final) {
     int64_t ac = tr->stats.v[K_AC];
     final |= tr->f - w->f > 3;
     if (!has || (ac == w->ac0 && !final)) return;
+    if (ac == w->ac0 && !w->fresh) { w->on = 0; return; }  /* no status line drawn since: nothing to read the change from */
     w->on = 0;
     int64_t bonus = w->wear ? w->ac0 - ac : ac - w->ac0;
     w->ncands = ac_fit(tr, w->cands, w->ncands, w->wear, bonus);

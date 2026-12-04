@@ -216,7 +216,8 @@ the others' counts as low and the one charged as high as the use, until a listin
   wearing <name>." the piece with its enchantment and curse (off_msg), and "You can't.  It is cursed." curses the
   only candidate not known to be otherwise (cursed). Worn armor's enchantment becomes visible ("evident because of
   status line AC", do_wear.c:216/331/450/524/624): the tracker reads it from the AC change, ARM_BONUS = a_ac + spe -
-  min(erosion, a_ac) (do_wear.c:2109 find_ac), when the appearance group shares one a_ac; the same check picks the
+  min(erosion, a_ac) (do_wear.c:2109 find_ac), when the appearance group shares one a_ac (an AC left unchanged counts
+  only once a status line was drawn after the wear); the same check picks the
   worn candidate when several fit. When several still fit no letter is guessed: the wear stays open, a later prompt
   that shows candidates unworn, a wear that puts one on or a drop of one (a worn piece cannot be dropped, do.c
   canletgo) rules them out, and the only one left is the piece and takes the AC change of its wear. A helm of

@@ -74,7 +74,7 @@ typedef struct {
     int has_st, has_title, has_loc, conds[13], nconds, any;
 } TStats;
 
-typedef struct { int on, f_set; int64_t f, ac0; uint8_t cands[56]; int ncands, wear; } AcWatch;
+typedef struct { int on, f_set, fresh; int64_t f, ac0; uint8_t cands[56]; int ncands, wear; } AcWatch;  /* fresh: a status line with AC came since */
 
 /* a container the game named, as the tracker holds it: the list is the item's or the kept one */
 typedef struct { Strs **in; uint8_t *partial; TItem *it; int *into, *cid; } Cont;

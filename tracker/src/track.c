@@ -201,6 +201,7 @@ static void on_status(Tracker *tr, const Status *st, int partial) {
     if (tail) props_conditions(tr, st);
     pt_level(tr);
     lk_frame(tr);
+    if (tr->ac_watch.on && HAS(st, K_AC) && !partial) tr->ac_watch.fresh = 1;
     if (tr->ac_watch.on) check_ac(tr, 0);
 }
 

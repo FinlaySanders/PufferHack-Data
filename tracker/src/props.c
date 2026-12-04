@@ -947,6 +947,17 @@ void props_watch(Tracker *tr, S text) {
         for (int i = 0; al && i < LEN(PANTHEONS); i++)
             if (seqc(tr->hero.role, PANTHEONS[i][0]) && seqc(god, PANTHEONS[i][al])) unblessed(P);
     }
+    /* priest.c priestname: an Astral high priest out of reach is named without his god, and one of the three may be the
+     * hero's: divine protection is unsure */
+    if ((seqc(text, "You kill the high priest!") || seqc(text, "You kill the high priestess!") || seqc(text, "You kill the invisible high priest!") ||
+         seqc(text, "You kill the invisible high priestess!")) && tr->stats.has_loc && startsc(tr->stats.loc, "Astral")) {
+        int i = intr_at(P, sc("protection"));
+        if (i >= 0 && P->intr.v[i].src & (SRC_OUTSIDE | SRC_ENLIGHT)) {
+            unblessed(P);
+            for (i = 0; i < P->maybe.n && !seqc(P->maybe.v[i].p, "protection"); i++) ;
+            if (i == P->maybe.n) PUSH(P->maybe, ((Maybe){sc("protection"), FOREVER, 0}));
+        }
+    }
     if (rx_match(&RX_props_FUMBLE, text, 0, &c)) fumbled(tr);
     if (seqc(text, "You walk very quietly.") || seqc(text, "You float imperceptibly.")) stealth_on(tr);
     if (rx_match(&RX_props_OUCH, text, 0, &c)) { P->ouch_t = tr->turn; ouch_legs(tr); }
@@ -1359,7 +1370,7 @@ static void props_build(Tracker *tr) {
         for (k = 0; fm && fm->props && fm->props[k]; k++) if (seqc(P->maybe.v[i].p, fm->props[k])) break;
         if (fm && fm->props && fm->props[k]) continue;
         for (k = 0; k < P->next; k++) if (seqc(P->maybe.v[i].p, P->ext[k].p)) break;
-        if (k < P->next) continue;  /* an item or the form gives it */
+        if (k < P->next && !seqc(P->maybe.v[i].p, "protection")) continue;  /* an item or the form gives it (an item's protection is no defense bonus, defense()) */
         bs(b, nu++ ? "," : ",\"unsure\":{"); bstr(b, P->maybe.v[i].p); bs(b, ":");
         if (P->maybe.v[i].until == FOREVER) bs(b, "null"); else bi(b, P->maybe.v[i].until);
     }

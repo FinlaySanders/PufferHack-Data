@@ -377,7 +377,8 @@ the others' counts as low and the one charged as high as the use, until a listin
   "Thou durst ... me?"), a change of alignment (attrib.c uchangealign: conversion, a helm of opposite alignment on or
   off, and any change of the status line's alignment), the quest's refusal of that helm (do_wear.c) and the killing of
   a priest of the hero's god (mon.c xkilled: a temple's or a high priest, the god's alignment from the role's pantheon,
-  role.c).
+  role.c); an Astral high priest killed out of reach is named without his god (priest.c priestname), so divine
+  protection is unsure after it.
 - Status-line conditions give blinded, deaf, confusion, stunned, halluc, stoned, slimed, strangled, sick, levitation
   and flying. While `HD:` shows, the status title names the polymorph form, whose properties (polyself.c:56-98
   set_uasmon, and youprop.h's breathing and silver hatred, `nethack/objdata.json forms`) are added with source `form`.

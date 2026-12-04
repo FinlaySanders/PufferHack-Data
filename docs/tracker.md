@@ -628,13 +628,17 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   prompt (a Fast hero's extra moves are a hidden draw, under a load too, which takes its share of both the turn's move
   and the extra one, and one move fewer when the interruption cuts it; a stop shown at --More-- may count one turn on, so
   one bite less is open: the count is then the
-  likeliest the status's range allows, and the meal's end makes its total exact); a meal the status line shows further on
+  likeliest the status's range allows, and the meal's end makes its total exact; a stop seen later than the meal could
+  have lasted shows the prompt's turn lagged, since allmain.c moveloop sets no time_botl while running, and opens its
+  bites down to the turns since the first bite's screen); a meal the status line shows further on
   than its bites took the bites it needs (a Fast hero's); "You're having a hard time getting all of it down." is the bite
   that reached 1500 (with no first bite's words before it, a whole food ration's); "You resume your meal." goes on with
   the same meal, another prompt on the item begins a new one on what is left; a meal whose item is named only at its
   end, or only when a later eat prompt's letters show which item is gone, gives its bites from its start, less what the
-  status line had already raised the count by meanwhile; a race's lembas and cram modifiers. Where the prompt's answer
-  is not on the screen, a meal's end picks its item: the one taken for it, and when that was a known piece or cannot
+  status line had already raised the count by meanwhile (from its prompt's screen on, and while it has no name the
+  status floors the count but not the draws open, which hold none of its bites); a race's lembas and cram modifiers.
+  Where the prompt's answer
+  is not on the screen (or the end on the first bite's screen marks its letter a guess), a meal's end picks its item: the one taken for it, and when that was a known piece or cannot
   have been it the hero's other pieces of that name, a whole one the pack holds, or whole bites of a partly eaten one no
   piece is known for; the first whose total keeps the count in the status's range, by the time it took (a Fast hero's
   keeps the one taken while it can be). Every other item it can have been stays open: the hero's other pieces of that
@@ -644,7 +648,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   Food that is not a corpse says "You begin eating" a partly eaten one (eat.c doeat), so a sitting that ends with no
   first bite's words was of a whole one (fprefx is silent on a food ration at 700 and over). "Blecch!  Rotten food!"
   names nothing: when the prompt's answer is not known, the first bite is one of those the items the prompt offered
-  would give (rotten food halved, a corpse quartered; a meal left one bite long ends at once with no words:
+  would give (not a lichen, lizard or Rider corpse, a fortune cookie, or a lembas wafer or cram ration known not cursed:
+  eat.c nonrotting_corpse, nonrotting_food; rotten food halved, a corpse quartered; a meal left one bite long ends at once with no words:
   start_eating, done_eating(FALSE)), the one most of them give taken and the others open, undone when the meal is named
   after all or knocks the hero out. "You resume your meal." (more than the last bite left: usedtime + 1 < reqtime) or
   "the last bite of" rules out the stopped meal's bites that contradict it; with nothing open, the bites it implies the

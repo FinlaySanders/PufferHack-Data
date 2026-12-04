@@ -87,7 +87,10 @@ def words(it):
     out += [(f"named {it['named']}", EXACT, 1)] if it.get('named') else []
     out += [w(f"({it['chg']})", it.get('uc'))] if it.get('chg') is not None else []
     out += [(f"({it.get('n_in') or len(it['in'])} inside)", EXACT)] if it.get('in') else []
-    return out + [(f"({WORN.get(x, 'worn')})", EXACT) for x in it.get('worn') or ()]
+    out += [(f"({WORN.get(x, 'worn')})", EXACT) for x in it.get('worn') or ()]
+    if it.get('u') or it.get('ul'):  # every field in doubt (a predicted letter, play no recording holds), as the chart counts it
+        out = [(t + ('?' if k == 0 else ''), RANGE, *rest) for k, (t, _, *rest) in enumerate(out)]
+    return out
 
 
 def value(st, key, bk):
@@ -107,11 +110,14 @@ def lines(st):
     for label, key, bk in (('Luck', 'luck', 'luck_bounds'), ('nutrition', 'nutrition', 'nutrition_bounds'), ('prayer timeout', 'prayer', None),
                            ('alignment record', 'record', 'record_bounds'), ("god's anger", 'anger', 'anger_bounds')):
         out.append(([(label, None)], [value(st, key, bk)], 0))
-    props = sorted(((st.get('props') or {}).get('p') or {}).items())
-    out += [([('Intrinsics', None)], [], 1)] if props else []
+    P = st.get('props') or {}
+    props, maybe = sorted((P.get('p') or {}).items()), sorted(n for n in (P.get('unsure') or {}) if n != '*' and n not in (P.get('p') or {}))
+    out += [([('Intrinsics', None)], [], 1)] if props or maybe else []
+    name = lambda p: PROP.get(p, p.replace('_res', ' resistance').replace('_', ' '))  # noqa: E731
     for p, srcs in props:
         where = ', '.join(dict.fromkeys(f"item {x.split(':')[1]}" if ':' in x else SOURCE.get(x, x) for x in srcs))
-        out.append(([(PROP.get(p, p.replace('_res', ' resistance').replace('_', ' ')), None)], [(where, EXACT)], 0))
+        out.append(([(name(p), None)], [(where, EXACT)], 0))
+    out += [([(name(p) + '?', RANGE)], [('maybe', RANGE)], 0) for p in maybe]  # may have come unseen, as the chart counts it
     inv = st.get('inv') or []
     for cls in ORDER:
         its = [it for it in inv if it.get('cls') == cls]

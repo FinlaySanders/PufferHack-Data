@@ -728,13 +728,21 @@ static void cur_update(CurMsgs *m, int64_t fi, int64_t t, int64_t turn, Scr *s, 
                 for (int k = 0; k <= lastk && ok; k++) {
                     if (!prev[k].text.n || prev[k].cw || k - cand < 0) continue;
                     MRow *c = &cur[k - cand];
-                    if (!seq(c->text, prev[k].text) && !(k == lastk && starts(c->text, prev[k].text))) ok = 0;
+                    /* the last row may grow, or shrink as an answer being typed is edited */
+                    if (!seq(c->text, prev[k].text) && !(k == lastk && (starts(c->text, prev[k].text) || (c->text.n && starts(prev[k].text, c->text))))) ok = 0;
                     else if (c->bold && !prev[k].bold) ok = 0;
                 }
                 if (!ok) continue;
                 sc_ = cand;
                 int i = lastk - cand;
                 if (i >= 0 && cur[i].text.n > prev[lastk].text.n) { ext = sub(cur[i].text, prev[lastk].text.n, cur[i].text.n); has_ext = 1; }
+                else if (i >= 0 && cur[i].text.n < prev[lastk].text.n && m->last >= 0) {  /* the answer shortened: the message with it */
+                    Msg *q = &m->out->v[m->last];
+                    S pr = rstrip(prev[lastk].text);
+                    int cut = pr.n - rstrip(cur[i].text).n;
+                    if (cut > 0 && q->text.n > cut && q->text.n <= pr.n && !memcmp(pr.p + pr.n - q->text.n, q->text.p, q->text.n))
+                        q->text = strip(sub(q->text, 0, q->text.n - cut));
+                }
             }
     }
     if (sc_ < 0) cur_unseen(m, fi, t, turn, cur, h, width, more);

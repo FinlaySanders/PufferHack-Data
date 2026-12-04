@@ -41,7 +41,7 @@ replaced whole, except `stats`, which holds only the stats that changed (`null`:
 | `record`, `record_bounds`, `prayer`, `anger` | the alignment record, the ledger's two bounds on it while they differ (null when they meet: nothing the screen left untold could have moved it), the prayer timeout and the god's anger (`ledger.c`) |
 | `prayer_drawn` | whether the timeout holds a draw nothing showed (rnz after a prayer or a gift, a wish's addition): `prayer` is then the likeliest value, and counted exactly otherwise |
 | `anger_bounds` | the least and most the god's anger (`anger`, u.ugangr) may be while they differ: a failed prayer too soon (+1) or too naughty (none) by a timeout drawn in secret |
-| `genocided` | the species genocided by this step |
+| `genocided` | the species genocided by this step; a lower bound when `conduct.open` has `genocides` |
 | `lycn` | while the hero has lycanthropy: its species, `true` when no message named one (`props.c`, carried through prayers by `ledger.c`) |
 | `pet` | the pets with the hero (`pets.c`): `species` (`null` when no message has named the starting pet and the role does not fix it), `name`, `seen` (the turn it was last named) and `sure` (a message named it as the hero's own; the starting pet is not sure until one does) |
 
@@ -169,8 +169,11 @@ them from the true types (`reconcile.props.with_identities`).
 answered, floor meals accepted, tins eaten; a resumed meal is not counted again, eat.c doeat), `unvegan`, `unvegetarian`,
 `read`, `literate`, `gnostic`, `kills`, `weaphit`, `polyself`, `polypiles`, `genocides`, `engraved_elbereth`,
 `artifact_wishes` (not filled yet): what the screen showed, counted as the game counts it (docs/tracker.md 2.4).
-`open` lists the counters that may have grown unseen, which are then lower bounds: `polypiles` after a zap of a wand
-that may be polymorph (zap.c bhito changes the objects in the beam's path, which no message tells).
+`open` lists the counters that may have grown unseen, which are then lower bounds: every counter after play no
+recording holds (a first recording after turn 1, a session after a gap in the turns), `polypiles` after a zap of a
+wand that may be polymorph (zap.c bhito changes the objects in the beam's path, which no message tells). `bounds`
+gives `[lo, hi]` for `unvegan` and `unvegetarian` while a meal whose item no line showed holds a guess (what most
+candidates would break).
 
 **`summary`**
 

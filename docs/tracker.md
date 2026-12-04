@@ -44,7 +44,9 @@ From the frames, the frame layer reads:
   again. Writes past column 0 extend the page: a two-space append adds messages (topl.c:257-262); anything else is a
   getlin edit (typed text, backspace), which ends up as one message marked `typed`.
 - **curses message window.** It keeps old lines, so the new text is what the window gained since the previous frame:
-  the two windows are aligned by the smallest upward scroll that maps every earlier row onto the same text. Bold marks
+  the two windows are aligned by the smallest upward scroll that maps every earlier row onto the same text (the last
+  may grow or shrink: an answer being typed or edited, whose message follows it); a window that cannot be aligned
+  emits only the lines that do not follow the messages already emitted (60 back plus 4 per window row). Bold marks
   this input's messages (cursmesg.c:140-158; unbolded on every key, cursmisc.c:650-655): an old message never turns
   bold again, which settles alignments between repeated texts. A trailing unbolded row is the count window (`Count:
   N`, getpos descriptions), not a message (cursmesg.c:401-460), except the `# command` line (cursdial.c:388-470). `>>`
@@ -458,19 +460,24 @@ Counted as the game counts them, at the message that marks each: kills ("You kil
 with a wielded weapon or weapon-tool ("You hit/smite ...", and a killing blow, which prints only "You kill"; a kill right
 after a throw, fire, zap or cast prompt was that missile's unless the missile already landed, "The dagger hits the
 gnome.", since a killing throw prints no landing — uhitm.c hmon_hitmon); meals begun (the eat prompt answered or the
-floor item's first bite, not a resumed meal; a tin when eaten) and what each breaks (eat.c eating_conducts: a corpse,
+floor item's first bite, not a resumed meal; a tin when eaten, not one whose opening stopped) and what each breaks (eat.c eating_conducts: a corpse,
 glob or tin's monster by its class, the flesh, eggs, pancakes, cookies, pies, candy, royal jelly), the hunger ledger's
-classifier; literacy (scrolls read, spellbooks studied, engravings but a lone x, shirts and wrappers read, scrolls
+classifier; literacy (scrolls read, spellbooks studied or their study resumed, read.c doread, engravings but a lone x, shirts and wrappers read, scrolls
 written, fortune cookies); gnostic acts (prayers, every object but coins dropped on an altar, corpses sacrificed, #turn,
 a priest's donation prompt); wishes (zap.c makewish: "You may wish for an object." and its prompt, a tty line or a
 curses window, are one wish until its outcome shows, the item's line, "Oops!", an artifact's blast or refusal, or a new
-command; one answered nothing, nil or none does not count, objnam.c readobjnam). A meal whose item no line showed takes
-what most candidates break until a message names it ("This food ration is delicious!", "You stop eating the food
-ration.") or a list tells which went. A kit weapon at 'a' whose kind no line has shown (a Barbarian's, u_init.c) is the
+command; one answered nothing, nil or none does not count, objnam.c readobjnam; a prompt with "(enter 'help' for
+assistance)" only asks again within a wish, so after the outcome it is the screen drawn again, as is a failed try's
+line joined to the "Nothing fitting" after it). A meal whose item no line showed takes
+what most candidates break, with bounds from the least and most any would break, until a message names it ("This food
+ration is delicious!", "You stop eating the food ration.") or a list tells which went. "You can't resist the
+temptation to mimic ..." is a polyself (eat.c cpostfx); "You begin bashing monsters with ..." names the wielded object
+(uhitm.c attack) for the blow that follows. A kit weapon at 'a' whose kind no line has shown (a Barbarian's, u_init.c) is the
 wielded one until the hero is seen empty handed (ini_inv setuwep). Polypiles (zap.c bhito) are counted open, a lower
-bound, after a zap of a wand that may be polymorph: the beam changes the objects in its path and no message tells. The
-engine tier compares each count at every checkpoint, apart for open counters ('lower bound holds'); what an agent's ESC
-at --More-- hid is the residue.
+bound, after a zap of a wand that may be polymorph: the beam changes the objects in its path and no message tells. After
+play no recording holds (a first recording after turn 1, a restored session after a gap) every counter is open. The
+engine tier compares each count at every checkpoint, apart for open counters ('lower bound holds') and guessed meals
+('bounds hold'); what an agent's ESC at --More-- hid is the residue.
 
 ### 2.5 Pets (`pets.c`)
 
@@ -783,7 +790,9 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   agents' ESC at --More-- is taken where the count had it when the next meal begins; an item the ledger holds no piece
   for gets the bites drawn by their shares in the held-out replays (eating time 3: one bite 51, two 49; 5: 29/38/18/15),
   the game's odds for how far a meal gets before a monster interrupts it.
-- **Genocides**: the species genocided by each point, from the genocide prompts and messages.
+- **Genocides**: the species genocided by each point, from the genocide prompts and messages. A class prompt's last
+  answer in its turn names the class (read.c do_class_genocide: a symbol, or a species' class): every G_GENO species of
+  it is wiped; an answer not read takes the class of the first "Wiped out" line after it.
 
 ## 6. The trajectory (`snap.c`)
 
@@ -858,5 +867,6 @@ unsure mask, or a partly eaten item with no piece; not a stack left whole), `rot
   when turns before it went unrecorded (save.c and restore.c keep the objects as they were).
 - **Agents' recordings** (groundtruth/) hide messages with ESC at `--More--`; players read on. The engine tier of the
   scoreboard is therefore a floor for message-dependent fields.
-- **Conduct counters are lower bounds** (counted from what was displayed); the xlogfile's conduct bits are exact.
+- **Conduct counters** count what was displayed: open (lower bounds) after play no recording holds, polypiles after a
+  possible polymorph zap; the xlogfile's conduct bits are exact.
 - **No turn counter without the `time` option**: rows are then keyed by frame, with `turn: null`.

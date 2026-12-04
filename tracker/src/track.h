@@ -53,6 +53,7 @@ typedef struct Sel {
     int rotten; /* ... and it was rotten food, which some of the candidates cannot be */
     int meal_guess; /* ... and what was counted for it meanwhile, plus 1 (meal_breaks) */
     int meal_part; /* ... and what the candidates partly eaten already would break, plus 1 */
+    int meal_lo, meal_hi; /* ... and the least and most any candidate would break */
     int zap_pending; /* a zap answered, its wand not yet known: the charge waits for it (spend_charge); 2: a NODIR wand's only */
     uint64_t charge_u; /* ... and the candidates it flagged uc meanwhile, by letord */
     int map_done; /* scene.c looked at what the map showed of this read */
@@ -146,6 +147,8 @@ typedef struct Tracker {
     int end_q;  /* a disclosure question followed the end */
     int conduct[15]; /* CD_N */
     uint32_t cd_open; /* by CD_*: the counters that may have grown unseen (lower bounds) */
+    int turn_seen;    /* a status line has shown the turn */
+    int meal_slo[2], meal_shi[2]; /* how far below and above unvegan, unvegetarian the meals no line ever settled may leave them */
     int wish_open, wish_gap, wish_nothing; /* a wish asked (rules.c wish_prompt), its outcome shown, its answer so far nothing, nil or none */
     WinCont win_cont;
     CtxCont container;
@@ -226,6 +229,7 @@ void known_type(Tracker *tr, S name);
 void meal_counted(Tracker *tr, Sel *s);   /* windows.c: the food conducts of an eat whose item is known */
 void meal_gone(Tracker *tr, TItem *it);
 void meal_named(Tracker *tr, Sel *s, S what);
+void meal_bounds(Tracker *tr, int lo[2], int hi[2]);  /* windows.c: the meals' doubt on unvegan, unvegetarian (offsets) */
 void meal_breaks_count(Tracker *tr, S what);
 void call_type(Tracker *tr, S appearance, S name);
 int cont(Tracker *tr, CRef c, Cont *o);

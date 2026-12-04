@@ -15,7 +15,7 @@ typedef struct {
     uint8_t *probe_done;
     int nprobe, nprobes, every;
     int nrows, nsessions, nlv, kit_seeded, props_seeded, has_einv, has_ekn, has_sig, si, multi, mi;
-    int64_t ekn[CD_N + 3], sig_ver, messages, windows, panels;
+    int64_t ekn[CD_N + 7], sig_ver, messages, windows, panels;
     Game *g;
     VEC(Arena) keep;
 } Tk;
@@ -31,6 +31,16 @@ static void conduct_json(Tracker *tr, Buf *b) {
         bs(b, ",\"open\":[");
         for (int i = 0, n = 0; i < CD_N; i++) if (tr->cd_open >> i & 1) { bs(b, n++ ? ",\"" : "\""); bs(b, CONDUCT[i]); bs(b, "\""); }
         bs(b, "]");
+    }
+    int lo[2], hi[2], cd[2] = {CD_UNVEGAN, CD_UNVEGETARIAN};
+    meal_bounds(tr, lo, hi);
+    if (lo[0] || hi[0] || lo[1] || hi[1]) {
+        bs(b, ",\"bounds\":{");
+        for (int c = 0, n = 0; c < 2; c++) {
+            if (!lo[c] && !hi[c]) continue;
+            bs(b, n++ ? ",\"" : "\""); bs(b, CONDUCT[cd[c]]); bs(b, "\":["); bi(b, tr->conduct[cd[c]] + lo[c]); bs(b, ","); bi(b, tr->conduct[cd[c]] + hi[c]); bs(b, "]");
+        }
+        bs(b, "}");
     }
     bs(b, "}");
 }
@@ -157,9 +167,11 @@ static void on_status(Tracker *tr, const Status *st, int partial) {
     k->any = 1;
     if (tr->loot.on && !tr->loot.open && tr->turn > tr->loot.turn) loot_settle(tr, 1);
     if (tr->restored != NONE && HAS(st, K_TURN) && !partial) {
-        if (st->v[K_TURN] > tr->restored) { EACH(tr, it) it->u = 1; changed(tr); }
+        if (st->v[K_TURN] > tr->restored) { EACH(tr, it) it->u = 1; changed(tr); tr->cd_open = (1u << CD_N) - 1; }
         tr->restored = NONE;
     }
+    /* play no recording holds (a first recording after turn 1, a session after a gap): every counter may have grown */
+    if (!tr->turn_seen && HAS(st, K_TURN) && !partial) { tr->turn_seen = 1; if (st->v[K_TURN] > 1) tr->cd_open = (1u << CD_N) - 1; }
     for (int i = 0; i < LEN(NUM); i++) if (HAS(st, NUM[i])) SET(k, NUM[i], st->v[NUM[i]]);
     if (st->has_st) { k->has_st = 1; k->st = st->st; SET(k, K_ST_RAW, st->v[K_ST_RAW]); }
     if (st->align) {  /* u.ualign.type changed (a helm of opposite alignment, a conversion): attrib.c uchangealign wipes the record */
@@ -439,9 +451,12 @@ static void emit(Tk *k, int64_t f, int64_t turn) {
     int64_t b0 = b->n;
     bs(b, ",\"props\":");
     if (!props_rows(tr, b)) b->n = b0;
-    int64_t kn[CD_N + 3];
+    int64_t kn[CD_N + 7];
+    int mlo[2], mhi[2];
+    meal_bounds(tr, mlo, mhi);
     for (int i = 0; i < CD_N; i++) kn[i] = tr->conduct[i];
     kn[CD_N] = tr->disco.n; kn[CD_N + 1] = tr->called.n; kn[CD_N + 2] = tr->cd_open;
+    kn[CD_N + 3] = mlo[0]; kn[CD_N + 4] = mhi[0]; kn[CD_N + 5] = mlo[1]; kn[CD_N + 6] = mhi[1];
     if (!k->has_ekn || memcmp(kn, k->ekn, sizeof kn)) {
         memcpy(k->ekn, kn, sizeof kn); k->has_ekn = 1;
         bs(b, ",\"conduct\":");

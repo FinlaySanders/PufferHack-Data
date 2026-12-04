@@ -851,12 +851,17 @@ void wish_seen(Tracker *tr, S t) {
     else if (rx_match(&RX_state_PRINV, t, 0, &c) || startsc(t, "Oops!") || startsc(t, "You are blasted by ") || endsc(t, " your grasp!")
         || startsc(t, "For a moment, you feel ")) tr->wish_gap = 1;
 }
-/* t: the prompt with its answer so far, or another wish line */
+/* t: the prompt with its answer so far, or another wish line. Once the wish's outcome showed, a prompt is the screen drawn
+   again when it has "(enter 'help' for assistance)" (asked only after a failed try) or a failed try's answer joined to the
+   line after it */
 void wish_prompt(Tracker *tr, S t) {
+    int ask = startsc(t, "For what do you wish");
+    if (ask && (!tr->wish_open || tr->wish_gap)
+        && (startsc(t, "For what do you wish (") || has(t, " Nothing fitting that description exists in the game."))) return;
     if (tr->wish_open && tr->wish_gap) wish_close(tr);
     if (!tr->wish_open) { tr->wish_open = 1; tr->wish_nothing = 0; }
     tr->wish_gap = 0;
-    if (!startsc(t, "For what do you wish")) return;
+    if (!ask) return;
     S a = strip(sub(t, sfind(t, sc("?"), 0) + 1, t.n));
     tr->wish_nothing = eqci(a, "nothing") || eqci(a, "nil") || eqci(a, "none");
 }

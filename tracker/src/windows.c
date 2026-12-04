@@ -678,7 +678,7 @@ int prompt(Tracker *tr, Msg *m, S t) {
 void floor_answer(Tracker *tr, S t) {
     FloorOffer fo = tr->floor_offer;
     Cap g;
-    if (seqc(fo.verb, "eat") && tr->f - fo.f <= 4 && (has(t, " was hidden under ") || has(t, " hiding under ") || startsc(t, "The ")
+    if (seqc(fo.verb, "eat") && tr->f - fo.f <= 4 && !rx_match(&RX_state_TIN_START, t, 0, &g) && (has(t, " was hidden under ") || has(t, " hiding under ") || startsc(t, "The ")
                                                     || startsc(t, "A ") || startsc(t, "An ") || startsc(t, "It ") || startsc(t, "Wait!"))) return;
     tr->floor_offer.on = 0;
     if (!seqc(fo.verb, "eat")) return;
@@ -720,6 +720,15 @@ static void meal_settle(Tracker *tr, Sel *s, int br) {
     s->meal_pending = s->meal_guess = 0;
 }
 
+/* the guess on a meal no line settled, as offsets below and above it (which candidate went is a choice the screen hid) */
+static void meal_doubt(const Sel *s, int lo[2], int hi[2]) {
+    if (!s->meal_pending || !s->meal_guess) return;
+    int g = s->meal_guess - 1;
+    lo[0] += (s->meal_lo > 0) - (g > 0); hi[0] += (s->meal_hi > 0) - (g > 0);
+    lo[1] += (s->meal_lo > 1) - (g > 1); hi[1] += (s->meal_hi > 1) - (g > 1);
+}
+static void meal_unsettled(Tracker *tr, Sel *s) { meal_doubt(s, tr->meal_slo, tr->meal_shi); }
+
 static S meal_text(TItem *it) { return it->t.p && it->t.n ? it->t : it->d ? it->d->base : (S){0}; }
 
 /* an eat answered: its conducts once the item is known (now, or when the selection resolves). The letter never shown
@@ -744,8 +753,14 @@ void meal_counted(Tracker *tr, Sel *s) {
     meal_settle(tr, s, br);
     s->meal_pending = 1; s->meal_guess = br + 1;
     s->meal_part = p[0] + p[1] + p[2] ? (p[2] >= p[1] && p[2] >= p[0] ? 2 : p[1] >= p[0] ? 1 : 0) + 1 : 0;
-    if (tr->nmeals == 4) memmove(tr->meals, tr->meals + 1, 3 * sizeof *tr->meals), tr->nmeals--;
+    s->meal_lo = n[0] ? 0 : n[1] ? 1 : 2; s->meal_hi = n[2] ? 2 : n[1] ? 1 : 0;
+    if (tr->nmeals == 4) { meal_unsettled(tr, tr->meals[0]); memmove(tr->meals, tr->meals + 1, 3 * sizeof *tr->meals), tr->nmeals--; }
     tr->meals[tr->nmeals++] = s;
+}
+
+void meal_bounds(Tracker *tr, int lo[2], int hi[2]) {
+    for (int c = 0; c < 2; c++) lo[c] = tr->meal_slo[c], hi[c] = tr->meal_shi[c];
+    for (int i = 0; i < tr->nmeals; i++) meal_doubt(tr->meals[i], lo, hi);
 }
 
 /* a message names the meal ("You stop eating the food ration.", eat.c): eating_conducts counts by the object eaten */
@@ -763,6 +778,7 @@ static void meals_listed(Tracker *tr) {
     for (int i = 0; i < tr->nmeals; i++) {
         Sel *s = tr->meals[i];
         if (s->meal_pending && s->meal_part) meal_settle(tr, s, s->meal_part - 1);
+        else meal_unsettled(tr, s);
     }
     tr->nmeals = 0;
 }

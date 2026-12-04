@@ -294,17 +294,60 @@ def luck_band(luck):
     return 'none' if not luck else ('extremely ' if a >= 10 else 'very ' if a >= 5 else '') + ('un' if luck < 0 else '') + 'lucky'
 
 
+# objnam.c makeplural's tables, as the dump's genocided list spells the species
+AS_IS = ('bison', 'deer', 'elk', 'fish', 'fowl', 'tuna', 'yaki', '-hai', 'krill', 'manes', 'moose', 'ninja', 'sheep', 'ronin',
+         'roshi', 'shito', 'tengu', 'ki-rin', 'nazgul', 'gunyoki', 'piranha', 'samurai', 'shuriken', 'ae', 'matzot')
+ONE_OFF = (('child', 'children'), ('cubus', 'cubi'), ('culus', 'culi'), ('djinni', 'djinn'), ('erinys', 'erinyes'), ('foot', 'feet'),
+           ('fungus', 'fungi'), ('goose', 'geese'), ('knife', 'knives'), ('labrum', 'labra'), ('louse', 'lice'), ('mouse', 'mice'),
+           ('mumak', 'mumakil'), ('nemesis', 'nemeses'), ('ovum', 'ova'), ('ox', 'oxen'), ('passerby', 'passersby'),
+           ('rtex', 'rtices'), ('serum', 'sera'), ('staff', 'staves'), ('tooth', 'teeth'))
+NO_MEN = ('albu', 'antihu', 'anti', 'ata', 'auto', 'bildungsro', 'cai', 'cay', 'ceru', 'corner', 'decu', 'des', 'dura', 'fir', 'hanu',
+          'het', 'infrahu', 'inhu', 'nonhu', 'otto', 'out', 'prehu', 'protohu', 'subhu', 'superhu', 'talis', 'unhu', 'sha', 'hu', 'un',
+          'le', 're', 'so', 'to', 'at', 'a')
+
+
 def plural(name):
-    """makeplural (objnam.c) for monster names: the first word of a compound, -ex to -ices, the common endings"""
-    for sep in (' above', ' of '):
+    """objnam.c makeplural for monster names: the first word of a compound, its as-is and one-off tables, then the endings"""
+    for sep in (' of ', ' labeled ', ' called ', ' named ', ' above', ' versus ', ' from ', ' in ', ' on ', ' a la ', ' with', ' de ',
+                " d'", ' du ', '-in-', '-at-'):
         if sep in name:
             i = name.index(sep)
             return plural(name[:i]) + name[i:]
-    if name.endswith('vortex'):
+    low = name.lower()
+    if len(low) == 1:
+        return name + "'s"
+    if low.endswith(AS_IS) or low.endswith('craft'):
+        return name
+    if low in ('slice', 'mongoose'):
+        return name + 's'
+    if len(low) > 2 and low.endswith('ox') and not low.endswith('muskox'):
+        return name + 'es'
+    if len(low) >= 4 and low.endswith('man') and any(low[:-3].endswith(w) and (len(low) - 3 == len(w) or low[-4 - len(w)] == ' ') for w in NO_MEN):
+        return name + 's'
+    for one, more in ONE_OFF:
+        if low.endswith(more):
+            return name
+        if low.endswith(one):
+            return name[:-len(one)] + more
+    if low.endswith('man'):
+        return name[:-2] + 'en'
+    if low.endswith('f') and (low[-2] in 'lraeiou') and not low.endswith('erf'):
+        return name[:-1] + 'ves'
+    if low.endswith('ium'):
+        return name[:-2] + 'a'
+    if low.endswith(('alga', 'hypha', 'larva', 'amoeba', 'vertebra')):
+        return name + 'e'
+    if len(low) > 3 and low.endswith('us') and not low.endswith(('lotus', 'wumpus')):
+        return name[:-2] + 'i'
+    if low.endswith('sis'):
+        return name[:-2] + 'es'
+    if low.endswith(('dex', 'dix', 'tex')) and not low.endswith('index'):
         return name[:-2] + 'ices'
-    for a, b in (('man', 'men'), ('y', 'ies'), ('f', 'ves'), ('ch', 'ches'), ('sh', 'shes'), ('x', 'xes'), ('s', 'ses')):
-        if name.endswith(a) and not (a == 'y' and name[-2:-1] in 'aeiou'):
-            return name[:-len(a)] + b
+    ksound = len(low) >= 4 and ((low[-3] == 'e' and low[-4] in 'mt') or (low[-3] == 'o' and low[-4] in 'lp'))
+    if low[-1] in 'zxs' or (low[-1] == 'h' and low[-2] in 'cs' and not ksound) or low.endswith(('ato', 'dingo')):
+        return name + 'es'
+    if low[-1] == 'y' and low[-2] not in 'aeiou':
+        return name[:-1] + 'ies'
     return name + 's'
 
 
@@ -444,11 +487,21 @@ def _score_game(d, out):
     gen = [x for k, v in sec.items() if k in ('Genocided or extinct species', 'Genocided species') for x in v]
     truth = {SINGULAR.get(x, x) for x in gen if '(extinct)' not in x and not re.match(r'^\d+ species', x)}
     mine = set(st.get('genocided') or ())
+    # counters the tracker holds open (play no recording holds) are lower bounds: what it saw must be in the dump
+    opened = set((st.get('conduct') or {}).get('open') or ())
     for m in truth | mine:
         sc.add('genocided species', m in truth, m in mine, gid, m)
+        if 'genocides' not in opened:
+            sc.add('genocided species: settled', m in truth, m in mine, gid, m)
+    if 'genocides' in opened:
+        sc.add('genocided species: lower bound holds', True, mine <= truth, gid, ' '.join(sorted(mine - truth)))
     w = (rec.get('conduct') or {}).get('wishes')
     if isinstance(w, list) and len(w) == 2 and w[1] is not None:
         sc.add('wishes made', w[1], w[0], gid)
+        if 'wishes' in opened:
+            sc.add('wishes made: lower bound holds', True, w[0] <= w[1], gid, f'tracker {w[0]} dump {w[1]}')
+        else:
+            sc.add('wishes made: settled', w[1], w[0], gid)
     return sc
 
 
@@ -749,13 +802,20 @@ def hero_diff(sc, gid, t, b, inv=(), props=None, form=False, hid=None, conduct=N
         sc.add('skill level', t['skill'].get(name), b['skill'].get(name), gid, name)
     for name in sorted(set(t['event']) | set(b['event'])):
         sc.add('progress flag', t['event'].get(name, 0), b['event'].get(name, 0), gid, name)
-    # a counter the tracker holds open (it may have grown unseen) is a lower bound: the start has what it saw
-    opened = {DUMP_CONDUCT.get(library.CONDUCT.get(k), library.CONDUCT.get(k)) for k in (conduct or {}).get('open') or ()}
+    # a counter the tracker holds open (it may have grown unseen) is a lower bound: the start has what it saw; one with
+    # bounds holds a guess between them (a meal whose item no line showed)
+    cd = conduct or {}
+    dump = lambda k: DUMP_CONDUCT.get(library.CONDUCT.get(k), library.CONDUCT.get(k))
+    opened = {dump(k) for k in cd.get('open') or ()}
+    bounds = {dump(k): (lo - cd.get(k, 0), hi - cd.get(k, 0)) for k, (lo, hi) in (cd.get('bounds') or {}).items()}
     for name in sorted(set(t['conduct']) | set(b['conduct'])):
         tv, bv = t['conduct'].get(name, 0), b['conduct'].get(name, 0)
+        lo, hi = bounds.get(name, (0, 0))
         sc.add('conduct', tv, bv, gid, name)
         if name in opened:
-            sc.add('conduct: lower bound holds', True, tv >= bv, gid, f'{name} truth={tv} built={bv}')
+            sc.add('conduct: lower bound holds', True, tv >= bv + lo, gid, f'{name} truth={tv} built={bv} bounds={lo},{hi}')
+        elif name in bounds:
+            sc.add('conduct: bounds hold', True, bv + lo <= tv <= bv + hi, gid, f'{name} truth={tv} built={bv} bounds={lo},{hi}')
         else:
             sc.add('conduct: settled', tv, bv, gid, name)
     for what, ts, bs in (('achievement', t['achieve'], b['achieve']), ('unique killed', t['killed'], b['killed']),

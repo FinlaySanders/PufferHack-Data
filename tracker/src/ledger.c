@@ -2234,8 +2234,18 @@ int mon_quiet(S name) {
     return d && d->sound == 0 && !d->hostile && !d->peaceful && d->align != -128;
 }
 
-typedef struct { int64_t s, turn; int cls; S name; const MonClass *mon; } GenoEv;
+typedef struct { int64_t s, turn; int cls, sym; S name; const MonClass *mon; } GenoEv;  /* sym: the class a prompt's answer names */
 struct Geno { GenoEv *v; int n; };
+
+/* read.c do_class_genocide: name_to_monclass takes a class symbol, else a monster's name gives its class; the class is
+   wiped only when some of it can be (G_GENO), else the prompt is asked again */
+static int geno_sym(Arena *a, S ans) {
+    int sym = 0;
+    if (ans.n == 1) sym = ans.p[0];
+    else if (ans.n > 1) { const MonClass *m = mon(species(a, ans)); sym = m ? m->sym : 0; }
+    for (int j = 0; sym && j < NMON; j++) if (MON_CLASS[j].sym == sym && MON_CLASS[j].geno) return sym;
+    return 0;
+}
 
 Geno *lg_geno(Arena *a, Jv *obs) {
     Geno *g = aalloc(a, sizeof *g);
@@ -2246,12 +2256,15 @@ Geno *lg_geno(Arena *a, Jv *obs) {
         S k = get_s(o, "k");
         int cls = seqc(k, "geno_class");
         if (!cls && !seqc(k, "geno")) continue;
+        int64_t s = jv_i(jv_get(o, "s"), 0), turn = jv_i(jv_get(o, "turn"), 0);
         GenoEv *e = &g->v[g->n++];
-        e->s = jv_i(jv_get(o, "s"), 0);
-        e->turn = jv_i(jv_get(o, "turn"), 0);
+        /* the same prompt again (an answer edited, or asked again after one that wiped nothing): its last answer */
+        if (cls && g->n > 1 && e[-1].cls && e[-1].s == s && e[-1].turn == turn) e = &g->v[--g->n - 1];
+        e->s = s; e->turn = turn;
         e->cls = cls;
         e->name = cls ? S0 : species(a, get_s(o, "what"));
         e->mon = cls ? NULL : mon(e->name);
+        e->sym = cls ? geno_sym(a, strip(get_s(o, "what"))) : 0;
     }
     return g;
 }
@@ -2263,16 +2276,17 @@ Jv *lg_genocided(Arena *a, const Geno *g, int64_t s, int64_t turn) {
     for (int i = 0; g && i < g->n; i++) {
         const GenoEv *e = &g->v[i];
         if (e->s > s || (e->s == s && e->turn >= turn)) continue;
-        if (e->cls) { asked = 1; as = e->s; at_ = e->turn; sym = 0; continue; }
+        if (e->cls) { asked = !e->sym; as = e->s; at_ = e->turn; sym = 0; }
         const MonClass *c = e->mon;
-        int whole = 0;
-        if (c && asked && as == e->s && 0 <= e->turn - at_ && e->turn - at_ <= 1) {
+        int whole = e->cls && e->sym, wsym = e->sym;
+        if (c && asked && as == e->s && 0 <= e->turn - at_ && e->turn - at_ <= 1) {  /* an answer not read: the first wiped line's class */
             if (!sym) sym = c->sym;
-            if (c->sym == sym) whole = 1;
+            if (c->sym == sym) whole = 1, wsym = sym;
         }
+        if (e->cls && !whole) continue;
         if (whole) {
             for (int j = 0; j < NMON; j++) {
-                if (MON_CLASS[j].sym != c->sym || !MON_CLASS[j].geno) continue;
+                if (MON_CLASS[j].sym != wsym || !MON_CLASS[j].geno) continue;
                 int dup = 0;
                 for (int q = 0; q < out->n; q++) if (seqc(out->v[q]->s, MON_CLASS[j].name)) dup = 1;
                 if (!dup) jv_push(a, out, jv_strc(a, MON_CLASS[j].name));

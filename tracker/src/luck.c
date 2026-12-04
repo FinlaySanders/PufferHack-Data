@@ -50,6 +50,7 @@ struct Luck {
     int said;                 /* a blow of this command was told in words of its own: a kill after it is that blow's end */
     int poison;               /* the last message was "The poison was deadly..." */
     int bare;                 /* the hero was seen empty handed: no kit weapon is wielded any more */
+    int bash; int64_t bash_t; /* "You begin bashing monsters with ...": the wielded object is a weapon (1) or not (0), at that turn (NONE: none said) */
     int64_t eat_prompt, eat_f; /* the turn and the frame of the last prompt that began a meal (the frame before the meal's own) */
     int eat_floor, eat_partial; /* that prompt offered a floor item; it was partly eaten */
     S eat_what;                 /* the floor item as the prompt named it */
@@ -72,7 +73,7 @@ void lk_new(Tracker *tr) {
     memset(L, 0, sizeof *L);
     L->offer = L->gem = L->booze = -1;
     L->exp_seen = NONE; L->exp_f = L->kill_f = -1;
-    L->pray_t = L->regret_t = NONE;
+    L->pray_t = L->regret_t = L->bash_t = NONE;
     tr->luck = L;
 }
 
@@ -262,6 +263,17 @@ static int wielding_weapon(Tracker *tr) {
     }
     TItem *a = inv_get(tr, 'a');
     return a && a->k == K_TEMPLATE && a->c == ')' && !a->d && !tr->luck->bare;
+}
+/* uhitm.c attack: the first blow with a launcher, missile or non-weapon names it (yname), or the bare hands */
+static int bash_weapon(Tracker *tr, S t) {
+    S w = strip(sub(t, sfind(t, sc(" with "), 0) + 6, t.n - (endsc(t, ".") ? 1 : 0)));
+    if (startsc(w, "your ")) w = sub(w, 5, w.n);
+    if (endsc(w, " hands")) return 0;
+    Name d;
+    dn_parse(&tr->T, w, &d);
+    S b = d.base.p ? dn_singular(&tr->T, d.base) : w;
+    const Obj *o = b.p && b.n ? dn_obj_lookup(&tr->T, b) : NULL;
+    return o && (o->cls == ')' || !strcmp(o->name, "pick-axe") || !strcmp(o->name, "unicorn horn") || !strcmp(o->name, "grappling hook"));
 }
 
 /* the corpse a sacrifice took: the one on the altar the hero said yes to, else the one chosen from the pack */
@@ -522,7 +534,9 @@ void lk_observe(Tracker *tr, S t) {
         if (L->poison && (endsc(t, " is killed!") || endsc(t, " is destroyed!"))) tr->conduct[CD_KILLS]--;
         L->poison = poison;
         if (kill || poison) tr->conduct[CD_KILLS]++;
-        if (blow && wielding_weapon(tr)) tr->conduct[CD_WEAPHIT]++;
+        if (startsc(t, "You can't resist the temptation to mimic ")) tr->conduct[CD_POLYSELF]++;  /* eat.c cpostfx: a mimic's corpse */
+        if (startsc(t, "You begin bashing monsters with ") || startsc(t, "You begin striking monsters with ")) { L->bash = bash_weapon(tr, t); L->bash_t = tr->turn; }
+        if (blow && (L->bash_t != NONE && tr->turn - L->bash_t <= 1 ? L->bash : wielding_weapon(tr))) tr->conduct[CD_WEAPHIT]++;
     }
     /* the alignment ledger: a kill names its victim (mon.c xkilled adjusts the record by the monster's worth); the prompt before
        attacking a peaceful names one that was peaceful */
@@ -688,7 +702,10 @@ void pi_observe(Tracker *tr, S t) {
         LObs *o = &L->obs.v[k_];
         o->has_what = 1; o->what = rx_group(t, &c, 1);
     }
-    if (rx_match(&RX_piety_GENO_CLASS, t, 0, &c)) add(tr, "geno_class");
+    if (rx_match(&RX_piety_GENO_CLASS, t, 0, &c)) {  /* read.c do_class_genocide: the answer the prompt line shows */
+        int k_ = add(tr, "geno_class");
+        L->obs.v[k_].has_what = 1; L->obs.v[k_].what = strip(sub(t, c.v[1], t.n));
+    }
 }
 
 /* the Luck, alignment, prayer, anger and crowning lines of an attributes window; only the magical kind (and the end of

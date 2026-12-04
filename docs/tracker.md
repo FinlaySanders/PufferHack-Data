@@ -359,7 +359,8 @@ pet (little dog, dog, large dog; kitten, housecat, large cat; pony, horse, warho
 it ("You kill the poor kitten!", "You hear the rumble of distant thunder"), when it dies out of sight ("You have a sad
 feeling for a moment"), starves, or "is killed" in view, and when the hero's hits on it (uhitm.c hmon_hitmon abuse_dog:
 tameness falls by one per hit from 10, 5 for a wild species) have used up its tameness. A pet stays where it was last
-seen: it is dropped when the hero leaves that level (one that followed down the stairs is seen again at once), and it is
+seen: it is dropped when the hero leaves that level (one that followed down the stairs is seen again at once; the alignment
+ledger, section 5, hears of each drop as a pet that may go wild), and it is
 exported only within PET_WINDOW turns of its last sighting, since a pet left behind on the same level drifts off and goes
 wild unseen. The window, 300, was learned on the 400 held-out engine replays (fp 22, fn 72 of 21,749 checkpoints;
 100 and 500 are worse, pets following on stairs and returns to a left pet's level do not help). An early "The kitten ..."
@@ -439,7 +440,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   or takes up to 3 (dothrow.c), and a sacrifice whose corpse went unnamed gains by the least and the most of the corpses
   it could have been. Killing a monster still peaceful costs 1 on a coin flip (mon.c xkilled), which only the lower bound
   takes, and only for a kill by a zap, a spell or a blast: a blow, a throw or a kick turns the victim hostile before it
-  dies. The record's ledger says which kills those are, so the two agree: one surely born peaceful and not angered since,
+  dies, as does a ray (zap.c dobuzz: zap_over_floor angers the monster before the ray hits it; a zap with no "The wand
+  hits" or "The spell hits" in its command was a ray). The record's ledger says which kills those are, so the two agree: one surely born peaceful and not angered since,
   or one peaceful by a draw; not one that struck at the hero first, was angered before, or that no draw makes peaceful
   (always hostile, of another alignment, of a kind the hero's race hates: makemon.c peace_minded). What a monster's wand breaks ("You hear a nearby zap.", muse.c) is not the hero's doing.
   An own-race sacrifice adds 2, or takes 2 on Moloch's altar (pray.c dosacrifice): the ledger knows each level's altar
@@ -511,7 +513,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   or hostile for sure: always peaceful or of a kind the hero's race loves (role.c: dwarves and gnomes for dwarves and
   gnomes, elves for elves), always hostile or of a kind it hates (gnomes and orcs for humans, orcs for elves and dwarves,
   humans for gnomes; humans, elves and dwarves for orcs). One surely born peaceful that a zap, spell or blast kills
-  outright with no anger before dies peaceful (-5 and its worth). A pet left behind on a level (the pets' view loses it)
+  outright with no anger before dies peaceful (-5 and its worth); a ray angers it first (-1), so of a ray's victims that
+  said no anger only a silent beast can have been born peaceful. A pet left behind on a level (the pets' view loses it)
   may go wild keeping its tame worth (dog.c mon_catchup_elapsed_time): any later kill of its kind, or of a kind it grows
   into, lies between that worth and a hostile's. What the screen cannot tell
   leaves the record between two bounds around that value: both cases of a silent species (a kill that is the fight's

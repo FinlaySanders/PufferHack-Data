@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A clip of a game in two labelled halves: the recording, its terminal exactly as the screen showed it, and the tracker,
-the inventory it rebuilt (which the screen never shows), coloured word by word as the README's chart is: exact, a range
-or doubt (marked ?), or unknowable (the hero never learned it, so no reader of the screen could). In the colours and font of PufferLib's NetHack web shell
+what it rebuilt that the screen never shows (the hidden stats, the intrinsics and where each comes from, the inventory),
+coloured word by word: exact, or a range or doubt (amber, marked ?). An unidentified item is exactly what the game showed;
+what it really is, unknowable to the hero, never shows. In the colours and font of PufferLib's NetHack web shell
 (ocean/nethack/web_shell.html). python tracker/demo.py GAME_DIR OUT.avif [--turns FROM TO] [--step N] [--fps N] (Pillow
 and ffmpeg). The README's docs/demo.avif: nao/SpeedyCat8/1603152590, the whole game, a frame every 2 turns at 50 a second:
 of 150 sampled ascensions, those with at most one unidentified item 30 turns from the end (the median has none), the one
@@ -28,7 +29,7 @@ ANSI = [tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) for v in
         ('3a3a45', 'e05555', '4fb455', 'c8a03c', '5a78e0', 'b060c0', '3ab5b5', 'c8c8cf',
          '6a6a78', 'ff7a7a', '7ce07c', 'ffd75f', '8fa8ff', 'e08fe0', '6fe0e0', 'ffffff')]
 # the chart's colours (scoreboard.status_svg)
-EXACT, RANGE, UNKNOWN = (45, 164, 78), (212, 167, 44), (125, 133, 144)
+EXACT, RANGE, MUTED = (45, 164, 78), (212, 167, 44), (125, 133, 144)
 WIDTH, ROWS = 126, 26  # cells across; rows of the tracker's three columns
 BOX = {'─': 'lr', '│': 'ud', '┌': 'rd', '┐': 'ld', '└': 'ur', '┘': 'ul', '┼': 'lrud', '┴': 'lru', '┬': 'lrd', '┤': 'udl', '├': 'udr'}
 ORDER = '$")[%?+!=/(*`0_'  # the game's inventory order
@@ -36,7 +37,6 @@ CLASS = dict(zip(ORDER, ('Coins', 'Amulets', 'Weapons', 'Armor', 'Comestibles', 
                          'Tools', 'Gems/Stones', 'Boulders/Statues', 'Iron balls', 'Chains')))
 ROLE = {'Arc': 'Archeologist', 'Bar': 'Barbarian', 'Cav': 'Caveman', 'Hea': 'Healer', 'Kni': 'Knight', 'Mon': 'Monk', 'Pri': 'Priest',
         'Rog': 'Rogue', 'Ran': 'Ranger', 'Sam': 'Samurai', 'Tou': 'Tourist', 'Val': 'Valkyrie', 'Wiz': 'Wizard'}
-LOOKS = ')[="!?+/*('  # classes whose types have appearances
 PROP = {'antimagic': 'magic resistance', 'half_phdam': 'half physical damage', 'half_spdam': 'half spell damage', 'invis': 'invisible',
         'lifesaved': 'life saving', 'reflecting': 'reflection', 'see_invis': 'see invisible', 'telepat': 'telepathy',
         'searching': 'automatic searching', 'fast': 'speed', 'regeneration': 'regeneration'}
@@ -73,16 +73,16 @@ class Grid:
 
 
 def words(it):
-    """the item as the game lists it, word by word, each coloured by what the tracker holds of it: exact, in doubt (amber,
-    marked ?), or a type the hero never identified (grey)"""
+    """the item as the game lists it, word by word, each coloured by what the tracker holds of it: exact, or in doubt
+    (amber, marked ?)"""
     q, spe, uq = it.get('q') or 1, it.get('spe'), it.get('uq')
-    w = lambda t, doubt, unknown=False: (t + ('?' if doubt else ''), RANGE if doubt else UNKNOWN if unknown else EXACT)  # noqa: E731
+    w = lambda t, doubt: (t + ('?' if doubt else ''), RANGE if doubt else EXACT)  # noqa: E731
     out = [(f"{it['l']})", RANGE if it.get('ul') else EXACT)]
     out += [(f'{uq[0]} to {uq[1]}', RANGE)] if uq else [(str(q), EXACT)] if q > 1 else []
     out += [w(it['buc'], it.get('ub'))] if it.get('buc') else []
     out += [(it['pre'], EXACT, 1)] if it.get('pre') else []  # erosion, proofing, grease: the first words to go when short of room
     out += [w(f'{spe:+d}', it.get('ue'))] if spe is not None else []
-    out += [w(it.get('base') or '?', it.get('ut'), it.get('otyp') is None and it.get('cls') in LOOKS)]
+    out += [w(it.get('base') or '?', it.get('ut'))]
     out += [(f"called {it['called']}", EXACT, 1)] if it.get('called') else []  # the player's own names: shown when there is room
     out += [(f"named {it['named']}", EXACT, 1)] if it.get('named') else []
     out += [w(f"({it['chg']})", it.get('uc'))] if it.get('chg') is not None else []
@@ -97,7 +97,7 @@ def value(st, key, bk):
         return f'about {v:,}, no range yet', RANGE
     if b:
         return f'{b[0]:,} to {b[1]:,}', RANGE
-    return (f'{v:,}', EXACT) if v is not None else ('unknowable', UNKNOWN)
+    return (f'{v:,}', EXACT) if v is not None else ('–', MUTED)
 
 
 def lines(st):
@@ -140,7 +140,7 @@ def compose(fr, i, st, foot):
     # the tracker: its lines in three columns
     r = sr + 3
     g.box(r, r + ROWS + 1, 'Tracker',
-          [('■', EXACT), (' exact  ', None), ('■', RANGE), (' range ?  ', None), ('■', UNKNOWN), (' unknowable ', None)])
+          [('■', EXACT), (' exact  ', None), ('■', RANGE), (' range ? ', None)])
     flat = lambda ws: [(ch, col) for j, (t, col, *_) in enumerate(ws) for ch in (' ' if j else '') + t]  # noqa: E731
     ls, cw, at, k = lines(st), (WIDTH - 4) // 3, [], 0
     for line in ls:  # a heading starts the next column rather than end this one
@@ -150,7 +150,7 @@ def compose(fr, i, st, foot):
         at.append((k, line))
         k += 1
     if len(at) < len(ls):
-        at[-1] = (at[-1][0], ([(f'... +{len(ls) - len(at) + 1} more', UNKNOWN)], [], 0))
+        at[-1] = (at[-1][0], ([(f'... +{len(ls) - len(at) + 1} more', MUTED)], [], 0))
     for k, (left, right, bold) in at:
         y, x = r + 1 + k % ROWS, 2 + (k // ROWS) * (cw + 1)
         lc, rc = flat(left), flat(right)
@@ -163,7 +163,7 @@ def compose(fr, i, st, foot):
             g.put(y, x + j, ch, col, bold)
         for j, (ch, col) in enumerate(rc):
             g.put(y, x + cw - 1 - len(rc) + j, ch, col)
-    g.put(r + ROWS + 2, 0, foot, UNKNOWN)
+    g.put(r + ROWS + 2, 0, foot, MUTED)
     return g
 
 

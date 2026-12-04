@@ -8,9 +8,9 @@ intrinsics, skills, conduct, and the counters NetHack keeps hidden.
 
 A whole human game, from the first turn to ascending on turn 3,911, two turns a frame: above, the recording; below, the
 tracker's state, filling in as the player loots, identifies and uses things. Each value is **exact** (green: the screen
-settled it), a **range** (amber, marked ?: hidden, but the game's rules bound it) or **unknowable** (grey: the hero never
-learned it, so nothing reading the screen could). The amber at the end is an Angel's curse: the game never says which
-items it hit.
+settled it) or a **range** (amber, marked ?: hidden, but the game's rules bound it). An unidentified item is kept exactly
+as the game showed it, "scroll labeled NR 9"; what it really is never showed, so it is **unknowable**, and the chart below
+counts it apart. The amber at the end is an Angel's curse: the game never says which items it hit.
 
 ## How well it works
 

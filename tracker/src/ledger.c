@@ -1327,25 +1327,29 @@ static void sit_prov(Hunger *H, Jv *cands) {
    otherwise (RES 1, 2): the bites the stopped meal on P had that it rules out go, and those all left agree on set P */
 static int un_resume(Hunger *H, Piece *p, int res) {
     Unsure *u = &H->un;
-    for (int e = 0; u->on && e < u->ne; e++) {
-        UEv *v = &u->e[e];
-        if (!v->cid || v->cid != p->id) continue;
-        int k = 0, b = -1, agree = 1;
-        for (int a = 0; a < u->nh; a++) {
-            int c = u->h[a].c[e];
-            if (v->kk[c] && (res == 2) != (v->p0.m.used + v->kk[c] + 1 >= v->p0.m.req)) continue;
-            u->t[k++] = u->h[a];
-            if (v->kk[c]) agree &= b < 0 || b == c, b = c;
-        }
-        if (!k) return 0;
-        memcpy(u->h, u->t, k * sizeof *u->h); u->nh = k;
-        if (b < 0 || !agree) return 1;
-        Meal m = v->p0.m;
-        int g = meal_bites(&m, 1, v->kk[b]);
-        p->m = m; p->credited = v->p0.credited + g; p->agd = v->p0.agd + (int) v->d[b];
-        return 1;
+    int es[NCH], ne = 0;
+    for (int e = 0; u->on && e < u->ne; e++) if (u->e[e].cid && u->e[e].cid == p->id && u->e[e].tk >= 0) es[ne++] = e; /* its stops in order */
+    if (!ne) return 0;
+    const UEv *f = &u->e[es[0]];
+    int k = 0, b = -1, agree = 1, ub = 0;
+    for (int a = 0; a < u->nh; a++) {
+        int all = 1, used = p->m.used; /* the bites every stop since had, against those taken */
+        for (int j = 0; j < ne; j++) { const UEv *v = &u->e[es[j]]; int c = u->h[a].c[es[j]]; all &= v->kk[c] > 0; used += v->kk[c] - v->kk[v->tk]; }
+        if (all && (res == 2) != (used + 1 >= p->m.req)) continue;
+        u->t[k++] = u->h[a];
+        for (int j = 0; all && b >= 0 && j < ne; j++) agree &= u->h[b].c[es[j]] == u->h[a].c[es[j]];
+        if (all && b < 0) b = a, ub = used;
     }
-    return 0;
+    if (!k) return 0;
+    if (b >= 0 && agree) { /* all left agree: the piece as they have it */
+        Meal m = f->p0.m;
+        int64_t agd = 0;
+        int g = meal_bites(&m, 1, ub - f->p0.m.used);
+        for (int j = 0; j < ne; j++) agd += u->e[es[j]].d[u->h[b].c[es[j]]];
+        p->m = m; p->credited = f->p0.credited + g; p->agd = f->p0.agd + (int) agd;
+    }
+    memcpy(u->h, u->t, k * sizeof *u->h); u->nh = k;
+    return 1;
 }
 /* the sitting begins on WHAT (empty: the meal last stopped) */
 static void sit_start(Hunger *H, S what, int64_t now) {
@@ -1584,11 +1588,19 @@ static void sit_end(Hunger *H, int done, int ko, int64_t span, int let, int64_t 
         Piece q0 = q;
         g = meal_bites(&q.m, 1, (int) k);
         q.credited += g;
-        stop_range(H, q0.m, span, &kl, &k0, &k1);
+        Meal mr = q0.m; /* the meal as its earlier stops may have left it, fewer bites in than taken */
+        for (int e = 0; H->un.on && e < H->un.ne; e++) {
+            const UEv *w = &H->un.e[e];
+            int mn = 0;
+            for (int b = 0; w->in && w->tk >= 0 && b < w->nd; b++) if (w->kk[b] && w->kk[b] - w->kk[w->tk] < mn) mn = w->kk[b] - w->kk[w->tk];
+            mr.used += mn; if (mr.nmod < 0) mr.left += mn * mr.nmod;
+        }
+        if (mr.used < 0) mr.used = 0;
+        stop_range(H, mr, span, &kl, &k0, &k1);
         q.id = ++H->nid;
         UEv v = {.id = q.id, .cid = q.id, .p0 = q0}; /* the other counts stay open until the status settles them */
         for (int64_t c = k0; c <= k1 && v.nd < NALT; c++) {
-            Meal m = q0.m;
+            Meal m = mr;
             v.wk[v.nd] = span - H->held <= q0.m.req - q0.m.used && ((H->held && H->mv == 12 && H->mhi == H->mlo && c < span) || (H->mhi > H->mlo && c < span * H->mlo / 12)); /* the bite one turn
                                                                                        less a --More-- may hide, or the interruption cut */
             v.kk[v.nd] = (int) c; v.d[v.nd++] = meal_bites(&m, 1, (int) c) - g;
@@ -1778,10 +1790,12 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
            changed was its doing); a longer gap is a count or an occupation, which a change interrupts at its end */
         Spend sp_new = spend_of(a, jv_get(row, "stats"), props, inv);
         int mlo, mhi, mv_new = moves_x12(jv_get(row, "stats"), props, &mlo, &mhi), more = jv_truth(jv_get(row, "more"));
-        if (T - turn <= 2 || r == 0) H.mv = mv_new, H.mlo = mlo, H.mhi = mhi;
+        int act = T - turn <= 2 || (!sp.strained && sp_new.strained && !more && T - turn <= (12 + mlo - 1) / mlo); /* a load the action took on
+                                                                                   makes its own wait: a move under it takes 12 / movement turns */
+        if (act || r == 0) H.mv = mv_new, H.mlo = mlo, H.mhi = mhi;
         for (int64_t m = turn + 1; m <= T && m - turn <= 100000; m++) {
             /* a change at a frame stopped at --More-- in the turn's end (a polymorph, a lycanthrope's change) holds from that turn */
-            const Spend *u = r == 0 || (m == T && (T - turn <= 2 || more)) || (T - turn <= 2 && !more) ? &sp_new : &sp;
+            const Spend *u = r == 0 || (m == T && (T - turn <= 2 || more)) || (act && !more) ? &sp_new : &sp;
             if (sit->on) { sit_advance(&H, m); last_meal = m; }
             if (light == NONE || m <= light || m > light + 3) spent = H.h, H.h = spend_turn(H.h, m, u), spent -= H.h, sp_t = *u;
         }
@@ -1994,10 +2008,12 @@ void lg_hunger(Arena *a, Arena *o, Jv *obs, Jv *rows, const char *race, const ch
                     UEv *v = &u->e[e];
                     int b = -1, agree = 1;
                     for (int a = 0; a < k; a++) if (v->kk[u->h[a].c[e]] && (!anys || !u->h[a].weak)) agree &= b < 0 || u->h[a].c[e] == b, b = u->h[a].c[e];
-                    int all = b >= 0;
+                    int all = b >= 0, chain = 0;
                     for (int a = 0; a < k && all; a++) all = u->h[a].c[e] == b;
-                    for (int q = 0; all && v->id && q < H.npart; q++) if (H.part[q].id == v->id) H.part[q].bts = 0; /* every class: the bites are known */
-                    if (b < 0 || !agree || !v->d[b]) continue;
+                    for (int e2 = 0; e2 < u->ne; e2++) chain |= e2 != e && v->id && u->e[e2].cid == v->id; /* an earlier stop of the meal open too:
+                                                                                   its piece waits for the meal's next sitting */
+                    for (int q = 0; all && !chain && v->id && q < H.npart; q++) if (H.part[q].id == v->id) H.part[q].bts = 0; /* every class: the bites are known */
+                    if (b < 0 || !agree || !v->d[b] || chain) continue;
                     Meal m = v->p0.m;
                     int g = meal_bites(&m, 1, v->kk[b]);
                     for (int j = v->i0; j < i; j++)

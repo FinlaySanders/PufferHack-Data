@@ -618,7 +618,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   or two turns between two screens, the hero's action at the earlier one, the count spends and moves as the later one
   shows: a load, ring or property the hero changed holds from the next turn (allmain.c moveloop: gethungry after the
   hero's move); a longer gap is a count or an occupation, which such a change interrupts at its end, and spends as the
-  earlier one showed. A change shown at a frame stopped at --More-- after the turn counter moved (moveloop's turn end: a
+  earlier one showed, unless it is a load of Stressed or worse the hero's action took on, whose own slow move (allmain.c
+  moveloop: 12 / its movement turns) is the gap. A change shown at a frame stopped at --More-- after the turn counter moved (moveloop's turn end: a
   polymorph, a lycanthrope's change) holds from that turn alone, and one shown on a later frame still before the turn's
   gethungry has the turn recounted. Meals give it back bite by bite with eat.c's own arithmetic (doeat, start_eating,
   bite): a sitting begins at its prompt on what is left of the item (rotten food halved, a rotten corpse quartered; a
@@ -652,7 +653,8 @@ Rows get `stats.lv` (the level), `stats.branch` and `stats.special`.
   eat.c nonrotting_corpse, nonrotting_food; rotten food halved, a corpse quartered; a meal left one bite long ends at once with no words:
   start_eating, done_eating(FALSE)), the one most of them give taken and the others open, undone when the meal is named
   after all or knocks the hero out. "You resume your meal." (more than the last bite left: usedtime + 1 < reqtime) or
-  "the last bite of" rules out the stopped meal's bites that contradict it; with nothing open, the bites it implies the
+  "the last bite of" rules out the stopped meal's bites that contradict it, counting every stop of the meal since (a
+  later stop's bites open from the fewest the earlier ones may have left); with nothing open, the bites it implies the
   stop had, or took back, are open against the meal being another item. A drink gives what potion.c peffects says:
   uncursed water rnd(10) (a draw), booze 10 x (2 + bcsign) (cursed when the hero passes out), fruit juice the same,
   halved diluted ("reconstituted"), and see invisible, which says the same words, nothing; the item's text settles the

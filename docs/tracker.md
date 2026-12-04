@@ -214,7 +214,8 @@ the others' counts as low and the one charged as high as the use, until a listin
   list is the one worn or taken off. "You finish your dressing maneuver." is said only of armor that takes time to
   put on (do_wear.c accessory_or_armor_on), and an effect message after it ("You feel yourself speed up.", Boots_on;
   "You walk very quietly.", toggle_stealth: elven boots or an elven cloak, an appearance only while that type is not
-  named) picks the candidate that can be that type; "You finish taking off your helm." names the slot (armoroff), "You were
+  named) picks the candidate that can be that type, and the boots' words ("walk", "float imperceptibly": is_boots) make
+  the boots worn elven boots however late they come (makeknown); "You finish taking off your helm." names the slot (armoroff), "You were
   wearing <name>." the piece with its enchantment and curse (off_msg), and "You can't.  It is cursed." curses the
   only candidate not known to be otherwise (cursed). Worn armor's enchantment becomes visible ("evident because of
   status line AC", do_wear.c:216/331/450/524/624): the tracker reads it from the AC change, ARM_BONUS = a_ac + spe -
@@ -342,7 +343,9 @@ the others' counts as low and the one charged as high as the use, until a listin
   from a potion or the spell (potion.c peffects), 50 to 149 from a stalker eaten while visible (eat.c cpostfx), and one
   that runs out without its end text (timeout.c nh_timeout: shown unless something else keeps the hero invisible or the
   hero is blind) is proved held, or unsure when a status line showed Blind, or was cut where Blind would be, since its
-  least end; a ring's
+  least end, and ends unsaid in a mummy wrapping (worn.c w_blocks: BInvis); a cursed potion's "For some reason, you feel
+  your presence is known." with no "Gee! ..." before it adds its 31 to 45 turns unseen (potion.c peffects: the hero was
+  invisible, blind or wrapped); a ring's
   "Gee! ..." on putting it on is the ring's (do_wear.c Ring_on). Texts shown only with no invisibility left end every
   source of it ("Your body seems to unfade", "You are no longer invisible.", "You can no longer see through
   yourself."); texts shown only while invisible ("Suddenly you are transparent, but there!", "Suddenly you cannot see
@@ -367,8 +370,9 @@ the others' counts as low and the one charged as high as the use, until a listin
   `props.fumble`; `library.py` draws the piece's type with the chance of what was seen (a step meets a lapse one time in 10.5).
 - Monster detection is timed: a blessed potion (or a Skilled cast) adds rn1(40, 21) turns, 1 once 300 are left, so never
   more than 359 (potion.c peffects). A drink of a potion of monster detection shown blessed, or with neither of
-  monster_detect's texts after it (detect.c: "You sense the presence of monsters.", "You feel threatened."), and "You feel
-  lonely." (the blessed kind with no monster) start it; a farlook or an enlightenment line proves it, then for up to 359.
+  monster_detect's texts after it (detect.c: "You sense the presence of monsters.", "You feel threatened.", strange_feeling's),
+  and "You feel lonely." (the blessed kind with no monster) start it, from the drink's turn; a drink whose answer is not
+  shown waits for its potion (a later prompt, or the one candidate a listing leaves out with nothing else to explain it); a farlook or an enlightenment line proves it, then for up to 359.
 - Unsure (`props.unsure`): a timed property whose least and most durations the engine fixes is held for certain through
   the sum of the least and may be held through the sum of the most: monster detection 21 to 60 a dose, see invisible
   from its potion 750 to 849, clairvoyance 500 to 999 a blessing; past the least it is unsure. A cast is not echoed (the
@@ -377,7 +381,9 @@ the others' counts as low and the one charged as high as the use, until a listin
   prompt, a failure, monster_detect's texts, or a text of the hero's that another spell gives. A juice taste from a
   potion of no known type is fruit juice or see invisible (potion.c peffects): see invisible is unsure for 849 turns, for
   good if the potion may have been blessed, and a later proof of it within them is that potion's (held 750 turns from
-  the drink at least); a potion of see invisible whose blessing is not known (objnam.c doname: a Priest's are) is timed
+  the drink at least); held already by another source, only its timeout is unsure (`props.unsure_timed`). Tripe not to
+  the hero's taste ("Yak - dog food!") sickens one time in two, rn1(2, 14) turns with no word until the countdown's (eat.c
+  fprefx; never a Caveman): vomiting is unsure for 15 turns; a potion of see invisible whose blessing is not known (objnam.c doname: a Priest's are) is timed
   and then unsure for good. A drink whose answer is not shown is the prompt's potion that may be see invisible when only
   one may, else whatever all of them share. A whole enlightenment (every page of one with its "Current Attributes:" read; ^X's basic list has none, cmd.c doattributes) settles what is unsure. Play no recording holds (a
   recording that starts late, or more than 20 turns between sessions, as the ledger's) leaves every property not held
@@ -408,7 +414,9 @@ the others' counts as low and the one charged as high as the use, until a listin
   that hurt ("Ouch!  That hurts!", dokick.c: one time in three) when Dx drops by one within a turn of it (do.c
   set_wounded_legs, unless already wounded), ended by "Your legs feel better."; see invisible from its potion (potion.c peffects), a drink that tastes like fruit juice and is
   named so, ends blindness at once ("You can see again.") or shows "You can see through yourself, but you are
-  visible!", for 750 to 849 turns each, or as an intrinsic when blessed; clairvoyance from each priest's blessing
+  visible!", for 750 to 849 turns each, or as an intrinsic when blessed (the juice's taste: objnam.c fruitname "... juice.",
+  hallucinating "... all-natural beverage.", not water's or castor oil's); a cure shows the potion's look is see
+  invisible's (o_init.c: one look a type; the drink's "Call a cyan potion:" names it), so a later juice of that look is a dose; clairvoyance from each priest's blessing
   (priest.c priest_talk, 500 to 999 turns each). The agents' ESC hides many ends, so each
   lapses on its own once the longest duration its cause allows has passed (the catalogue effect's `max`, the
   countdown's turns left for vomiting), plus a few turns' slack for the status line's lag behind the messages.

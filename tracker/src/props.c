@@ -32,7 +32,7 @@ static const char *const SKILL_LEVELS[] = {"Restricted", "Unskilled", "Basic", "
 
 typedef struct { S p; uint8_t src; } Intr;
 typedef struct { S p; int msg; int64_t until, end, sure; } Timed;  /* msg: from a message, else from the status line; until: lapses after this turn (0: no bound); end: the turn it ends, as the recording shows it (0: not looked for, -1: not shown); sure: held for certain through this turn, unsure after it (0: not tracked) */
-typedef struct { S p; int64_t until, from; } Maybe;  /* may be held through until (FOREVER: no end), the screen not telling; from: the drink that may have given it */
+typedef struct { S p; int64_t until, from, tmax; } Maybe;  /* may be held through until (FOREVER: no end), the screen not telling; from: the drink that may have given it; tmax: a timeout it may have added runs at most through it (0: none) */
 typedef struct { S k, s; int64_t v; } KV2;
 typedef struct { S name, retention, school; int64_t t, wt, well, learned_f, level, fail, f; int has_ret; } Spell;
 typedef struct { S p, sig, form; int all; } Proof;  /* form: the polymorph form at the proof, a possible source; all: proof_ex's */
@@ -82,6 +82,12 @@ struct Props {
                                          have given, of the last status line not showing Weak */
     int st_hid, st_wk, st_mm, st_pend, st_plo, st_phi, st_up, st_upn;  /* st_up: the exercise tests that may have raised it, of six */  /* the status line shows St 25; a loss told by a message, pending the next (resisted or not) */
     int64_t rj_floor;  /* the turn a lump on the floor was offered to eat */
+    Sel *dd;  /* a drink whose potion is not known yet, the session's messages and the first after it */
+    Sel *si_cured, *si_juice;  /* a drink whose juice cured blindness, one whose juice may be see invisible, their look not known yet */
+    S si_look;  /* the look of see invisible, as a cure showed it */
+    int si_bl;
+    Msg **dd_msgs;
+    int dd_i;
     int rj[54], rj_eat[54], rj_msg;  /* lumps of royal jelly at each letter, whether an eat offered them; taste messages since the last count */
 };
 
@@ -142,9 +148,11 @@ static void intr(Tracker *tr, S p, int src, int value) {
 
 static int held(Tracker *tr, S p);
 static int verb(Tracker *tr, const char *v);
+static int wrapped(Tracker *tr);
 static int meal_of(Tracker *tr, S text, const char *mon);
 static void proof(Tracker *tr, S p, int src);
 static int blind_near(Tracker *tr);
+static void detect_later(Tracker *tr);
 
 /* ---------------------------------------------------------------- level tables and the status line */
 
@@ -245,18 +253,23 @@ static int may_be(Tracker *tr, TItem *it, const Obj *t) {
     return 0;
 }
 
-/* do_wear.c Boots_on, Cloak_on: toggle_stealth's words as elven boots or an elven cloak go on: the piece of a wear whose
- * candidates the AC change is still to tell apart is the one that can be such */
+/* do_wear.c Boots_on: toggle_stealth's words as elven boots go on ("You walk very quietly.", "You float imperceptibly.": boots,
+ * is_boots; a cloak's are "You move ..."), which makes them known: the piece of a wear whose candidates the AC change is still
+ * to tell apart is the one that can be such, else the boots worn */
 static void stealth_on(Tracker *tr) {
     AcWatch *w = &tr->ac_watch;
-    const Obj *eb = dn_by_name(sc("elven boots")), *ec = dn_by_name(sc("elven cloak"));
-    if (!w->on || !w->wear || w->ncands < 2 || !eb || !ec) return;
-    int n = 0, l = 0;
-    for (int i = 0; i < w->ncands; i++) {
+    const Obj *eb = dn_by_name(sc("elven boots"));
+    if (!eb) return;
+    int n = 0;
+    TItem *b = NULL;
+    for (int i = 0; w->on && w->wear && i < w->ncands; i++) {
         TItem *it = inv_get(tr, w->cands[i]);
-        if (it && (may_be(tr, it, eb) || may_be(tr, it, ec))) { n++; l = w->cands[i]; }
+        if (it && may_be(tr, it, eb)) { n++; b = it; }
     }
-    if (n == 1) wear(tr, l, 1);
+    if (n > 1) return;
+    if (b && w->ncands >= 2) wear(tr, b->l, 1);
+    if (!b) EACH(tr, it) if (has_slot(it, S_BOOTS)) b = it;
+    if (b && b->d && may_be(tr, b, eb)) learn_type(tr, b->d->base, sc("elven boots"), sc("stealth"));
 }
 
 /* ---------------------------------------------------------------- fumbling */
@@ -567,6 +580,7 @@ static void st_watch(Tracker *tr, S t) {
 void props_conditions(Tracker *tr, const Status *st) {
     struct Props *P = tr->props;
     int lev = 0;
+    detect_later(tr);
     for (int k = 0; k < st->nconds; k++) lev |= st->conds[k] == COND_LEV;
     for (int k = 0; HAS(st, K_TURN) && k < st->nconds; k++) if (st->conds[k] == COND_BLIND) P->blindish_t = st->v[K_TURN];
     if (HAS(st, K_TURN) && (st->edge_cut || st->cond_more)) P->blindish_t = st->v[K_TURN];  /* Blind may be cut off */
@@ -600,7 +614,7 @@ void props_conditions(Tracker *tr, const Status *st) {
                 /* timeout.c nh_timeout: timed invisibility running out says so unless something else keeps the hero invisible */
                 int inv = seqc(P->timed.v[i].p, "invis") && P->timed.v[i].sure, quiet = P->blindish_t >= P->timed.v[i].sure;
                 DEL(P->timed, i);
-                if (inv && !held(tr, sc("invis"))) {
+                if (inv && !held(tr, sc("invis")) && !wrapped(tr)) {  /* in a mummy wrapping (BInvis) it ends unsaid */
                     if (!quiet && !blind_near(tr)) proof(tr, sc("invis"), SRC_PROOF);
                     else PUSH(P->maybe, ((Maybe){sc("invis"), FOREVER, 0}));  /* blind, it may have ended unsaid */
                 }
@@ -877,6 +891,7 @@ static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
         }
         /* fall through */
     case PO_timed: {
+        for (int k = P->maybe.n - 1; k >= 0; k--) if (!P->maybe.v[k].from && seq(P->maybe.v[k].p, p)) DEL(P->maybe, k);  /* settled by this text */
         int i = timed_at(P, p);
         if (e->value) {
             int64_t until = e->max ? tr->turn + e->max + TIMED_SLACK : 0, end = msg_end(tr, p, e->max ? e->max + TIMED_SLACK : 1000);
@@ -907,12 +922,12 @@ static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
 
 /* potion.c peffects POT_SEE_INVISIBLE: it tastes like fruit juice, and one not cursed ends blindness at once ("which will
  * help them identify the potion"); blessed gives the intrinsic, any other rn1(100, 750) more turns */
-static void maybe_from(Tracker *tr, S p, int64_t until) {
+static void maybe_from(Tracker *tr, S p, int64_t until, int64_t tmax) {
     struct Props *P = tr->props;
     int i;
     for (i = 0; i < P->maybe.n; i++) if (seq(P->maybe.v[i].p, p)) break;
-    if (i < P->maybe.n) { if (until > P->maybe.v[i].until) P->maybe.v[i].until = until; P->maybe.v[i].from = tr->turn; }
-    else PUSH(P->maybe, ((Maybe){p, until, tr->turn}));
+    if (i < P->maybe.n) { if (until > P->maybe.v[i].until) P->maybe.v[i].until = until; P->maybe.v[i].from = tr->turn; if (tmax > P->maybe.v[i].tmax) P->maybe.v[i].tmax = tmax; }
+    else PUSH(P->maybe, ((Maybe){p, until, tr->turn, tmax}));
 }
 
 /* 1 blessed, 0 not, -1 not known: objnam.c doname names every known state but a Priest's uncursed */
@@ -922,11 +937,41 @@ static int blessed_of(Tracker *tr, TItem *it) {
     return tr->hero.role.p && seqc(tr->hero.role, "Priest") ? 0 : -1;
 }
 
+/* potion.c peffects: juice's taste ("This tastes like slime mold juice.", objnam.c fruitname; hallucinating "... all-natural
+ * beverage.", when water's hliquid may be "fruit juice"; cursed "Yecch!  This tastes rotten."), not water's or castor oil's */
+static int juice_taste(Tracker *tr, S t) {
+    if (startsc(t, "Yecch!  This tastes ")) return 1;
+    return startsc(t, "This tastes like ") && (endsc(t, " all-natural beverage.") || (endsc(t, " juice.") && !held(tr, sc("halluc"))));
+}
+
+/* the look a juice that cured blindness showed (potion.c peffects: only see invisible does; o_init.c: one look a type) */
+static int si_look(Tracker *tr, TItem *it) {
+    S look = tr->props->si_look;
+    return look.n && it && it->d && seq(dn_singular(&tr->T, it->d->base), look);
+}
+
+/* see invisible from its potion: rn1(100, 750) more turns, blessed the intrinsic (bl: 1 blessed, 0 not, -1 not known) */
+static void see_invis_dose(Tracker *tr, int bl) {
+    S p = sc("see_invis");
+    if (bl == 1) { intr(tr, p, SRC_OUTSIDE, 1); return; }
+    timed_add(tr, p, 750, 849, 0);
+    if (bl < 0) maybe_from(tr, p, FOREVER, 0);  /* blessed or not, the screen not telling */
+}
+
 static void see_invis_potion(Tracker *tr, S text) {
+    struct Props *P = tr->props;
     Sel *s = tr->sel;
     if (!s || s->n_after > 4 || !seqc(s->verb, "drink")) return;
+    /* do_name.c docall: "Call a cyan potion:" names the look of a potion the drink left unknown */
+    if (startsc(text, "Call ") && endsc(text, ":") && (s == P->si_cured || s == P->si_juice)) {
+        S look = sub(text, startsc(text, "Call an ") ? 8 : startsc(text, "Call a ") ? 7 : 5, text.n - 1);
+        if (s == P->si_cured) P->si_look = sdup(&tr->A, look);
+        else if (P->si_look.n && seq(look, P->si_look)) see_invis_dose(tr, P->si_bl);
+        P->si_cured = P->si_juice = NULL;
+        return;
+    }
     TItem *it = s->has_removed && s->removed ? s->removed : s->letter ? inv_get(tr, s->letter) : NULL;
-    int known = it && it->d && seqc(dn_singular(&tr->T, it->d->base), "potion of see invisible");
+    int known = it && it->d && (seqc(dn_singular(&tr->T, it->d->base), "potion of see invisible") || si_look(tr, it));
     int bl = blessed_of(tr, it), typed = !it || !it->d || dn_obj_lookup(&tr->T, it->d->base);
     if (!it) {  /* the answer not shown: the prompt's potions that may be see invisible, all alike or not known */
         const Obj *si = dn_by_name(sc("potion of see invisible"));
@@ -935,58 +980,89 @@ static void see_invis_potion(Tracker *tr, S text) {
             TItem *c = inv_get(tr, s->cands[i]);
             if (!c || !c->d || !may_be(tr, c, si)) continue;
             int cb = blessed_of(tr, c);
-            n++; nk += seqc(dn_singular(&tr->T, c->d->base), "potion of see invisible"); nt += !!dn_obj_lookup(&tr->T, c->d->base);
+            n++; nk += seqc(dn_singular(&tr->T, c->d->base), "potion of see invisible") || si_look(tr, c); nt += !!dn_obj_lookup(&tr->T, c->d->base);
             b = b == -2 || b == cb ? cb : -1;
         }
         if (s->ncands && !n) return;
         if (n) { known = nk == n; typed = nt == n; bl = b; }
     }
-    int taste = startsc(text, "This tastes like ") || startsc(text, "Yecch!  This tastes ");
-    int cured = seqc(text, "You can see again.") && tr->cur_i > 0 && startsc(tr->msgs[tr->cur_i - 1]->text, "This tastes like ");
-    S p = sc("see_invis");
+    int taste = juice_taste(tr, text);
+    int cured = seqc(text, "You can see again.") && tr->cur_i > 0 && juice_taste(tr, tr->msgs[tr->cur_i - 1]->text);
     /* a juice taste from a potion of no known type: fruit juice or see invisible, the screen not telling which */
-    if (!known && taste && !typed) { maybe_from(tr, p, bl ? FOREVER : tr->turn + 849 + TIMED_SLACK); return; }
+    if (!known && taste && !typed) {
+        maybe_from(tr, sc("see_invis"), bl ? FOREVER : tr->turn + 849 + TIMED_SLACK, bl == 1 ? 0 : tr->turn + 849 + TIMED_SLACK);
+        P->si_juice = s; P->si_bl = bl;
+        return;
+    }
     if (known ? !taste : !cured && !seqc(text, "You can see through yourself, but you are visible!")) return;
-    if (bl == 1) { intr(tr, p, SRC_OUTSIDE, 1); return; }
-    timed_add(tr, p, 750, 849, 0);
-    if (bl < 0) maybe_from(tr, p, FOREVER);  /* blessed or not, the screen not telling */
+    if (!known && !typed) {  /* the look is see invisible's */
+        if (it) P->si_look = sdup(&tr->A, dn_singular(&tr->T, it->d->base));
+        else P->si_cured = s;
+    }
+    P->si_juice = NULL;
+    see_invis_dose(tr, bl);
 }
 
 /* potion.c peffects POT_MONSTER_DETECTION, blessed (a Skilled cast of the spell too, spell.c): rn1(40, 21) more turns of it,
  * 1 once 300 are left, so never more than 359 */
 #define DETECT_MAX 359
-/* more turns of a timed property, between lo and hi (incr_itimeout), held for certain through the sum of the least, at most
- * through the sum of the most (capped at cap turns from now when cap) */
-static void timed_add(Tracker *tr, S p, int64_t lo, int64_t hi, int64_t cap) {
+/* more turns of a timed property from turn t0, between lo and hi (incr_itimeout), held for certain through the sum of the
+ * least, at most through the sum of the most (capped at cap turns from t0 when cap) */
+static void timed_add_at(Tracker *tr, S p, int64_t lo, int64_t hi, int64_t cap, int64_t t0) {
     struct Props *P = tr->props;
     int i = timed_at(P, p);
     Timed *t = i >= 0 ? &P->timed.v[i] : NULL;
-    int64_t until = (t && t->until > tr->turn ? t->until : tr->turn + TIMED_SLACK) + hi;
-    int64_t sure = (t && t->msg && t->sure > tr->turn ? t->sure : tr->turn) + lo;
-    if (cap && until > tr->turn + cap + TIMED_SLACK) until = tr->turn + cap + TIMED_SLACK;
-    if (cap && sure > tr->turn + cap) sure = tr->turn + cap;
+    int64_t until = (t && t->until > t0 ? t->until : t0 + TIMED_SLACK) + hi;
+    int64_t sure = (t && t->msg && t->sure > t0 ? t->sure : t0) + lo;
+    if (cap && until > t0 + cap + TIMED_SLACK) until = t0 + cap + TIMED_SLACK;
+    if (cap && sure > t0 + cap) sure = t0 + cap;
     if (!t) PUSH(P->timed, ((Timed){p, 1, until, 0, sure}));
     else if (t->msg) { t->until = until; t->sure = sure; }
 }
+static void timed_add(Tracker *tr, S p, int64_t lo, int64_t hi, int64_t cap) { timed_add_at(tr, p, lo, hi, cap, tr->turn); }
 static void detect_timed(Tracker *tr, int64_t lo, int64_t hi) { timed_add(tr, sc("detect_monsters"), lo, hi, DETECT_MAX); }
 
-/* the first message after a drink is answered: a potion of monster detection named so is blessed when shown so, or when
- * neither of monster_detect's texts (detect.c: an uncursed or cursed one) follows in the command */
+/* a drink of a potion of monster detection named so, the messages after it from msgs[i0]: blessed when shown so, or when
+ * neither of monster_detect's texts (detect.c: an uncursed or cursed one, strange_feeling's) follows in the command */
+static void detect_quaffed(Tracker *tr, Sel *s, TItem *it, int i0) {
+    if (!it || !it->d || !seqc(dn_singular(&tr->T, it->d->base), "potion of monster detection")) return;
+    if (!seqc(it->d->buc, "blessed")) {
+        if (it->d->buc.n) return;
+        for (int i = i0; i >= 0 && i < tr->nmsgs && i < i0 + 12 && tr->msgs[i]->turn <= s->turn + 1; i++) {
+            S t = tr->msgs[i]->text;
+            if (tr->msgs[i]->prompt || endsc(t, "]")) break;
+            if (seqc(t, "You sense the presence of monsters.") || seqc(t, "You feel threatened.") || seqc(t, "You get the heebie jeebies.") ||
+                (startsc(t, "You have a ") && endsc(t, " feeling for a moment, then it passes."))) return;
+        }
+    }
+    timed_add_at(tr, sc("detect_monsters"), 21, 60, DETECT_MAX, s->turn);
+}
+
+/* the first message after a drink is answered; a drink whose potion is not known yet waits for it (select.c apply_pending) */
 static void detect_drink(Tracker *tr, S text) {
+    struct Props *P = tr->props;
     Sel *s = tr->sel;
     Cap c;
     if (!s || s->answered >= 0 || s->n_after || !seqc(s->verb, "drink") || rx_match(&RX_state_CANCEL, text, 0, &c)) return;
     TItem *it = s->has_removed && s->removed ? s->removed : s->letter ? inv_get(tr, s->letter) : NULL;
-    if (!it || !it->d || !seqc(dn_singular(&tr->T, it->d->base), "potion of monster detection")) return;
-    if (!seqc(it->d->buc, "blessed")) {
-        if (it->d->buc.n) return;
-        for (int i = tr->cur_i; i >= 0 && i < tr->nmsgs && i < tr->cur_i + 12 && tr->msgs[i]->turn <= tr->turn + 1; i++) {
-            S t = tr->msgs[i]->text;
-            if (i > tr->cur_i && (tr->msgs[i]->prompt || endsc(t, "]"))) break;
-            if (seqc(t, "You sense the presence of monsters.") || seqc(t, "You feel threatened.")) return;
-        }
+    if (it) detect_quaffed(tr, s, it, tr->cur_i);
+    else { P->dd = s; P->dd_msgs = tr->msgs; P->dd_i = tr->cur_i; }
+}
+static void detect_later(Tracker *tr) {
+    struct Props *P = tr->props;
+    Sel *s = P->dd;
+    if (!s) return;
+    if (P->dd_msgs != tr->msgs || tr->turn > s->turn + 20) { P->dd = NULL; return; }
+    TItem *it = s->has_removed ? s->removed : NULL;
+    if (!s->has_removed) {  /* else the one candidate gone from the pack that nothing else explains (a later listing lacks it) */
+        int n = 0, l = 0;
+        for (int i = 0; i < s->ncands; i++) if (!inv_get(tr, s->cands[i])) { n++; l = s->cands[i]; }
+        TItem *r = n == 1 && letord(l) >= 0 ? tr->recent_removed[letord(l)] : NULL;
+        if (n > 1 || !r || !startsc(r->rwhy, "prompt-absent")) return;
+        it = r;
     }
-    detect_timed(tr, 21, 60);
+    P->dd = NULL;
+    detect_quaffed(tr, s, it, P->dd_i);
 }
 
 /* pager.c look_at_monster, lookat: a farlook's "[seen: ...]" lists the senses that show the monster (vision.c howmonseen),
@@ -1077,6 +1153,12 @@ static void resisted(Tracker *tr, S text) {
     if (p && !held(tr, sc(p))) proof(tr, sc(p), SRC_PROOF);
 }
 
+/* a worn mummy wrapping blocks invisibility (worn.c w_blocks: BInvis) */
+static int wrapped(Tracker *tr) {
+    EACH(tr, it) if (it->nw && it->d && seqc(dn_singular(&tr->T, it->d->base), "mummy wrapping")) return 1;
+    return 0;
+}
+
 static int eyes_worn(Tracker *tr) {
     EACH(tr, it) if (it->nw && it->d && (has(it->d->base, "Eyes of the Overworld") || has(it->d->named, "Eyes of the Overworld"))) return 1;
     return 0;
@@ -1112,8 +1194,7 @@ static const char *const CONVEY[][2] = {{"floating eye", "telepat"}, {"red drago
  * invisibility was not intrinsic); else timed invisibility, whose self_invis_message undoes this */
 static void stalker_eaten(Tracker *tr) {
     struct Props *P = tr->props;
-    if (!held(tr, sc("invis"))) return;
-    EACH(tr, it) if (it->nw && it->d && seqc(dn_singular(&tr->T, it->d->base), "mummy wrapping")) return;  /* youprop.h Invis: !BInvis */
+    if (!held(tr, sc("invis")) || wrapped(tr)) return;  /* youprop.h Invis: !BInvis */
     P->stalker_t = tr->turn; P->stalker_si = !held(tr, sc("see_invis"));
     intr(tr, sc("invis"), SRC_OUTSIDE, 1); intr(tr, sc("see_invis"), SRC_OUTSIDE, 1);
 }
@@ -1124,6 +1205,7 @@ void props_watch(Tracker *tr, S text) {
     struct Props *P = tr->props;
     st_watch(tr, text);
     see_invis_potion(tr, text);
+    detect_later(tr);
     detect_drink(tr, text);
     invisible_seen(tr, text);
     resisted(tr, text);
@@ -1146,6 +1228,20 @@ void props_watch(Tracker *tr, S text) {
         intr(tr, sc("fast"), SRC_OUTSIDE, 0);
         int i = timed_at(P, sc("fast"));
         if (i >= 0) DEL(P->timed, i);
+    }
+    /* eat.c fprefx: tripe not to the hero's taste sickens one time in two (not a Caveman, CANNIBAL_ALLOWED), rn1(reqtime, 14)
+     * turns with no word of it until the countdown's (reqtime: oc_delay 2) */
+    if (seqc(text, "Yak - dog food!") && !startsc(tr->hero.role, "Cav") && timed_at(P, sc("vomiting")) < 0) {
+        int i;
+        for (i = 0; i < P->maybe.n && !seqc(P->maybe.v[i].p, "vomiting"); i++) ;
+        if (i == P->maybe.n) PUSH(P->maybe, ((Maybe){sc("vomiting"), 0}));
+        P->maybe.v[i].until = tr->turn + 15 + TIMED_SLACK;
+    }
+    /* potion.c peffects: a cursed potion of invisibility's own text; its rn1(15, 31) turns are silent when the hero is
+     * invisible already, blind or in a mummy wrapping (else self_invis_message's "Gee! ..." came first and counted them) */
+    if (seqc(text, "For some reason, you feel your presence is known.")) {
+        S prev = tr->cur_i > 0 ? tr->msgs[tr->cur_i - 1]->text : S0;
+        if (verb(tr, "drink") && !startsc(prev, "Gee!") && !startsc(prev, "Far out")) timed_add(tr, sc("invis"), 31, 45, 0);
     }
     /* priest.c priest_talk: each blessing adds rn1(500, 500) turns of clairvoyance */
     if (seqc(text, "\"I bestow upon thee a blessing.\"")) timed_add(tr, sc("clairvoyant"), 500, 999, 0);
@@ -1526,6 +1622,7 @@ static void kv_json(Tracker *tr, Buf *b, void *vec, int words) {
 /* the props as JSON into P->cur (proofs no longer worn are dropped first) */
 static void props_build(Tracker *tr) {
     struct Props *P = tr->props;
+    detect_later(tr);
     if (P->proof_worn.n) {
         for (int i = P->proof_worn.n - 1; i >= 0; i--) {
             if (sig_holds(tr, P->proof_worn.v[i].sig) && seq(P->proof_worn.v[i].form, P->form)) continue;
@@ -1632,19 +1729,25 @@ static void props_build(Tracker *tr) {
         bs(b, nu++ ? "," : ",\"unsure\":{"); bstr(b, p); bs(b, ":null");
     }
     if (P->unrec_t) { bs(b, nu++ ? "," : ",\"unsure\":{"); bs(b, "\"*\":"); bi(b, P->unrec_t); }
+    int ut[16], nt = 0;  /* held for certain by another source, a timeout of it unsure */
     for (int i = 0; i < P->maybe.n; i++) {
-        int k = timed_at(P, P->maybe.v[i].p);
+        int k = timed_at(P, P->maybe.v[i].p), other = 1;
         if (k >= 0 && P->timed.v[k].msg && P->timed.v[k].sure) continue;  /* held for certain, or unsure by its own bound */
-        if (intr_at(P, P->maybe.v[i].p) >= 0) continue;
-        const PForm *fm = P->form.n ? form_of(P->form) : NULL;
-        for (k = 0; fm && fm->props && fm->props[k]; k++) if (seqc(P->maybe.v[i].p, fm->props[k])) break;
-        if (fm && fm->props && fm->props[k]) continue;
-        for (k = 0; k < P->next; k++) if (seqc(P->maybe.v[i].p, P->ext[k].p)) break;
-        if (k < P->next && !seqc(P->maybe.v[i].p, "protection")) continue;  /* an item or the form gives it (an item's protection is no defense bonus, defense()) */
+        if (intr_at(P, P->maybe.v[i].p) < 0) {
+            const PForm *fm = P->form.n ? form_of(P->form) : NULL;
+            for (k = 0; fm && fm->props && fm->props[k]; k++) if (seqc(P->maybe.v[i].p, fm->props[k])) break;
+            if (!(fm && fm->props && fm->props[k])) {
+                for (k = 0; k < P->next; k++) if (seqc(P->maybe.v[i].p, P->ext[k].p)) break;
+                other = k < P->next && !seqc(P->maybe.v[i].p, "protection");  /* an item or the form gives it (an item's protection is no defense bonus, defense()) */
+            }
+        }
+        if (other) { if (P->maybe.v[i].tmax >= tr->turn && timed_at(P, P->maybe.v[i].p) < 0 && nt < 16) ut[nt++] = i; continue; }
         bs(b, nu++ ? "," : ",\"unsure\":{"); bstr(b, P->maybe.v[i].p); bs(b, ":");
         if (P->maybe.v[i].until == FOREVER) bs(b, "null"); else bi(b, P->maybe.v[i].until);
     }
     if (nu) bs(b, "}");
+    for (int i = 0; i < nt; i++) { bs(b, i ? "," : ",\"unsure_timed\":{"); bstr(b, P->maybe.v[ut[i]].p); bs(b, ":"); bi(b, P->maybe.v[ut[i]].tmax); }
+    if (nt) bs(b, "}");
     if (P->unrec_t) {
         bs(b, ",\"since\":[");
         for (int i = 0; i < P->since.n; i++) { if (i) bs(b, ","); bstr(b, P->since.v[i]); }

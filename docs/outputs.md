@@ -143,8 +143,13 @@ turns ended on a step in them since then or the last fumble, in tens (`library.p
 `props.unsure` maps a property the recording leaves undecided (held or not) to the last turn it may still be held: a
 timed one past the least its causes give, or monster detection after a cast that may have been detect monsters
 (`docs/tracker.md` 2.3); after play no recording holds, `"*"` (the turn it ended) stands for every property not held, and
-`props.since` lists those a text or a proof has shown since. The scoreboard counts these apart (`property held: unsure`, `properties: unsure`), as it does what an
-item of a type the hero did not know gives or takes (`: drawn`, the start's draw); the rest is `: settled`.
+`props.since` lists those a text or a proof has shown since. `props.unsure_timed` maps a property held for certain by
+another source to the last turn a timeout of it the screen did not show may run (a juice of no known type: see invisible's).
+The scoreboard counts these apart (`property held: unsure`, `properties: unsure`; `property timed: unsure` takes
+`unsure_timed` too), as it does what an item of a type the hero did not know gives or takes (`: drawn`, the start's draw,
+also where wearing the drawn type made it known in the start, do_wear.c); the rest is `: settled`. A property the built
+start holds only from a level table is the tracker's claim (ph_build grants the tables at the level and cannot take one
+away, as sit.c attrcurse does).
 An item's fields go to `item (unsure)` rows only where its own flags doubt them (`scoreboard.py doubts`); `item (unsure):
 quantity: bounds hold` checks `uq`. Food keeps whether it went rotten in the erosion field (obj.h orotten), compared as `item: rotten (food)` against the
 tracker's `rot` (ph_build sets no orotten: objnam.c readobjnam gives food no erosion). `item: weight` is split into the settled row, `(type drawn)` (a type the hero does not

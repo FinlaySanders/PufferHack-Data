@@ -510,6 +510,7 @@ OBJ_BY = {o['name']: o for o in OBJ.values()}
 SHUFFLED = {c: [p for p in OBJ.values() if p['cls'] == c and p.get('desc') and not p.get('known')] for c in '"!=?+/'}
 PROPS = json.load(open(f'{paths.REPO}/nethack/objdata.json'))['props']
 FROMFORM = 0x10000000  # prop.h: conferred by the polymorph form
+FROMEXPER, FROMRACE = 0x01000000, 0x02000000  # prop.h: the role and race level tables
 SCALARS = ('slots', 'luck', 'align', 'prayer', 'anger', 'turn', 'xl', 'exp', 'nutrition', 'hunger', 'moreluck', 'protection',
            'spellprot', 'gold', 'moon', 'friday13', 'enc', 'speed')
 ATTR_NAMES = ('strength', 'intelligence', 'wisdom', 'dexterity', 'constitution', 'charisma')
@@ -720,9 +721,10 @@ def item_diff(sc, gid, x, y, disco, where, it=None):
         sc.add(f"{w('worn/wielded')}: worn/wielded", x['worn'], y['worn'], gid, note)
 
 
-def drawn_prop(f, v):
-    """a worn piece of a type the hero did not know gives the property (the export's extrinsic is a mask of wear slots)"""
-    return bool(v and v['extrinsic']) and any(x['worn'] & v['extrinsic'] and not known_type(x, f['disco']) for x in f['items'].values())
+def drawn_prop(f, v, drew=()):
+    """a worn piece of a type the hero did not know gives the property (the export's extrinsic is a mask of wear slots); drew:
+    the letters whose type the start drew (library.py draw_unknown), which wearing them there may have made known (do_wear.c)"""
+    return bool(v and v['extrinsic']) and any(x['worn'] & v['extrinsic'] and (l in drew or not known_type(x, f['disco'])) for l, x in f['items'].items())
 
 
 def hero_diff(sc, gid, t, b, inv=(), props=None, form=False, hid=None, conduct=None):
@@ -734,7 +736,9 @@ def hero_diff(sc, gid, t, b, inv=(), props=None, form=False, hid=None, conduct=N
     claims, maybe = (props or {}).get('p') or {}, (props or {}).get('unsure') or {}
     if '*' in maybe:  # after play no recording holds, a property not held and not shown since may have come
         maybe = {**maybe, **{n: None for n in set(t['prop']) | set(b['prop']) if n not in claims and n not in ((props or {}).get('since') or ())}}
+    tmaybe = (props or {}).get('unsure_timed') or {}  # held for certain, whether a timeout runs too unsure
     mine = {i.get('l'): i for i in inv}
+    drew = {l for l, i in mine.items() if i.get('drawn') is not None}
     for l, x in t['items'].items():
         if l != '$':
             item_diff(sc, gid, x, b['items'].get(l), t['disco'], 'item', mine.get(l))
@@ -785,12 +789,15 @@ def hero_diff(sc, gid, t, b, inv=(), props=None, form=False, hid=None, conduct=N
             sc.add('property held', held(tv), held(bv), gid, name)
         # apart: what an item of a type the hero did not know gives or takes (the start draws the type, library.py draw_unknown);
         # no start is polymorphed (ph_build.c has no form line): where the form's bits (polyself.c set_uasmon) differ, the tracker's claim
-        part = 'drawn' if drawn_prop(t, tv) or drawn_prop(b, bv) else 'unsure' if name in maybe else 'settled'
+        part = 'drawn' if drawn_prop(t, tv) or drawn_prop(b, bv, drew) else 'unsure' if name in maybe else 'settled'
         mine = name in claims if form(tv) != form(bv) or ('form' in claims.get(name, ()) and not held(bv)) else held(bv)
+        if bv and not bv['extrinsic'] and bv['intrinsic'] & (FROMEXPER | FROMRACE) and not bv['intrinsic'] & ~(FROMEXPER | FROMRACE):
+            mine = name in claims  # a level table's alone: ph_build grants the tables at the level (attrib.c adjabil), and cannot take away one a loss took (sit.c attrcurse)
         if held(tv) or held(bv) or mine:
             sc.add(f'property held: {part}', held(tv), mine, gid, name)
         if (tv and tv['timeout']) or (bv and bv['timeout']):  # the time left is drawn (library.py status_lines): that it runs is the check
             sc.add('property timed', bool(tv and tv['timeout']), bool(bv and bv['timeout']), gid, name)
+            part = 'unsure' if part == 'settled' and name in tmaybe else part
             sc.add(f'property timed: {part}', bool(tv and tv['timeout']), bool(bv and bv['timeout']), gid, name)
         if tv and tv['timeout']:
             sc.add('property timeout (drawn)', tv['timeout'], bv['timeout'] if bv else None, gid, name)

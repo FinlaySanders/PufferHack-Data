@@ -289,7 +289,8 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   and seeing while blind are only ever timed: such a line starts them, to lapse as their causes allow. A farlook's
   "[seen: ...]" proves each sense it lists (pager.c look_at_monster, vision.c howmonseen: see invisible, infravision,
   telepathy, monster detection). A monster named "invisible" is one the hero spots (do_name.c x_monnam, else "it"): not
-  blind about then (a status line within a turn, a blinding text just before, "You can see again." just after), with no
+  blind about then (a status line within a turn, unless cut at the terminal's edge, a blinding or blind-only text just
+  before, "You can see again." just after), with no
   extrinsic or possible telepathy (an unidentified amulet or helmet), no monster detection, no warning of its kind and no
   form, that is see invisible (mondata.h mon_visible); texts that name it unseen (noit_Monnam) are left out, and a spell's
   "suddenly becomes transparent!" says the same (mcastu.c). "It locks on to your telepathy!" proves telepathy unless monster
@@ -322,7 +323,10 @@ pending with its candidates flagged `u`; a later full or class-complete list set
   from its potion 750 to 849, clairvoyance 500 to 999 a blessing; past the least it is unsure. A cast is not echoed (the
   spell menu's choice), so one that may be detect monsters (the hero knows it, the divination skill is not known below
   Skilled) leaves monster detection unsure for 60 turns, unless what follows tells it apart: a direction or position
-  prompt, a failure, monster_detect's texts, or a text of the hero's that another spell gives. Play no recording holds (a
+  prompt, a failure, monster_detect's texts, or a text of the hero's that another spell gives. A juice taste from a
+  potion of no known type is fruit juice or see invisible (potion.c peffects): see invisible is unsure for 849 turns, for
+  good if the potion may have been blessed, and a later proof of it within them is that potion's (held 750 turns from
+  the drink at least). A whole enlightenment settles what is unsure. Play no recording holds (a
   recording that starts late, or more than 20 turns between sessions, as the ledger's) leaves every property not held
   unsure (`"*"`: it may have come), and every intrinsic held that something takes away (sit.c attrcurse, mon.c xkilled's
   murder, eat.c) may be gone, until a text, a proof (`props.since`) or a whole enlightenment shows it again.

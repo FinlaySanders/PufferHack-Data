@@ -13,6 +13,7 @@ typedef struct { const char *name; const char *const *props; } PForm;
 #define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
 #define WERE_WINDOW 200  /* turns a named were stays the candidate biter */
 #define TIMED_SLACK 3
+#define FOREVER (INT64_MAX / 4)
 #define UNREC_TURNS 20  /* a gap between sessions longer than a cut recording loses is play not recorded */  /* a message's turn can lag the game's by a few (the status line redraws after the hero acts) */
 /* vomiting_dialogue (timeout.c): the turns left when each text shows; the end ("You vomit!") is often behind an ESC */
 static const struct { const char *text; int left; } VOMIT_LEFT[] = {
@@ -29,7 +30,7 @@ static const char *const SKILL_LEVELS[] = {"Restricted", "Unskilled", "Basic", "
 
 typedef struct { S p; uint8_t src; } Intr;
 typedef struct { S p; int msg; int64_t until, end, sure; } Timed;  /* msg: from a message, else from the status line; until: lapses after this turn (0: no bound); end: the turn it ends, as the recording shows it (0: not looked for, -1: not shown); sure: held for certain through this turn, unsure after it (0: not tracked) */
-typedef struct { S p; int64_t until; } Maybe;  /* may be held through until, the screen not telling */
+typedef struct { S p; int64_t until, from; } Maybe;  /* may be held through until (FOREVER: no end), the screen not telling; from: the drink that may have given it */
 typedef struct { S k, s; int64_t v; } KV2;
 typedef struct { S name, retention, school; int64_t t, wt, well, learned_f, level, fail, f; int has_ret; } Spell;
 typedef struct { S p, sig, form; } Proof;  /* form: the polymorph form at the proof, a possible source */
@@ -431,8 +432,20 @@ static int sig_holds(Tracker *tr, S sig) {
     return 1;
 }
 
+static void timed_add(Tracker *tr, S p, int64_t lo, int64_t hi, int64_t cap);
 static void proof(Tracker *tr, S p, int src) {
     struct Props *P = tr->props;
+    /* a drink that may have been see invisible explains it: its potion's, held through 750 turns from it at least */
+    for (int i = 0; i < P->maybe.n; i++)
+        if (P->maybe.v[i].from && seq(P->maybe.v[i].p, p) && tr->turn <= P->maybe.v[i].from + 849 + TIMED_SLACK) {
+            int64_t from = P->maybe.v[i].from;
+            int k = timed_at(P, p);
+            if (k < 0) { PUSH(P->timed, ((Timed){p, 1})); k = P->timed.n - 1; }
+            Timed *t = &P->timed.v[k];
+            t->msg = 1; t->until = from + 849 + TIMED_SLACK; t->sure = from + 750 > tr->turn ? from + 750 : tr->turn;
+            shown(tr, p);
+            return;
+        }
     intr(tr, p, src, 1);  /* shown since any unrecorded play */
     if (!unid_worn(tr) && !P->form.n) return;
     /* an unidentified worn item or the polymorph form may be the source: holds while they stay */
@@ -535,7 +548,6 @@ static void apply(Tracker *tr, const PRule *e, S text, Cap *c) {
 
 /* potion.c peffects POT_SEE_INVISIBLE: it tastes like fruit juice, and one not cursed ends blindness at once ("which will
  * help them identify the potion"); blessed gives the intrinsic, any other rn1(100, 750) more turns */
-static void timed_add(Tracker *tr, S p, int64_t lo, int64_t hi, int64_t cap);
 static void see_invis_potion(Tracker *tr, S text) {
     Sel *s = tr->sel;
     if (!s || s->n_after > 4 || !seqc(s->verb, "drink")) return;
@@ -543,9 +555,20 @@ static void see_invis_potion(Tracker *tr, S text) {
     int known = it && it->d && seqc(dn_singular(&tr->T, it->d->base), "potion of see invisible");
     int taste = startsc(text, "This tastes like ") || startsc(text, "Yecch!  This tastes ");
     int cured = seqc(text, "You can see again.") && tr->cur_i > 0 && startsc(tr->msgs[tr->cur_i - 1]->text, "This tastes like ");
-    if (known ? !taste : !cured && !seqc(text, "You can see through yourself, but you are visible!")) return;
     S p = sc("see_invis");
-    if (it && it->d && seqc(it->d->buc, "blessed")) { intr(tr, p, SRC_OUTSIDE, 1); return; }
+    int blessed = it && it->d && seqc(it->d->buc, "blessed");
+    /* a juice taste from a potion of no known type: fruit juice or see invisible, the screen not telling which */
+    if (!known && taste && it && it->d && !dn_obj_lookup(&tr->T, it->d->base)) {
+        struct Props *P = tr->props;
+        int64_t until = blessed || !it->d->buc.n ? FOREVER : tr->turn + 849 + TIMED_SLACK;
+        int i;
+        for (i = 0; i < P->maybe.n; i++) if (seq(P->maybe.v[i].p, p)) break;
+        if (i < P->maybe.n) { if (until > P->maybe.v[i].until) P->maybe.v[i].until = until; P->maybe.v[i].from = tr->turn; }
+        else PUSH(P->maybe, ((Maybe){p, until, tr->turn}));
+        return;
+    }
+    if (known ? !taste : !cured && !seqc(text, "You can see through yourself, but you are visible!")) return;
+    if (blessed) { intr(tr, p, SRC_OUTSIDE, 1); return; }
     timed_add(tr, p, 750, 849, 0);
 }
 
@@ -613,7 +636,7 @@ static int names_monster(S rest) {
     return 0;
 }
 
-/* blind about now: a status line within a turn of it shows Blind, or a text that blinds came just before or one that ends
+/* blind about now: a status line within a turn of it shows Blind (or is cut at the edge), or a text that blinds came just before or one that ends
  * blindness just after (the status line lags the messages); a telepath sees invisible monsters then (display.h tp_sensemon) */
 static int blind_near(Tracker *tr) {
     if (tr->props->blind_t >= tr->turn - 1) return 1;
@@ -621,6 +644,7 @@ static int blind_near(Tracker *tr) {
         const Status *s = tr->status[i].st;
         if (!HAS(s, K_TURN) || s->v[K_TURN] < tr->turn - 1) continue;
         if (s->v[K_TURN] > tr->turn + 1) break;
+        if (s->edge_cut || s->cond_more) return 1;  /* a line cut at the terminal's edge may hide Blind */
         for (int k = 0; k < s->nconds; k++) if (s->conds[k] == COND_BLIND) return 1;
     }
     for (int i = tr->cur_i + 1; tr->cur_i >= 0 && i < tr->nmsgs && i <= tr->cur_i + 8 && tr->msgs[i]->turn <= tr->turn + 1; i++)
@@ -841,7 +865,15 @@ void props_enlightenment(Tracker *tr, Win *w) {
         if (p.p && p.n && n < 128) found[n++] = p;
     }
     int unid = unid_worn(tr);
-    if (w->npages == NONE || w->npages <= 1 || w->page == w->npages) { tr->props->unrec_t = 0; tr->props->since.n = 0; }  /* the whole list: every property shown */
+    if (w->npages == NONE || w->npages <= 1 || w->page == w->npages) {  /* the whole list: every property shown, held or not */
+        struct Props *P = tr->props;
+        P->unrec_t = 0; P->since.n = 0;
+        for (int i = P->maybe.n - 1; i >= 0; i--) {
+            int k;
+            for (k = 0; k < n; k++) if (seq(found[k], P->maybe.v[i].p)) break;
+            if (k == n) DEL(P->maybe, i);
+        }
+    }
     for (int i = 0; i < n; i++) {
         int k;
         for (k = 0; STATUS_PROPS[k]; k++) if (seqc(found[i], STATUS_PROPS[k])) break;
@@ -888,7 +920,7 @@ static void cast_maybe(Tracker *tr, Win *w) {
     for (i = 0; i < P->maybe.n; i++) if (seqc(P->maybe.v[i].p, "detect_monsters")) break;
     int64_t until = (i < P->maybe.n && P->maybe.v[i].until > tr->turn ? P->maybe.v[i].until : tr->turn + TIMED_SLACK) + 60;
     if (until > tr->turn + DETECT_MAX + TIMED_SLACK) until = tr->turn + DETECT_MAX + TIMED_SLACK;
-    if (i < P->maybe.n) P->maybe.v[i].until = until; else PUSH(P->maybe, ((Maybe){sc("detect_monsters"), until}));
+    if (i < P->maybe.n) P->maybe.v[i].until = until; else PUSH(P->maybe, ((Maybe){sc("detect_monsters"), until, 0}));
 }
 
 void props_spells_window(Tracker *tr, Win *w) {
@@ -1137,7 +1169,9 @@ static void props_build(Tracker *tr) {
     for (int i = 0; i < P->maybe.n; i++) {
         int k = timed_at(P, P->maybe.v[i].p);
         if (k >= 0 && P->timed.v[k].msg && P->timed.v[k].sure) continue;  /* held for certain, or unsure by its own bound */
-        bs(b, nu++ ? "," : ",\"unsure\":{"); bstr(b, P->maybe.v[i].p); bs(b, ":"); bi(b, P->maybe.v[i].until);
+        if (intr_at(P, P->maybe.v[i].p) >= 0) continue;
+        bs(b, nu++ ? "," : ",\"unsure\":{"); bstr(b, P->maybe.v[i].p); bs(b, ":");
+        if (P->maybe.v[i].until == FOREVER) bs(b, "null"); else bi(b, P->maybe.v[i].until);
     }
     if (nu) bs(b, "}");
     if (P->unrec_t) {

@@ -96,7 +96,7 @@ def compose(fr, i, st, foot):
     sr, sc = fr.chars.shape[1:]
     g = Grid(sr + INV_ROWS + 6)
     # the recording: every cell of the terminal as it was, and its cursor
-    g.box(0, sr + 1, 'Recording: the screen, as it was')
+    g.box(0, sr + 1, 'Recording')
     x0 = (WIDTH - sc) // 2
     cy, cx, cv = (int(v) for v in fr.cursor[i])
     for y in range(sr):
@@ -110,7 +110,7 @@ def compose(fr, i, st, foot):
                 g.put(1 + y, x0 + x, ch, fg, bold and f == 255, rev, None if bg == 255 else ANSI[min(bg, 15)])
     # the tracker: the inventory in three columns
     r = sr + 3
-    g.box(r, r + INV_ROWS + 1, 'Tracker: the inventory, which the screen never shows',
+    g.box(r, r + INV_ROWS + 1, 'Tracker',
           [('■', EXACT), (' exact  ', None), ('■', RANGE), (' range ?  ', None), ('■', UNKNOWN), (' unknown ', None)])
     lines, cw = inventory(st.get('inv') or []), (WIDTH - 4) // 3
     if len(lines) > 3 * INV_ROWS:
@@ -167,7 +167,7 @@ def main():
     ap.add_argument('t0', type=int)
     ap.add_argument('t1', type=int)
     ap.add_argument('out')
-    ap.add_argument('--fps', type=int, default=10)
+    ap.add_argument('--fps', type=int, default=20)
     ap.add_argument('--scale', type=int, default=2, help='pixels per CSS pixel of the shell; 2 for sharp text on high-density screens')
     ap.add_argument('--work', help='a directory to keep the tracking in, to draw again without it')
     a = ap.parse_args()

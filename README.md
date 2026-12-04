@@ -4,7 +4,7 @@ Recorded human NetHack games, turned into start states for [PufferHack](https://
 tracker replays each recording screen by screen and keeps the hero's whole state, saying when the game hides a value
 instead of guessing, so PufferHack can start a game from any moment of any recorded game.
 
-![demo](docs/demo.gif)
+![demo](docs/demo.webp)
 
 A human player's last turns on the Astral Plane, in PufferLib's NetHack renderer. The map and messages are the
 recording's screen; the status, the inventory and the table underneath are the tracker's: green exact, amber a range,

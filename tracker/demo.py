@@ -3,7 +3,8 @@
 it): the message log, the map from the recording's own screen, the status lines and the inventory pane, all but the map
 filled from the tracker. Underneath, a live table of what the tracker holds, one row per part as the README's chart has
 them: green exact, amber a range, grey what the hero never learned; a row lights up as it changes. python tracker/demo.py
-GAME_DIR TURN0 TURN1 OUT.gif [--fps N] (Pillow and ffmpeg); OUT.png draws the last frame only. The README's docs/demo.gif:
+GAME_DIR TURN0 TURN1 OUT.webp [--fps N] [--scale K] (Pillow and ffmpeg): lossless at twice the shell's pixels, or OUT.gif,
+or OUT.png for the last frame only. The README's docs/demo.webp:
 nao/AcEkim/1646846280, turns 43428-43457."""
 import argparse
 import bisect
@@ -29,7 +30,6 @@ TTY = [SGR[c] for c in (90, 31, 32, 33, 34, 35, 36, 37, 90, 91, 92, 93, 94, 95, 
 EXACT, RANGE, UNKNOWN = SGR[32], SGR[33], SGR[90]
 COLS, ROWS, MSGS, INV_W = 79, 21, 10, 42  # NH_COLS, NH_ROWS, the message box, DEMO_INV_W
 WIDTH = COLS + 2 + INV_W + 3
-PAD, LH = 8, 15  # the shell's side padding; 13 px at line-height 1.18
 BOX = {'─': 'lr', '│': 'ud', '┌': 'rd', '┐': 'ld', '└': 'ur', '┘': 'ul', '┼': 'lrud', '┴': 'lru', '┬': 'lrd', '┤': 'udl', '├': 'udr'}
 ORDER = '$")[%?+!=/(*`0_'  # demo_inv_order
 CLASS = dict(zip(ORDER, ('Coins', 'Amulets', 'Weapons', 'Armor', 'Comestibles', 'Scrolls', 'Spellbooks', 'Potions', 'Rings', 'Wands',
@@ -273,36 +273,38 @@ def blend(c, a=0.45):
     return tuple(round(x * a + y * (1 - a)) for x, y in zip(c, BG))
 
 
-def draw(g, fonts, cw):
+def draw(g, fonts, k):
+    """the cells at k times the shell's 13 px font: whole-pixel cells, box lines drawn as lines"""
     reg, bold = fonts
-    img = Image.new('RGB', (round(PAD * 2 + WIDTH * cw), PAD * 2 + len(g.c) * LH), BG)
+    cw, lh, pad = 8 * k, round(15.34 * k), 8 * k
+    img = Image.new('RGB', (pad * 2 + WIDTH * cw, pad * 2 + len(g.c) * lh), BG)
     d = ImageDraw.Draw(img)
-    X = lambda c: PAD + c * cw  # noqa: E731
+    X = lambda c: pad + c * cw  # noqa: E731
     for kind, y, c, w, segs in g.under:
-        y0 = PAD + y * LH
+        y0 = pad + y * lh
         if kind == 'lit':
-            d.rectangle([X(c), y0, X(c + w) - 1, y0 + LH - 1], fill=LIT)
+            d.rectangle([X(c), y0, X(c + w) - 1, y0 + lh - 1], fill=LIT)
             continue
         x = X(c)
         for share, col in segs:
             if share:
-                d.rectangle([x, y0 + 4, x + share * w * cw - 1, y0 + LH - 5], fill=col)
+                d.rectangle([round(x), y0 + 4 * k, round(x + share * w * cw) - 1, y0 + lh - 5 * k], fill=col)
                 x += share * w * cw
     for y, row in enumerate(g.c):
-        y0 = PAD + y * LH
+        y0 = pad + y * lh
         c = 0
         while c < WIDTH:
             ch, fg, b, dim, rev = row[c]
             col = blend(fg or FG) if dim else (fg or FG)
             if rev:
-                d.rectangle([X(c), y0, X(c + 1) - 1, y0 + LH - 1], fill=col)
+                d.rectangle([X(c), y0, X(c + 1) - 1, y0 + lh - 1], fill=col)
                 col = BG
             if ch in BOX:
-                cx, cy, arms = round(X(c) + cw / 2), y0 + LH // 2, BOX[ch]
+                cx, cy, arms = X(c) + cw // 2 - k // 2, y0 + lh // 2 - k // 2, BOX[ch]
                 if 'l' in arms or 'r' in arms:
-                    d.line([(round(X(c)) if 'l' in arms else cx, cy), (round(X(c + 1)) if 'r' in arms else cx, cy)], fill=col)
+                    d.rectangle([X(c) if 'l' in arms else cx, cy, (X(c + 1) if 'r' in arms else cx + k) - 1, cy + k - 1], fill=col)
                 if 'u' in arms or 'd' in arms:
-                    d.line([(cx, y0 if 'u' in arms else cy), (cx, y0 + LH if 'd' in arms else cy)], fill=col)
+                    d.rectangle([cx, y0 if 'u' in arms else cy, cx + k - 1, (y0 + lh if 'd' in arms else cy + k) - 1], fill=col)
                 c += 1
                 continue
             e = c + 1
@@ -310,7 +312,7 @@ def draw(g, fonts, cw):
                 e += 1
             text = ''.join(x[0] for x in row[c:e])
             if text.strip():
-                d.text((X(c), y0 + 1), text, fill=col, font=bold if b else reg)
+                d.text((X(c), y0 + k), text, fill=col, font=bold if b else reg)
             c = e
     return img
 
@@ -333,10 +335,11 @@ def main():
     ap.add_argument('t1', type=int)
     ap.add_argument('out')
     ap.add_argument('--fps', type=int, default=10)
+    ap.add_argument('--scale', type=int, default=2, help='pixels per CSS pixel of the shell; 2 for sharp text on high-density screens')
     ap.add_argument('--trajectory', help="the game's trajectory, instead of tracking it here")
     a = ap.parse_args()
-    reg = ImageFont.truetype('DejaVuSansMono.ttf', 12.7)
-    fonts, cw = (reg, ImageFont.truetype('DejaVuSansMono-Bold.ttf', 12.7)), reg.getlength('M')
+    size = 8 * a.scale / 0.60205  # DejaVu Sans Mono's advance: a cell of exactly 8 * scale pixels
+    fonts = ImageFont.truetype('DejaVuSansMono.ttf', size), ImageFont.truetype('DejaVuSansMono-Bold.ttf', size)
     tp = a.game + '/truth.txt.gz'
     with tempfile.TemporaryDirectory() as tmp:
         traj = a.trajectory
@@ -365,12 +368,13 @@ def main():
             idx = idx[-1:]
         for n, i in enumerate(idx):
             st = rows[max(0, bisect.bisect_right(rt, fr.t[i]) - 1)]
-            img = draw(compose(fr, i, st, head, msgs[i], lit, n, a.fps), fonts, cw)
+            img = draw(compose(fr, i, st, head, msgs[i], lit, n, a.fps), fonts, a.scale)
             if a.out.endswith('.png'):
                 return img.save(a.out)
             img.save(f'{tmp}/f{n:05d}.png')
-        vf = 'split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle'
-        subprocess.check_call(['ffmpeg', '-loglevel', 'error', '-y', '-framerate', str(a.fps), '-i', f'{tmp}/f%05d.png', '-vf', vf, a.out])
+        enc = ['-c:v', 'libwebp_anim', '-lossless', '1', '-compression_level', '6', '-loop', '0'] if a.out.endswith('.webp') else \
+            ['-vf', 'split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle']
+        subprocess.check_call(['ffmpeg', '-loglevel', 'error', '-y', '-framerate', str(a.fps), '-i', f'{tmp}/f%05d.png', *enc, a.out])
     print(f'{a.out}: {len(idx)} frames')
 
 

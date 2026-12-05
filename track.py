@@ -14,8 +14,8 @@ import paths
 from tracker import trajectory
 
 BIN = f'{paths.REPO}/build/phtrack'
-MAX_SEC = 1200       # per-game wall clock
-MAX_MEM = 12 << 30   # per-game address space
+MAX_SEC = 3600       # per-game wall clock (the longest games take ~21 min)
+MAX_MEM = 32 << 30   # per-game address space: the tracker reserves far more than it touches (6.8 GB resident hit 12 GB)
 G = ('gameid', 'file', 'name', 'id', 'version', 'role', 'race', 'gender0', 'align0', 'death', 'turns', 'steps', 'last_turn', 'tracker')
 
 

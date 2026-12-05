@@ -27,7 +27,7 @@
 # lines), and an item whose own label names its type. Every other item the hero had not identified gets a type drawn by
 # NetHack's own odds among the types its appearance can hide and the hero has not identified (draw_unknown): one rule,
 # whatever the recording or the dump showed of it later (the tracker's `id`).
-import os, re, sys, copy, json, random, hashlib, sqlite3, subprocess
+import os, re, sys, copy, json, random, hashlib, sqlite3, subprocess, multiprocessing
 import paths
 from tracker import trajectory
 
@@ -329,6 +329,8 @@ def item_line(it, pre=(), lucky=True):
     base = re.sub(r' (?:named|called)$', '', it.get('base') or '')  # a text cut just after the word
     if not base or base.startswith('(') or it.get('k') == 'placeholder' or base.startswith('cheap plastic imitation'):
         return None
+    if base == 'Amulet of Yendor' and any(f.startswith('in=') for f in pre):
+        return None  # in a container it is a fake: the real one "cannot be confined in such trappings" (pickup.c in_container)
     art = ART_LOWER.get(base.lower()) or ART_LOWER.get((it.get('named') or '').lower())
     if art:
         name = art  # an artifact by its name
@@ -795,6 +797,25 @@ def select(pt, pv):
                        AND m.stale <= ? GROUP BY g.gameid ORDER BY g.gameid""", (pt, pv, *VERSIONS, WINDOW)).fetchall()
 
 
+def _specs(job):
+    """one start's specs (one per draw), written to OUT/specs -> [(name, player, manifest row, meta)]"""
+    f, player, pt, pv, draws, levels, out = job
+    r0, res = at_known(f'{paths.OUT}/traj/{f}', pt, pv), []
+    for k in range(draws) if draws else (None,):
+        r = r0 if k is None else sample(r0, k)
+        name = f"{pv}_{r['gameid']}" if k is None else f"{pv}_{k}{r['gameid']}"
+        text = spec(r)
+        if levels:
+            text = re.sub(r'(?m)^level .*$', levels[int(hashlib.sha1(name.encode()).hexdigest(), 16) // 10 % len(levels)], text)
+        open(f'{out}/specs/{name}.spec', 'w').write(text)
+        st = r['stats']
+        res.append((name, player, f"{name}\t{options(r)}\t{out}/specs/{name}.spec\t{ac_column(r)}\n",
+                    {'xl': st.get('xl'), 'hpmax': st.get('hpmax'), 'ac': st.get('ac'), 'depth': st.get('depth'), 'role': r['role'],
+                     'player': player, 'props': sorted(((r.get('props') or {}).get('p') or {}).keys()),
+                     'inv': [it.get('base') for it in r.get('inv') or [] if it.get('base')]}))
+    return res
+
+
 def build(out, pt, pv, n=0, *levels):
     draws = 0
     if '--draws' in levels:  # K draws of each start (sample), named PV_KGAMEID: draw 0 keeps the start's own seed
@@ -807,22 +828,13 @@ def build(out, pt, pv, n=0, *levels):
     recs = [r for r in q if not r[2]]
     recs = recs[:int(n)] if int(n) > 0 else recs
     meta, who = {}, {}
-    with open(f'{out}/build_manifest.tsv', 'w') as man:
-        for f, player, _ in recs:
-            r0 = at_known(f'{paths.OUT}/traj/{f}', pt, pv)
-            for k in range(draws) if draws else (None,):
-                r = r0 if k is None else sample(r0, k)
-                name = f"{pv}_{r['gameid']}" if k is None else f"{pv}_{k}{r['gameid']}"
+    jobs = [(f, player, pt, pv, draws, levels, out) for f, player, _ in recs]
+    with open(f'{out}/build_manifest.tsv', 'w') as man, multiprocessing.get_context('fork').Pool(PROCS) as pool:
+        for states in pool.imap(_specs, jobs, chunksize=4):
+            for name, player, row, m in states:
                 who[name] = player
-                text = spec(r)
-                if levels:
-                    text = re.sub(r'(?m)^level .*$', levels[int(hashlib.sha1(name.encode()).hexdigest(), 16) // 10 % len(levels)], text)
-                open(f'{out}/specs/{name}.spec', 'w').write(text)
-                man.write(f"{name}\t{options(r)}\t{out}/specs/{name}.spec\t{ac_column(r)}\n")
-                st = r['stats']
-                meta[name] = {'xl': st.get('xl'), 'hpmax': st.get('hpmax'), 'ac': st.get('ac'), 'depth': st.get('depth'), 'role': r['role'],
-                              'player': player, 'props': sorted(((r.get('props') or {}).get('p') or {}).keys()),
-                              'inv': [it.get('base') for it in r.get('inv') or [] if it.get('base')]}
+                man.write(row)
+                meta[name] = m
     json.dump(meta, open(f'{out}/meta.json', 'w'))
     res = _run(f'{out}/build_manifest.tsv', out)
     ok = {k: v for k, v in res.items() if v.get('rc') == '0'}
